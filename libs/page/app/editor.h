@@ -575,6 +575,8 @@ public:
     // Where an app styles words for a place of its own (JeffDeck's notes master: a level's text style, not the words of a story), a character format that would be put on the selection is offered
     // to this first: true means the app took it and the Editor changes nothing.
     std::function<bool(const QTextCharFormat &, const QString &label)> charFormatHook;
+    // Called as a letter is about to be typed into an empty paragraph with the caret in it, so the app can give the typed words the look its place has (the notes master's level).
+    std::function<void(QTextCursor &)> emptyParagraphTypingHook;
     // Whether the paragraph with the caret has levels though it has no list (a slide's placeholder in a presentation with no bullets): Tab and Shift+Tab then call the hook above too.
     std::function<bool()> hasLevelsHook;
     // kind 0 none, 1 bullets, 2 numbers; indent: from the bullet to the text

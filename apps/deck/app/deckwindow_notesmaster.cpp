@@ -77,7 +77,8 @@ void DeckWindow::createNotesMasterActions()
     shapes->addAction(mk(QStringLiteral("handout.landscape"), tr("Landscape"), QStringLiteral("rectangle-horizontal"), QKeySequence(), [this, inView] { inView(true); m_notesPage->setHandoutLandscape(true); }, true));
     connect(m_ed, &Editor::changed, this, &DeckWindow::refreshNotesMasterActions);
     connect(m_ed, &Editor::pageChanged, this, &DeckWindow::refreshNotesMasterActions);
-    // The ordinary font, size, and color commands change the text style of the level picked in the notes place of the Notes Master view.
+    // The ordinary font, size, and color commands change the text style of the level picked in the notes place of the Notes Master view; words typed into an empty paragraph of the notes
+    // take their level's style.
     m_ed->charFormatHook = [this](const QTextCharFormat &f, const QString &) {
         const int level = m_view == View::NotesMaster && m_notesPage ? m_notesPage->selectedLevel() : -1;
         const Document *d = m_ed->doc();
@@ -90,6 +91,13 @@ void DeckWindow::createNotesMasterActions()
         if (f.hasProperty(tp::ColorRefP)) st.color = ColorRef::fromString(f.stringProperty(tp::ColorRefP)).resolve(d->colors);
         if (st != was && !m_ed->readOnly()) m_notesPage->setNotesLevelStyle(level, st);
         return true;
+    };
+    m_ed->emptyParagraphTypingHook = [this](QTextCursor &c) {
+        Document *d = m_ed->doc();
+        const QString story = m_ed->textTarget().storyId;
+        if (!d || story.isEmpty()) return;
+        for (const auto &page : d->pages)
+            if (page->notesStoryId == story) return deck::giveNotesTypedLook(*d, c);
     };
     refreshNotesMasterActions();
 }

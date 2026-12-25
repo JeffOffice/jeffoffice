@@ -402,6 +402,19 @@ bool carryNotesStyles(Document &d, const NotesMaster &was, const NotesMaster &no
     return changed;
 }
 
+void giveNotesTypedLook(const Document &d, QTextCursor &c)
+{
+    const int level = noteLevelOf(c.block());
+    const NotesLevel style = levelOf(notesMasterOf(d, QSizeF(540, 720)), level);
+    if (!style.isSet()) return;
+    c.mergeCharFormat(lookOf(style));
+    if (style.indent >= 0) {
+        QTextBlockFormat bf;
+        bf.setLeftMargin(style.indent);
+        c.mergeBlockFormat(bf);
+    }
+}
+
 void setNotesLevel(Document &d, int level, const NotesLevel &style)
 {
     if (level < 0 || level >= kNotesLevels) return;
