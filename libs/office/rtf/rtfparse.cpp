@@ -327,6 +327,7 @@ private:
     void finishPict(const State &g);
     void finishNote(const State &g);
     void finishAtn();
+    void dropDanglingRanges(QByteArray &body);
     void finishHeader(const State &g);
     void finishShapeText(const State &g);
     QByteArray shapeAttributes(const char *type, double least, bool filled = true, bool strokedByDefault = false);
@@ -1374,6 +1375,7 @@ void Reader::finishAtn()
     case H("atnref"): m_atnRef = v.left(20); break;
     case H("atndate"): m_atnDate = std::clamp<qint64>(v.toLongLong(), 0, 0xFFFFFFFFLL); break;
     case H("atrfstart"): {
+        if (!m_stories.empty()) break;   // (a range is kept in the body only: not in a header, a note, or a comment's own words)
         const QString key = v.left(20);
         if (m_commentOf.contains(key)) break;   // (an id used again: its range is the first one)
         if (m_commentCount >= kMaxComments) {
@@ -1387,6 +1389,7 @@ void Reader::finishAtn()
         break;
     }
     case H("atrfend"): {
+        if (!m_stories.empty()) break;
         const int id = m_commentOf.value(v.left(20), 0);
         if (id == 0 || !m_commentStarted.contains(id) || m_commentEnded.contains(id)) break;   // (an end with no start, or a second one, is no more than a word)
         m_commentEnded.insert(id);
@@ -1395,6 +1398,30 @@ void Reader::finishAtn()
     }
     default: break;
     }
+}
+
+// A range is kept only with its comment and its end: the marks of the others (a start whose comment never came, or an end whose start did not) are taken out of the body, in one pass.
+void Reader::dropDanglingRanges(QByteArray &body)
+{
+    QSet<int> gone;
+    for (const int id : std::as_const(m_commentStarted))
+        if (!m_commentEnded.contains(id) || !m_commentWords.contains(id)) gone.insert(id);
+    if (gone.isEmpty()) return;
+    static const QByteArray mark = "<w:commentRange";
+    QByteArray kept;
+    kept.reserve(body.size());
+    qsizetype from = 0, at = 0;
+    for (qsizetype i = body.indexOf(mark); i >= 0; i = body.indexOf(mark, at)) {
+        const qsizetype close = body.indexOf("/>", i), quote = body.indexOf('"', i);
+        const qsizetype quoteEnd = quote < 0 ? -1 : body.indexOf('"', quote + 1);
+        if (close < 0 || quoteEnd < 0 || quoteEnd > close) { at = i + mark.size(); continue; }
+        at = close + 2;
+        if (!gone.contains(body.mid(quote + 1, quoteEnd - quote - 1).toInt())) continue;
+        kept += body.mid(from, i - from);
+        from = at;
+    }
+    kept += body.mid(from);
+    body = kept;
 }
 
 void Reader::finishNote(const State &g)
@@ -1425,7 +1452,7 @@ void Reader::finishNote(const State &g)
         if (!date.isEmpty()) xml += " w:date=\"" + date.toUtf8() + "\"";
         xml += ">" + body + "</w:comment>";
         m_atnId.clear(); m_atnAuthor.clear(); m_atnRef.clear(); m_atnDate = 0;
-        if (m_commentStarted.contains(id) && !m_commentEnded.contains(id)) {
+        if (m_stories.empty() && m_commentStarted.contains(id) && !m_commentEnded.contains(id)) {
             m_commentEnded.insert(id);
             addInline(story(), "<w:commentRangeEnd w:id=\"" + num(id) + "\"/>");
         }
@@ -2395,6 +2422,7 @@ QByteArray Reader::build(const State &g)
     if (s.hasContent()) endParagraph(g, g.par.itap > 0 ? std::min(g.par.itap, kMaxTableDepth) : 0, true);
     closeTables(s);
     flushHeld(s);
+    dropDanglingRanges(s.body);
     QByteArray refs;
     {
         static const char *const kinds[] = {"header", "header", "header", "footer", "footer", "footer"};
