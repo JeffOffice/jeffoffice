@@ -9,6 +9,12 @@
 #include "app/deckcanvas.h"
 #include "app/deckinfo.h"
 #include "app/deckwindow.h"
+#include "app/deckdialogs.h"
+#include "app/showdialogs.h"
+#include "app/mediadialogs.h"
+#include "app/animationdialogs.h"
+#include "core/animation.h"
+#include "core/showsettings.h"
 #include "app/filescreen.h"
 #include "app/ribbon.h"
 #include "app/settings.h"
@@ -395,6 +401,46 @@ private Q_SLOTS:
                 QGuiApplication::clipboard()->setMimeData(objects::withObject(new QMimeData, [grid] { return objects::rangeObject(grid); }));
             }
             if (id == QLatin1String("edit.pasteCells")) QGuiApplication::clipboard()->setText(QStringLiteral("a\tb\nc\td\n"));
+        };
+        // The dialogs that no command opens by itself: a person reaches them from a link, the show's setup, a custom show, a media clip, or an effect (see Adapter::documentDialogs).
+        m_app.documentDialogs = {
+            {QStringLiteral("Insert Link"), QString(), [](AppWindow *aw) {
+                 LinkDialog dialog(QString(), int(asDeck(aw)->editor()->doc()->pages.size()), {{1, QStringLiteral("Short version")}}, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Set Up Show"), QString(), [](AppWindow *aw) {
+                 const Document *d = asDeck(aw)->editor()->doc();
+                 SetUpShowDialog dialog(deck::showSettingsOf(*d), deck::customShowsOf(*d), int(d->pages.size()), d->colors, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Custom Shows"), QString(), [](AppWindow *aw) {
+                 const Document *d = asDeck(aw)->editor()->doc();
+                 deck::CustomShow one;
+                 one.id = 1;
+                 one.name = QStringLiteral("Short version");
+                 one.slides = {d->pages.front()->id};
+                 CustomShowsDialog dialog(*d, {one}, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Define Custom Show"), QString(), [](AppWindow *aw) {
+                 CustomShowEditDialog dialog(*asDeck(aw)->editor()->doc(), {}, nullptr, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Trim"), QString(), [](AppWindow *aw) {
+                 MediaTrimDialog dialog(QStringLiteral("Trim Video"), 60000, 1000, 2000, aw);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Effect Options, timing"), QString(), [](AppWindow *aw) {
+                 deck::Anim a = deck::makeAnim(QStringLiteral("entr.fly"), 3);
+                 a.delay = 500;
+                 AnimationOptionsDialog dialog(a, true, AnimationOptionsDialog::TimingTab, aw, asDeck(aw)->editor()->doc()->colors);
+                 dialog.exec();
+             }},
+            {QStringLiteral("Effect Options, text"), QString(), [](AppWindow *aw) {
+                 deck::Anim a = deck::makeAnim(QStringLiteral("entr.fade"), 3);
+                 AnimationOptionsDialog dialog(a, true, AnimationOptionsDialog::TextTab, aw, asDeck(aw)->editor()->doc()->colors);
+                 dialog.exec();
+             }},
         };
         m_app.skipped = {};
         m_app.quiet = {
