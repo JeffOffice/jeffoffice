@@ -866,9 +866,9 @@ private Q_SLOTS:
         return out;
     }
     // A presentation file whose notes master has `style` for its notes style.
-    static QByteArray fileWithNotesStyle(const QByteArray &style, QString *err)
+    static QByteArray fileWithNotesStyle(const QByteArray &style, QString *err, const QByteArray &base = QByteArray())
     {
-        const QByteArray plain = deck::exportPresentation(*deck::newPresentation(), err);
+        const QByteArray plain = base.isEmpty() ? deck::exportPresentation(*deck::newPresentation(), err) : base;
         return withPart(plain, QStringLiteral("ppt/notesMasters/notesMaster1.xml"), [&](const QByteArray &xml) {
             const int from = int(xml.indexOf("<p:notesStyle>")), to = int(xml.indexOf("</p:notesStyle>")) + 15;
             return xml.left(from) + style + xml.mid(to);
@@ -937,6 +937,53 @@ private Q_SLOTS:
         int differ = 0;
         for (int i = 0; i < same.size(); ++i) differ += same[i] != edited[i];
         QVERIFY2(differ == 2, qPrintable(all));   // (the font of level 5 and the size of level 6, no other)
+    }
+
+    // A note read from a file takes the notes master's new style where its look came from the master: the file's own style is in the note's runs, and a change of a level reaches them.
+    void aNoteReadFromAFileTakesAChangedNotesMasterStyle_data()
+    {
+        QTest::addColumn<bool>("styled");
+        QTest::newRow("the standard's style") << false;
+        QTest::newRow("a style of the file's own") << true;
+    }
+    void aNoteReadFromAFileTakesAChangedNotesMasterStyle()
+    {
+        QFETCH(bool, styled);
+        QString err;
+        auto made = deck::newPresentation();
+        noteWithTwoLevels(*made, QStringLiteral("top"), QStringLiteral("below"));
+        QByteArray file = deck::exportPresentation(*made, &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        // (as another program writes the runs of a note: no size of their own, so the notes master's gives it)
+        file = withPart(file, QStringLiteral("ppt/notesSlides/notesSlide1.xml"), [](const QByteArray &xml) { return QByteArray(xml).replace(" sz=\"1100\"", "").replace(" marL=\"0\" ", " ").replace(" indent=\"0\"", ""); });
+        if (styled) {
+            QByteArray style = "<p:notesStyle>";
+            for (int i = 0; i < 9; ++i)
+                style += "<a:lvl" + QByteArray::number(i + 1) + "pPr marL=\"" + QByteArray::number(150000 * i) + "\"><a:defRPr sz=\"1800\"><a:solidFill><a:srgbClr val=\"112233\"/></a:solidFill><a:latin typeface=\"Georgia\"/></a:defRPr></a:lvl" + QByteArray::number(i + 1) + "pPr>";
+            file = fileWithNotesStyle(style + "</p:notesStyle>", &err, file);
+        }
+        auto d = deck::importPresentation(file, &err);
+        QVERIFY2(d, qPrintable(err));
+        QTextDocument *story = d->storyDoc(d->pages[0]->notesStoryId);
+        QVERIFY2(story && story->blockCount() == 2, qPrintable(story ? story->toPlainText() : QString(QStringLiteral("no story"))));
+        auto runOf = [&](int block) { return story->findBlockByNumber(block).begin().fragment().charFormat(); };
+        const deck::NotesMaster was = deck::notesMasterOf(*d, QSizeF(540, 720));
+        QCOMPARE(runOf(0).fontPointSize(), styled ? 18.0 : 12.0);
+        deck::NotesMaster now = was;
+        while (now.levels.size() < 2) now.levels.append(deck::NotesLevel());
+        now.levels[0].size = 30;
+        now.levels[0].family = QStringLiteral("Courier New");
+        now.levels[0].color = QColor(0x44, 0x55, 0x66);
+        now.levels[1].indent = 120;
+        now.levels[1].size = 25;
+        QVERIFY(deck::carryNotesStyles(*d, was, now));
+        QCOMPARE(runOf(0).fontPointSize(), 30.0);
+        QCOMPARE(runOf(0).fontFamilies().toStringList(), QStringList{QStringLiteral("Courier New")});
+        // (known gap: a note's standard color is the file's theme text color, resolved when it was read, which the model does not hold, so a level with no color of its own cannot be followed)
+        QEXPECT_FAIL("the standard's style", "the model does not hold the file's theme text color", Continue);
+        QCOMPARE(runOf(0).foreground().color(), QColor(0x44, 0x55, 0x66));
+        QCOMPARE(runOf(1).fontPointSize(), 25.0);
+        QCOMPARE(story->findBlockByNumber(1).blockFormat().leftMargin(), 120.0);
     }
 
     // A change of the notes master's styles reaches the notes by level, and what a note set by hand stays.
