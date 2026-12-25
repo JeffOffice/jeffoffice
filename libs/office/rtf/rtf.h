@@ -30,6 +30,7 @@ constexpr int kMaxTableRows = wml::kMaxTableRows;
 constexpr int kMaxTableCellsAll = wml::kMaxTableCells;
 // Notes (the .docx reader's own limit), header and footer stories, bookmarks, and fields that nest in one another.
 constexpr int kMaxNotes = wml::kMaxNotes;
+constexpr int kMaxComments = wml::kMaxNotes;
 constexpr int kMaxHeaderStories = 12000;
 constexpr int kMaxBookmarks = 20000;
 constexpr int kMaxShapes = 5000;

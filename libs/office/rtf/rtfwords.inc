@@ -1,6 +1,12 @@
 // The control words this reader acts on (each is matched by its hash in rtfparse.cpp, and by its letters against this list). Made from the H("...") uses in rtfparse.cpp.
 "additive",
 "annotation",
+"atndate",
+"atnauthor",
+"atnid",
+"atnref",
+"atrfend",
+"atrfstart",
 "ansi",
 "ansicpg",
 "b",
