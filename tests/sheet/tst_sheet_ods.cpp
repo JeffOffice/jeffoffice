@@ -1773,6 +1773,18 @@ private Q_SLOTS:
             }
     }
 
+    // A line end or a tab in a control's name or caption comes back as it went (the value of an attribute is written with character references for them).
+    void lineEndsInAControlsTextSurviveASave()
+    {
+        const Workbook wb = open(controlBook(QStringLiteral("<form:button xml:id=\"b\" form:name=\"n&#10;m\" form:label=\"one&#10;two&#13;three&#9;four\"/>"), controlShape(QStringLiteral("b"))));
+        const QString text = QStringLiteral("one\ntwo\rthree\tfour");
+        QCOMPARE(readSheet(wb).importedControls.value(0).text, text);
+        const Sheet back = readSheet(open(saveToOds(wb)));
+        QCOMPARE(back.importedControls.size(), 1);
+        QCOMPARE(back.importedControls[0].text, text);
+        QCOMPARE(back.importedControls[0].name, QStringLiteral("n\nm"));
+    }
+
     // A workbook with no controls is written with no form element, no draw:control, and no declaration of the form namespace: the file is what it was before controls were written.
     void aWorkbookWithNoControlsWritesNoFormParts()
     {
