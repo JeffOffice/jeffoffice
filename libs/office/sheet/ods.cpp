@@ -14,6 +14,7 @@
 #include "sheet/odschart.h"
 #include "sheet/odsdraw.h"
 #include "sheet/odsformula.h"
+#include "sheet/odsforms.h"
 #include "sheet/odsnotes.h"
 #include "sheet/notes.h"
 #include "sheet/odsstyles.h"
@@ -57,6 +58,7 @@ constexpr QLatin1String NS_SVG("urn:oasis:names:tc:opendocument:xmlns:svg-compat
 constexpr QLatin1String NS_DC("http://purl.org/dc/elements/1.1/");
 constexpr QLatin1String NS_DRAW("urn:oasis:names:tc:opendocument:xmlns:drawing:1.0");
 constexpr QLatin1String NS_CONFIG("urn:oasis:names:tc:opendocument:xmlns:config:1.0");
+constexpr QLatin1String NS_FORM("urn:oasis:names:tc:opendocument:xmlns:form:1.0");
 constexpr QLatin1String NS_SCRIPT("urn:oasis:names:tc:opendocument:xmlns:script:1.0");
 constexpr QLatin1String NS_CALCEXT("urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0");
 constexpr QLatin1String NS_XLINK("http://www.w3.org/1999/xlink");
@@ -132,6 +134,9 @@ struct Found {
     std::shared_ptr<KeptHistory> history;   // the tracked-changes element, as it was
     qint64 trackedRecords = 0;   // the records under table:tracked-changes (cell content changes, insertions, deletions, and movements)
     qint64 pivotCount = 0;   // the data-pilot-table elements of the document, counted to kMaxPivotsCounted (real workbooks have a handful)
+    QHash<QString, bool> controlForms;   // the form controls of the document by id: whether this program holds the kind (counted to kMaxControlIdsCounted)
+    QSet<QString> controlShapes;         // the ids the draw:control shapes name
+    QSet<QString> controlKindsLeftOut;   // the kinds of control it has no kind for, in words
     bool charts = false, oleObjects = false, drawings = false, comments = false, macros = false, conditional = false, styleMaps = false, validation = false;
     OdsPageDefs pages;   // the page styles, the print setup, and the database ranges (odsprint.h)
     QString nullDate = QStringLiteral("1899-12-30");
@@ -247,6 +252,12 @@ private:
                 m_f.oleObjects = true;
                 ++m_f.oleObjectCount;
             }
+            else if (name == QLatin1String("control")) {
+                // (a form control's shape: told of when its id names no control that is read, or a control that another shape names)
+                const QString id = attr(a, NS_DRAW, QLatin1String("control"));
+                if (m_spreadsheetDepth > 0 && (id.isEmpty() || m_f.controlShapes.size() >= kMaxControlIdsCounted || m_f.controlShapes.contains(id))) m_f.drawings = true;
+                else if (m_spreadsheetDepth > 0) m_f.controlShapes.insert(id);
+            }
             else if (m_spreadsheetDepth > 0 && !isReadDrawingElement(name))
                 m_f.drawings = true;   // (a drawing element that is not read: a form control, a freehand shape, a callout)
             return true;
@@ -257,7 +268,26 @@ private:
             return true;
         }
         if (ns == NS_SCRIPT) m_f.macros = true;
+        if (ns == NS_FORM) startForm(a, name);
         return true;
+    }
+
+    // A form element: a form (which holds controls), or a control inside one, which is noted by its id.
+    void startForm(const QXmlStreamAttributes &a, QStringView name)
+    {
+        if (name == QLatin1String("form")) {
+            m_formDepths.push_back(m_depth);
+            return;
+        }
+        if (m_formDepths.isEmpty() || m_depth != m_formDepths.last() + 1) return;
+        const QString kind = odsControlKindName(name);
+        const bool held = odsControlHeld(name);
+        if (!held && kind.isEmpty()) return;
+        if (!held) m_f.controlKindsLeftOut.insert(kind);
+        QString id = attr(a, QLatin1String("http://www.w3.org/XML/1998/namespace"), QLatin1String("id"));
+        if (id.isEmpty()) id = attr(a, NS_FORM, QLatin1String("id"));
+        if (!id.isEmpty() && m_f.controlForms.size() < kMaxControlIdsCounted) m_f.controlForms.insert(id, held);
+        else m_f.drawings = true;   // (no id, or too many to check that each shape has its description)
     }
 
     bool startTable(const QXmlStreamReader &x, const QXmlStreamAttributes &a, QStringView name, QString *error)
@@ -598,6 +628,7 @@ private:
     {
         const QStringView ns = x.namespaceUri(), name = x.name();
         if (ns == NS_STYLE || ns == NS_TEXT || ns == NS_TABLE || ns == NS_DRAW) m_pages.end(ns, name);
+        if (ns == NS_FORM && name == QLatin1String("form") && !m_formDepths.isEmpty() && m_formDepths.last() == m_depth) m_formDepths.pop_back();
         if (m_trackedDepth > 0 && m_depth == m_trackedDepth && ns == NS_TABLE && name == QLatin1String("tracked-changes")) m_trackedDepth = 0;
         if (ns == NS_TEXT) {
             if (m_messageParagraph > 0 && m_messageParagraph == m_depth) m_messageParagraph = 0;
@@ -674,6 +705,7 @@ private:
     bool m_historyDone = false;   // the first tracked-changes element has been taken
     int m_trackedDepth = 0;   // the depth of table:tracked-changes while inside it (0: not inside)
     int m_inScripts = 0;
+    QVector<int> m_formDepths;   // the depths of the forms that are open
     bool m_inTable = false;
     bool m_capture = false;
     OdsRule m_rule;   // the rule of data validation being read
@@ -814,6 +846,44 @@ bool findTablesFast(const QByteArray &data, QVector<Range> *ranges)
     return depth == 0;
 }
 
+// What a sheet's bytes say of its form controls and their shapes, as the elements the first pass counts: a form with an element for each control (its id, and its name, which gives the kind), an
+// element for each shape (the id it names), and one event listener if there are any. Counted to kMaxControlIdsCounted in all; past that a shape with no id says the rest are not checked.
+void controlMarks(QByteArrayView inside, QByteArray *out, qint64 *counted)
+{
+    if (inside.indexOf(QByteArrayView("<script:event-listener")) >= 0) out->append("<script:event-listener/>");
+    auto idOf = [](QByteArrayView tag, const char *name) {
+        bool found = false;
+        const QByteArrayView id = xmlscan::attribute(tag, QByteArray(name), &found);
+        return found && id.indexOf('"') < 0 ? QByteArray(" ") + name + "=\"" + QByteArray(id) + "\"" : QByteArray();
+    };
+    QByteArray controls;
+    for (qsizetype at = 0; (at = inside.indexOf(QByteArrayView("<form:"), at)) >= 0;) {
+        const qsizetype end = xmlscan::tagEnd(inside, at);
+        const QByteArrayView tag = inside.mid(at, end - at);
+        at = std::max(end, at + 1);
+        qsizetype n = 6;
+        while (n < tag.size() && tag[n] != ' ' && tag[n] != '>' && tag[n] != '/' && tag[n] != '\t' && tag[n] != '\n' && tag[n] != '\r') ++n;
+        const QString name = QString::fromLatin1(tag.mid(6, n - 6));
+        if (name == QLatin1String("form") || (!odsControlHeld(name) && odsControlKindName(name).isEmpty())) continue;
+        if (++*counted > kMaxControlIdsCounted) break;
+        QByteArray id = idOf(tag, "xml:id");
+        if (id.isEmpty()) id = idOf(tag, "form:id");
+        controls += "<form:" + name.toLatin1() + id + "/>";
+    }
+    if (!controls.isEmpty()) out->append("<form:form>" + controls + "</form:form>");
+    for (qsizetype at = 0; (at = inside.indexOf(QByteArrayView("<draw:control"), at)) >= 0;) {
+        const qsizetype end = xmlscan::tagEnd(inside, at);
+        const QByteArrayView tag = inside.mid(at, end - at);
+        at = std::max(end, at + 1);
+        if (tag.size() < 14 || (tag[13] != ' ' && tag[13] != '>' && tag[13] != '/' && tag[13] != '\t' && tag[13] != '\n' && tag[13] != '\r')) continue;
+        if (++*counted > kMaxControlIdsCounted) {
+            out->append("<draw:control/>");
+            break;
+        }
+        out->append("<draw:control" + idOf(tag, "draw:control") + "/>");
+    }
+}
+
 // The document with every sheet cut down to its start tag and what the first pass needs of it: the names defined inside it and a mark for each thing the program does not read that it
 // holds (a drawing, a note, a pivot table, a validation, a conditional format). The first pass reads the styles and the head and tail of the document with the parser, and does not read
 // the million rows of a large sheet, which are read when the sheet is.
@@ -826,7 +896,7 @@ bool skeletonOf(const QByteArray &data, QByteArrayView rootTag, const QVector<Ra
     };
     // (the marks are looked for by the usual prefixes: a document that names these spaces otherwise, or names a space inside the document, is read whole)
     const QByteArrayView rootView = rootTag;
-    const struct { const char *prefix; QLatin1String uri; } spaces[] = {{"draw", NS_DRAW}, {"office", NS_OFFICE}, {"text", NS_TEXT}, {"calcext", NS_CALCEXT}};
+    const struct { const char *prefix; QLatin1String uri; } spaces[] = {{"draw", NS_DRAW}, {"office", NS_OFFICE}, {"text", NS_TEXT}, {"calcext", NS_CALCEXT}, {"form", NS_FORM}, {"script", NS_SCRIPT}};
     for (const auto &s : spaces) {
         if (rootView.indexOf(QByteArrayView(s.uri.data(), s.uri.size())) >= 0 && !declares(s.prefix, s.uri)) return false;
     }
@@ -839,17 +909,16 @@ bool skeletonOf(const QByteArray &data, QByteArrayView rootTag, const QVector<Ra
         bool seen;
     };
     Mark marks[] = {{"<draw:object", "<draw:object/>", declares("draw", NS_DRAW), false},
-                    {"<draw:control", "<draw:control/>", declares("draw", NS_DRAW), false},
-                    {"<draw:polygon", "<draw:control/>", declares("draw", NS_DRAW), false},
-                    {"<draw:polyline", "<draw:control/>", declares("draw", NS_DRAW), false},
-                    {"<draw:path", "<draw:control/>", declares("draw", NS_DRAW), false},
-                    {"<draw:caption", "<draw:control/>", declares("draw", NS_DRAW), false},
-                    {"<draw:measure", "<draw:control/>", declares("draw", NS_DRAW), false},
-                    {"<draw:regular-polygon", "<draw:control/>", declares("draw", NS_DRAW), false},
-                    {"<draw:plugin", "<draw:control/>", declares("draw", NS_DRAW), false},
-                    {"<draw:applet", "<draw:control/>", declares("draw", NS_DRAW), false},
-                    {"<draw:floating-frame", "<draw:control/>", declares("draw", NS_DRAW), false},
-                    {"<draw:page-thumbnail", "<draw:control/>", declares("draw", NS_DRAW), false},
+                    {"<draw:polygon", "<draw:polygon/>", declares("draw", NS_DRAW), false},
+                    {"<draw:polyline", "<draw:polygon/>", declares("draw", NS_DRAW), false},
+                    {"<draw:path", "<draw:polygon/>", declares("draw", NS_DRAW), false},
+                    {"<draw:caption", "<draw:polygon/>", declares("draw", NS_DRAW), false},
+                    {"<draw:measure", "<draw:polygon/>", declares("draw", NS_DRAW), false},
+                    {"<draw:regular-polygon", "<draw:polygon/>", declares("draw", NS_DRAW), false},
+                    {"<draw:plugin", "<draw:polygon/>", declares("draw", NS_DRAW), false},
+                    {"<draw:applet", "<draw:polygon/>", declares("draw", NS_DRAW), false},
+                    {"<draw:floating-frame", "<draw:polygon/>", declares("draw", NS_DRAW), false},
+                    {"<draw:page-thumbnail", "<draw:polygon/>", declares("draw", NS_DRAW), false},
                     // (the drawing elements that are read are not marked: they are read with the sheet; the others are said to be left out, as the other things are)
                     {"<text:a ", "<text:a/>", declares("text", NS_TEXT), false},
                     {"<office:annotation", "<office:annotation/>", declares("office", NS_OFFICE), false},
@@ -858,7 +927,7 @@ bool skeletonOf(const QByteArray &data, QByteArrayView rootTag, const QVector<Ra
                     {"<calcext:conditional-format", "<calcext:conditional-format/>", declares("calcext", NS_CALCEXT), false}};
     const QByteArrayView view(data);
     qsizetype pos = 0;
-    qint64 pivotsSeen = 0;
+    qint64 pivotsSeen = 0, controlsCounted = 0;
     out->reserve(data.size() / 16 + 1024);
     for (const Range &r : ranges) {
         out->append(data.constData() + pos, r.from - pos);
@@ -879,6 +948,7 @@ bool skeletonOf(const QByteArray &data, QByteArrayView rootTag, const QVector<Ra
                     ++pivotsSeen;
                 }
             }
+            if (declares("draw", NS_DRAW) && declares("form", NS_FORM) && declares("script", NS_SCRIPT)) controlMarks(inside, out, &controlsCounted);
             for (Mark &m : marks)
                 if (m.usable && !m.seen && inside.indexOf(QByteArrayView(m.needle)) >= 0) {
                     m.seen = true;
@@ -1406,7 +1476,15 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
     for (const qint64 n : std::as_const(m.drawnOleBinary)) keptBinary += n;
     // (the binary objects kept are counted against the draw:object-ole elements the document has: like for like)
     if ((m.found.charts && !m.chartDocuments && keptObjects == 0) || (m.found.oleObjects && keptBinary < m.found.oleObjectCount)) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "charts");
+    // (a control shape whose id names no control this program reads is a form control left out; a control of a kind it has no kind for is named by the kind)
+    for (const QString &id : std::as_const(m.found.controlShapes))
+        if (!m.found.controlForms.contains(id)) m.found.drawings = true;
     if (m.found.drawings) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "form controls, freehand shapes, and callouts");
+    if (!m.found.controlKindsLeftOut.isEmpty()) {
+        QStringList kinds = m.found.controlKindsLeftOut.values();
+        kinds.sort();
+        book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "form controls of kinds this program does not hold (%1)").arg(kinds.join(QStringLiteral(", ")));
+    }
     // (the pivot tables are read now; those that can be held are made when the workbook's pivot tables are first asked for, and what is left is said then: Workbook::skippedFeatures)
     if (m.found.pivotCount > 0) m.pivotDefs = readOdsPivotDefs(m.content, m.head, m.tail, m.renames);
     if (m.found.macros) book->m_skipped << QCoreApplication::translate("jp::office::sheet::Ods", "macros");
@@ -1576,8 +1654,12 @@ private:
                 if (!conditionalFormats()) return false;
                 continue;
             }
+            if (ns == NS_OFFICE && name == QLatin1String("forms")) {
+                if (!forms()) return false;
+                continue;
+            }
             if (ns != NS_TABLE) {
-                // (a shape directly in the table is kept; forms and notes of the sheet are not read)
+                // (a shape directly in the table is kept; the forms are read above, and the notes of the sheet are not read)
                 if (ns == NS_DRAW ? !captureShape(false, 0, 0) : !skipElementCounted()) return false;
                 continue;
             }
@@ -1775,6 +1857,56 @@ private:
         QMutexLocker locker(&m_m.lock);
         m_m.condLeftOut.insert(m_index, leftOut);
         m_m.condPast.insert(m_index, past);
+    }
+
+    // The controls of the sheet's forms (office:forms), by their ids: each control element is read whole, and what is in it (its items, properties, and event listeners) is not.
+    bool forms()
+    {
+        QXmlStreamReader &xml = *m_xml;
+        int level = 0;
+        for (;;) {
+            if (xml.atEnd()) return damaged();
+            const QXmlStreamReader::TokenType t = xml.readNext();
+            if (t == QXmlStreamReader::EndElement) {
+                --m_depth;
+                if (level == 0) return true;
+                --level;
+                continue;
+            }
+            if (t == QXmlStreamReader::DTD || t == QXmlStreamReader::EntityReference) return fail(QCoreApplication::translate("jp::office::sheet::Ods", "The file begins with instructions that this program does not allow, so it can't be read."));
+            if (t != QXmlStreamReader::StartElement) continue;
+            if (++m_depth > kMaxOdsDepth) return fail(QCoreApplication::translate("jp::office::sheet::Ods", "The file has items inside items more deeply than any real file has."));
+            const QStringView name = xml.name();
+            if (xml.namespaceUri() != NS_FORM) {
+                if (!skipElementCounted()) return false;
+            } else if (name == QLatin1String("form")) {
+                if (level >= kMaxFormNesting) {
+                    m_formsDeep = true;
+                    if (!skipElementCounted()) return false;
+                } else ++level;
+            } else {
+                if (!control(xml.attributes(), name)) return false;
+                if (!skipElementCounted()) return false;
+            }
+        }
+    }
+
+    // One control element of a form, kept by its id when this program holds its kind.
+    bool control(const QXmlStreamAttributes &attributes, QStringView element)
+    {
+        if (!odsControlHeld(element)) return true;
+        if (m_forms.size() >= kMaxFormControls) {
+            m_formsOver = true;
+            return true;
+        }
+        QString id = attr(attributes, QLatin1String("http://www.w3.org/XML/1998/namespace"), QLatin1String("id"));
+        if (id.isEmpty()) id = attr(attributes, NS_FORM, QLatin1String("id"));
+        QHash<QString, QString> values;
+        for (const QXmlStreamAttribute &x : attributes)
+            if (x.namespaceUri() == NS_FORM) values.insert(x.name().toString(), x.value().toString());
+        OdsControl c;
+        if (!id.isEmpty() && !m_forms.contains(id) && odsControlOf(element, values, m_m.renames, &c, &m_formsUnread, &m_labelsCut, &m_labelChars)) m_forms.insert(id, c);
+        return true;
     }
 
     // The shapes of the sheet (table:shapes): each is kept whole, to be read when the sheet's sizes are known.
@@ -2708,10 +2840,24 @@ private:
         if (cut > 0) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "%n note(s) cut to %1 characters", nullptr, cut).arg(jp::systemLocale().toString(qint64(kMaxOdsNoteChars)));
     }
 
+    // The form controls the shapes place (odsforms.h), and what of them was left out.
+    void controls()
+    {
+        QStringList left;
+        m_s.importedControls = odsPlaceControls(m_shapes, m_forms, gridNow(), &left);
+        if (m_formsOver) left << QCoreApplication::translate("jp::office::sheet::Ods", "form controls past the %1 a sheet may have").arg(jp::systemLocale().toString(qint64(kMaxFormControls)));
+        if (m_formsDeep) left << QCoreApplication::translate("jp::office::sheet::Ods", "forms inside more than %1 other forms").arg(kMaxFormNesting);
+        if (m_formsUnread > 0) left << QCoreApplication::translate("jp::office::sheet::Ods", "links of form controls to cells that could not be read");
+        if (m_labelsCut > 0) left << QCoreApplication::translate("jp::office::sheet::Ods", "labels of form controls cut to %1 characters").arg(jp::systemLocale().toString(qint64(kMaxControlLabel)));
+        for (const QString &note : std::as_const(left)) m_s.notKept << note;
+    }
+
     // The drawing objects of the sheet, from the shapes kept, now that the sizes of its columns and rows are known (a sheet read only as far as a row has no drawing: its rows are not all read).
     void drawing()
     {
-        if (m_s.partial || (m_shapes.isEmpty() && !m_shapesOver)) return;
+        if (m_s.partial) return;
+        if (!m_forms.isEmpty() || m_formsOver || m_formsDeep) controls();
+        if (m_shapes.isEmpty() && !m_shapesOver) return;
         const odsdraw::Grid grid = gridNow();
         odsdraw::Budget budget;
         {
@@ -2899,6 +3045,9 @@ private:
     std::vector<Proto> m_row;
     // the drawing objects: the shapes of the sheet kept whole, and where the cell is that the one being read is in
     QVector<odsdraw::SheetShape> m_shapes;
+    QHash<QString, OdsControl> m_forms;   // the form controls of the sheet by id (at most kMaxFormControls)
+    bool m_formsOver = false, m_formsDeep = false;
+    qint64 m_formsUnread = 0, m_labelsCut = 0, m_labelChars = 0;
     odsdraw::Counters m_drawCounters;
     bool m_shapesOver = false;
     struct NoteRaw {

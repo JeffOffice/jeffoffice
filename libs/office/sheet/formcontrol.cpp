@@ -789,6 +789,19 @@ bool patchControlsVml(const QByteArray &vml, const std::vector<FormControl> &was
     return true;
 }
 
+QByteArray controlsDrawingFor(const QByteArray &base, const QVector<FormControl> &controls)
+{
+    std::vector<FormControl> now;
+    for (FormControl c : controls) {
+        c.isNew = true;
+        c.shapeId = 0;
+        now.push_back(c);
+    }
+    const QByteArray vml = base.isEmpty() ? newControlsDrawing(1) : base;
+    QByteArray out;
+    return patchControlsVml(vml, {}, now, &out, nullptr, nullptr, base.isEmpty() ? 1 : 0) ? out : vml;
+}
+
 namespace {
 
 // The attribute's value range in a tag, or -1.

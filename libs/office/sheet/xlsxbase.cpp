@@ -647,7 +647,7 @@ public:
         m_out += hyperlinksXml(m_sheet.links);
         m_out += pageSetupElementsXml(m_sheet.page, QByteArray());
         if (!m_sheet.importedCharts.isEmpty() || !m_sheet.importedDrawing.isEmpty()) m_out += "<drawing r:id=\"rId1\"/>";   // (the drawing the charts of an older workbook are in: see writeBaseXlsx)
-        if (!m_sheet.importedNotes.isEmpty()) m_out += "<legacyDrawing r:id=\"rId3\"/>";   // (the drawing of the notes of an OpenDocument sheet: see writeBaseXlsx)
+        if (!m_sheet.importedNotes.isEmpty() || !m_sheet.importedControls.isEmpty()) m_out += "<legacyDrawing r:id=\"rId3\"/>";   // (the drawing of the notes and form controls of an OpenDocument sheet: see writeBaseXlsx)
         const QByteArray validationExtension = validationsExtensionXml(m_sheet.validations);
         if (!validationExtension.isEmpty()) {
             if (conditionalExtensions.isEmpty()) conditionalExtensions = "<extLst>" + validationExtension + "</extLst>";
@@ -972,14 +972,14 @@ std::shared_ptr<const Package> makeObjectPackage(const Workbook &book, std::shar
     for (int i = 0; i < book.info().sheets.size(); ++i) {
         if (foreign ? !foreign->mayHaveDrawings(i) : !(book.hasImportedPictures(i) || book.importedChartCount(i) > 0)) continue;
         Sheet sheet;
-        if (!book.readSheet(i, &sheet) || (sheet.importedDrawing.isEmpty() && sheet.importedCharts.isEmpty())) continue;
+        if (!book.readSheet(i, &sheet) || (sheet.importedDrawing.isEmpty() && sheet.importedCharts.isEmpty() && sheet.importedControls.isEmpty())) continue;
         for (const ImportedFrame &f : std::as_const(sheet.importedDrawing.frames))
             if (const std::optional<HeldObject> h = heldObjectOf(sheet.importedDrawing, f, &heldBudget)) {
                 (*held)[size_t(i)].push_back(*h);
                 anyHeld = true;
             }
         dropFramesOfObjects(&sheet.importedDrawing);
-        if (sheet.importedDrawing.isEmpty() && sheet.importedCharts.isEmpty()) continue;
+        if (sheet.importedDrawing.isEmpty() && sheet.importedCharts.isEmpty() && sheet.importedControls.isEmpty()) continue;
         const ImportedDrawing &d = sheet.importedDrawing;
         QVector<std::pair<QString, QString>> chartRels;   // (the relationship id and part of each chart of the older form)
         const QString sheetPart = baseSheetPart(i), drawingPart = QStringLiteral("/xl/drawings/drawing%1.xml").arg(++drawings);
@@ -1000,6 +1000,12 @@ std::shared_ptr<const Package> makeObjectPackage(const Workbook &book, std::shar
         for (const QByteArray &a : d.anchors) anchors += a;
         writer.addPart(drawingPart, newDrawingXml(anchors), QStringLiteral("application/vnd.openxmlformats-officedocument.drawing+xml"));
         writer.addRelationshipWithId(sheetPart, QStringLiteral("rId1"), drawingType, drawingPart);
+        if (!sheet.importedControls.isEmpty()) {
+            // (the form controls of an OpenDocument sheet are shown from a legacy drawing of the sheet's own, as the .xlsx form keeps them)
+            const QString vmlPart = QStringLiteral("/xl/drawings/vmlDrawing%1.vml").arg(drawings);
+            writer.addPart(vmlPart, controlsDrawingFor(QByteArray(), sheet.importedControls), QStringLiteral("application/vnd.openxmlformats-officedocument.vmlDrawing"));
+            writer.addRelationshipWithId(sheetPart, QStringLiteral("rId2"), QString(kRelNs) + QStringLiteral("/vmlDrawing"), vmlPart);
+        }
         QVector<QString> partOfMedia;
         for (const ImportedMedia &m : d.media) {
             const QString extension = m.name.mid(m.name.lastIndexOf(QLatin1Char('.')) + 1).toLower();
@@ -1155,6 +1161,7 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
     int objectFiles = 0;                                                  // the packages written for them
     std::vector<std::unique_ptr<Sheet>> readFirst(size_t(info.sheets.size()));   // (a sheet read to find its objects is kept to be written: it is read once)
     QSet<QString> mediaExtensions;
+    std::vector<bool> hasControls(size_t(info.sheets.size()), false);   // the sheets that have form controls of an OpenDocument file to write
     std::vector<bool> hasNotes(size_t(info.sheets.size()), false);   // the sheets that have notes of an OpenDocument file to write
     qint64 noteChars = 0;
     std::vector<qsizetype> noteLimit(size_t(info.sheets.size()), -1);   // the most notes of a sheet that are written (-1: all): the notes of all the sheets together are bounded as those of one workbook are
@@ -1186,7 +1193,11 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
                     noteLimit[size_t(i)] = fit;
                 }
             }
-            if (!wantDrawing || look.importedDrawing.isEmpty()) continue;
+            if (!look.importedControls.isEmpty()) hasControls[size_t(i)] = true;
+            if (!wantDrawing || look.importedDrawing.isEmpty()) {
+                if (hasControls[size_t(i)]) readFirst[size_t(i)] = std::make_unique<Sheet>(std::move(look));
+                continue;
+            }
             // (a workbook that a window holds the objects of has them written in the sheets as objects, not in the drawings)
             if (book.heldObjects()) {
                 dropFramesOfObjects(&look.importedDrawing);
@@ -1285,6 +1296,7 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
                 anyNotes = true;
                 types += "<Override PartName=\"/xl/comments" + num(i + 1) + ".xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.comments+xml\"/>";
             }
+        for (int i = 0; i < info.sheets.size(); ++i) anyNotes = anyNotes || hasControls[size_t(i)];
         if (anyNotes) types += "<Default Extension=\"vml\" ContentType=\"application/vnd.openxmlformats-officedocument.vmlDrawing\"/>";
         for (int c = 1; c <= charts; ++c) types += "<Override PartName=\"/xl/charts/chart" + num(c) + ".xml\" ContentType=\"application/vnd.openxmlformats-officedocument.drawingml.chart+xml\"/>";
         if (!coreProps.isEmpty()) types += "<Override PartName=\"/docProps/core.xml\" ContentType=\"" + QByteArray(kCorePartType) + "\"/>";
@@ -1343,6 +1355,7 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
                 noteLimit[size_t(i)] = fit;
             }
         }
+        if (!hasControls[size_t(i)]) sheet.importedControls.clear();
         if (!hasNotes[size_t(i)]) sheet.importedNotes.clear();
         else if (noteLimit[size_t(i)] >= 0 && sheet.importedNotes.size() > noteLimit[size_t(i)]) sheet.importedNotes.resize(noteLimit[size_t(i)]);
         // (the name a sheet has in a macro project is kept when the file carries one, and is the sheet's alone: a name that is not one, or that another sheet or the workbook has, is dropped)
@@ -1429,8 +1442,8 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
             zip.add(QStringLiteral("xl/drawings/_rels/drawing%1.xml.rels").arg(drawing), drawingRels, true);
             sheetRels += "<Relationship Id=\"rId1\" Type=\"" + QByteArray(kRelNs) + "/drawing\" Target=\"../drawings/drawing" + num(drawing) + ".xml\"/>";
         }
-        if (!sheet.importedNotes.isEmpty()) {
-            // the notes of an OpenDocument sheet: the comments (the text and author of each) and the drawing that has a shape for each (where it is, and whether it is shown)
+        if (!sheet.importedNotes.isEmpty() || !sheet.importedControls.isEmpty()) {
+            // the notes of an OpenDocument sheet: the comments (the text and author of each) and the drawing that has a shape for each (where it is, and whether it is shown); and its form controls, in the same drawing
             std::vector<NoteOp> ops;
             for (const ImportedNote &n : std::as_const(sheet.importedNotes)) {
                 NoteOp op;
@@ -1444,9 +1457,14 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
                 op.box = n.box;
                 ops.push_back(std::move(op));
             }
-            zip.add(QStringLiteral("xl/comments%1.xml").arg(i + 1), newCommentsPart(ops), true);
-            zip.add(QStringLiteral("xl/drawings/vmlDrawing%1.vml").arg(i + 1), newNotesDrawing(ops), true);
-            sheetRels += "<Relationship Id=\"rId2\" Type=\"" + QByteArray(kRelNs) + "/comments\" Target=\"../comments" + num(i + 1) + ".xml\"/>";
+            QByteArray vml;
+            if (!ops.empty()) {
+                zip.add(QStringLiteral("xl/comments%1.xml").arg(i + 1), newCommentsPart(ops), true);
+                vml = newNotesDrawing(ops);
+                sheetRels += "<Relationship Id=\"rId2\" Type=\"" + QByteArray(kRelNs) + "/comments\" Target=\"../comments" + num(i + 1) + ".xml\"/>";
+            }
+            if (!sheet.importedControls.isEmpty()) vml = controlsDrawingFor(vml, sheet.importedControls);
+            zip.add(QStringLiteral("xl/drawings/vmlDrawing%1.vml").arg(i + 1), vml, true);
             sheetRels += "<Relationship Id=\"rId3\" Type=\"" + QByteArray(kRelNs) + "/vmlDrawing\" Target=\"../drawings/vmlDrawing" + num(i + 1) + ".vml\"/>";
         }
         sheetRels += linkRelsXml(sheet.links);

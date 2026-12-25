@@ -85,6 +85,8 @@ bool patchControlsVml(const QByteArray &vml, const std::vector<FormControl> &was
 QByteArray patchControlProp(const QByteArray &xml, const FormControl &control);
 // The shape of one new control, with the id given.
 QByteArray controlShapeXml(const FormControl &control, qint64 shapeId);
+// `base` (a legacy drawing with its own shapes, a note drawing say; empty for none) with a shape for each of `controls`, as new controls are written (the numbers they ask for are not used).
+QByteArray controlsDrawingFor(const QByteArray &base, const QVector<FormControl> &controls);
 // The number in a shape's id attribute ("_x0000_s1025": 1025), 0 when it is not one of that form or is not a number from 1 to kMaxShapeId. Every part of the program that reads a shape's number
 // reads it so.
 int shapeNumberOf(QByteArrayView idAttribute);
