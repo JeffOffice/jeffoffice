@@ -6,6 +6,8 @@
 #include "office/theme.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
+#include <climits>
 #include <functional>
 #include <QHash>
 #include <QRegularExpression>
@@ -116,6 +118,16 @@ struct Writer {
     } noteKind[2];
     int notesWritten = 0, noteDepth = 0;
     qsizetype noteBytes = 0, mostNoteBytes = kMostNoteBytes;
+    // The comments: read once, on the first mark of one. `built` holds the group of each comment that is to be written (made when its range begins or its mark is met, and used once).
+    struct {
+        bool loaded = false;
+        QHash<int, CommentPart> byId;
+        const QVector<Relationship> *links = nullptr;
+        QHash<int, QByteArray> built;
+        QSet<int> decided, referenced;
+        int written = 0, depth = 0;
+        qsizetype bytes = 0;
+    } comment;
 
     explicit Writer(const Document &d, qsizetype mostNote = kMostNoteBytes) : doc(d), mostNoteBytes(mostNote) {}
 
@@ -605,6 +617,81 @@ struct Writer {
         return "{" + cs + "\\super " + text(mark) + body + "}";
     }
 
+    void loadComments()
+    {
+        if (comment.loaded) return;
+        comment.loaded = true;
+        QString target;
+        for (const Relationship &r : doc.mainRelationships)
+            if (!r.external && r.type.endsWith(QLatin1String("/comments"))) target = r.target;
+        if (target.isEmpty()) return;
+        for (const KeptPart &p : doc.parts) {
+            if (p.name.compare(target, Qt::CaseInsensitive) != 0 && !p.name.endsWith(QLatin1Char('/') + target, Qt::CaseInsensitive)) continue;
+            QVector<CommentPart> all;
+            if (!readComments(p.data, &all)) break;
+            for (CommentPart &c : all) comment.byId.insert(c.id, std::move(c));
+            for (auto links = doc.partRelationships.cbegin(); links != doc.partRelationships.cend(); ++links)
+                if (links.key().compare(p.name, Qt::CaseInsensitive) == 0) comment.links = &links.value();
+            break;
+        }
+    }
+
+    // The date as the file keeps it ("2026-03-05T10:20:00Z"), in the packed form of the format: minutes, hours, day, month, and years since 1900 in the bits of one number (the weekday bits stay 0, so that it is a positive number in 32 bits). 0 for none.
+    static qint64 packedDate(const QString &iso)
+    {
+        const QDateTime t = QDateTime::fromString(iso, Qt::ISODate).toUTC();
+        if (!t.isValid() || t.date().year() < 1900 || t.date().year() > 2411) return 0;
+        const QDate d = t.date();
+        return t.time().minute() | (t.time().hour() << 6) | (d.day() << 11) | (d.month() << 16) | ((d.year() - 1900) << 20);
+    }
+
+    static int commentIdIn(const QByteArray &raw)
+    {
+        static const QRegularExpression idIn(QStringLiteral("\\bw:id\\s*=\\s*\"(-?\\d+)\""));
+        const QRegularExpressionMatch m = idIn.match(QString::fromUtf8(raw));
+        return m.hasMatch() ? m.captured(1).toInt() : INT_MIN;
+    }
+
+    // Whether the comment of that Id is written, deciding once: its group is made now, checked against the limits before it is added, and kept for the place of its mark.
+    bool commentWanted(int id)
+    {
+        if (id == INT_MIN) return false;
+        if (comment.decided.contains(id)) return comment.built.contains(id);
+        comment.decided.insert(id);
+        loadComments();
+        const auto found = comment.byId.constFind(id);
+        if (found == comment.byId.cend()) {
+            note(QCoreApplication::translate("rtf", "comments whose words could not be found in the file"));
+            return false;
+        }
+        if (noteDepth > 0 || comment.depth > 0) {
+            note(QCoreApplication::translate("rtf", "comments inside notes (the words stay, the comments do not)"));
+            return false;
+        }
+        const QVector<Relationship> *const outerLinks = ownLinks;
+        ownLinks = comment.links ? comment.links : &noLinks;   // (a comment's ids never name the body's targets)
+        ++comment.depth;
+        QByteArray words = blocksText(found.value().blocks, 1);
+        --comment.depth;
+        ownLinks = outerLinks;
+        if (words.isEmpty()) words = "\\pard \\par\n";
+        if (comment.bytes + words.size() > mostNoteBytes) {   // (what the comment adds is checked before it is added)
+            note(QCoreApplication::translate("rtf", "comments past the most that are saved (they are left out)"));
+            return false;
+        }
+        ++comment.written;
+        comment.bytes += words.size();
+        const CommentPart &c = found.value();
+        QByteArray g;
+        if (!c.initials.isEmpty()) g += "{\\*\\atnid " + text(c.initials) + "}";
+        if (!c.author.isEmpty()) g += "{\\*\\atnauthor " + text(c.author) + "}";
+        g += "\\chatn{\\*\\annotation{\\*\\atnref " + QByteArray::number(id) + "}";
+        if (const qint64 d = packedDate(c.date)) g += "{\\*\\atndate " + QByteArray::number(d) + "}";
+        g += words + "}";
+        comment.built.insert(id, g);
+        return true;
+    }
+
     QByteArray inlines(const Paragraph &p)
     {
         QByteArray o;
@@ -667,7 +754,8 @@ struct Writer {
                 }
                 if (in.tag == QLatin1String("oMath") || in.tag == QLatin1String("oMathPara")) note(QStringLiteral("equations (their text is kept)"));
                 if (in.tag == QLatin1String("commentRangeStart") || in.tag == QLatin1String("commentRangeEnd")) {
-                    note(QStringLiteral("comments"));
+                    const int id = commentIdIn(in.raw);
+                    if (commentWanted(id)) o += (in.tag == QLatin1String("commentRangeStart") ? "{\\*\\atrfstart " : "{\\*\\atrfend ") + QByteArray::number(id) + "}";
                     continue;
                 }
                 if (in.tag == QLatin1String("ins") || in.tag == QLatin1String("del") || in.tag == QLatin1String("moveFrom") || in.tag == QLatin1String("moveTo")) {
@@ -733,7 +821,11 @@ struct Writer {
                 continue;
             }
             if (in.raw.contains("commentReference")) {
-                note(QStringLiteral("comments"));
+                const int id = commentIdIn(in.raw);
+                if (commentWanted(id) && comment.built.contains(id)) {
+                    o += comment.built.take(id);   // (once: a second mark of the same comment writes nothing)
+                    comment.referenced.insert(id);
+                }
                 continue;
             }
             if (in.raw.contains("oMath")) note(QStringLiteral("equations (their text is kept)"));
@@ -1015,6 +1107,20 @@ QByteArray writeRtf(const Document &doc, QStringList *notKept, QString *error, q
         w.loadNotes(kind);
         for (auto n = w.noteKind[kind].byId.cbegin(); n != w.noteKind[kind].byId.cend(); ++n)
             if (!w.noteKind[kind].referenced.contains(n.key())) w.note(QCoreApplication::translate("rtf", "notes with no place in the text (their words are left out)"));
+    }
+    w.loadComments();
+    for (auto c = w.comment.byId.cbegin(); c != w.comment.byId.cend(); ++c)
+        if (!w.comment.decided.contains(c.key())) w.note(QCoreApplication::translate("rtf", "comments with no place in the text (they are left out)"));
+    if (w.comment.written > 0) {
+        // (The file has no place for who a comment answers, or whether it is settled: each is written as a comment of its own, still open.)
+        for (const Relationship &r : doc.mainRelationships) {
+            if (r.external || !r.type.endsWith(QLatin1String("/commentsExtended"))) continue;
+            for (const KeptPart &p : doc.parts) {
+                if (p.name.compare(r.target, Qt::CaseInsensitive) != 0 && !p.name.endsWith(QLatin1Char('/') + r.target, Qt::CaseInsensitive)) continue;
+                if (p.data.contains("paraIdParent")) w.note(QCoreApplication::translate("rtf", "which comments are replies (each is saved as a comment of its own)"));
+                if (p.data.contains("done=\"1\"") || p.data.contains("done=\"true\"")) w.note(QCoreApplication::translate("rtf", "which comments are resolved (they are saved as open)"));
+            }
+        }
     }
     if (notKept) *notKept = w.lost;
     return o;
