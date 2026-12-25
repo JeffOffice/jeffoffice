@@ -20,6 +20,7 @@
 #include "sheet/xmlscan.h"
 #include "sheet/xlsxsave.h"
 
+#include <QRegularExpression>
 #include <QXmlStreamReader>
 
 class SheetOdsTests : public QObject {
@@ -1827,12 +1828,47 @@ private Q_SLOTS:
         QCOMPARE(through.importedControls[5].checked, 2);
     }
 
-    // A workbook with no controls is written with no form element, no draw:control, and no declaration of the form namespace: the file is what it was before controls were written.
+    // A workbook with no controls is written with no form element, no draw:control, and no declaration of the form namespace: the whole of its content.xml is what it was before controls were written
+    // (the widths and heights, which come from the font of the machine, are not compared).
     void aWorkbookWithNoControlsWritesNoFormParts()
     {
-        const QByteArray content = odsContent(saveToOds(open(simple(table(QStringLiteral("S"), row(floatCell(1)))))));
+        QString content = QString::fromUtf8(odsContent(saveToOds(open(simple(table(QStringLiteral("S"), row(floatCell(1))))))));
         QVERIFY(!content.isEmpty());
-        for (const char *word : {"office:forms", "xmlns:form", "form:", "draw:control"}) QVERIFY2(!content.contains(word), word);
+        content.replace(QRegularExpression(QStringLiteral("style:column-width=\"[^\"]*\"")), QStringLiteral("style:column-width=\"@W\""));
+        content.replace(QRegularExpression(QStringLiteral("style:row-height=\"[^\"]*\"")), QStringLiteral("style:row-height=\"@H\""));
+        const QString recorded = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+            "<office:document-content xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:meta=\"urn:oasis:names:tc:opendocument:xmlns:meta:1.0\" xmlns:number=\"urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0\" xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\" xmlns:of=\"urn:oasis:names:tc:opendocument:xmlns:of:1.2\" xmlns:config=\"urn:oasis:names:tc:opendocument:xmlns:config:1.0\" xmlns:calcext=\"urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0\" xmlns:tableooo=\"http://openoffice.org/2009/table\" xmlns:loext=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\" xmlns:jo=\"urn:jeffoffice:odf-extension\" office:version=\"1.2\">"
+            "<office:scripts/>"
+            "<office:font-face-decls>"
+            "</office:font-face-decls>"
+            "<office:automatic-styles>"
+            "<style:style style:name=\"ta1\" style:family=\"table\" style:master-page-name=\"Default\">"
+            "<style:table-properties/>"
+            "</style:style>"
+            "<style:style style:name=\"co1\" style:family=\"table-column\">"
+            "<style:table-column-properties fo:break-before=\"auto\" style:column-width=\"@W\"/>"
+            "</style:style>"
+            "<style:style style:name=\"ro1\" style:family=\"table-row\">"
+            "<style:table-row-properties style:row-height=\"@H\" fo:break-before=\"auto\" style:use-optimal-row-height=\"true\"/>"
+            "</style:style>"
+            "</office:automatic-styles>"
+            "<office:body>"
+            "<office:spreadsheet>"
+            "<table:calculation-settings table:case-sensitive=\"false\" table:search-criteria-must-apply-to-whole-cell=\"true\" table:automatic-find-labels=\"false\" table:use-regular-expressions=\"false\" table:use-wildcards=\"true\">"
+            "<table:null-date table:value-type=\"date\" table:date-value=\"1899-12-30\"/>"
+            "</table:calculation-settings>"
+            "<table:table table:name=\"S\" table:style-name=\"ta1\">"
+            "<table:table-column table:style-name=\"co1\" table:number-columns-repeated=\"1\"/>"
+            "<table:table-row table:style-name=\"ro1\">"
+            "<table:table-cell office:value-type=\"float\" office:value=\"1\" calcext:value-type=\"float\">"
+            "<text:p>1</text:p>"
+            "</table:table-cell>"
+            "</table:table-row>"
+            "</table:table>"
+            "</office:spreadsheet>"
+            "</office:body>"
+            "</office:document-content>");
+        QCOMPARE(content, recorded);
     }
 
     // A linked cell on a sheet that the workbook does not have is kept as the text it is (as the .xlsx form's save keeps it) and is written again as it was: nothing is opened or looked up, and the
