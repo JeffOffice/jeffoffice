@@ -1375,6 +1375,25 @@ private Q_SLOTS:
         QVERIFY2(all.contains(QLatin1String("comments with no place in the text (they are left out)")), qPrintable(all));
     }
 
+    void aReferenceWhoseRunHoldsAnotherNumberedElementGetsItsOwnComment()
+    {
+        // The run's properties hold a tracked change that has an id of its own, ahead of the reference's.
+        const QByteArray run = "<w:r><w:rPr><w:ins w:id=\"77\" w:author=\"Kim\"/></w:rPr><w:commentReference w:id=\"3\"/></w:r>";
+        const QByteArray docx = docxWithComments("<w:p>" + wr("a") + cStart(3) + wr("b") + cEnd(3) + run + "</w:p>", cPart(3, "<w:p>" + wr("right words") + "</w:p>") + cPart(77, "<w:p>" + wr("wrong words") + "</w:p>"));
+        QByteArray file;
+        QStringList left;
+        const Document back = reopened(docx, &file, &left);
+        QVERIFY2(file.contains("{\\*\\atnref 3}"), file.constData());
+        QVERIFY2(!file.contains("wrong words") && !file.contains("{\\*\\atnref 77}"), file.constData());
+        QCOMPARE(commentsOf(back).size(), 1);
+        QVERIFY2(!left.join(QLatin1Char('|')).contains(QLatin1String("could not be found")), qPrintable(left.join(QLatin1Char('|'))));
+        // The same inside a tracked insertion that has an id of its own.
+        const QByteArray wrapped = "<w:ins w:id=\"77\" w:author=\"Kim\"><w:r><w:commentReference w:id=\"3\"/></w:r></w:ins>";
+        const QByteArray docx2 = docxWithComments("<w:p>" + wr("a") + cStart(3) + wr("b") + cEnd(3) + wrapped + "</w:p>", cPart(3, "<w:p>" + wr("right words") + "</w:p>") + cPart(77, "<w:p>" + wr("wrong words") + "</w:p>"));
+        reopened(docx2, &file, &left);
+        QVERIFY2(file.contains("{\\*\\atnref 3}") && !file.contains("{\\*\\atnref 77}"), file.constData());
+    }
+
     void theWordsOfCommentsNeverPassTheMostInAllAndOnlyMoreThanOneMarkWritesOne()
     {
         const QByteArray words(120, 'a');
