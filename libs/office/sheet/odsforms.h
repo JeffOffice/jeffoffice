@@ -22,6 +22,8 @@ namespace jp::office::sheet {
 constexpr int kMaxFormNesting = 32;
 // The words of a label (real ones are a few words) and all the labels of a sheet.
 constexpr int kMaxControlLabel = 10000;
+// The words of a control's name (real ones are a few words; the name is not on the sheet).
+constexpr int kMaxControlName = 1000;
 constexpr qint64 kMaxControlLabelTotal = 1000000;
 // The controls and shapes of a document that are counted to check that each shape has its description.
 constexpr qint64 kMaxControlIdsCounted = 100000;
@@ -42,8 +44,8 @@ struct OdsControl {
 bool odsControlHeld(QStringView element);
 QString odsControlKindName(QStringView element);
 // The control `element` describes, from its form attributes (their names without the prefix); false if the model has no kind for it. `renames` are the sheet names made valid for the .xlsx form.
-// `unread` counts a link or range that is no cell address, `cut` a label cut to the limit; `labelChars` counts the labels of the sheet so far.
-bool odsControlOf(QStringView element, const QHash<QString, QString> &a, const QHash<QString, QString> &renames, OdsControl *out, qint64 *unread, qint64 *cut, qint64 *labelChars);
+// `unread` counts a link or range that is no cell address, `cut` a label cut to the limit, `nameCut` a name cut to its limit; `labelChars` counts the labels and names of the sheet so far.
+bool odsControlOf(QStringView element, const QHash<QString, QString> &a, const QHash<QString, QString> &renames, OdsControl *out, qint64 *unread, qint64 *cut, qint64 *nameCut, qint64 *labelChars);
 
 // A cell address of the standard ("$Sheet1.$A$1", "'My Sheet'.B2", ".C3") or a range of two as the .xlsx form writes it ("Sheet1!$A$1"); empty for one that is not an address or is outside the sheet.
 QString odsControlRef(const QString &address, bool range, const QHash<QString, QString> &renames);

@@ -131,7 +131,7 @@ QString odsControlRef(const QString &address, bool range, const QHash<QString, Q
     return out;
 }
 
-bool odsControlOf(QStringView element, const QHash<QString, QString> &a, const QHash<QString, QString> &renames, OdsControl *out, qint64 *unread, qint64 *cut, qint64 *labelChars)
+bool odsControlOf(QStringView element, const QHash<QString, QString> &a, const QHash<QString, QString> &renames, OdsControl *out, qint64 *unread, qint64 *cut, qint64 *nameCut, qint64 *labelChars)
 {
     const Kind *found = nullptr;
     for (const Kind &k : kKinds)
@@ -139,7 +139,17 @@ bool odsControlOf(QStringView element, const QHash<QString, QString> &a, const Q
     if (!found) return false;
     OdsControl c;
     c.kind = found->kind;
-    c.name = a.value(QStringLiteral("name"));
+    QString name = a.value(QStringLiteral("name"));
+    if (name.size() > kMaxControlName) {
+        name.truncate(kMaxControlName);
+        ++*nameCut;
+    }
+    if (*labelChars + name.size() > kMaxControlLabelTotal) {
+        name.clear();
+        ++*nameCut;
+    }
+    *labelChars += name.size();
+    c.name = name;
     c.prints = a.value(QStringLiteral("printable")) != QLatin1String("false");
     QString label = a.value(QStringLiteral("label"));
     if (label.size() > kMaxControlLabel) {
