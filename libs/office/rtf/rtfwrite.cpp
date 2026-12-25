@@ -19,6 +19,7 @@ using namespace wml;
 namespace {
 
 constexpr int kMostDepth = 8;   // tables inside tables are written down to here; deeper ones are written as their paragraphs
+constexpr qsizetype kMostNoteBytes = 64 << 20;   // the words of notes written in all (real files: under a megabyte); the notes past it are left out, as past kMaxNotes
 
 
 // ---- what a row or a cell says, from its start tag and properties as the .docx writer keeps them (a block of a table that was edited has no parsed marks)
@@ -107,6 +108,14 @@ struct Writer {
     QHash<int, int> listNumber;         // numId -> \ls
     QVector<int> listOrder;             // the numIds, in the order of the list override table
     QByteArray pending;                 // the text of the body under construction
+    // The notes of the document by kind (0 footnotes, 1 endnotes): read once, on the first reference, with the relationships of their part.
+    struct NoteKind {
+        bool loaded = false;
+        QHash<int, QVector<Block>> byId;
+        const QVector<Relationship> *links = nullptr;
+    } noteKind[2];
+    int notesWritten = 0, noteDepth = 0;
+    qsizetype noteBytes = 0;
 
     explicit Writer(const Document &d) : doc(d) {}
 
@@ -523,6 +532,70 @@ struct Writer {
         return o + run(props) + (o.size() > 1 && run(props).isEmpty() ? " " : "") + text(words) + "}";
     }
 
+    // ---- notes
+    static bool marksFollow(const QByteArray &raw)
+    {
+        static const QRegularExpression on(QStringLiteral("customMarkFollows\\s*=\\s*\"(?:1|true|on)\""));
+        return on.match(QString::fromUtf8(raw)).hasMatch();
+    }
+
+    void loadNotes(int kind)
+    {
+        NoteKind &k = noteKind[kind];
+        if (k.loaded) return;
+        k.loaded = true;
+        const QLatin1String suffix(kind ? "/endnotes" : "/footnotes");
+        QString target;
+        for (const Relationship &r : doc.mainRelationships)
+            if (!r.external && r.type.endsWith(suffix)) target = r.target;
+        if (target.isEmpty()) return;
+        for (const KeptPart &p : doc.parts) {
+            if (p.name.compare(target, Qt::CaseInsensitive) != 0 && !p.name.endsWith(QLatin1Char('/') + target, Qt::CaseInsensitive)) continue;
+            QVector<NotePart> notes;
+            if (!readNotes(p.data, &notes)) break;
+            for (NotePart &n : notes)
+                if (n.type.isEmpty()) k.byId.insert(n.id, std::move(n.blocks));
+            for (auto links = doc.partRelationships.cbegin(); links != doc.partRelationships.cend(); ++links)
+                if (links.key().compare(p.name, Qt::CaseInsensitive) == 0) k.links = &links.value();
+            break;
+        }
+    }
+
+    // A note where its reference stands: the group holding the note's paragraphs. The mark is the automatic number (\chftn, here and at the head of the words) or the reference's own words.
+    QByteArray noteGroup(int kind, const QByteArray &raw, const QString &mark, const RunProps &props)
+    {
+        static const QRegularExpression idIn(QStringLiteral("\\bw:id\\s*=\\s*\"(-?\\d+)\""));
+        const QRegularExpressionMatch m = idIn.match(QString::fromUtf8(raw));
+        loadNotes(kind);
+        NoteKind &k = noteKind[kind];
+        const auto found = m.hasMatch() ? k.byId.constFind(m.captured(1).toInt()) : k.byId.cend();
+        if (found == k.byId.cend()) {
+            note(QCoreApplication::translate("rtf", "notes whose words could not be found in the file"));
+            return QByteArray();
+        }
+        if (noteDepth > 0) {
+            note(QCoreApplication::translate("rtf", "notes inside notes (the mark stays, the words do not)"));
+            return mark.isEmpty() ? "{\\super\\chftn}" : "{\\super " + text(mark) + "}";
+        }
+        if (notesWritten >= kMaxNotes || noteBytes >= kMostNoteBytes) {
+            note(QCoreApplication::translate("rtf", "notes past the most that are saved (their words are left out)"));
+            return QByteArray();
+        }
+        ++notesWritten;
+        const QVector<Relationship> *const outerLinks = ownLinks;
+        ownLinks = k.links;
+        ++noteDepth;
+        QByteArray words = blocksText(found.value(), 1);
+        --noteDepth;
+        ownLinks = outerLinks;
+        if (words.isEmpty()) words = "\\pard \\par\n";
+        noteBytes += words.size();
+        const QByteArray cs = !props.style.isEmpty() && styleNumber.contains(props.style) ? "\\cs" + QByteArray::number(styleNumber.value(props.style)) : QByteArray();
+        const QByteArray body = "{\\footnote" + QByteArray(kind ? "\\ftnalt" : "") + " " + words + "}";
+        if (mark.isEmpty()) return "{" + cs + "\\super\\chftn" + body + "}";
+        return "{" + cs + "\\super " + text(mark) + body + "}";
+    }
+
     QByteArray inlines(const Paragraph &p)
     {
         QByteArray o;
@@ -535,9 +608,13 @@ struct Writer {
             bool open = false;   // a field inside its code began: its group and the code before it are written, the rest of the code follows the inner field
         };
         QVector<LooseField> fields;   // the fields whose marks are separate pieces of the paragraph
-        for (const Inline &in : p.content) {
+        int markSkip = 0;             // the letters of the next run of text that are a note's mark (written with the note)
+        for (qsizetype index = 0; index < p.content.size(); ++index) {
+            const Inline &in = p.content[index];
             if (in.kind == Inline::Text) {
-                if (!in.text.isEmpty()) o += group(in.props, in.text);
+                const QString words = markSkip ? in.text.mid(markSkip) : in.text;
+                markSkip = 0;
+                if (!words.isEmpty()) o += group(in.props, words);
                 continue;
             }
             if (in.kind == Inline::ParaAtom) {
@@ -547,7 +624,7 @@ struct Writer {
                         const QString tag = QString::fromUtf8(in.raw);
                         QString link;
                         if (const auto m = rid.match(tag); m.hasMatch())
-                            for (const Relationship &r : doc.mainRelationships)
+                            for (const Relationship &r : (ownLinks ? *ownLinks : doc.mainRelationships))
                                 if (r.id == m.captured(1)) link = r.target;
                         if (link.isEmpty())
                             if (const auto m = anchor.match(tag); m.hasMatch()) link = QStringLiteral("#") + m.captured(1);
@@ -631,8 +708,19 @@ struct Writer {
                 else note(QStringLiteral("drawings, shapes, and text boxes"));
                 continue;
             }
+            if (in.tag == QLatin1String("footnoteRef") || in.tag == QLatin1String("endnoteRef")) {
+                // (the automatic mark at the head of a note's words)
+                o += "{" + (!in.props.style.isEmpty() && styleNumber.contains(in.props.style) ? "\\cs" + QByteArray::number(styleNumber.value(in.props.style)) : QByteArray()) + "\\super\\chftn}";
+                continue;
+            }
             if (in.raw.contains("footnoteReference") || in.raw.contains("endnoteReference")) {
-                note(QStringLiteral("footnotes and endnotes"));
+                // (a reference that says its mark follows has the mark in the text after it: written with the note, and not again as text)
+                QString mark;
+                if (!in.display.isEmpty() && index + 1 < p.content.size() && p.content[index + 1].kind == Inline::Text && p.content[index + 1].text.startsWith(in.display) && marksFollow(in.raw)) {
+                    mark = in.display;
+                    markSkip = int(mark.size());
+                }
+                o += noteGroup(in.raw.contains("endnoteReference") ? 1 : 0, in.raw, mark, in.props);
                 continue;
             }
             if (in.raw.contains("commentReference")) {

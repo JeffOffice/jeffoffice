@@ -794,6 +794,28 @@ private Q_SLOTS:
         QVERIFY(!p.part(QStringLiteral("/customXml/item2.xml")).size());
     }
 
+    // Save as .rtf through the document's own save path keeps the notes, and the notice no longer lists them as left out.
+    void aSaveAsRtfKeepsTheFootnotesAndEndnotesAndDoesNotTellThemLeftOut()
+    {
+        const QByteArray body = para(run("Text") + "<w:r><w:footnoteReference w:id=\"2\"/></w:r>" + run(" more") + "<w:r><w:endnoteReference w:id=\"2\"/></w:r>");
+        auto doc = open(makeDocxNotes(body, QByteArray(kSeparators) + noteXml("footnote", 2, "Foot words"), noteXml("endnote", 2, "End words")));
+        QVERIFY(doc);
+        QStringList left;
+        QString err;
+        const QByteArray file = doc->toRtf(&err, &left);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        QVERIFY2(!left.join(QLatin1Char('|')).contains(QLatin1String("footnotes")), qPrintable(left.join(QLatin1Char('|'))));
+        auto again = WriteDoc::fromRtf(file);
+        QVERIFY(again);
+        const QByteArray zip = again->toDocx();
+        office::Package p;
+        QVERIFY(p.read(zip));
+        QVERIFY(p.part(QStringLiteral("/word/footnotes.xml")).contains("Foot words"));
+        QVERIFY(p.part(QStringLiteral("/word/endnotes.xml")).contains("End words"));
+        const QByteArray bodyXml = p.part(QStringLiteral("/word/document.xml"));
+        QVERIFY(bodyXml.contains("<w:footnoteReference") && bodyXml.contains("<w:endnoteReference"));
+    }
+
     // ---- footnote and endnote numbering
     void footnoteNumbersShowTheFormatAndTheStartTheSettingsGive()
     {
