@@ -2210,7 +2210,9 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
             }
     };
     // (a dialog is looked at as it opens: its pages and buttons are made by then)
+    int opened = 0;   // (windows that opened since the count was set to 0: a document dialog that opens none is a failure)
     watch.onShown = [&](QWidget *shown) {
+        if (qobject_cast<QDialog *>(shown) && !qobject_cast<QMessageBox *>(shown)) ++opened;
         if (auto *menu = qobject_cast<QMenu *>(shown)) {
             QStringList lines;
             QSet<const QMenu *> seen;
@@ -2226,6 +2228,7 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
             return;
         }
         looked.insert(key);
+        if (qEnvironmentVariableIsSet("JP_NAMES_TRACE")) std::fprintf(stderr, "names: dialog %s (%s)\n", qPrintable(title), qPrintable(current));
         clock.start();
         note(a11y::unnamedIn(app.name, QStringLiteral("dialog ") + title, shown));
         walkMs += clock.elapsed();
@@ -2337,8 +2340,65 @@ QStringList checkAccessibleNames(Adapter &app, int *total, int cap)
             runMs += phase.elapsed();
         }
     }
+    // The dialogs that a person reaches only with a document set up (a selection, a table, a field): each in a window put back as launched, opened by the program's own code, walked as it shows, and
+    // closed; one that does not open within `ceiling` ms (a hang) is closed for it, and one that opens nothing is a failure.
+    constexpr int documentDialogCeilingMs = 20000;
+    int documentDialogsOpened = 0;
+    for (const Adapter::DocumentDialog &d : std::as_const(app.documentDialogs)) {
+        if (!only.isEmpty() && std::none_of(only.begin(), only.end(), [&](const QString &o) { return d.name.startsWith(o); })) continue;
+        const QString where = QStringLiteral("document dialog ") + d.name;
+        if (!w || !w->isVisible() || !app.reset) {
+            w.reset();
+            drain();
+            w = pool.take();
+            reused = 0;
+        } else {
+            app.reset(w.get(), false);
+            app.settle(w.get());
+        }
+        if (!w) {
+            found << app.name + QLatin1String(" / ") + where + QLatin1String(" / no window to open it in");
+            break;
+        }
+        if (app.listen) app.listen(w.get(), &watch);
+        bool entered = d.context.isEmpty();
+        for (const Adapter::Context &c : std::as_const(app.contexts))
+            if (c.name == d.context && !c.fileOnly) {
+                c.enter(w.get(), false);
+                entered = true;
+            }
+        if (!entered) {
+            found << app.name + QLatin1String(" / ") + where + QLatin1String(" / the place \"") + d.context + QLatin1String("\" is not one of the app's contexts");
+            continue;
+        }
+        app.settle(w.get());
+        current = where;
+        w->raise();
+        activate(w.get());
+        drain();
+        watch.begin();
+        opened = 0;
+        QElapsedTimer limit;
+        limit.start();
+        QTimer ceiling;
+        ceiling.setSingleShot(true);
+        QObject::connect(&ceiling, &QTimer::timeout, &watch, [] {
+            for (QWidget *top : QApplication::topLevelWidgets())
+                if (auto *dialog = qobject_cast<QDialog *>(top); dialog && dialog->isVisible()) dialog->done(QDialog::Rejected);
+        });
+        ceiling.start(documentDialogCeilingMs);
+        d.open(w.get());
+        ceiling.stop();
+        drain();
+        if (!opened) found << app.name + QLatin1String(" / ") + where + QLatin1String(" / did not open: the program showed no dialog") + (limit.elapsed() >= documentDialogCeilingMs ? QLatin1String(" (closed after the time limit)") : QString());
+        ++documentDialogsOpened;
+        if (w->isVisible())
+            for (QWidget *picker : w->findChildren<QWidget *>(QStringLiteral("eyedropperOverlay"))) QTest::keyClick(picker, Qt::Key_Escape);
+        drain();
+    }
     w.reset();
     drain();
+    qInfo("screen reader names: %d document dialogs opened", documentDialogsOpened);
     qInfo("screen reader names: %d controls looked at, %d lines repeated, %d windows not looked at again; ms: %lld getting ready, %lld running commands (%lld of them walking controls); %lld making the window active", a11y::examined(), repeats, skipped, setupMs, runMs, walkMs, activeMs);
     // The controls still to be named, from the file a person lowers as they are fixed: `app|class|object name|most that may be found` (a count that only goes down).
     QHash<QString, int> allowed;
