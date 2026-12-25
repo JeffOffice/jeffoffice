@@ -348,6 +348,7 @@ bool computePivot(const PivotTable &t, const PivotCache &c, PivotGrid *out, QStr
 {
     *out = PivotGrid();
     if (options.calcWorkDone) *options.calcWorkDone = 0;
+    if (options.rankWorkDone) *options.rankWorkDone = 0;
     auto fail = [&](const QString &m) {
         if (why) *why = m;
         return false;
@@ -1388,6 +1389,8 @@ bool computePivot(const PivotTable &t, const PivotCache &c, PivotGrid *out, QStr
                 if (f != byPath.end()) (*out)[i] = f->second;
             }
         };
+        std::vector<std::vector<double>> placeOf(size_t(std::max(D, 1)));   // (for a rank: the place at each cell, made when first wanted)
+        qint64 rankWork = 0;
         std::vector<std::vector<double>> running(size_t(std::max(D, 1)));   // (for a running total: its sum at each cell, made when first wanted)
         auto number = [&](const PivotCell &c, double *v) {
             if (c.kind != PivotCell::Number) return false;
@@ -1468,14 +1471,33 @@ bool computePivot(const PivotTable &t, const PivotCache &c, PivotGrid *out, QStr
                     const int me = side->placeOf[size_t(ownLine)];
                     auto cellOf = [&](int line) -> const PivotCell & { return onRows ? raw[size_t(line) * nCI + ci] : raw[size_t(ri) * nCI + line]; };
                     if (df.showDataAs == QLatin1String("rankAscending") || df.showDataAs == QLatin1String("rankDescending")) {
-                        // (the place of the value among those of the group's lines, 1 for the largest, or for the smallest when ascending)
+                        // (the place of the value among those of the group's lines, 1 for the largest, or for the smallest when ascending; a tie shares its place and the next place
+                        // is skipped. The values of each group are sorted once for the value field and the places kept, not counted again at each cell)
                         const bool up = df.showDataAs == QLatin1String("rankAscending");
-                        int place = 1;
-                        for (int line : sibs) {
-                            double x = 0;
-                            if (number(cellOf(line), &x) && (up ? x < v : x > v)) ++place;
+                        std::vector<double> &place = placeOf[size_t(d)];
+                        if (place.empty()) {
+                            place.assign(size_t(nRI) * nCI, 0);
+                            std::vector<double> sorted;
+                            const int others = onRows ? nCI : nRI;
+                            for (const auto &grp : side->group)
+                                for (int o = 0; o < others; ++o) {
+                                    sorted.clear();
+                                    for (int line : grp.second) {
+                                        double x = 0;
+                                        if (number(onRows ? raw[size_t(line) * nCI + o] : raw[size_t(o) * nCI + line], &x)) sorted.push_back(x);
+                                    }
+                                    std::sort(sorted.begin(), sorted.end());
+                                    rankWork += qint64(sorted.size()) * 2;
+                                    for (int line : grp.second) {
+                                        const size_t cellAt = onRows ? size_t(line) * nCI + o : size_t(o) * nCI + line;
+                                        double x = 0;
+                                        if (!number(raw[cellAt], &x)) continue;
+                                        place[cellAt] = up ? double(std::lower_bound(sorted.begin(), sorted.end(), x) - sorted.begin()) + 1
+                                                           : double(sorted.end() - std::upper_bound(sorted.begin(), sorted.end(), x)) + 1;
+                                    }
+                                }
                         }
-                        pc.number = place;
+                        pc.number = place[size_t(ri) * nCI + ci];
                     } else if (df.showDataAs == QLatin1String("percentOfParent")) {
                         // (the value of the line that holds the base field's item this line is under, or is: the same line of the other axis; 100% at the base field's own level)
                         const Tuple &own = onRows ? rowPath[size_t(ri)] : colPath[size_t(ci)];
@@ -1537,6 +1559,7 @@ bool computePivot(const PivotTable &t, const PivotCache &c, PivotGrid *out, QStr
                 pc.numFmtId = df.numFmtCode.isEmpty() ? df.numFmtId : -2 - d;
                 shown[at] = pc;
             }
+        if (options.rankWorkDone) *options.rankWorkDone = rankWork;
     }
     for (int ri = 0; ri < nRI; ++ri) {
         for (int ci = 0; ci < nCI; ++ci) {
