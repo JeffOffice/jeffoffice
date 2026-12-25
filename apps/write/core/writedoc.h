@@ -489,6 +489,11 @@ public:
         {
             if (m_doc && --m_doc->m_groupDepth == 0) m_doc->m_openGroup = 0;   // (a document that went while the group lived has nothing to close)
         }
+        // The steps of every group made with the same `session` (0 at first, set here) are one step of Undo: words typed in a shape that grows with them go in many times and are one step.
+        StepGroup(WriteDoc &doc, quint64 &session) : m_doc(&doc)
+        {
+            if (doc.m_groupDepth++ == 0) doc.m_openGroup = session != 0 ? session : (session = doc.m_nextGroup++);
+        }
         StepGroup(const StepGroup &) = delete;
         StepGroup &operator=(const StepGroup &) = delete;
 

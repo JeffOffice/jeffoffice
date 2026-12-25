@@ -423,6 +423,7 @@ bool setTextBoxStory(WriteDoc &doc, int position, QTextDocument *story, bool *re
 struct TextBoxLook {
     QString anchor = QStringLiteral("t");
     bool wrap = true, autofit = false;
+    bool grows = false;   // "resize shape to fit text": the shape is as tall as its words (turned words: as wide)
     QMarginsF insets = QMarginsF(7.2, 3.6, 7.2, 3.6);
 };
 TextBoxLook textBoxLook(const WriteDoc &doc, int position);

@@ -1794,10 +1794,15 @@ bool PageView::beginShapeTextEdit(const QString &typed)
         });
     });
     connect(m_shapeEditor, &ShapeTextEdit::formatChanged, this, &PageView::shapeTextLookChanged);
+    m_shapeGrows = box.grows;
+    m_shapeSession = 0;
+    connect(m_shapeEditor, &ShapeTextEdit::formatChanged, this, &PageView::growShapeWithWords);
     // (the words are in the document before it is written to bytes: a save, a recovery copy, an export)
     m_doc->setFlushHook([this] { commitShapeText(false); });
     m_shapeEditor->begin(std::move(story), r.toRect(), look, typed);
+    m_shapeWordsSize = m_shapeEditor->document()->size();
     Q_EMIT shapeTextLookChanged();
+    growShapeWithWords();
     return true;
 }
 
@@ -1813,6 +1818,8 @@ bool PageView::endShapeTextEdit(bool keep)
         m_doc->pictureNotice.clear();
         std::unique_ptr<QTextDocument> story = editor->snapshot();
         const WriteDoc::StepName stepName(*m_doc, tr("Typing"));
+        quint64 none = 0;
+        const WriteDoc::StepGroup session(*m_doc, m_shapeGrows ? m_shapeSession : none);
         if (setTextBoxStory(*m_doc, position, story.get(), &refused)) {
             selectPicture(position);
             Q_EMIT contentChanged();
@@ -1826,6 +1833,8 @@ bool PageView::endShapeTextEdit(bool keep)
     editor->take();
     m_shapeEditor = nullptr;
     m_shapeEditorAt = -1;
+    m_shapeGrows = false;
+    m_shapeSession = 0;
     if (m_doc) m_doc->setFlushHook(nullptr);
     editor->disconnect(this);
     editor->deleteLater();
@@ -1844,6 +1853,8 @@ bool PageView::commitShapeText(bool close)
     m_doc->pictureNotice.clear();
     std::unique_ptr<QTextDocument> story = m_shapeEditor->snapshot();
     const WriteDoc::StepName stepName(*m_doc, tr("Typing"));
+    quint64 none = 0;
+    const WriteDoc::StepGroup session(*m_doc, m_shapeGrows ? m_shapeSession : none);
     if (setTextBoxStory(*m_doc, m_shapeEditorAt, story.get(), &refused)) {
         Q_EMIT contentChanged();
     } else if (refused) {
@@ -1851,6 +1862,28 @@ bool PageView::commitShapeText(bool close)
         return false;
     }
     return true;
+}
+
+void PageView::growShapeWithWords()
+{
+    if (!m_shapeEditor || !m_shapeGrows || m_growingShape || !m_shapeEditor->changed() || !m_doc) return;
+    // (The shape's size follows the words' height, so only a change of it is worth the work: a letter that stays in its line, or a key that moves the caret, leaves the shape as it is.)
+    const QSizeF size = m_shapeEditor->document()->size();
+    if (size == m_shapeWordsSize) return;
+    m_shapeWordsSize = size;
+    m_growingShape = true;
+    const int position = m_shapeEditorAt;
+    if (commitShapeText(false)) {
+        // (The shape's new size is in the document: the words are set in it, from where it is.)
+        const PictureInfo info = pictureAt(*m_doc, m_doc->story(), position);
+        QRectF r;
+        if (info.valid && pictureRect(position, &r)) {
+            const double s = scale();
+            r.setSize(QSizeF(info.width * s, info.height * s));
+            m_shapeEditor->setFrame(r.toRect(), r);
+        }
+    }
+    m_growingShape = false;
 }
 
 bool PageView::showTextBoxWords(int position, int from, int to)
