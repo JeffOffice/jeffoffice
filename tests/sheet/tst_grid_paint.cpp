@@ -2400,6 +2400,33 @@ private Q_SLOTS:
         QVERIFY(drawn == all);
         QVERIFY(c.drawn().size() <= 2000 + 2);
     }
+
+    // A column is fitted to the turned cell's runs: a larger run makes it wider than the same words in the cell's size, and a bold one is not narrower.
+    void aTurnedCellIsFittedByItsRuns()
+    {
+        auto fit = [](bool bold, double size) {
+            Fixture f;
+            RichText rich;
+            rich.text = QStringLiteral("wide words here");
+            FontSpec spec;
+            spec.name = QStringLiteral("Calibri");
+            spec.size = size;
+            spec.bold = bold;
+            rich.fonts = {spec};
+            rich.runs = {RichRun{0, 0}};
+            CellFormat fmt;
+            fmt.rotation = 45;
+            f.text(0, 0, rich.text, f.format(fmt));
+            f.build();
+            f.grid.setRichSource([rich](quint32, quint32, RichText *out) {
+                *out = rich;
+                return true;
+            });
+            return f.grid.fitWidth(0);
+        };
+        QVERIFY(fit(false, 22) > fit(false, 11));
+        QVERIFY(fit(true, 11) >= fit(false, 11));
+    }
 };
 
 JP_TEST_CLASS(GridPaintTests)
