@@ -1501,6 +1501,20 @@
           ]
         },
         {
+          "name": "Slide Image",
+          "keytip": "ZI",
+          "items": [
+            {
+              "row": [
+                {
+                  "widget": "pmFrameCheck",
+                  "keytip": "PI"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "name": "Background",
           "keytip": "ZB",
           "items": [

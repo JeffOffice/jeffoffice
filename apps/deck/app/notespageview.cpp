@@ -536,7 +536,13 @@ void NotesPageView::paintMaster(QPainter &p)
             if (part == deck::NotesPart::SlideImage) {
                 const deck::NotesPageGeometry g = deck::notesPageGeometry(nm, paper(), d->pageSize());
                 const double k = scale();
-                p.fillRect(QRectF(page.x() + g.slideImage.x() * k, page.y() + g.slideImage.y() * k, g.slideImage.width() * k, g.slideImage.height() * k), fill);
+                const QRectF picture(page.x() + g.slideImage.x() * k, page.y() + g.slideImage.y() * k, g.slideImage.width() * k, g.slideImage.height() * k);
+                p.fillRect(picture, fill);
+                if (nm.frame) {
+                    p.setPen(QPen(QColor(0x40, 0x40, 0x40), 1));
+                    p.setBrush(Qt::NoBrush);
+                    p.drawRect(picture);
+                }
             } else if (part == deck::NotesPart::Body) {
                 // (the nine levels, each in the look its text style gives it; the picked level is marked)
                 for (int i = 0; i < deck::kNotesLevels; ++i) {
@@ -743,6 +749,17 @@ void NotesPageView::setBackground(const QColor &color)
             m.custom = true;
             deck::setHandoutMaster(d, m);
         }
+    });
+}
+
+void NotesPageView::setSlideFrame(bool on)
+{
+    change(tr("Slide Image Frame"), [&](Document &d) {
+        deck::NotesMaster m = deck::notesMasterOf(d, deck::localePaper());
+        if (m.frame == on) return;
+        m.frame = on;
+        m.custom = true;
+        deck::setNotesMaster(d, m);
     });
 }
 

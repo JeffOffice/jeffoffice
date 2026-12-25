@@ -1011,6 +1011,45 @@ private Q_SLOTS:
         QVERIFY(!story->findBlockByNumber(0).textList());
     }
 
+    // The line round the slide's picture on the notes master is on or off: saved, read back, and changed in place in a file's own master (only that line changes).
+    void theFrameOfTheNotesMastersSlideImageIsSavedAndChangedInPlace()
+    {
+        QString err;
+        auto d = deck::newPresentation();
+        deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        QVERIFY(m.frame);
+        m.frame = false;
+        m.custom = true;
+        deck::setNotesMaster(*d, m);
+        const QByteArray off = deck::exportPresentation(*d, &err);
+        QVERIFY2(!off.isEmpty(), qPrintable(err));
+        auto back = deck::importPresentation(off, &err);
+        QVERIFY2(back, qPrintable(err));
+        QVERIFY(deck::hasNotesMaster(*back) && !deck::notesMasterOf(*back, QSizeF(540, 720)).frame);
+        // a file whose master has the standard's line reads as framed, and with no master of its own
+        const QByteArray plain = deck::exportPresentation(*deck::newPresentation(), &err);
+        auto framed = deck::importPresentation(plain, &err);
+        QVERIFY2(framed, qPrintable(err));
+        QVERIFY(deck::notesMasterOf(*framed, QSizeF(540, 720)).frame && !deck::hasNotesMaster(*framed));
+        // turned off in place: the line goes, and no other element or attribute of the master changes
+        const QStringList same = savedNotesMaster(plain, [](deck::NotesMaster *x) { x->custom = true; }, &err);
+        QVERIFY2(!same.isEmpty(), qPrintable(err));
+        const QStringList now = savedNotesMaster(plain, [](deck::NotesMaster *x) { x->frame = false; }, &err);
+        QVERIFY2(!now.isEmpty(), qPrintable(err));
+        QVERIFY(same.join(QLatin1Char('\n')).contains(QLatin1String("/ln@w=12700")) && !now.join(QLatin1Char('\n')).contains(QLatin1String("/ln@w=12700")));
+        QVERIFY(now.join(QLatin1Char('\n')).contains(QLatin1String("/noFill@")));
+        for (const QString &line : now)
+            if (!same.contains(line)) QVERIFY2(line.contains(QLatin1String("/ln")) || line.contains(QLatin1String("/ln[")), qPrintable(line));
+        for (const QString &line : same)
+            if (!now.contains(line)) QVERIFY2(line.contains(QLatin1String("/ln")), qPrintable(line));
+        // and turned on again in the file that has it off
+        const QStringList again = savedNotesMaster(off, [](deck::NotesMaster *x) { x->frame = true; }, &err);
+        QVERIFY2(again.join(QLatin1Char('\n')).contains(QLatin1String("/ln@w=12700")), qPrintable(again.join(QLatin1Char('\n'))));
+        auto third = deck::importPresentation(deck::exportPresentation(*back, &err), &err);   // (saved again with nothing changed: still off)
+        QVERIFY2(third, qPrintable(err));
+        QVERIFY(!deck::notesMasterOf(*third, QSizeF(540, 720)).frame);
+    }
+
     // What the model cannot hold is kept as the file has it: a size or indent past what a page can hold is bounded where it is used and is not rewritten, a scheme color and a theme font stay, and a
     // level past the ninth stays, when another level is changed.
     void whatTheNotesMasterCannotHoldIsKeptWhenAnotherLevelChanges()

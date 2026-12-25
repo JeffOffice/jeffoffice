@@ -75,6 +75,7 @@ public:
     void setPlace(deck::HandoutPart part, const QRectF &fractions);
     void resetLayout();
     void setBackground(const QColor &color);   // an invalid color: the page's own white
+    void setSlideFrame(bool on);               // the line round the slide picture of the notes page, one step
     // The level (0 is the first) of the notes master's text styles the person picked in the notes place of the Notes Master view, or -1: the font, size, color, and indent commands change its style.
     int selectedLevel() const { return m_mode == Mode::NotesMaster ? m_level : -1; }
     void selectLevel(int level);

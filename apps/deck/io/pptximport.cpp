@@ -1069,7 +1069,9 @@ void readMasterLayout(const QDomElement &root, bool notes, Document &doc)
         g_work.masterShapesRead = std::max<qint64>(g_work.masterShapesRead, seen);
         PhRef ph;
         QRectF r;
-        if (!placeholderOf(sp, &ph) || !placeOf(sp, &r, page)) continue;
+        if (!placeholderOf(sp, &ph)) continue;
+        if (notes && ph.type == QLatin1String("sldImg")) nm.frame = aChild(aChild(pChild(sp, "spPr"), "ln"), "noFill").isNull();   // (no line element: the frame printing always had)
+        if (!placeOf(sp, &r, page)) continue;
         if (ph.type == QLatin1String("hdr")) (notes ? nm.header : hm.header) = sanitizedPlace(r, notes ? nm.header : hm.header);
         else if (ph.type == QLatin1String("dt")) (notes ? nm.date : hm.date) = sanitizedPlace(r, notes ? nm.date : hm.date);
         else if (ph.type == QLatin1String("ftr")) (notes ? nm.footer : hm.footer) = sanitizedPlace(r, notes ? nm.footer : hm.footer);
@@ -1082,7 +1084,7 @@ void readMasterLayout(const QDomElement &root, bool notes, Document &doc)
         nm.background = background;
         nm.levels = readNotesLevels(root);
         // (the layout printing has is kept unless this one differs from the standard's)
-        bool same = !background.isValid() && nm.levels.isEmpty();
+        bool same = !background.isValid() && nm.levels.isEmpty() && nm.frame;
         for (NotesPart p : {NotesPart::SlideImage, NotesPart::Body, NotesPart::Header, NotesPart::Date, NotesPart::Footer, NotesPart::Number})
             same = same && nearly(nm.part(p), notesStandard.part(p));
         keepMasterLayout(doc, PrintedPages::Notes, notesMasterJson(nm), page, doc.pageSize());   // (to see later what the person changed)

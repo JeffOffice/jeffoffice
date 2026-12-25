@@ -338,7 +338,7 @@ void paintNotesPage(const Sheet &s, int slide)
     const NotesPageGeometry g = notesPageGeometry(master, s.paper, s.d.pageSize());
     paintPageBackground(s, master.background);
     // The slide at the top, and the notes under it.
-    drawSlide(s, slide, g.slideImage, true);
+    drawSlide(s, slide, g.slideImage, master.frame);
     // The notes are set as a text box would set them, shrinking to fit what room there is.
     const Page &page = *s.d.pages[slide];
     if (!s.o.skipNotesText && !page.notesStoryId.isEmpty() && s.d.story(page.notesStoryId)) {

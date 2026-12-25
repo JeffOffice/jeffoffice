@@ -42,6 +42,7 @@ struct NotesMaster {
     bool custom = false;   // the presentation has a layout of its own
     QRectF slideImage, body, header, date, footer, number;   // fractions of the page
     QColor background;     // invalid: the page's white
+    bool frame = true;     // the slide picture is drawn with a line round it
     QVector<NotesLevel> levels;   // the text styles per outline level (at most kNotesLevels; a level past the end is the standard's)
     QRectF &part(NotesPart p);
     const QRectF &part(NotesPart p) const;
