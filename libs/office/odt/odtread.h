@@ -161,7 +161,7 @@ private:
     void convertBlock(const Odf &o, int n, QVector<Block> *out, int depth, int listLevel, const QString &listStyle, int listNum);
     // The paragraph's drop cap (style:drop-cap): the first letters of its runs are taken out as the paragraph of their own that a file of ours holds a drop cap as (`capPPr` and `capRuns`).
     // False, and nothing changed, when the paragraph has none, the values are not usable, or the text does not begin with plain letters that leave some of it.
-    bool splitDropCap(const Props &pp, const QByteArray &pStyle, QByteArray *runs, QByteArray *capPPr, QByteArray *capRuns);
+    bool splitDropCap(const Props &pp, const QString &namedStyle, const QByteArray &pStyle, QByteArray *runs, QByteArray *capPPr, QByteArray *capRuns);
     void convertParagraph(const Odf &o, int n, QVector<Block> *out, int listLevel, const QString &listStyle, int listNum, bool numbered, int depth);
     void convertList(const Odf &o, int n, QVector<Block> *out, int depth, int listLevel, const QString &listStyle, int listNum);
     void convertTable(const Odf &o, int n, QVector<Block> *out, int depth);

@@ -1822,7 +1822,7 @@ void Reader::endSection(QVector<Block> *out, const SectionState &next)
     m_sect = next;
 }
 
-bool Reader::splitDropCap(const Props &pp, const QByteArray &pStyle, QByteArray *runs, QByteArray *capPPr, QByteArray *capRuns)
+bool Reader::splitDropCap(const Props &pp, const QString &namedStyle, const QByteArray &pStyle, QByteArray *runs, QByteArray *capPPr, QByteArray *capRuns)
 {
     const QString linesText = pp.value(QStringLiteral("para:dropcap:lines"));
     if (linesText.isEmpty()) return false;
@@ -1830,10 +1830,15 @@ bool Reader::splitDropCap(const Props &pp, const QByteArray &pStyle, QByteArray 
     const int lines = linesText.trimmed().toInt(&ok);
     if (!ok || lines < 1) return false;   // (none, zero, negative, or not a number: an ordinary paragraph)
     // The first run, when it is plain text: the letters are taken from it.
-    static const QRegularExpression firstRun(QStringLiteral("^<w:r>(?:<w:rPr>(?:(?!</w:rPr>).){0,2000}</w:rPr>)?<w:t(?: xml:space=\"preserve\")?>([^<]*)</w:t></w:r>"), QRegularExpression::DotMatchesEverythingOption);
-    const QRegularExpressionMatch m = firstRun.match(QString::fromUtf8(runs->left(4200)));
+    constexpr int kFirstRunLook = 6100;   // (bytes: the opening of a run, whose look is at most 2000 characters, whatever its text)
+    // (the run's opening is matched within the bound of a run's look; its text is taken up to the run's end, so a long first run has a drop cap as a short one does)
+    static const QRegularExpression firstRun(QStringLiteral("^<w:r>(?:<w:rPr>(?:(?!</w:rPr>).){0,2000}</w:rPr>)?<w:t(?: xml:space=\"preserve\")?>"), QRegularExpression::DotMatchesEverythingOption);
+    const QRegularExpressionMatch m = firstRun.match(QString::fromUtf8(runs->left(kFirstRunLook)));
     if (!m.hasMatch()) return false;
-    QString text = m.captured(1);
+    const qsizetype openLength = QString(m.captured(0)).toUtf8().size();
+    const qsizetype textEnd = runs->indexOf("</w:t></w:r>", openLength);
+    if (textEnd < 0 || runs->indexOf('<', openLength) != textEnd) return false;
+    QString text = QString::fromUtf8(runs->mid(openLength, textEnd - openLength));
     text.replace(QLatin1String("&lt;"), QLatin1String("<")).replace(QLatin1String("&gt;"), QLatin1String(">")).replace(QLatin1String("&quot;"), QLatin1String("\"")).replace(QLatin1String("&amp;"), QLatin1String("&"));
     const QString lengthText = pp.value(QStringLiteral("para:dropcap:length")).trimmed();
     int want = 1;   // (the format's own default is one letter)
@@ -1852,16 +1857,24 @@ bool Reader::splitDropCap(const Props &pp, const QByteArray &pStyle, QByteArray 
         if (text.at(i).isSpace() || text.at(i).category() == QChar::Other_Control) return false;
     const QString letters = text.left(n);
     // The rest of the first run stays in the paragraph, with the look of the run.
-    const int whole = m.capturedLength(0);
-    const QByteArray run = runs->left(whole);
-    const int open = std::max<int>(run.indexOf("<w:t>"), run.indexOf("<w:t xml:space"));
+    const int whole = int(textEnd + 12);
+    const QByteArray run = runs->left(openLength);
+    const int open = std::max<int>(run.lastIndexOf("<w:t>"), run.lastIndexOf("<w:t xml:space"));
     const QByteArray head = run.left(open);
     const QByteArray rest = head + "<w:t xml:space=\"preserve\">" + esc(text.mid(n), false) + "</w:t></w:r>";
     // The look of the letters: the text style the property names (a missing one is none), at the size the lines make.
+    // (the size of the first run when it has one; else the paragraph's, through the named style it is based on)
     double size = 11;
     {
         double pt = 0;
-        if (lengthToPoints(pp.value(QStringLiteral("text:fo:font-size")), &pt) && pt > 0 && pt < 1000) size = pt;
+        static const QRegularExpression runSize(QStringLiteral("<w:sz w:val=\"(\\d{1,5})\"/>"));
+        const auto sz = runSize.match(QString::fromLatin1(run));
+        if (sz.hasMatch() && sz.captured(1).toInt() > 0) size = sz.captured(1).toInt() / 2.0;
+        else {
+            const QString own = pp.value(QStringLiteral("text:fo:font-size"));
+            const QString inherited = !own.isEmpty() || namedStyle.isEmpty() ? QString() : resolved(QStringLiteral("paragraph"), namedStyle).value(QStringLiteral("text:fo:font-size"));
+            if (lengthToPoints(own.isEmpty() ? inherited : own, &pt) && pt > 0 && pt < 1000) size = pt;
+        }
     }
     const int half = std::clamp(int(std::lround(lines * size * 1.745 * 2)), 2, 4000);
     Props look;
@@ -1917,6 +1930,12 @@ void Reader::convertParagraph(const Odf &o, int n, QVector<Block> *out, int list
         outline = std::max(1, std::min(9, o.at(n, "text:outline-level").isEmpty() ? 1 : o.at(n, "text:outline-level").toInt()));
         const StyleDef *d = named.isEmpty() ? nullptr : style(QStringLiteral("paragraph"), named);
         if (d && d->outlineLevel > 0) outline = 0;   // (its style says it)
+    }
+    // (the letters of a drop cap on a heading are not a heading)
+    bool outlined = heading;
+    if (!outlined && !named.isEmpty()) {
+        const StyleDef *d = style(QStringLiteral("paragraph"), named);
+        outlined = d && d->outlineLevel > 0;
     }
     QByteArray pStyle;
     if (!named.isEmpty()) pStyle = "<w:pStyle w:val=\"" + esc(styleId(QStringLiteral("paragraph"), named)) + "\"/>";
@@ -2014,7 +2033,7 @@ void Reader::convertParagraph(const Odf &o, int n, QVector<Block> *out, int list
     // A drop cap: the letters are the paragraph before, set as a frame, as a file of ours holds one.
     if (!startsRun && !carriedBreak && !aloneBreak && !endsRun && listLevel < 0 && numPr.isEmpty()) {
         QByteArray capPPr, capRuns;
-        if (splitDropCap(pp, pStyle, &pc.runs, &capPPr, &capRuns)) {
+        if (splitDropCap(pp, named, outlined ? QByteArray() : pStyle, &pc.runs, &capPPr, &capRuns)) {
             // (a break before the paragraph is the break before its first part, the letters)
             if (ppr.contains("<w:pageBreakBefore/>")) {
                 ppr.replace("<w:pageBreakBefore/>", "");
