@@ -914,6 +914,31 @@ private Q_SLOTS:
         QCOMPARE(edited, want);
     }
 
+    // What the model cannot hold is kept as the file has it: a size or indent past what a page can hold is bounded where it is used and is not rewritten, a scheme color and a theme font stay, and a
+    // level past the ninth stays, when another level is changed.
+    void whatTheNotesMasterCannotHoldIsKeptWhenAnotherLevelChanges()
+    {
+        QString err;
+        QByteArray style = richNotesStyle(true);
+        style.replace("sz=\"1000\"", "sz=\"50000\"").replace("marL=\"100000\"", "marL=\"900000000\"").replace("sz=\"1300\"", "sz=\"50\"");
+        const QByteArray file = fileWithNotesStyle(style, &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        const QStringList same = savedNotesMaster(file, nullptr, &err);
+        QVector<deck::NotesLevel> levels;
+        const QStringList edited = savedNotesMaster(file, [](deck::NotesMaster *m) { m->levels[4].family = QStringLiteral("Georgia"); m->levels[5].size = 25; }, &err, &levels);
+        QVERIFY2(levels.size() == 9, qPrintable(err));
+        QCOMPARE(levels[0].size, 400.0);   // (bounded for use)
+        QCOMPARE(levels[0].indent, 2000.0);
+        QCOMPARE(levels[3].size, 1.0);
+        QVERIFY(levels[1].color.isValid() == false && levels[1].family.isEmpty());   // (a scheme color and a theme font: the file's own)
+        const QString all = edited.join(QLatin1Char('\n'));
+        QVERIFY(all.contains(QLatin1String("sz=50000")) && all.contains(QLatin1String("marL=900000000")) && all.contains(QLatin1String("sz=50")) && all.contains(QLatin1String("lvl10pPr")));
+        QCOMPARE(same.size(), edited.size());
+        int differ = 0;
+        for (int i = 0; i < same.size(); ++i) differ += same[i] != edited[i];
+        QVERIFY2(differ == 2, qPrintable(all));   // (the font of level 5 and the size of level 6, no other)
+    }
+
     // A change of the notes master's styles reaches the notes by level, and what a note set by hand stays.
     void theNotesTakeTheNotesMasterStylesByLevelAndDirectFormattingWins()
     {
