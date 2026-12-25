@@ -355,14 +355,16 @@ QTextCharFormat lookOf(const NotesLevel &l)
     }
     return f;
 }
-// The look a note read from a file holds when its level has none: the notes style of the file gave the standard's (12 points, the theme's body font and its main color) to every run.
-QTextCharFormat standardLookOf(const Document &d, const NotesLevel &l)
+// The look a note read from a file holds when its level has none: the notes style of the file gave the standard's (12 points, the theme's body font and its main color) to every run. The
+// main color is the file's own, which the page keeps ("notesStyleColors", by level) where it is not the presentation's text color.
+QTextCharFormat standardLookOf(const Document &d, const Page &page, int level, const NotesLevel &l)
 {
     QTextCharFormat f = lookOf(l);
     if (l.size <= 0) f.setFontPointSize(12);
     if (l.family.isEmpty()) f.setProperty(tp::ThemeFont, QStringLiteral("minor"));
     if (!l.color.isValid()) {
-        const QColor c = ColorRef::scheme(Main).resolve(d.colors);
+        QColor c = ColorRef::scheme(Main).resolve(d.colors);
+        if (const QColor kept(page.props.value(QStringLiteral("notesStyleColors")).toObject().value(QString::number(level)).toString()); kept.isValid()) c = kept;
         f.setForeground(QBrush(c));
         f.setProperty(tp::ColorRefP, ColorRef::rgb(c).toString());
     }
@@ -419,7 +421,7 @@ bool carryNotesStyles(Document &d, const NotesMaster &was, const NotesMaster &no
             const int level = noteLevelOf(b);
             const NotesLevel was1 = levelOf(was, level), now1 = levelOf(now, level);
             if (was1 == now1) continue;
-            const QTextCharFormat wasLook = lookOf(was1), wasRead = standardLookOf(d, was1), nowLook = lookOf(now1);
+            const QTextCharFormat wasLook = lookOf(was1), wasRead = standardLookOf(d, *page, level, was1), nowLook = lookOf(now1);
             // (the runs are read first: setting a format splits and joins them)
             struct Run {
                 int from, to;

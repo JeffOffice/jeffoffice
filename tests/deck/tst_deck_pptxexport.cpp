@@ -1039,13 +1039,14 @@ private Q_SLOTS:
     // A note read from a file takes the notes master's new style where its look came from the master: the file's own style is in the note's runs, and a change of a level reaches them.
     void aNoteReadFromAFileTakesAChangedNotesMasterStyle_data()
     {
-        QTest::addColumn<bool>("styled");
-        QTest::newRow("the standard's style") << false;
-        QTest::newRow("a style of the file's own") << true;
+        QTest::addColumn<int>("styled");   // 0 the standard's, 1 a style with colors in RGB, 2 a style with a color of the theme
+        QTest::newRow("the standard's style") << 0;
+        QTest::newRow("a style of the file's own") << 1;
+        QTest::newRow("a style with a theme color") << 2;
     }
     void aNoteReadFromAFileTakesAChangedNotesMasterStyle()
     {
-        QFETCH(bool, styled);
+        QFETCH(int, styled);
         QString err;
         auto made = deck::newPresentation();
         noteWithTwoLevels(*made, QStringLiteral("top"), QStringLiteral("below"));
@@ -1055,8 +1056,9 @@ private Q_SLOTS:
         file = withPart(file, QStringLiteral("ppt/notesSlides/notesSlide1.xml"), [](const QByteArray &xml) { return QByteArray(xml).replace(" sz=\"1100\"", "").replace(" marL=\"0\" ", " ").replace(" indent=\"0\"", ""); });
         if (styled) {
             QByteArray style = "<p:notesStyle>";
+            const QByteArray fill = styled == 1 ? "<a:srgbClr val=\"112233\"/>" : "<a:schemeClr val=\"accent2\"/>";
             for (int i = 0; i < 9; ++i)
-                style += "<a:lvl" + QByteArray::number(i + 1) + "pPr marL=\"" + QByteArray::number(150000 * i) + "\"><a:defRPr sz=\"1800\"><a:solidFill><a:srgbClr val=\"112233\"/></a:solidFill><a:latin typeface=\"Georgia\"/></a:defRPr></a:lvl" + QByteArray::number(i + 1) + "pPr>";
+                style += "<a:lvl" + QByteArray::number(i + 1) + "pPr marL=\"" + QByteArray::number(150000 * i) + "\"><a:defRPr sz=\"1800\"><a:solidFill>" + fill + "</a:solidFill><a:latin typeface=\"Georgia\"/></a:defRPr></a:lvl" + QByteArray::number(i + 1) + "pPr>";
             file = fileWithNotesStyle(style + "</p:notesStyle>", &err, file);
         }
         auto d = deck::importPresentation(file, &err);
@@ -1066,6 +1068,7 @@ private Q_SLOTS:
         auto runOf = [&](int block) { return story->findBlockByNumber(block).begin().fragment().charFormat(); };
         const deck::NotesMaster was = deck::notesMasterOf(*d, QSizeF(540, 720));
         QCOMPARE(runOf(0).fontPointSize(), styled ? 18.0 : 12.0);
+        if (styled == 2) QVERIFY(runOf(0).foreground().color() != QColor(0x11, 0x22, 0x33));
         deck::NotesMaster now = was;
         while (now.levels.size() < 2) now.levels.append(deck::NotesLevel());
         now.levels[0].size = 30;
@@ -1076,8 +1079,6 @@ private Q_SLOTS:
         QVERIFY(deck::carryNotesStyles(*d, was, now));
         QCOMPARE(runOf(0).fontPointSize(), 30.0);
         QCOMPARE(runOf(0).fontFamilies().toStringList(), QStringList{QStringLiteral("Courier New")});
-        // (known gap: a note's standard color is the file's theme text color, resolved when it was read, which the model does not hold, so a level with no color of its own cannot be followed)
-        QEXPECT_FAIL("the standard's style", "the model does not hold the file's theme text color", Continue);
         QCOMPARE(runOf(0).foreground().color(), QColor(0x44, 0x55, 0x66));
         QCOMPARE(runOf(1).fontPointSize(), 25.0);
         QCOMPARE(story->findBlockByNumber(1).blockFormat().leftMargin(), 120.0);
