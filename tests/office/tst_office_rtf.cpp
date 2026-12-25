@@ -1394,6 +1394,30 @@ private Q_SLOTS:
         QVERIFY2(file.contains("{\\*\\atnref 3}") && !file.contains("{\\*\\atnref 77}"), file.constData());
     }
 
+    void aRangeWhoseReferenceNeverComesIsNotWrittenAndIsTold()
+    {
+        const QByteArray docx = docxWithComments("<w:p>" + wr("a") + cStart(3) + wr("b") + cEnd(3) + wr("c") + "</w:p>", cPart(3, "<w:p>" + wr("words") + "</w:p>"));
+        QByteArray file;
+        QStringList left;
+        reopened(docx, &file, &left);
+        QVERIFY2(!file.contains("atrfstart") && !file.contains("atrfend") && !file.contains("annotation"), file.constData());
+        QVERIFY2(file.contains("{a}{b}{c}") || file.contains("{b}"), file.constData());
+        QVERIFY2(left.join(QLatin1Char('|')).contains(QLatin1String("comments with no place in the text (they are left out)")), qPrintable(left.join(QLatin1Char('|'))));
+    }
+
+    void aRangeWhoseReferenceIsInANoteIsNotWrittenAndIsTold()
+    {
+        // The range is met first, in the body; the only reference is in a note.
+        const QByteArray note1 = note("footnote", 1, "<w:p>" + auto_("footnote") + wr(" note ") + cRef(2) + "</w:p>");
+        const QByteArray docx = docxWithComments("<w:p>" + wr("x") + cStart(2) + wr("words") + cEnd(2) + ref("footnote", 1) + "</w:p>", cPart(2, "<w:p>" + wr("inside") + "</w:p>"), QString(), QString(), QByteArray(), note1);
+        QByteArray file;
+        QStringList left;
+        reopened(docx, &file, &left);
+        QVERIFY2(!file.contains("atrfstart") && !file.contains("atrfend") && !file.contains("annotation"), file.constData());
+        QVERIFY2(file.contains("words"), file.constData());
+        QVERIFY2(left.join(QLatin1Char('|')).contains(QLatin1String("comments inside notes (the words stay, the comments do not)")), qPrintable(left.join(QLatin1Char('|'))));
+    }
+
     void theWordsOfCommentsNeverPassTheMostInAllAndOnlyMoreThanOneMarkWritesOne()
     {
         const QByteArray words(120, 'a');
