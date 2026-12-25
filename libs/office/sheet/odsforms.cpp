@@ -287,6 +287,7 @@ void odsControlsXml(const QVector<FormControl> &controls, qint64 firstNumber, QS
         }
         if (c.kind == ControlKind::CheckBox) {
             const QString state = c.checked == 1 ? QStringLiteral("checked") : c.checked == 2 ? QStringLiteral("unknown") : QStringLiteral("unchecked");
+            if (c.checked == 2) x += QStringLiteral(" form:is-tristate=\"true\"");   // (section 19.281: the state "unknown" is only for a check box that has three)
             x += QStringLiteral(" form:current-state=\"") + state + QStringLiteral("\" form:state=\"") + state + QLatin1Char('"');
         }
         if (c.kind == ControlKind::Radio) {
@@ -367,6 +368,15 @@ QVector<FormControl> odsPlaceControls(const QVector<odsdraw::SheetShape> &shapes
         grid.rowAt(y + cy, &c.anchor.to.row, &c.anchor.to.rowOff);
         c.place = QRectF(double(x) / kEmuPerPoint, double(y) / kEmuPerPoint, double(cx) / kEmuPerPoint, double(cy) / kEmuPerPoint);
         out.push_back(c);
+    }
+    // (option buttons that share a name are a group, section 13.5.18: the first of each is where a group begins, as the .xlsx form says it)
+    QString before;
+    bool afterRadio = false;
+    for (FormControl &c : out) {
+        if (c.kind != ControlKind::Radio) continue;
+        if (!c.name.isEmpty() && (!afterRadio || c.name != before)) c.firstButton = true;
+        before = c.name;
+        afterRadio = true;
     }
     if (used.size() < forms.size()) *notKept << QCoreApplication::translate("jp::office::sheet::Ods", "form controls that no shape places on the sheet");
     if (twice > 0) *notKept << QCoreApplication::translate("jp::office::sheet::Ods", "form controls that a second shape names (shown once)");

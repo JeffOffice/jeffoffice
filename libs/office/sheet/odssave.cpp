@@ -447,6 +447,36 @@ private:
             ++m_controlsKept;
             fit.push_back(c);
         }
+        // (option buttons are in one group when they have one name, section 13.5.18: where the sheet marks where each group begins, the buttons of a group are given the name of it)
+        bool marked = false;
+        for (const FormControl &c : fit) marked = marked || (c.kind == ControlKind::Radio && c.firstButton);
+        if (marked) {
+            // (a group whose buttons already share a name that no other group has keeps it)
+            QVector<QVector<int>> groups;
+            for (int i = 0; i < fit.size(); ++i) {
+                if (fit[i].kind != ControlKind::Radio) continue;
+                if (fit[i].firstButton || groups.isEmpty()) groups.push_back({});
+                groups.back().push_back(i);
+            }
+            QSet<QString> used;
+            QVector<bool> keeps(groups.size(), false);
+            for (int g = 0; g < groups.size(); ++g) {
+                const QString name = fit[groups[g].first()].name;
+                bool same = !name.isEmpty() && !used.contains(name);
+                for (int i : groups[g]) same = same && fit[i].name == name;
+                keeps[g] = same;
+                if (same) used.insert(name);
+            }
+            int number = 0;
+            for (int g = 0; g < groups.size(); ++g) {
+                if (keeps[g]) continue;
+                QString name;
+                do name = QStringLiteral("Option group %1").arg(++number);
+                while (used.contains(name));
+                used.insert(name);
+                for (int i : groups[g]) fit[i].name = name;
+            }
+        }
         QString formsXml, controlShapes;
         qint64 unplaced = 0;
         odsControlsXml(fit, m_controlNumber, escAttr, &formsXml, &controlShapes, &unplaced);

@@ -1785,6 +1785,48 @@ private Q_SLOTS:
         QCOMPARE(back.importedControls[0].name, QStringLiteral("n\nm"));
     }
 
+    // Option buttons that begin groups in the .xlsx form's way are one group each in the .ods copy (one name for the buttons of a group, section 13.5.18) and are read back as the same groups; a check
+    // box with a mixed state says it has three (form:is-tristate, section 19.281).
+    void optionButtonGroupsAndAMixedStateAreWritten()
+    {
+        const QString forms = QStringLiteral("<form:radio xml:id=\"a1\" form:name=\"G1\" form:label=\"A1\"/><form:radio xml:id=\"a2\" form:name=\"G1\" form:label=\"A2\"/>"
+                                             "<form:radio xml:id=\"b1\" form:name=\"G2\" form:label=\"B1\"/><form:radio xml:id=\"b2\" form:name=\"G2\" form:label=\"B2\"/><form:radio xml:id=\"b3\" form:name=\"G2\" form:label=\"B3\"/>"
+                                             "<form:checkbox xml:id=\"m\" form:label=\"Mixed\" form:current-state=\"unknown\" form:is-tristate=\"true\"/>");
+        QString shapes;
+        int at = 0;
+        for (const char *id : {"a1", "a2", "b1", "b2", "b3", "m"}) shapes += controlShape(QString::fromLatin1(id), QStringLiteral("svg:x=\"1cm\" svg:y=\"%1cm\" svg:width=\"2cm\" svg:height=\"0.6cm\"").arg(1 + at++));
+        const Workbook wb = open(controlBook(forms, shapes));
+        const Sheet first = readSheet(wb);
+        QCOMPARE(first.importedControls.size(), 6);
+        QStringList begins;
+        for (const FormControl &c : first.importedControls) begins << (c.firstButton ? QStringLiteral("1") : QStringLiteral("0"));
+        QCOMPARE(begins.join(QString()), QStringLiteral("101000"));
+        const QByteArray content = odsContent(saveToOds(wb));
+        QVERIFY(content.contains("form:is-tristate=\"true\""));
+        const Sheet back = readSheet(open(saveToOds(wb)));
+        QStringList groups, again;
+        for (const FormControl &c : back.importedControls) {
+            again << (c.firstButton ? QStringLiteral("1") : QStringLiteral("0"));
+            if (c.kind == ControlKind::Radio) groups << c.name;
+        }
+        QCOMPARE(again.join(QString()), QStringLiteral("101000"));
+        QCOMPARE(groups.join(QLatin1Char('|')), QStringLiteral("G1|G1|G2|G2|G2"));
+        QCOMPARE(back.importedControls[5].checked, 2);
+        // the window's copy: the .xlsx a save makes has the groups, and the .ods made from it has them again
+        const QByteArray viaWindow = copyAsOds(wb, SaveChanges());
+        const Sheet through = readSheet(open(viaWindow));
+        QCOMPARE(through.importedControls.size(), 6);
+        QStringList names, marks;
+        for (const FormControl &c : through.importedControls)
+            if (c.kind == ControlKind::Radio) {
+                names << c.name;
+                marks << (c.firstButton ? QStringLiteral("1") : QStringLiteral("0"));
+            }
+        QCOMPARE(marks.join(QString()), QStringLiteral("10100"));
+        QVERIFY2(names[0] == names[1] && names[2] == names[3] && names[3] == names[4] && names[0] != names[2], qPrintable(names.join(QLatin1Char('|'))));
+        QCOMPARE(through.importedControls[5].checked, 2);
+    }
+
     // A workbook with no controls is written with no form element, no draw:control, and no declaration of the form namespace: the file is what it was before controls were written.
     void aWorkbookWithNoControlsWritesNoFormParts()
     {
