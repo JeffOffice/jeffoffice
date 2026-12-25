@@ -508,7 +508,8 @@ QString TableCellAccessible::text(QAccessible::Text t) const
 QRect TableCellAccessible::rect() const
 {
     const TableItem *t = tableItem();
-    return t ? m_canvas->screenRect(t->cellRect(m_row, m_col).translated(t->rect.topLeft())) : QRect();
+    // (the cell as the table is turned: the box around it)
+    return t ? m_canvas->screenRect(t->transform().map(QPolygonF(t->cellRect(m_row, m_col))).boundingRect()) : QRect();
 }
 
 QAccessible::State TableCellAccessible::state() const
