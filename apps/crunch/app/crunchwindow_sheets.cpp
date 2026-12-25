@@ -704,11 +704,13 @@ crunch::EditSession::SheetExport CrunchWindow::prepareCopyInside(int sheet, crun
         for (const QString &what : {tr("notes"), tr("sparklines"), tr("names that belong to the sheet alone (a print area, say)")})
             if (!carry->left.contains(what)) carry->left << what;
     }
+    // (one pass over the names: the sheet's own are tested first, and the carried ones are looked up in a set)
+    QSet<QString> carried;
+    for (const crunch::EditSession::SheetExport::OwnName &o : extras.ownNames) carried.insert(o.name.toCaseFolded());
     const crunch::NameTable &table = m_session->names();
     for (int id = 0; id < table.slots(); ++id) {
-        const QString &nm = table.at(id).name;
-        const auto carried = std::find_if(extras.ownNames.begin(), extras.ownNames.end(), [&](const crunch::EditSession::SheetExport::OwnName &o) { return o.name.compare(nm, Qt::CaseInsensitive) == 0; });
-        if (table.at(id).alive && table.at(id).scope == sheet && (!extras.ok || carried == extras.ownNames.end())) carry->names << nm;
+        const crunch::NameEntry &entry = table.at(id);
+        if (entry.alive && entry.scope == sheet && (!extras.ok || !carried.contains(entry.name.toCaseFolded()))) carry->names << entry.name;
     }
     return extras;
 }
