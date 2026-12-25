@@ -175,6 +175,8 @@ public:
     bool showFormulas() const { return m_showFormulas; }
     // Texts made (not found in the cache) so far, and held now.
     qint64 textsMade() const { return m_textsMade; }
+    // The fonts made to measure the runs of texts so far (counted, for tests).
+    qint64 runFontsMade() const { return m_runFontsMade; }
     size_t textsHeld() const { return m_texts.size(); }
 
     // The rows and columns the cells reach (the most of a cell with a value, a formula, or a format of its own), for Ctrl+End.
@@ -241,6 +243,7 @@ private:
     mutable std::unordered_map<quint64, Shown> m_texts;
     RichSource m_rich;
     mutable qint64 m_textsMade = 0;
+    mutable qint64 m_runFontsMade = 0;
     bool m_showFormulas = false;
     mutable qint64 m_measured = 0;
     ErrorDisplay m_errors = ErrorDisplay::Shown;

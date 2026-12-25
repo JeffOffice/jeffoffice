@@ -82,6 +82,8 @@ QString displayFormula(const QString &formula);
 
 // A cell shows at most this many characters of a text.
 constexpr int kMaxShownChars = 1024;
+// The runs of formatting inside one cell's text that are drawn and measured as they are; past them the letters take the cell's look.
+constexpr int kMaxShownRuns = 1000;
 // And no more than this many are looked at to find them (a text of millions of carriage returns, which show as nothing, is not read to its end: what comes after the first
 // sixteen thousand characters of it is not shown).
 constexpr int kMaxScannedChars = 16 * kMaxShownChars;

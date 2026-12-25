@@ -248,8 +248,8 @@ public:
     void drawPath(const QPainterPath &) override {}
     void drawPolygon(const QPointF *, int, PolygonDrawMode) override {}
     void drawPolygon(const QPoint *, int, PolygonDrawMode) override {}
-    void drawRects(const QRectF *, int) override {}
-    void drawRects(const QRect *, int) override {}
+    void drawRects(const QRectF *, int n) override { rects += n; }
+    void drawRects(const QRect *, int n) override { rects += n; }
     void drawLines(const QLineF *, int) override {}
     void drawLines(const QLine *, int) override {}
     void drawTextItem(const QPointF &p, const QTextItem &item) override
@@ -267,11 +267,13 @@ public:
     }
     Type type() const override { return User; }
     std::vector<DrawnText> texts;
+    int rects = 0;   // (the rectangles filled: the lines of an underline are some)
 };
 class RecordDevice : public QPaintDevice {
 public:
     QPaintEngine *paintEngine() const override { return &m_engine; }
     const std::vector<DrawnText> &texts() const { return m_engine.texts; }
+    int rects() const { return m_engine.rects; }
 
 protected:
     int metric(PaintDeviceMetric m) const override
@@ -306,8 +308,9 @@ struct TurnedCell {
         QString text;
         bool bold = false, red = false, raised = false;
     };
-    TurnedCell(int rotation, const QList<Part> &parts, bool wrap = false)
+    TurnedCell(int rotation, const QList<Part> &parts, bool wrap = false, Underline underline = Underline::None)
     {
+        f.styles.fonts[0].underline = underline;
         QString all;
         RichText rich;
         for (const Part &part : parts) {
@@ -2364,24 +2367,96 @@ private Q_SLOTS:
         for (const DrawnText &t : d) QVERIFY(std::abs(along(t.at, t.up) - along(d.front().at, t.up)) < 0.5);
     }
 
-    // A turned cell in one look is drawn in one piece of text in the cell's font, as it was before the runs were drawn turned.
-    void aTurnedCellInOneLookIsDrawnInOnePiece()
+    // A turned cell in one look is drawn as it was before the runs were drawn turned: the test does what that code did (the font the cell is in, the box turned about its middle, the text
+    // centered in it, from the same font's metrics) on a second painter, and the two record the same piece of text, font, place, and turn.
+    void aTurnedCellInOneLookIsDrawnAsItWas()
     {
-        for (const int rotation : {45, 90, 180}) {
+        for (const int rotation : {45, 90, 135, 180}) {
             Fixture f;
             CellFormat fmt;
             fmt.rotation = quint8(rotation);
-            f.text(0, 0, QStringLiteral("one look"), f.format(fmt));
+            const QString text = QStringLiteral("one look");
+            f.text(0, 0, text, f.format(fmt));
             f.options.gridlines = false;
+            QRect box;
+            f.options.textBox = [&box](qint64, qint64, Pane, const QRect &, const QRect &b) { box = b; };
             f.build();
             f.grid.layout().rows.setDefaultSize(80);
             RecordDevice device;
             QPainter p(&device);
             f.painter->paint(&p, QRect(0, 0, 640, 400), f.options);
             QCOMPARE(device.texts().size(), size_t(1));
-            QCOMPARE(device.texts()[0].text, QStringLiteral("one look"));
-            QVERIFY(!device.texts()[0].bold);
+            QVERIFY(box.isValid());
+
+            QFont font(drawFamily(QStringLiteral("Calibri")));
+            font.setPixelSize(15);   // (11 points)
+            font.setKerning(false);
+            font.setStyleStrategy(QFont::PreferAntialias);
+            font.setHintingPreference(QFont::PreferNoHinting);
+            RecordDevice reference;
+            QPainter q(&reference);
+            q.setFont(font);
+            q.setPen(QColor(Qt::black));
+            const QFontMetricsF fm(font);
+            const QRect r = box.adjusted(3, 1, -3, -1);
+            const int turn = rotation <= 90 ? rotation : -(rotation - 90);
+            const double rad = turn * 3.14159265358979323846 / 180.0;
+            const double tw = fm.horizontalAdvance(text), th = fm.height();
+            const double bw = std::abs(tw * std::cos(rad)) + th * std::abs(std::sin(rad)), bh = std::abs(tw * std::sin(rad)) + th * std::abs(std::cos(rad));
+            q.translate(QPointF(r.left(), r.bottom() + 1 - bh) + QPointF(bw / 2, bh / 2));
+            q.rotate(-turn);
+            q.drawText(QRectF(-tw / 2 - 2, -th / 2, tw + 4, th), Qt::AlignCenter | Qt::TextSingleLine | Qt::TextDontClip, text);
+            q.end();
+            QCOMPARE(reference.texts().size(), size_t(1));
+            const DrawnText &a = device.texts()[0], &b = reference.texts()[0];
+            const QString at = QStringLiteral("turn %1").arg(rotation);
+            QCOMPARE(a.text, b.text);
+            QCOMPARE(a.bold, b.bold);
+            QCOMPARE(a.pixelSize, b.pixelSize);
+            QCOMPARE(a.color, b.color);
+            QVERIFY2(std::abs(a.at.x() - b.at.x()) < 1e-6 && std::abs(a.at.y() - b.at.y()) < 1e-6, qPrintable(at + QStringLiteral(" place")));
+            QVERIFY2(std::abs(a.along.x() - b.along.x()) < 1e-9 && std::abs(a.along.y() - b.along.y()) < 1e-9, qPrintable(at + QStringLiteral(" turn")));
         }
+    }
+
+    // A paragraph separator in a turned text with runs is a space on the one line, as it is for the same text in one look (which main drew on one line, the separator not breaking it): no
+    // letter after it is lost, and the runs are still drawn.
+    void aTurnedTextWithLineSeparatorsKeepsAllItsLetters()
+    {
+        const QString first = QStringLiteral("ab\u2029"), second = QStringLiteral("cd");
+        const TurnedCell c(45, {{first}, {second, true}});
+        QString drawn;
+        bool bold = false;
+        for (const DrawnText &t : c.drawn()) {
+            drawn += t.text;
+            bold = bold || t.bold;
+        }
+        QVERIFY(bold);
+        drawn.remove(QLatin1Char(' '));
+        QCOMPARE(drawn, QStringLiteral("abcd"));
+        // (the same text in one look keeps them all too)
+        Fixture f;
+        CellFormat fmt;
+        fmt.rotation = 45;
+        f.text(0, 0, first + second, f.format(fmt));
+        f.build();
+        RecordDevice device;
+        QPainter p(&device);
+        f.painter->paint(&p, QRect(0, 0, 640, 400), f.options);
+        QString one;
+        for (const DrawnText &t : device.texts()) one += t.text;
+        one.remove(QLatin1Char(' '));
+        one.remove(QChar(0x2029));
+        QCOMPARE(one, QStringLiteral("abcd"));
+    }
+
+    // A double underline under a turned text with runs is drawn, as it is for one look: it fills lines that no text without one does.
+    void aTurnedDoubleUnderlineWithRunsIsDrawn()
+    {
+        const QList<TurnedCell::Part> parts = {{QStringLiteral("one ")}, {QStringLiteral("two"), true}};
+        const TurnedCell plain(45, parts, false, Underline::None);
+        const TurnedCell twice(45, parts, false, Underline::Double);
+        QVERIFY(twice.device.rects() >= plain.device.rects() + 2);
     }
 
     // Two thousand runs in a cell are drawn, all of the text, in a bounded number of pieces (a piece for a run at most).
@@ -2426,6 +2501,86 @@ private Q_SLOTS:
         };
         QVERIFY(fit(false, 22) > fit(false, 11));
         QVERIFY(fit(true, 11) >= fit(false, 11));
+    }
+
+    // A hostile text of a hundred thousand runs (nearly all of them empty or past its end, all in one font) is measured with one font, not one for each run; the paint that came first
+    // has made what the fit uses, so the fit makes none.
+    void aHostileNumberOfRunsMakesFewFonts()
+    {
+        Fixture f;
+        RichText rich;
+        rich.text = QString(1000, QLatin1Char('w'));
+        FontSpec spec;
+        spec.name = QStringLiteral("Calibri");
+        spec.size = 11;
+        spec.bold = true;
+        rich.fonts = {spec};
+        for (int i = 0; i < 100000; ++i) rich.runs.append(RichRun{quint32(i / 100), 0});
+        f.text(0, 0, rich.text, 0);
+        f.build();
+        f.grid.setRichSource([rich](quint32, quint32, RichText *out) {
+            *out = rich;
+            return true;
+        });
+        QVERIFY(f.grid.fitWidth(0) > 0);
+        QVERIFY(f.grid.runFontsMade() <= 1);
+        // after the cell is shown (as a paint shows it), a fit makes no font
+        f.render();
+        const qint64 made = f.grid.runFontsMade();
+        QVERIFY(f.grid.fitWidth(0) > 0);
+        QCOMPARE(f.grid.runFontsMade(), made);
+    }
+
+    // A text of more runs than kMaxShownRuns is shown in that many and the rest in the cell's look; a text of fewer is shown in all of them.
+    void aTextOfTooManyRunsIsShownInAtMostTheLimit()
+    {
+        for (const int count : {kMaxShownRuns - 10, kMaxShownChars}) {
+            Fixture f;
+            RichText rich;
+            rich.text = QString(kMaxShownChars, QLatin1Char('w'));
+            FontSpec a, b;
+            a.name = b.name = QStringLiteral("Calibri");
+            a.size = 11;
+            b.size = 12;
+            rich.fonts = {a, b};
+            for (int i = 0; i < count; ++i) rich.runs.append(RichRun{quint32(i * kMaxShownChars / count), quint32(i % 2)});
+            f.text(0, 0, rich.text, 0);
+            f.build();
+            f.grid.setRichSource([rich](quint32, quint32, RichText *out) {
+                *out = rich;
+                return true;
+            });
+            const std::optional<Cell> cell = f.grid.cellAt(0, 0);
+            QVERIFY(cell);
+            const Shown s = f.grid.shown(0, 0, *cell);
+            QVERIFY(s.runs.size() <= size_t(kMaxShownRuns) + 1);
+            if (count < kMaxShownRuns) QVERIFY(s.runs.size() >= size_t(count) - 1);
+            else QCOMPARE(s.runs.size(), size_t(kMaxShownRuns) + 1);
+            if (count >= kMaxShownRuns) QVERIFY(!s.runs.back().own);   // (the rest is in the cell's look)
+        }
+    }
+
+    // A wrapped text is fitted by the cell's font: its runs are not measured (no font is made for them).
+    void aWrappedCellsRunsAreNotMeasuredByTheFit()
+    {
+        Fixture f;
+        RichText rich;
+        rich.text = QStringLiteral("wide words here");
+        FontSpec spec;
+        spec.name = QStringLiteral("Calibri");
+        spec.size = 22;
+        rich.fonts = {spec};
+        rich.runs = {RichRun{0, 0}};
+        CellFormat fmt;
+        fmt.wrap = true;
+        f.text(0, 0, rich.text, f.format(fmt));
+        f.build();
+        f.grid.setRichSource([rich](quint32, quint32, RichText *out) {
+            *out = rich;
+            return true;
+        });
+        QVERIFY(f.grid.fitWidth(0) > 0);
+        QCOMPARE(f.grid.runFontsMade(), qint64(0));
     }
 };
 
