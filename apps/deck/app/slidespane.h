@@ -11,15 +11,20 @@
 // its menu. A slide dropped under a heading is in that section.
 
 #include "core/bwmode.h"
+#include <QHash>
 #include <QJsonArray>
 #include <QListWidget>
 #include <QSet>
 #include <QTimer>
 #include <QVector>
+#include <memory>
 
 namespace jp {
 
+class AccessActivation;
+class Document;
 class Editor;
+struct Page;
 
 class SlidesPane : public QListWidget {
     Q_OBJECT
@@ -35,7 +40,11 @@ public:
     // The most rows whose new names a screen reader is told one by one (a list that changes more is told as new; an edit changes one or two).
     static constexpr int kMostNameEvents = 32;
 
+    // How many slides' titles were looked up since the pane was made (a count for tests of cost).
+    int titleLooksForTest() const { return m_titleLooks; }
+
     explicit SlidesPane(Editor *ed, QWidget *parent = nullptr);
+    ~SlidesPane() override;
     // Draws the thumbnails again (soon, or now).
     void refresh(bool soon = false);
     // Shows the editor's current slide as the current one, without drawing
@@ -90,8 +99,17 @@ protected:
 private:
     void rebuild();
     void tellNameChanges(const QStringList &before);
+    QString titleOf(const Document &d, int slide);
+    struct TitleRead {
+        QString title, pageTitle;
+        int objects = 0;
+        QVector<QPair<QString, int>> stories;
+    };
+    QHash<const Page *, TitleRead> m_titles;
+    std::unique_ptr<AccessActivation> m_activation;
     bool slideHidden(int slide) const;   // in a section folded away
     Editor *m_ed;
+    int m_titleLooks = 0;
     QTimer m_timer;
     ColorView m_shownView = ColorView::Color;   // the view of color the thumbnails are drawn in
     bool m_updating = false;

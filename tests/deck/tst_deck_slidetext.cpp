@@ -267,6 +267,74 @@ private Q_SLOTS:
             if (page->child(i)->text(QAccessible::Name).startsWith(QLatin1String("Table,"))) QCOMPARE(page->child(i)->text(QAccessible::Value), QStringLiteral("q\tq\nq\tq"));
     }
 
+    // With no screen reader there is no work: the page's name and the thumbnails' names are not worked out for each edit. One that starts later is given the right names.
+    void nothingIsDoneWithoutAScreenReader()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"Budget", "Plans", "Wrap up"});
+        Editor *ed = w.editor();
+        SlidesPane *pane = w.slidesPane();
+        const bool wasActive = QAccessible::isActive();
+        QAccessible::setActive(false);
+        QCoreApplication::processEvents();
+        const int nameWork = w.canvas()->nameWorkForTest(), looks = pane->titleLooksForTest();
+        TextItem *title = nullptr;
+        for (const auto &it : ed->surfaceItems())
+            if (!title && deck::placeholderType(*it) == QLatin1String("ctrTitle")) title = static_cast<TextItem *>(it.get());
+        QVERIFY(title);
+        QTextCursor c(ed->doc()->storyDoc(title->storyId));
+        c.movePosition(QTextCursor::End);
+        for (const QChar ch : QStringLiteral(" later")) {
+            c.insertText(QString(ch));
+            Q_EMIT ed->changed();
+            pane->refresh();
+            QCoreApplication::processEvents();
+        }
+        QCOMPARE(w.canvas()->nameWorkForTest(), nameWork);
+        QCOMPARE(pane->titleLooksForTest(), looks);
+        // A reader starts: the names are right at once.
+        {
+            ScreenReader reader;
+            QTRY_COMPARE(pageOf(w)->text(QAccessible::Name), QStringLiteral("Slide 1 of 3: Budget later"));
+            QAccessibleInterface *list = QAccessible::queryAccessibleInterface(pane);
+            QTRY_COMPARE(list->child(0)->text(QAccessible::Name), QStringLiteral("Slide 1: Budget later"));
+            QCOMPARE(list->child(2)->text(QAccessible::Name), QStringLiteral("Slide 3: Wrap up"));
+            // With it listening the work is bounded: a run of keystrokes in one title is one look in the list, however many slides there are, and one working out of the name.
+            QTRY_VERIFY(w.canvas()->nameWorkForTest() > nameWork);
+            const int work = w.canvas()->nameWorkForTest(), seen = pane->titleLooksForTest();
+            for (const QChar ch : QStringLiteral(" more")) {
+                c.insertText(QString(ch));
+                Q_EMIT ed->changed();
+                pane->refresh();
+            }
+            QTRY_COMPARE(pageOf(w)->text(QAccessible::Name), QStringLiteral("Slide 1 of 3: Budget later more"));
+            QCOMPARE(w.canvas()->nameWorkForTest(), work + 1);
+            QCOMPARE(pane->titleLooksForTest(), seen + 5);   // (the changed slide, once for each rebuild; the others are kept)
+            QCOMPARE(list->child(0)->text(QAccessible::Name), QStringLiteral("Slide 1: Budget later more"));
+        }
+        QAccessible::setActive(wasActive);
+    }
+
+    // The page names the slide master or layout being edited, not the slide it was opened from.
+    void theMasterIsNamedWhileItIsEdited()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"Budget", "Two"});
+        ScreenReader reader;
+        QTRY_COMPARE(pageOf(w)->text(QAccessible::Name), QStringLiteral("Slide 1 of 2: Budget"));
+        w.editMasters();
+        const MasterPage *m = w.editor()->doc()->master(w.editor()->masterView());
+        QVERIFY(m);
+        const QString expected = (deck::isSlideMaster(*m) ? QStringLiteral("Slide master: %1") : QStringLiteral("Layout: %1")).arg(m->name);
+        QTRY_COMPARE(pageOf(w)->text(QAccessible::Name), expected);
+        w.closeMasters();
+        QTRY_COMPARE(pageOf(w)->text(QAccessible::Name), QStringLiteral("Slide 1 of 2: Budget"));
+    }
+
     // A new slide is a new set of objects: a screen reader that keeps the old ones is told the page's children changed.
     void aSlideChangeTellsTheChildrenChanged()
     {
