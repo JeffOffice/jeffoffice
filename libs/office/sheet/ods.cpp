@@ -848,16 +848,17 @@ bool findTablesFast(const QByteArray &data, QVector<Range> *ranges)
 
 // What a sheet's bytes say of its form controls and their shapes, as the elements the first pass counts: a form with an element for each control (its id, and its name, which gives the kind), an
 // element for each shape (the id it names), and one event listener if there are any. Counted to kMaxControlIdsCounted in all; past that a shape with no id says the rest are not checked.
-void controlMarks(QByteArrayView inside, QByteArray *out, qint64 *counted)
+void controlMarks(QByteArrayView inside, QByteArray *out, qint64 *counted, bool draw, bool form, bool script)
 {
-    if (inside.indexOf(QByteArrayView("<script:event-listener")) >= 0) out->append("<script:event-listener/>");
+    // (each mark is made only where the namespace it is in is declared: what the document does not declare is not read, and is told of as before)
+    if (script && inside.indexOf(QByteArrayView("<script:event-listener")) >= 0) out->append("<script:event-listener/>");
     auto idOf = [](QByteArrayView tag, const char *name) {
         bool found = false;
         const QByteArrayView id = xmlscan::attribute(tag, QByteArray(name), &found);
         return found && id.indexOf('"') < 0 ? QByteArray(" ") + name + "=\"" + QByteArray(id) + "\"" : QByteArray();
     };
     QByteArray controls;
-    for (qsizetype at = 0; (at = inside.indexOf(QByteArrayView("<form:"), at)) >= 0;) {
+    for (qsizetype at = 0; form && (at = inside.indexOf(QByteArrayView("<form:"), at)) >= 0;) {
         const qsizetype end = xmlscan::tagEnd(inside, at);
         const QByteArrayView tag = inside.mid(at, end - at);
         at = std::max(end, at + 1);
@@ -871,7 +872,7 @@ void controlMarks(QByteArrayView inside, QByteArray *out, qint64 *counted)
         controls += "<form:" + name.toLatin1() + id + "/>";
     }
     if (!controls.isEmpty()) out->append("<form:form>" + controls + "</form:form>");
-    for (qsizetype at = 0; (at = inside.indexOf(QByteArrayView("<draw:control"), at)) >= 0;) {
+    for (qsizetype at = 0; draw && (at = inside.indexOf(QByteArrayView("<draw:control"), at)) >= 0;) {
         const qsizetype end = xmlscan::tagEnd(inside, at);
         const QByteArrayView tag = inside.mid(at, end - at);
         at = std::max(end, at + 1);
@@ -948,7 +949,7 @@ bool skeletonOf(const QByteArray &data, QByteArrayView rootTag, const QVector<Ra
                     ++pivotsSeen;
                 }
             }
-            if (declares("draw", NS_DRAW) && declares("form", NS_FORM) && declares("script", NS_SCRIPT)) controlMarks(inside, out, &controlsCounted);
+            controlMarks(inside, out, &controlsCounted, declares("draw", NS_DRAW), declares("form", NS_FORM), declares("script", NS_SCRIPT));
             for (Mark &m : marks)
                 if (m.usable && !m.seen && inside.indexOf(QByteArrayView(m.needle)) >= 0) {
                     m.seen = true;
