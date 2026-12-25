@@ -90,6 +90,7 @@ public:
     // The cell the text cursor is in, when this is the table being typed in.
     QAccessibleInterface *cellInEdit() const;
     // How many cell objects this table has made (for tests of cost: only the cells asked for).
+    QList<QAccessible::Id> takeCells();
     int cellsMadeForTest() const { return int(m_cells.size()); }
 
     bool isValid() const override;
@@ -154,7 +155,6 @@ private:
     QString tableText(const TableItem &t) const;
     const TableItem *gridItem() const;           // the table, when it gives its cells
     mutable QHash<quint64, QAccessible::Id> m_cells;   // the cells made (a table too large for cells has none)
-    mutable int m_cellRows = 0, m_cellCols = 0;        // the shape they were made for
     QString shownText(int limit = -1) const;     // the text as the page shows it: each field's words in place of its mark (for the name)
     QPointer<Canvas> m_canvas;
     QString m_id;
@@ -178,6 +178,8 @@ public:
     static qint64 idsListedForTest();
     // The most cells of a table its value reads (real tables hold under 200); past it the value's last line says the rest is left out.
     static constexpr int kMostTableCells = 2000;
+    // The most cell objects kept of tables that are gone (a reader may hold one; real slides lose a few tables, with a few cells asked for each).
+    static constexpr int kMostRetiredCells = 20000;
 
 private:
     Canvas *canvas() const;
@@ -185,6 +187,7 @@ private:
     mutable QHash<QString, QAccessible::Id> m_ids;
     // The objects' ids, made again only after the publication changes.
     mutable QStringList m_list;
+    mutable QList<QAccessible::Id> m_retiredCells;
     mutable bool m_stale = true;
     mutable const void *m_listOf = nullptr;   // the list of objects it was made from, and its size then
     mutable qsizetype m_listSize = -1;

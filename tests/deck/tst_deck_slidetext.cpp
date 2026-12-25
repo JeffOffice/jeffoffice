@@ -71,6 +71,42 @@ class DeckSlideTextTests : public QObject {
             if (page->child(i)->text(QAccessible::Name).startsWith(QLatin1String("Table,"))) return page->child(i);
         return nullptr;
     }
+    // A reader holds a cell of a table: the cell, its id, and the table's id (a held cell is checked by asking the toolkit whether it is still the object for that id).
+    struct HeldCell {
+        QAccessibleInterface *cell = nullptr;
+        QAccessible::Id id = 0;
+        QString tableId;
+    };
+    static HeldCell holdACell(DeckWindow &w)
+    {
+        Editor *ed = w.editor();
+        ItemPtr table = ed->newTable(QRectF(20, 200, 300, 100), 2, 2, QStringLiteral("None"));
+        auto *tb = static_cast<TableItem *>(table.get());
+        for (int i = 0; i < 4; ++i) QTextCursor(ed->doc()->storyDoc(tb->cells[i].storyId)).insertText(QString(QChar('a' + i)));
+        ed->addItem(table);
+        HeldCell h;
+        h.tableId = tb->id;
+        QAccessibleInterface *grid = tableOf(w);
+        if (!grid || !grid->tableInterface()) return h;
+        h.cell = grid->tableInterface()->cellAt(1, 1);
+        h.id = h.cell ? QAccessible::uniqueId(h.cell) : 0;
+        return h;
+    }
+    // What a reader may do with a held cell that is no longer anything: every question answers (nothing, invalid), and the object is still the toolkit's for its id.
+    static void verifyGone(const HeldCell &h, bool tableGone = true)
+    {
+        QVERIFY(h.cell);
+        QCOMPARE(QAccessible::accessibleInterface(h.id), h.cell);
+        QVERIFY(!h.cell->isValid());
+        QVERIFY(h.cell->state().invalid);
+        QVERIFY(h.cell->text(QAccessible::Name).isEmpty());
+        QVERIFY(h.cell->text(QAccessible::Value).isEmpty());
+        QVERIFY(h.cell->rect().isNull());
+        QVERIFY(!tableGone || !h.cell->parent());
+        QVERIFY(!h.cell->textInterface());
+        QVERIFY(!h.cell->tableCellInterface());
+    }
+
     static void addBox(DeckWindow &w, const QString &text)
     {
         Editor *ed = w.editor();
@@ -431,6 +467,89 @@ private Q_SLOTS:
         ed->beginTextEdit(tb->id, 0, 1, 1);
         QTRY_VERIFY(ScreenReader::count(QAccessible::Focus, QStringLiteral("d")) >= 1);
         ed->endTextEdit();
+    }
+
+    // A cell a reader still holds after its table is removed: it says it is invalid and answers, and is not freed under the reader.
+    void aHeldCellOutlivesItsRemovedTable()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One"});
+        const HeldCell h = holdACell(w);
+        QVERIFY(h.cell);
+        QCOMPARE(h.cell->text(QAccessible::Name), QStringLiteral("d"));
+        ItemList &items = w.editor()->surfaceItems();
+        items.erase(std::remove_if(items.begin(), items.end(), [&](const ItemPtr &it) { return it->id == h.tableId; }), items.end());
+        Q_EMIT w.editor()->changed();
+        pageOf(w)->childCount();   // (the page lists its objects again, and lets the table's go)
+        verifyGone(h);
+    }
+
+    // The same after Undo takes the table's insertion back.
+    void aHeldCellOutlivesUndoOfItsTable()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One"});
+        const HeldCell h = holdACell(w);
+        QVERIFY(h.cell);
+        w.editor()->undo();
+        QVERIFY(!w.editor()->doc()->item(h.tableId));
+        pageOf(w)->childCount();
+        verifyGone(h);
+    }
+
+    // After a change of slide the held cell is safe to ask (its table is on the other slide), and is the same cell when the slide comes back.
+    void aHeldCellSurvivesASlideChange()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One", "Two"});
+        w.editor()->setCurrentPage(0);
+        const HeldCell h = holdACell(w);
+        QVERIFY(h.cell);
+        w.editor()->setCurrentPage(1);
+        pageOf(w)->childCount();
+        QCOMPARE(QAccessible::accessibleInterface(h.id), h.cell);
+        h.cell->text(QAccessible::Name);
+        h.cell->rect();
+        h.cell->state();
+        QVERIFY(h.cell->parent() == nullptr || h.cell->parent()->role() == QAccessible::Table);
+        w.editor()->setCurrentPage(0);
+        QCOMPARE(tableOf(w)->tableInterface()->cellAt(1, 1), h.cell);
+        QCOMPARE(h.cell->text(QAccessible::Name), QStringLiteral("d"));
+    }
+
+    // After rows are taken away the held cell outside the table says it is invalid and the cells left still read; a cell's spans never reach past the table.
+    void aHeldCellAfterTheTableShrinks()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One"});
+        const HeldCell h = holdACell(w);
+        QVERIFY(h.cell);
+        auto *tb = static_cast<TableItem *>(w.editor()->doc()->item(h.tableId));
+        QVERIFY(tb);
+        tb->cells[0].colSpan = 99;   // (a file that says more than the table has)
+        tb->cells[0].rowSpan = 99;
+        QCOMPARE(tableOf(w)->tableInterface()->cellAt(0, 0)->tableCellInterface()->columnExtent(), 2);
+        QCOMPARE(tableOf(w)->tableInterface()->cellAt(0, 0)->tableCellInterface()->rowExtent(), 2);
+        tb->cells[0].colSpan = tb->cells[0].rowSpan = 1;
+        tb->rows = 1;
+        tb->rowH.resize(1);
+        tb->cells.resize(2);
+        Q_EMIT w.editor()->changed();
+        verifyGone(h, false);
+        QAccessibleTableInterface *ti = tableOf(w)->tableInterface();
+        QVERIFY(ti);
+        QCOMPARE(ti->rowCount(), 1);
+        QVERIFY(!ti->cellAt(1, 1));
+        QCOMPARE(ti->cellAt(0, 1)->text(QAccessible::Name), QStringLiteral("b"));
+        QCOMPARE(tableOf(w)->childCount(), 2);
     }
 
     // The limit is kept: a table of the most cells gives its cells, one cell more gives none and says the same as before.

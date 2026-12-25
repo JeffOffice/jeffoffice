@@ -83,14 +83,21 @@ bool PageObjectAccessible::editing() const
     if (!it) return false;
     if (it->type() != ItemType::Table) return true;
     // A table is typed in through its cell; with no cell to name (or too large to give cells) it is the one typed in, as it was.
-    const auto *t = static_cast<const TableItem *>(it);
     const Editor::TextTarget &tt = m_canvas->editor()->textTarget();
-    return !(gridItem() && tt.row >= 0 && tt.col >= 0 && tt.row < t->rows && tt.col < t->cols);
+    return !(gridItem() && tt.row >= 0 && tt.col >= 0 && tt.row < static_cast<const TableItem *>(it)->rows && tt.col < static_cast<const TableItem *>(it)->cols);
 }
 
 PageObjectAccessible::~PageObjectAccessible()
 {
     for (QAccessible::Id id : std::as_const(m_cells)) QAccessible::deleteAccessibleInterface(id);
+}
+
+// The cells' ids, given up: a reader may still hold a cell of a table that has gone, so the page keeps them (they say they are invalid) rather than freeing them with the table.
+QList<QAccessible::Id> PageObjectAccessible::takeCells()
+{
+    const QList<QAccessible::Id> ids = m_cells.values();
+    m_cells.clear();
+    return ids;
 }
 
 // ---------------- a table's cells ----------------
@@ -119,12 +126,8 @@ QAccessibleInterface *PageObjectAccessible::cellObject(int row, int col) const
                 break;
             }
         }
-    if (t->rows != m_cellRows || t->cols != m_cellCols) {
-        for (QAccessible::Id id : std::as_const(m_cells)) QAccessible::deleteAccessibleInterface(id);
-        m_cells.clear();
-        m_cellRows = t->rows;
-        m_cellCols = t->cols;
-    }
+    // (A table that changed shape keeps its cells: one now outside it says it is invalid, one still in it reads what is there. At most about 16,000 places are ever asked for, as a table
+    // of at most kMostTableCells cells has at most that many row and column pairs over its shapes.)
     const quint64 key = (quint64(row) << 32) | quint32(col);
     auto it = m_cells.constFind(key);
     if (it != m_cells.constEnd())
@@ -540,8 +543,8 @@ void *TableCellAccessible::interface_cast(QAccessible::InterfaceType t)
     return nullptr;
 }
 
-int TableCellAccessible::columnExtent() const { const TableItem *t = tableItem(); return t ? std::max(1, t->cell(m_row, m_col).colSpan) : 1; }
-int TableCellAccessible::rowExtent() const { const TableItem *t = tableItem(); return t ? std::max(1, t->cell(m_row, m_col).rowSpan) : 1; }
+int TableCellAccessible::columnExtent() const { const TableItem *t = tableItem(); return t ? std::clamp(t->cell(m_row, m_col).colSpan, 1, t->cols - m_col) : 1; }
+int TableCellAccessible::rowExtent() const { const TableItem *t = tableItem(); return t ? std::clamp(t->cell(m_row, m_col).rowSpan, 1, t->rows - m_row) : 1; }
 
 void TableCellAccessible::selection(int selectionIndex, int *startOffset, int *endOffset) const
 {
@@ -627,6 +630,7 @@ CanvasAccessible::CanvasAccessible(Canvas *c) : QAccessibleWidget(c, QAccessible
 
 CanvasAccessible::~CanvasAccessible()
 {
+    for (QAccessible::Id id : std::as_const(m_retiredCells)) QAccessible::deleteAccessibleInterface(id);
     for (QAccessible::Id id : std::as_const(m_ids)) QAccessible::deleteAccessibleInterface(id);
 }
 
@@ -651,10 +655,13 @@ QStringList CanvasAccessible::objectIds() const
     const QSet<QString> onPage(m_list.cbegin(), m_list.cend());
     for (auto it = m_ids.begin(); it != m_ids.end();) {
         if (!onPage.contains(it.key()) && !canvas()->editor()->doc()->item(it.key())) {
+            if (auto *gone = static_cast<PageObjectAccessible *>(QAccessible::accessibleInterface(it.value()))) m_retiredCells += gone->takeCells();
             QAccessible::deleteAccessibleInterface(it.value());
             it = m_ids.erase(it);
         } else ++it;
     }
+    // A reader may still hold a cell of a table that is gone: they are kept, invalid, up to a limit (the oldest then go).
+    while (m_retiredCells.size() > kMostRetiredCells) QAccessible::deleteAccessibleInterface(m_retiredCells.takeFirst());
     m_stale = false;
     m_listOf = &items;
     m_listSize = qsizetype(items.size());
