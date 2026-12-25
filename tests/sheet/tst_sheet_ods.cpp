@@ -1566,12 +1566,10 @@ private Q_SLOTS:
         QCOMPARE(saved[1].link, QStringLiteral("S!$B$2"));
         QCOMPARE(saved[1].checked, 1);
         QVERIFY(qAbs(saved[1].anchor.from.col - k.anchor.from.col) == 0 && saved[1].anchor.from.row == k.anchor.from.row);
-        // a copy as .ods says it does not keep them (the .xlsx does)
-        QByteArray ods;
+        // a copy as .ods keeps them too (and does not say it leaves them out)
         CopyReport report;
-        QString why;
-        QVERIFY2(saveOds(wb, &ods, &report, &why), qPrintable(why));
-        QVERIFY2(report.notKept.join(QLatin1Char('|')).contains(QStringLiteral("form controls")), qPrintable(report.notKept.join(QLatin1Char('|'))));
+        QCOMPARE(readSheet(open(saveToOds(wb, &report))).importedControls.size(), 2);
+        QVERIFY2(!report.notKept.join(QLatin1Char('|')).contains(QStringLiteral("form controls")), qPrintable(report.notKept.join(QLatin1Char('|'))));
         // and the window's package shows them
         const std::shared_ptr<const jp::office::Package> package = makeObjectPackage(wb);
         QVERIFY(package);
@@ -1639,6 +1637,119 @@ private Q_SLOTS:
         QCOMPARE(saved[3].range, QStringLiteral("S!$B$1:$B$2"));
         QCOMPARE(saved[0].checked, 1);
         QCOMPARE(saved[7].text, QStringLiteral("Options"));
+    }
+
+    static QByteArray saveToOds(const Workbook &wb, CopyReport *report = nullptr)
+    {
+        QByteArray ods;
+        CopyReport local;
+        QString why;
+        if (!saveOds(wb, &ods, report ? report : &local, &why)) qWarning("%s", qPrintable(why));
+        return ods;
+    }
+    static QByteArray odsContent(const QByteArray &ods)
+    {
+        QMap<QString, QByteArray> parts;
+        return jp::readZip(ods, parts) ? parts.value(QStringLiteral("content.xml")) : QByteArray();
+    }
+    static void compareControls(const FormControl &a, const FormControl &b)
+    {
+        QCOMPARE(int(a.kind), int(b.kind));
+        QCOMPARE(a.name, b.name);
+        QCOMPARE(a.text, b.text);
+        QCOMPARE(a.link, b.link);
+        QCOMPARE(a.range, b.range);
+        QCOMPARE(a.checked, b.checked);
+        QCOMPARE(a.val, b.val);
+        QCOMPARE(a.min, b.min);
+        QCOMPARE(a.max, b.max);
+        QCOMPARE(a.inc, b.inc);
+        QCOMPARE(a.page, b.page);
+        QCOMPARE(a.horizontal, b.horizontal);
+        QCOMPARE(a.selType, b.selType);
+        QCOMPARE(a.prints, b.prints);
+        QVERIFY(qAbs(a.place.left() - b.place.left()) < 0.01 && qAbs(a.place.top() - b.place.top()) < 0.01);
+        QVERIFY(qAbs(a.place.width() - b.place.width()) < 0.01 && qAbs(a.place.height() - b.place.height()) < 0.01);
+    }
+
+    // Controls are written to an .ods again (office:forms and a draw:control shape for each): every kind comes back with its place and size, name, label, linked cell, list range, state, and
+    // numbers; no macro or event listener is written; and the copy does not say form controls were left out.
+    void controlsOfEveryKindAreWrittenToOdsAndReadBack()
+    {
+        const QString forms = QStringLiteral(
+            "<form:button xml:id=\"b1\" form:name=\"Go &amp; run\" form:label=\"Run &lt;it&gt;\" form:printable=\"false\"><office:event-listeners><script:event-listener script:language=\"ooo:script\" "
+            "script:event-name=\"form:performaction\" xlink:href=\"macro:///Std.M.Go()\" xlink:type=\"simple\"/></office:event-listeners></form:button>"
+            "<form:checkbox xml:id=\"k1\" form:name=\"Agree\" form:label=\"I agree\" form:linked-cell=\"$S.$B$2\" form:current-state=\"checked\"/>"
+            "<form:checkbox xml:id=\"k2\" form:label=\"Maybe\" form:current-state=\"unknown\"/>"
+            "<form:radio xml:id=\"r1\" form:label=\"Yes\" form:current-selected=\"true\" form:linked-cell=\"$S.$A$1\"/>"
+            "<form:radio xml:id=\"r2\" form:label=\"No\"/>"
+            "<form:listbox xml:id=\"l1\" form:source-cell-range=\"$S.$A$1:.$A$3\" form:linked-cell=\"S.C1\" form:multiple=\"true\"/>"
+            "<form:listbox xml:id=\"l2\" form:dropdown=\"true\" form:source-cell-range=\"S.A1:A3\"/>"
+            "<form:combobox xml:id=\"c1\" form:dropdown=\"true\" form:source-cell-range=\"S.B1:B2\"/>"
+            "<form:value-range xml:id=\"v1\" form:control-implementation=\"ooo:com.sun.star.form.component.SpinButton\" form:min-value=\"2\" form:max-value=\"9\" form:step-size=\"3\" form:value=\"4\" form:linked-cell=\"S.D4\"/>"
+            "<form:value-range xml:id=\"v2\" form:control-implementation=\"ooo:com.sun.star.form.component.ScrollBar\" form:orientation=\"horizontal\" form:min-value=\"-5\" form:max-value=\"50\" form:page-step-size=\"7\" form:current-value=\"20\"/>"
+            "<form:fixed-text xml:id=\"t1\" form:label=\"Name:\"/>"
+            "<form:frame xml:id=\"g1\" form:label=\"Options\"/>");
+        QString shapes;
+        int at = 0;
+        for (const char *id : {"b1", "k1", "k2", "r1", "r2", "l1", "l2", "c1", "v1", "v2", "t1", "g1"}) {
+            shapes += controlShape(QString::fromLatin1(id), QStringLiteral("svg:x=\"%1cm\" svg:y=\"%2cm\" svg:width=\"%3cm\" svg:height=\"0.6cm\"").arg(1 + at).arg(0.5 + 0.3 * at).arg(2 + 0.25 * at));
+            ++at;
+        }
+        const Workbook wb = open(controlBook(forms, shapes));
+        const Sheet first = readSheet(wb);
+        QCOMPARE(first.importedControls.size(), 12);
+        CopyReport report;
+        const QByteArray ods = saveToOds(wb, &report);
+        const QByteArray content = odsContent(ods);
+        QVERIFY2(!content.contains("event-listener") && !content.contains("macro:") && !content.contains("script:"), "a macro or listener was written");
+        QVERIFY2(!report.notKept.join(QLatin1Char('|')).contains(QStringLiteral("form controls")), qPrintable(report.notKept.join(QLatin1Char('|'))));
+        const Workbook back = open(ods);
+        const Sheet again = readSheet(back);
+        QCOMPARE(again.importedControls.size(), first.importedControls.size());
+        QVERIFY2(again.notKept.isEmpty(), qPrintable(again.notKept.join(QLatin1Char('|'))));
+        QVERIFY(back.skippedFeatures().isEmpty());
+        for (int i = 0; i < first.importedControls.size(); ++i) {
+            compareControls(again.importedControls[i], first.importedControls[i]);
+            if (QTest::currentTestFailed()) return;
+        }
+        // (written again from the copy, the same controls: nothing is lost a second time)
+        const Sheet third = readSheet(open(saveToOds(back)));
+        QCOMPARE(third.importedControls.size(), 12);
+        compareControls(third.importedControls[8], first.importedControls[8]);
+    }
+
+    // A workbook with no controls is written with no form element, no draw:control, and no declaration of the form namespace: the file is what it was before controls were written.
+    void aWorkbookWithNoControlsWritesNoFormParts()
+    {
+        const QByteArray content = odsContent(saveToOds(open(simple(table(QStringLiteral("S"), row(floatCell(1)))))));
+        QVERIFY(!content.isEmpty());
+        for (const char *word : {"office:forms", "xmlns:form", "form:", "draw:control"}) QVERIFY2(!content.contains(word), word);
+    }
+
+    // A workbook is written with no more controls than the .xlsx form's copy keeps (20,000): the first are written, the rest left out, and the copy says so.
+    void aWorkbookWritesNoMoreControlsThanItsLimit()
+    {
+        QString tables;
+        for (int t = 0; t < 5; ++t) {
+            QString forms, shapes;
+            for (int i = 0; i < 4001; ++i) {
+                forms += QStringLiteral("<form:checkbox xml:id=\"k%1\"/>").arg(t * 10000 + i);
+                shapes += controlShape(QStringLiteral("k%1").arg(t * 10000 + i));
+            }
+            tables += table(QStringLiteral("S%1").arg(t), QStringLiteral("<office:forms><form:form form:name=\"f\">") + forms + QStringLiteral("</form:form></office:forms>") + columns(3) + row(floatCell(1))
+                                                              + QStringLiteral("<table:shapes>") + shapes + QStringLiteral("</table:shapes>"));
+        }
+        const Workbook wb = open(simple(tables));
+        qint64 read = 0;
+        for (int t = 0; t < 5; ++t) read += readSheet(wb, t).importedControls.size();
+        QCOMPARE(read, qint64(5 * 4001));
+        CopyReport report;
+        const Workbook back = open(saveToOds(wb, &report));
+        qint64 written = 0;
+        for (int t = 0; t < 5; ++t) written += readSheet(back, t).importedControls.size();
+        QCOMPARE(written, kMaxControlsPerBook);
+        QVERIFY2(report.notKept.join(QLatin1Char('|')).contains(QStringLiteral("more of them than this program keeps")), qPrintable(report.notKept.join(QLatin1Char('|'))));
     }
 
     // Hostile forms: more controls than a sheet keeps, forms inside forms deeper than any real file, a shape that names a control that is not there or one a second shape names, a control with

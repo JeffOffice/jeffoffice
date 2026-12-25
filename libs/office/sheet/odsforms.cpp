@@ -186,6 +186,122 @@ bool odsControlOf(QStringView element, const QHash<QString, QString> &a, const Q
     return true;
 }
 
+QString odsControlAddress(const QString &ref)
+{
+    QString text = ref.trimmed();
+    if (text.isEmpty()) return QString();
+    QString sheet;
+    qsizetype after = 0;
+    bool hasSheet = false;
+    if (text.startsWith(QLatin1Char('\''))) {
+        qsizetype i = 1;
+        for (; i < text.size(); ++i) {
+            if (text[i] != QLatin1Char('\'')) {
+                sheet += text[i];
+                continue;
+            }
+            if (i + 1 < text.size() && text[i + 1] == QLatin1Char('\'')) {
+                sheet += QLatin1Char('\'');
+                ++i;
+            } else break;
+        }
+        if (i + 1 >= text.size() || text[i + 1] != QLatin1Char('!')) return QString();
+        after = i + 2;
+        hasSheet = true;
+    } else if (const qsizetype bang = text.indexOf(QLatin1Char('!')); bang >= 0) {
+        sheet = text.left(bang);
+        after = bang + 1;
+        hasSheet = !sheet.isEmpty();
+        if (!hasSheet) return QString();
+    }
+    QString first, second;
+    splitRange(text.mid(after), &first, &second);
+    quint32 row = 0, col = 0, row2 = 0, col2 = 0;
+    if (!odfCellOf(first, &row, &col)) return QString();
+    QString out = hasSheet ? QLatin1Char('$') + quotedSheet(sheet) : QString();
+    out += QLatin1Char('.') + cellText(row, col);
+    if (!second.isEmpty()) {
+        if (!odfCellOf(second, &row2, &col2)) return QString();
+        out += QStringLiteral(":.") + cellText(row2, col2);
+    }
+    return out;
+}
+
+namespace {
+
+const char *elementOf(const FormControl &c)
+{
+    switch (c.kind) {
+    case ControlKind::CheckBox: return "checkbox";
+    case ControlKind::Radio: return "radio";
+    case ControlKind::List:
+    case ControlKind::Drop: return "listbox";
+    case ControlKind::Spin:
+    case ControlKind::Scroll: return "value-range";
+    case ControlKind::GroupBox: return "frame";
+    case ControlKind::Label: return "fixed-text";
+    case ControlKind::Button: break;
+    }
+    return "button";
+}
+
+QString points(double pt) { return QString::number(pt, 'f', 6) + QStringLiteral("pt"); }
+
+} // namespace
+
+void odsControlsXml(const QVector<FormControl> &controls, qint64 firstNumber, QString (*esc)(const QString &), QString *forms, QString *shapes, qint64 *unplaced)
+{
+    forms->clear();
+    shapes->clear();
+    QString elements;
+    for (qsizetype i = 0; i < controls.size(); ++i) {
+        const FormControl &c = controls[i];
+        const double w = c.place.width(), h = c.place.height();
+        if (!(w > 0) || !(h > 0) || !std::isfinite(w) || !std::isfinite(h) || !std::isfinite(c.place.left()) || !std::isfinite(c.place.top())) {
+            ++*unplaced;
+            continue;
+        }
+        const QString id = QStringLiteral("control%1").arg(firstNumber + i);
+        QString x = QStringLiteral("<form:") + QLatin1String(elementOf(c)) + QStringLiteral(" xml:id=\"") + id + QStringLiteral("\" form:id=\"") + id + QLatin1Char('"');
+        if (!c.name.isEmpty()) x += QStringLiteral(" form:name=\"") + esc(c.name) + QLatin1Char('"');
+        if (!c.prints) x += QStringLiteral(" form:printable=\"false\"");
+        const bool pushed = c.kind == ControlKind::Button, captioned = pushed || c.kind == ControlKind::CheckBox || c.kind == ControlKind::Radio || c.kind == ControlKind::Label || c.kind == ControlKind::GroupBox;
+        if (captioned && !c.text.isEmpty()) x += QStringLiteral(" form:label=\"") + esc(c.text) + QLatin1Char('"');
+        if (pushed) x += QStringLiteral(" form:button-type=\"push\"");
+        if (!c.link.isEmpty()) {
+            const QString link = odsControlAddress(c.link);
+            if (!link.isEmpty()) x += QStringLiteral(" form:linked-cell=\"") + esc(link) + QLatin1Char('"');
+        }
+        if (c.kind == ControlKind::CheckBox) {
+            const QString state = c.checked == 1 ? QStringLiteral("checked") : c.checked == 2 ? QStringLiteral("unknown") : QStringLiteral("unchecked");
+            x += QStringLiteral(" form:current-state=\"") + state + QStringLiteral("\" form:state=\"") + state + QLatin1Char('"');
+        }
+        if (c.kind == ControlKind::Radio) {
+            const QString on = c.checked == 1 ? QStringLiteral("true") : QStringLiteral("false");
+            x += QStringLiteral(" form:current-selected=\"") + on + QStringLiteral("\" form:selected=\"") + on + QLatin1Char('"');
+        }
+        if (c.kind == ControlKind::List || c.kind == ControlKind::Drop) {
+            if (!c.range.isEmpty()) {
+                const QString range = odsControlAddress(c.range);
+                if (!range.isEmpty()) x += QStringLiteral(" form:source-cell-range=\"") + esc(range) + QLatin1Char('"');
+            }
+            if (c.kind == ControlKind::Drop) x += QStringLiteral(" form:dropdown=\"true\"");
+            else if (c.selType == QLatin1String("Multi")) x += QStringLiteral(" form:multiple=\"true\"");
+        }
+        if (c.kind == ControlKind::Spin || c.kind == ControlKind::Scroll) {
+            x += c.kind == ControlKind::Spin ? QStringLiteral(" form:control-implementation=\"ooo:com.sun.star.form.component.SpinButton\"")
+                                             : QStringLiteral(" form:control-implementation=\"ooo:com.sun.star.form.component.ScrollBar\"");
+            x += QStringLiteral(" form:orientation=\"") + (c.horizontal ? QStringLiteral("horizontal") : QStringLiteral("vertical")) + QLatin1Char('"');
+            x += QStringLiteral(" form:min-value=\"%1\" form:max-value=\"%2\" form:step-size=\"%3\" form:page-step-size=\"%4\" form:value=\"%5\" form:current-value=\"%5\"").arg(c.min).arg(c.max).arg(c.inc).arg(c.page).arg(c.val);
+        }
+        elements += x + QStringLiteral("/>");
+        *shapes += QStringLiteral("<draw:control draw:control=\"") + id + QStringLiteral("\" svg:x=\"") + points(c.place.left()) + QStringLiteral("\" svg:y=\"") + points(c.place.top())
+                   + QStringLiteral("\" svg:width=\"") + points(w) + QStringLiteral("\" svg:height=\"") + points(h) + QStringLiteral("\"/>");
+    }
+    if (!elements.isEmpty())
+        *forms = QStringLiteral("<office:forms form:automatic-focus=\"false\" form:apply-design-mode=\"false\"><form:form form:name=\"Form\">") + elements + QStringLiteral("</form:form></office:forms>");
+}
+
 QVector<FormControl> odsPlaceControls(const QVector<odsdraw::SheetShape> &shapes, const QHash<QString, OdsControl> &forms, const odsdraw::Grid &grid, QStringList *notKept)
 {
     QVector<FormControl> out;
