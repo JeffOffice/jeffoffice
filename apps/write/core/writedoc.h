@@ -187,7 +187,7 @@ public:
     };
     QByteArray toDocx(QString *error = nullptr, bool template_ = false, bool macros = false, DocxFonts *fonts = nullptr);
     // The story written as a Rich Text Format file (empty, with the reason, if it can't be made). `notes` get what the format has no place for here.
-    QByteArray toRtf(QString *error = nullptr, QStringList *notes = nullptr);
+    QByteArray toRtf(QString *error = nullptr, QStringList *notes = nullptr, bool namesOut = false, QStringList *namesProblems = nullptr);
     // The story written back as an OpenDocument text (empty, with the reason, if it can't be made). `notes` get what the format has no place for.
     QByteArray toOdt(QString *error = nullptr, QStringList *notes = nullptr);
     // The document as a web page (libs/office/wml/wmlhtml.h): one file with the looks and pictures, or the filtered form with the structure alone; empty if it can't be made.

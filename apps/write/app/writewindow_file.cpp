@@ -473,7 +473,7 @@ bool WriteWindow::saveTo(const QString &path, bool asCopy)
     write::WriteDoc::DocxFonts docxFonts;
     docxFonts.embed = Settings::get().value(QStringLiteral("save/embedFonts"), false).toBool();
     bool pagesCut = false;
-    QByteArray bytes = text ? write::plainTextFile(*m_doc, textForm.encoding, textForm.ends, &lostChars, textForm.codePage, textForm.lineBreaks, &pagesCut) : rtf ? m_doc->toRtf(&err, &notKept) : odt ? m_doc->toOdt(&err, &notKept) : m_doc->toDocx(&err, tmpl, macroFile, &docxFonts);
+    QByteArray bytes = text ? write::plainTextFile(*m_doc, textForm.encoding, textForm.ends, &lostChars, textForm.codePage, textForm.lineBreaks, &pagesCut) : rtf ? m_doc->toRtf(&err, &notKept, namesOut, &namesProblems) : odt ? m_doc->toOdt(&err, &notKept) : m_doc->toDocx(&err, tmpl, macroFile, &docxFonts);
     // (an object an OpenDocument file held that is not one of ours has no place in a .docx: it is its picture there, and the .odt it came from keeps it)
     QStringList docxNotes = docxFonts.notes;
     if (!text && !rtf && !odt && !bytes.isEmpty()) bytes = office::odt::docxWithoutOdfObjects(bytes, &docxNotes);
