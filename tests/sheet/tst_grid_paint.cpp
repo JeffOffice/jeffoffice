@@ -16,6 +16,9 @@
 #include "sheet/blankbook.h"
 #include "sheet/calculation.h"
 #include <QElapsedTimer>
+#include <QPaintDevice>
+#include <QPaintEngine>
+#include <cmath>
 
 #include <memory>
 
@@ -223,6 +226,126 @@ static QString fontReport(const QString &text)
     return QStringLiteral("font %1 (asked Calibri), pixel size %2, raw pixel size %3; \"%4\" is %5 px by metrics, %6 px by glyphs")
         .arg(QFontInfo(f).family()).arg(QFontInfo(f).pixelSize()).arg(raw.pixelSize()).arg(text).arg(QFontMetricsF(f).horizontalAdvance(text)).arg(glyphs);
 }
+
+// A paint device that draws nothing and writes down each piece of text it is asked to draw: its words, font, color, and where its baseline begins on the device, with the direction
+// the baseline runs in and the direction up from it (from the painter's turn at the time).
+struct DrawnText {
+    QString text;
+    bool bold = false;
+    int pixelSize = 0;
+    QRgb color = 0;
+    QPointF at;
+    QPointF along, up;
+};
+class RecordEngine : public QPaintEngine {
+public:
+    RecordEngine() : QPaintEngine(QPaintEngine::AllFeatures) {}
+    bool begin(QPaintDevice *) override { return true; }
+    bool end() override { return true; }
+    void updateState(const QPaintEngineState &) override {}
+    void drawPixmap(const QRectF &, const QPixmap &, const QRectF &) override {}
+    void drawImage(const QRectF &, const QImage &, const QRectF &, Qt::ImageConversionFlags) override {}
+    void drawPath(const QPainterPath &) override {}
+    void drawPolygon(const QPointF *, int, PolygonDrawMode) override {}
+    void drawPolygon(const QPoint *, int, PolygonDrawMode) override {}
+    void drawRects(const QRectF *, int) override {}
+    void drawRects(const QRect *, int) override {}
+    void drawLines(const QLineF *, int) override {}
+    void drawLines(const QLine *, int) override {}
+    void drawTextItem(const QPointF &p, const QTextItem &item) override
+    {
+        const QTransform t = painter()->transform();
+        DrawnText d;
+        d.text = item.text();
+        d.bold = item.font().bold();
+        d.pixelSize = item.font().pixelSize();
+        d.color = painter()->pen().color().rgba();
+        d.at = t.map(p);
+        d.along = t.map(QPointF(1, 0)) - t.map(QPointF(0, 0));
+        d.up = t.map(QPointF(0, -1)) - t.map(QPointF(0, 0));
+        texts.push_back(d);
+    }
+    Type type() const override { return User; }
+    std::vector<DrawnText> texts;
+};
+class RecordDevice : public QPaintDevice {
+public:
+    QPaintEngine *paintEngine() const override { return &m_engine; }
+    const std::vector<DrawnText> &texts() const { return m_engine.texts; }
+
+protected:
+    int metric(PaintDeviceMetric m) const override
+    {
+        switch (m) {
+        case PdmWidth: return 640;
+        case PdmHeight: return 400;
+        case PdmWidthMM: return 169;
+        case PdmHeightMM: return 106;
+        case PdmNumColors: return 16777216;
+        case PdmDepth: return 32;
+        case PdmDpiX:
+        case PdmDpiY:
+        case PdmPhysicalDpiX:
+        case PdmPhysicalDpiY: return 96;
+        case PdmDevicePixelRatio: return 1;
+        case PdmDevicePixelRatioScaled: return int(devicePixelRatioFScale());
+        }
+        return 0;
+    }
+
+private:
+    mutable RecordEngine m_engine;
+};
+
+// What a cell with formatting inside its text draws, as pieces of text: the cell is at 0,0 and 64 by 80, turned as `rotation` says (a cell format's number).
+struct TurnedCell {
+    Fixture f;
+    RecordDevice device;
+    // `parts`: each text and whether it is bold, in red when `red`, and raised when `raised`.
+    struct Part {
+        QString text;
+        bool bold = false, red = false, raised = false;
+    };
+    TurnedCell(int rotation, const QList<Part> &parts, bool wrap = false)
+    {
+        QString all;
+        RichText rich;
+        for (const Part &part : parts) {
+            RichRun run;
+            run.start = quint32(all.size());
+            FontSpec spec;
+            spec.name = QStringLiteral("Calibri");
+            spec.size = 11;
+            spec.bold = part.bold;
+            spec.vertAlign = part.raised ? 1 : 0;
+            if (part.red) spec.color = ColorSpec::fromRgb(0xFF0000);
+            rich.fonts.append(spec);
+            run.font = quint32(rich.fonts.size() - 1);
+            rich.runs.append(run);
+            all += part.text;
+        }
+        rich.text = all;
+        CellFormat fmt;
+        fmt.rotation = quint8(rotation);
+        fmt.wrap = wrap;
+        f.text(0, 0, all, f.format(fmt));
+        f.options.gridlines = false;
+        f.build();
+        f.grid.layout().rows.setDefaultSize(80);
+        f.grid.setRichSource([rich](quint32 row, quint32 col, RichText *out) {
+            if (row != 0 || col != 0) return false;
+            *out = rich;
+            return true;
+        });
+        QPainter p(&device);
+        f.painter->paint(&p, QRect(0, 0, 640, 400), f.options);
+    }
+    const std::vector<DrawnText> &drawn() const { return device.texts(); }
+};
+
+// The distance of a point along a direction.
+double along(const QPointF &p, const QPointF &dir) { return p.x() * dir.x() + p.y() * dir.y(); }
+
 
 class GridPaintTests : public QObject {
     Q_OBJECT
@@ -2181,6 +2304,101 @@ private Q_SLOTS:
                 QVERIFY2(std::abs(missing[i].second - standIn[i].second) <= 1, qPrintable(pair.first + QStringLiteral(" line ") + QString::number(i) + QStringLiteral(" ends at ") + QString::number(missing[i].second) + QStringLiteral(", ") + pair.second + QStringLiteral(" at ") + QString::number(standIn[i].second)));
             }
         }
+    }
+    // A turned cell draws each run in its own look: a bold word and a red word at 45 degrees, straight up, and straight down are drawn in order along the baseline, in the cell's box, with the
+    // color and weight of their run, turned as the cell is.
+    void turnedRunsAreDrawnEachInItsOwnLook()
+    {
+        for (const int rotation : {45, 90, 180}) {
+            const double turn = rotation <= 90 ? rotation : -(rotation - 90);
+            const double rad = turn * 3.14159265358979323846 / 180.0;
+            const TurnedCell c(rotation, {{QStringLiteral("one ")}, {QStringLiteral("two"), true}, {QStringLiteral(" "), false}, {QStringLiteral("red"), false, true}});
+            const QString at = QStringLiteral("turn %1: ").arg(rotation);
+            const std::vector<DrawnText> &d = c.drawn();
+            QString all;
+            for (const DrawnText &t : d) all += t.text;
+            QCOMPARE(all, QStringLiteral("one two red"));
+            bool sawBold = false, sawRed = false;
+            for (size_t i = 0; i < d.size(); ++i) {
+                const DrawnText &t = d[i];
+                // turned as the cell is: the baseline runs the way the angle says
+                QVERIFY2(std::abs(t.along.x() - std::cos(rad)) < 0.01 && std::abs(t.along.y() + std::sin(rad)) < 0.01, qPrintable(at + QStringLiteral("direction")));
+                // inside the cell
+                QVERIFY2(QRectF(-2, -2, 68, 84).contains(t.at), qPrintable(at + QStringLiteral("inside the cell: %1,%2").arg(t.at.x()).arg(t.at.y())));
+                if (i > 0) QVERIFY2(along(t.at, t.along) >= along(d[i - 1].at, t.along) - 0.01, qPrintable(at + QStringLiteral("order")));
+                if (t.text.contains(QLatin1String("two"))) {
+                    sawBold = true;
+                    QVERIFY2(t.bold, qPrintable(at + QStringLiteral("bold word")));
+                } else {
+                    QVERIFY2(!t.bold, qPrintable(at + QStringLiteral("plain words")));
+                }
+                if (t.text.contains(QLatin1String("red"))) {
+                    sawRed = true;
+                    QCOMPARE(t.color, QRgb(0xFFFF0000));
+                } else {
+                    QVERIFY2(t.color != QRgb(0xFFFF0000), qPrintable(at + QStringLiteral("other color")));
+                }
+            }
+            QVERIFY(sawBold && sawRed);
+        }
+    }
+
+    // A raised run of a turned cell is smaller and sits above the baseline of the others, up as the turned text's up.
+    void aTurnedSuperscriptIsRaised()
+    {
+        const TurnedCell c(45, {{QStringLiteral("x")}, {QStringLiteral("2"), false, false, true}, {QStringLiteral("y")}});
+        const std::vector<DrawnText> &d = c.drawn();
+        const DrawnText *plain = nullptr, *raised = nullptr;
+        for (const DrawnText &t : d) (t.text == QLatin1String("2") ? raised : plain) = &t;
+        QVERIFY(plain && raised);
+        QVERIFY(raised->pixelSize < plain->pixelSize);
+        QVERIFY(along(raised->at, raised->up) > along(plain->at, plain->up));
+    }
+
+    // A turned cell that wraps is drawn as it always was: in one line (the turned text is not wrapped), every piece on the same baseline.
+    void aTurnedWrappingCellStaysOnOneLine()
+    {
+        const TurnedCell c(90, {{QStringLiteral("alpha beta gamma ")}, {QStringLiteral("delta"), true}, {QStringLiteral(" epsilon zeta")}}, true);
+        const std::vector<DrawnText> &d = c.drawn();
+        QVERIFY(d.size() >= 3);
+        for (const DrawnText &t : d) QVERIFY(std::abs(along(t.at, t.up) - along(d.front().at, t.up)) < 0.5);
+    }
+
+    // A turned cell in one look is drawn in one piece of text in the cell's font, as it was before the runs were drawn turned.
+    void aTurnedCellInOneLookIsDrawnInOnePiece()
+    {
+        for (const int rotation : {45, 90, 180}) {
+            Fixture f;
+            CellFormat fmt;
+            fmt.rotation = quint8(rotation);
+            f.text(0, 0, QStringLiteral("one look"), f.format(fmt));
+            f.options.gridlines = false;
+            f.build();
+            f.grid.layout().rows.setDefaultSize(80);
+            RecordDevice device;
+            QPainter p(&device);
+            f.painter->paint(&p, QRect(0, 0, 640, 400), f.options);
+            QCOMPARE(device.texts().size(), size_t(1));
+            QCOMPARE(device.texts()[0].text, QStringLiteral("one look"));
+            QVERIFY(!device.texts()[0].bold);
+        }
+    }
+
+    // Two thousand runs in a cell are drawn, all of the text, in a bounded number of pieces (a piece for a run at most).
+    void aThousandsOfRunsInATurnedCellAreDrawnWithinTheirNumber()
+    {
+        QList<TurnedCell::Part> parts;
+        QString all;
+        for (int i = 0; i < 2000; ++i) {
+            parts.append({i % 2 ? QStringLiteral("w") : QString(), i % 4 < 2, false});   // (half of the runs hold no letter: a cell shows 1,024 letters at most)
+            all += parts.last().text;
+        }
+        const TurnedCell c(45, parts);
+        QString drawn;
+        for (const DrawnText &t : c.drawn()) drawn += t.text;
+        QCOMPARE(drawn.size(), all.size());
+        QVERIFY(drawn == all);
+        QVERIFY(c.drawn().size() <= 2000 + 2);
     }
 };
 
