@@ -3,6 +3,8 @@
 // worker held back; this says what is allowed and what the step is.
 #include "sheetedit/editsession.h"
 #include "sheet/structref.h"
+#include "sheet/namerefs.h"
+#include "sheet/refshift.h"
 
 #include <QRegularExpression>
 #include <QSet>
@@ -340,7 +342,7 @@ bool EditSession::tableCopiesOf(const std::vector<const jp::office::sheet::Table
     return true;
 }
 
-EditSession::Outcome EditSession::copySheet(int sheet, int before, const QString &name, int *made, const QStringList *drawn)
+EditSession::Outcome EditSession::copySheet(int sheet, int before, const QString &name, int *made, const QStringList *drawn, const QStringList *namesLeft)
 {
     Outcome out;
     QString why;
@@ -368,6 +370,10 @@ EditSession::Outcome EditSession::copySheet(int sheet, int before, const QString
     e.sheet = m_book->calc->sheetCount();
     e.copyOf = sheet;
     e.nameAfter = nm;
+    if (namesLeft && !namesLeft->isEmpty()) {
+        e.namesLeft = *namesLeft;
+        e.copyOfName = book.info().sheets[sheet].name;
+    }
     e.orderBefore = sheetOrder();
     e.orderAfter = orderWith(e.orderBefore, e.sheet, before);
     // the tables on the sheet are copied with it: each has a name, an id, and a part of its own, and the copy's formulas name the copies
@@ -896,6 +902,19 @@ bool EditSession::applySheetEdits(Step *step, bool forward, Calculation *calc, W
                         if (s != made || !text.contains(QLatin1Char('['))) return;
                         QString now = text;
                         for (const auto &rename : e.tableRenames) now = jp::office::sheet::renameTableInFormula(now, rename.first, rename.second);
+                        if (now != text) changes.emplace_back(r, c, now);
+                    });
+                    for (const auto &[r, c, text] : changes) calc->setFormula(made, r, c, text);
+                }
+                if (!e.namesLeft.isEmpty()) {
+                    // (a name of the first sheet alone that stayed behind is read from the first sheet: written with its name in front, it is the same name there as here, whatever the copy has of that text)
+                    std::vector<std::tuple<quint32, quint32, QString>> changes;
+                    const QString prefix = jp::office::sheet::sheetNamePrefix(e.copyOfName);
+                    calc->forEachFormulaText([&](int s, quint32 r, quint32 c, const QString &text) {
+                        if (s != made) return;
+                        QString now = text;
+                        for (const QString &n : e.namesLeft)
+                            now = jp::office::sheet::renameNameInFormula(now, n, prefix + n, [](const QString &written) { return written.isEmpty(); });
                         if (now != text) changes.emplace_back(r, c, now);
                     });
                     for (const auto &[r, c, text] : changes) calc->setFormula(made, r, c, text);

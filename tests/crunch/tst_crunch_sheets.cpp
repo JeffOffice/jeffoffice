@@ -1664,6 +1664,57 @@ private Q_SLOTS:
         check(again.win.w.session());
     }
 
+    // A formula on the copy that uses a name of the first sheet alone which stayed behind (it reads another sheet) keeps reading the first sheet's name, also where the workbook has a name of the
+    // same text; a name that came is read from the copy. One step of Undo, and the saved copy reads the same.
+    void aFormulaOnACopyKeepsReadingANameThatStayedBehind()
+    {
+        EditWindow e;
+        QVERIFY(e.open(dataBook()));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        crunch::EditSession::NameDraft near, away, gone, wide;
+        near.name = QStringLiteral("Local");
+        near.scope = 0;
+        near.text = QStringLiteral("=Data!$A$1");
+        away.name = QStringLiteral("Faraway");
+        away.scope = 0;
+        away.text = QStringLiteral("=Other!$A$1");
+        gone.name = QStringLiteral("Beyond");
+        gone.scope = 0;
+        gone.text = QStringLiteral("=Other!$A$1");
+        wide.name = QStringLiteral("Faraway");   // (the whole workbook's, of the same text, reading something else)
+        wide.text = QStringLiteral("=Data!$A$1");
+        for (const auto &d : {near, away, gone, wide}) QVERIFY(s->defineName(d).ok);
+        QVERIFY(s->type(0, 0, 5, QStringLiteral("=Faraway+1")).ok);
+        QVERIFY(s->type(0, 1, 5, QStringLiteral("=beyond*2+Local")).ok);
+        QVERIFY(s->type(0, 2, 5, QStringLiteral("=\"Faraway\"&LEN(\"Beyond\")")).ok);
+        QVERIFY(e.settle());
+        QCOMPARE(valueOf(e, 0, QStringLiteral("F1")), QStringLiteral("n:101"));
+        const int steps = e.win.w.undoStack()->index();
+        copyHere(e, 0);
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.undoStack()->index(), steps + 1);
+        auto check = [&](EditWindow &on) {
+            QCOMPARE(valueOf(on, 2, QStringLiteral("F1")), QStringLiteral("n:101"));   // (the first sheet's name, not the workbook's, which is 5)
+            QCOMPARE(valueOf(on, 2, QStringLiteral("F2")), QStringLiteral("n:205"));   // (a name that stayed behind, and one that came, which reads the copy's A1)
+            QVERIFY2(textOf(on, 2, QStringLiteral("F1")).contains(QStringLiteral("Data!Faraway"), Qt::CaseInsensitive), qPrintable(textOf(on, 2, QStringLiteral("F1"))));
+            QCOMPARE(textOf(on, 2, QStringLiteral("F3")), textOf(on, 0, QStringLiteral("F3")));   // (a word in quotes is no name)
+            QCOMPARE(valueOf(on, 0, QStringLiteral("F1")), QStringLiteral("n:101"));
+        };
+        check(e);
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QCOMPARE(e.win.w.calculation()->sheetCount(), 2);
+        e.win.w.undoStack()->redo();
+        QVERIFY(e.settle());
+        check(e);
+        QVERIFY(saveNow(e));
+        EditWindow again;
+        QVERIFY(again.win.open(e.copyOfFile()));
+        QVERIFY(again.settle());
+        check(again);
+    }
+
     // The sparklines of a sheet read the copy in a copy inside the workbook (those that read other sheets still read them); one step of Undo, and the saved copy has them.
     void aCopyInTheSameWorkbookCarriesItsSparklines()
     {
