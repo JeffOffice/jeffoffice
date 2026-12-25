@@ -1361,17 +1361,16 @@ void Reader::finishNote(const State &g)
     m_stories.pop_back();
     if (m_stopped) return;
     const int kind = s->endnote ? 1 : 0;
-    // (A note that has no \chftn and begins with the superscript words that end the text before it has those words, at most 16 letters, for its mark.)
+    // (A note that has no \chftn and stands inside superscript words has the words just before it, at most 16 letters, for its mark: those it begins with, else all of them.)
     QString mark;
     {
         Story &parent = story();
-        if (!s->autoMark && !s->firstText.isEmpty() && parent.textChr.vert == 1)
-            for (qsizetype n = std::min<qsizetype>({16, parent.text.size(), s->firstText.size()}); n > 0; --n)
-                if (s->firstText.startsWith(parent.text.right(n))) {
-                    mark = parent.text.right(n);
-                    parent.text.chop(n);
-                    break;
-                }
+        if (!s->autoMark && parent.textChr.vert == 1 && m_stack[m_stack.size() - 2].chr.vert == 1) {
+            for (qsizetype n = std::min<qsizetype>({16, parent.text.size(), s->firstText.size()}); n > 0 && mark.isEmpty(); --n)
+                if (s->firstText.startsWith(parent.text.right(n))) mark = parent.text.right(n);
+            if (mark.isEmpty() && !parent.text.isEmpty() && parent.text.size() <= 16) mark = parent.text;
+            parent.text.chop(mark.size());
+        }
     }
     const int id = ++m_noteCount[kind];
     const char *tag = kind ? "w:endnote" : "w:footnote";
