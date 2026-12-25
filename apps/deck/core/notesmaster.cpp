@@ -388,4 +388,17 @@ bool carryNotesStyles(Document &d, const NotesMaster &was, const NotesMaster &no
     return changed;
 }
 
+void setNotesLevel(Document &d, int level, const NotesLevel &style)
+{
+    if (level < 0 || level >= kNotesLevels) return;
+    const NotesMaster was = notesMasterOf(d, QSizeF(540, 720));
+    NotesMaster now = was;
+    now.custom = true;
+    while (now.levels.size() <= level) now.levels.append(NotesLevel());
+    now.levels[level] = style;
+    while (!now.levels.isEmpty() && !now.levels.last().isSet()) now.levels.removeLast();
+    carryNotesStyles(d, was, now);
+    setNotesMaster(d, now);
+}
+
 } // namespace jp::deck
