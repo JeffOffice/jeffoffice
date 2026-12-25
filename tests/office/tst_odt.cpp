@@ -4677,7 +4677,7 @@ private Q_SLOTS:
         // letters with a field or a tab, no paragraph after, more letters than the most: kept as they were, and said
         for (const QByteArray &body : {QByteArray("<w:p><w:pPr><w:framePr w:dropCap=\"drop\" w:lines=\"3\"/></w:pPr><w:r><w:t>H</w:t></w:r></w:p>"),
                                        QByteArray("<w:p><w:pPr><w:framePr w:dropCap=\"drop\" w:lines=\"3\"/></w:pPr><w:r><w:tab/></w:r></w:p><w:p><w:r><w:t>ello</w:t></w:r></w:p>"),
-                                       QByteArray("<w:p><w:pPr><w:framePr w:dropCap=\"drop\" w:lines=\"3\"/></w:pPr><w:r><w:t>Hello there my friend</w:t></w:r></w:p><w:p><w:r><w:t>ello</w:t></w:r></w:p>")}) {
+                                       QByteArray("<w:p><w:pPr><w:framePr w:dropCap=\"drop\" w:lines=\"3\"/></w:pPr><w:r><w:t>Abcdefghijklmnop</w:t></w:r></w:p><w:p><w:r><w:t>ello</w:t></w:r></w:p>")}) {
             DocxHeld h;
             h.body = body;
             QStringList notes;
