@@ -840,6 +840,80 @@ private Q_SLOTS:
         return story;
     }
 
+    // A notes style as another program writes it: on every level a bullet, spacing, alignment, a language, a scheme color with a tint, and a theme font.
+    static QByteArray richNotesStyle(bool extras)
+    {
+        QByteArray out = "<p:notesStyle>";
+        for (int i = 0; i < 9; ++i) {
+            const QByteArray n = QByteArray::number(i + 1);
+            out += "<a:lvl" + n + "pPr marL=\"" + QByteArray::number(100000 + 50000 * i) + "\" algn=\"ctr\" defTabSz=\"914400\"><a:lnSpc><a:spcPct val=\"110000\"/></a:lnSpc><a:spcBef><a:spcPts val=\"600\"/></a:spcBef>"
+                   "<a:buClr><a:schemeClr val=\"accent2\"/></a:buClr><a:buFont typeface=\"Arial\"/><a:buChar char=\"-\"/><a:defRPr sz=\"" + QByteArray::number(1000 + 100 * i) + "\" lang=\"de-DE\" kern=\"1200\">"
+                   "<a:solidFill><a:schemeClr val=\"accent1\"><a:tint val=\"75000\"/></a:schemeClr></a:solidFill><a:latin typeface=\"+mj-lt\"/><a:ea typeface=\"+mj-ea\"/><a:cs typeface=\"+mj-cs\"/></a:defRPr></a:lvl" + n + "pPr>";
+        }
+        if (extras) out += "<a:lvl10pPr marL=\"123456\"><a:defRPr sz=\"900\"/></a:lvl10pPr>";
+        return out + "</p:notesStyle>";
+    }
+    static QStringList flattened(const QDomElement &e, const QString &path = QString())
+    {
+        QStringList out;
+        const QString here = path + QLatin1Char('/') + e.localName();
+        QStringList attrs;
+        for (int i = 0; i < e.attributes().size(); ++i) attrs << e.attributes().item(i).nodeName() + QLatin1Char('=') + e.attributes().item(i).nodeValue();
+        attrs.sort();
+        out << here + QLatin1Char('@') + attrs.join(QLatin1Char(' '));
+        int n = 0;
+        for (QDomElement c = e.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) out << flattened(c, here + QLatin1Char('[') + QString::number(n++) + QLatin1Char(']'));
+        return out;
+    }
+    // A presentation file whose notes master has `style` for its notes style.
+    static QByteArray fileWithNotesStyle(const QByteArray &style, QString *err)
+    {
+        const QByteArray plain = deck::exportPresentation(*deck::newPresentation(), err);
+        return withPart(plain, QStringLiteral("ppt/notesMasters/notesMaster1.xml"), [&](const QByteArray &xml) {
+            const int from = int(xml.indexOf("<p:notesStyle>")), to = int(xml.indexOf("</p:notesStyle>")) + 15;
+            return xml.left(from) + style + xml.mid(to);
+        });
+    }
+    // The notes master a file is saved with after `edit` has changed the notes master it opened with, as the list of its elements and attributes.
+    static QStringList savedNotesMaster(const QByteArray &file, const std::function<void(deck::NotesMaster *)> &edit, QString *err, QVector<deck::NotesLevel> *levels = nullptr)
+    {
+        auto d = deck::importPresentation(file, err);
+        if (!d) return {};
+        if (levels) *levels = deck::notesMasterOf(*d, QSizeF(540, 720)).levels;
+        deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        if (edit) edit(&m);
+        deck::setNotesMaster(*d, m);
+        Exported e;
+        QString why;
+        if (!unpack(deck::exportPresentation(*d, err), &e, &why)) return {};
+        QDomDocument dom;
+        office::parseXml(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")), &dom, &why);
+        return flattened(dom.documentElement());
+    }
+
+    // Changing one thing about one level changes only that in the file's own notes style: the bullets, spacing, alignment, language, scheme colors, and theme fonts of every level stay.
+    void changingOneLevelsSizeChangesOnlyItInTheFilesNotesStyle()
+    {
+        QString err;
+        const QByteArray file = fileWithNotesStyle(richNotesStyle(false), &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        const QStringList same = savedNotesMaster(file, nullptr, &err);
+        QVERIFY2(!same.isEmpty(), qPrintable(err));
+        QVERIFY(same.join(QLatin1Char('\n')).contains(QLatin1String("buChar")));
+        QVector<deck::NotesLevel> levels;
+        const QStringList edited = savedNotesMaster(file, [](deck::NotesMaster *m) { m->levels[1].size = 20; }, &err, &levels);
+        QVERIFY2(levels.size() == 9 && levels[1].size == 11, qPrintable(err));
+        QStringList want = same;
+        int changes = 0;
+        for (QString &line : want)
+            if (line.contains(QLatin1String("/lvl2pPr")) && line.contains(QLatin1String("sz=1100"))) {
+                line.replace(QLatin1String("sz=1100"), QLatin1String("sz=2000"));
+                ++changes;
+            }
+        QCOMPARE(changes, 1);
+        QCOMPARE(edited, want);
+    }
+
     // A change of the notes master's styles reaches the notes by level, and what a note set by hand stays.
     void theNotesTakeTheNotesMasterStylesByLevelAndDirectFormattingWins()
     {
