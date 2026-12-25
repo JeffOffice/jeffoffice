@@ -12,6 +12,7 @@
 #include "sheet/foreignbook.h"
 #include "sheet/formcontrol.h"
 #include "sheet/odsformat.h"
+#include "sheet/odsforms.h"
 #include "sheet/odsformula.h"
 #include "sheet/oldsave.h"
 #include "odt/odtcommon.h"
@@ -1725,6 +1726,34 @@ private Q_SLOTS:
         const QByteArray content = odsContent(saveToOds(open(simple(table(QStringLiteral("S"), row(floatCell(1)))))));
         QVERIFY(!content.isEmpty());
         for (const char *word : {"office:forms", "xmlns:form", "form:", "draw:control"}) QVERIFY2(!content.contains(word), word);
+    }
+
+    // A control's name is cut to its own limit (the label has its own), and said; two controls with one id are told of, with the first the one that is kept.
+    void controlNamesAreCutAndRepeatedIdsAreToldOf()
+    {
+        auto notes = [](const Sheet &s) { return s.notKept.join(QLatin1Char('|')); };
+        {
+            const Workbook wb = open(controlBook(QStringLiteral("<form:button xml:id=\"a\" form:label=\"ok\" form:name=\"") + QString(5000, QLatin1Char('n')) + QStringLiteral("\"/>"), controlShape(QStringLiteral("a"))));
+            const Sheet s = readSheet(wb);
+            QCOMPARE(s.importedControls.size(), 1);
+            QCOMPARE(s.importedControls[0].name.size(), int(kMaxControlName));
+            QCOMPARE(s.importedControls[0].text, QStringLiteral("ok"));
+            QVERIFY2(notes(s).contains(QStringLiteral("names of form controls cut to 1,000 characters")), qPrintable(notes(s)));
+            QVERIFY2(!notes(s).contains(QStringLiteral("labels of form controls")), qPrintable(notes(s)));
+        }
+        {
+            const Workbook wb = open(controlBook(QStringLiteral("<form:checkbox xml:id=\"a\" form:label=\"first\"/><form:button xml:id=\"a\" form:label=\"second\"/><form:button xml:id=\"b\" form:label=\"third\"/>"),
+                                                 controlShape(QStringLiteral("a")) + controlShape(QStringLiteral("b"), QStringLiteral("svg:x=\"4cm\" svg:y=\"1cm\" svg:width=\"2cm\" svg:height=\"1cm\""))));
+            const Sheet s = readSheet(wb);
+            QCOMPARE(s.importedControls.size(), 2);
+            QCOMPARE(s.importedControls[0].text, QStringLiteral("first"));
+            QVERIFY2(notes(s).contains(QStringLiteral("form controls that share an id with an earlier control (only the first is kept)")), qPrintable(notes(s)));
+        }
+        // (a file with each id once says nothing of it)
+        {
+            const Sheet s = readSheet(open(controlBook(QStringLiteral("<form:checkbox xml:id=\"a\"/><form:checkbox xml:id=\"b\"/>"), controlShape(QStringLiteral("a")) + controlShape(QStringLiteral("b")))));
+            QVERIFY2(!notes(s).contains(QStringLiteral("share an id")), qPrintable(notes(s)));
+        }
     }
 
     // A workbook is written with no more controls than the .xlsx form's copy keeps (20,000): the first are written, the rest left out, and the copy says so.

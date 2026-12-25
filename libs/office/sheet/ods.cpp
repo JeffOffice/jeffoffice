@@ -1919,7 +1919,8 @@ private:
         for (const QXmlStreamAttribute &x : attributes)
             if (x.namespaceUri() == NS_FORM) values.insert(x.name().toString(), x.value().toString());
         OdsControl c;
-        if (!id.isEmpty() && !m_forms.contains(id) && odsControlOf(element, values, m_m.renames, &c, &m_formsUnread, &m_labelsCut, &m_labelChars)) m_forms.insert(id, c);
+        if (!id.isEmpty() && m_forms.contains(id)) ++m_formsTwice;
+        else if (!id.isEmpty() && odsControlOf(element, values, m_m.renames, &c, &m_formsUnread, &m_labelsCut, &m_namesCut, &m_labelChars)) m_forms.insert(id, c);
         return true;
     }
 
@@ -2863,6 +2864,8 @@ private:
         if (m_formsDeep) left << QCoreApplication::translate("jp::office::sheet::Ods", "forms inside more than %1 other forms").arg(kMaxFormNesting);
         if (m_formsUnread > 0) left << QCoreApplication::translate("jp::office::sheet::Ods", "links of form controls to cells that could not be read");
         if (m_labelsCut > 0) left << QCoreApplication::translate("jp::office::sheet::Ods", "labels of form controls cut to %1 characters").arg(jp::systemLocale().toString(qint64(kMaxControlLabel)));
+        if (m_namesCut > 0) left << QCoreApplication::translate("jp::office::sheet::Ods", "names of form controls cut to %1 characters").arg(jp::systemLocale().toString(qint64(kMaxControlName)));
+        if (m_formsTwice > 0) left << QCoreApplication::translate("jp::office::sheet::Ods", "form controls that share an id with an earlier control (only the first is kept)");
         for (const QString &note : std::as_const(left)) m_s.notKept << note;
     }
 
@@ -3061,7 +3064,7 @@ private:
     QVector<odsdraw::SheetShape> m_shapes;
     QHash<QString, OdsControl> m_forms;   // the form controls of the sheet by id (at most kMaxFormControls)
     bool m_formsOver = false, m_formsDeep = false;
-    qint64 m_formsUnread = 0, m_labelsCut = 0, m_labelChars = 0;
+    qint64 m_formsUnread = 0, m_labelsCut = 0, m_namesCut = 0, m_formsTwice = 0, m_labelChars = 0;
     odsdraw::Counters m_drawCounters;
     bool m_shapesOver = false;
     struct NoteRaw {
