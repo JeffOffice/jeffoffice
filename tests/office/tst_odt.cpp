@@ -4659,6 +4659,62 @@ private Q_SLOTS:
         }
     }
 
+    // One unit on both sides: the characters a person sees (the format's style:length is "the number of characters", ODF 1.3 part 3, 19.496), never a half of a surrogate pair or a letter apart from its accent.
+    static QStringList readDropCap(const QByteArray &attrs, const QString &text)
+    {
+        Made m;
+        m.autoStyles = "<style:style style:name=\"P1\" style:family=\"paragraph\"><style:paragraph-properties><style:drop-cap" + attrs + "/></style:paragraph-properties></style:style>";
+        m.body = "<text:p text:style-name=\"P1\">" + text.toUtf8() + "</text:p>";
+        return capParagraphsOf(document(m));
+    }
+    static QString ucs(std::initializer_list<char32_t> cps)
+    {
+        QString s;
+        for (const char32_t c : cps) s += QString::fromUcs4(&c, 1);
+        return s;
+    }
+
+    void twoLettersOutsideTheBasicPlaneAreTwoCharactersOnBothSides()
+    {
+        const QString two = ucs({0x1F600, 0x1F601});
+        // written: two characters
+        DocxHeld h;
+        h.body = capPair(" w:lines=\"3\"", QByteArray(), two.toUtf8(), "ello");
+        const QByteArray odt = odtOfHeld(h);
+        QVERIFY2(allOf(odt).contains(QLatin1String("style:length=\"2\"")), qPrintable(allOf(odt)));
+        // read: both letters, and the rest, and the pair again after another save
+        const QStringList back = capParagraphsOf(part(docxOf(odt), QStringLiteral("/word/document.xml")));
+        QCOMPARE(back.size(), 2);
+        QVERIFY2(back[0].endsWith(two) && back[1] == QStringLiteral("ello"), qPrintable(back.join(QLatin1Char('|'))));
+        // one astral character with length 1 is one, not half
+        const QStringList one = readDropCap(" style:lines=\"3\" style:length=\"1\"", ucs({0x1F600}) + QStringLiteral("rest"));
+        QVERIFY2(one.size() == 2 && one[0].endsWith(ucs({0x1F600})) && one[1] == QStringLiteral("rest"), qPrintable(one.join(QLatin1Char('|'))));
+        // a length of three over a pair that begins the text takes three characters
+        const QStringList three = readDropCap(" style:lines=\"3\" style:length=\"3\"", ucs({0x1F600, 0x1F601, 0x1F602}) + QStringLiteral("x"));
+        QVERIFY2(three.size() == 2 && three[0].endsWith(ucs({0x1F600, 0x1F601, 0x1F602})) && three[1] == QStringLiteral("x"), qPrintable(three.join(QLatin1Char('|'))));
+    }
+
+    void aLetterWithItsAccentIsNeverSplitApart()
+    {
+        const QString accented = ucs({0x65, 0x301});   // e and a combining acute accent
+        const QStringList back = readDropCap(" style:lines=\"3\" style:length=\"1\"", accented + QStringLiteral("llo"));
+        QVERIFY2(back.size() == 2 && back[0].endsWith(accented) && back[1] == QStringLiteral("llo"), qPrintable(back.join(QLatin1Char('|'))));
+        // a joined sequence and a letter with a variation selector are one character each
+        const QString joined = ucs({0x1F468, 0x200D, 0x1F469}), varied = ucs({0x2764, 0xFE0F});
+        for (const QString &one : {joined, varied}) {
+            const QStringList b = readDropCap(" style:lines=\"2\"", one + QStringLiteral("rest"));
+            QVERIFY2(b.size() == 2 && b[0].endsWith(one) && b[1] == QStringLiteral("rest"), qPrintable(b.join(QLatin1Char('|'))));
+        }
+        // "word": the accent stays with its letter
+        const QStringList word = readDropCap(" style:lines=\"2\" style:length=\"word\"", ucs({0x65, 0x301, 0x6C}) + QStringLiteral(" more"));
+        QVERIFY2(word.size() == 2 && word[0].endsWith(ucs({0x65, 0x301, 0x6C})) && word[1] == QStringLiteral(" more"), qPrintable(word.join(QLatin1Char('|'))));
+        // written: the letters with their accent are one character
+        DocxHeld h;
+        h.body = capPair(" w:lines=\"3\"", QByteArray(), accented.toUtf8(), "llo");
+        const QByteArray odt = odtOfHeld(h);
+        QVERIFY2(allOf(odt).contains(QLatin1String("style:length=\"1\"")), qPrintable(allOf(odt)));
+    }
+
     void aDocumentWithoutADropCapIsWrittenWithNoneOfItsMarks()
     {
         DocxHeld h;

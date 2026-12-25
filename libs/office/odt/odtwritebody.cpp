@@ -175,12 +175,11 @@ bool Writer::dropCapPair(const wml::XmlTree &t, int p, DropCapPair *out)
         }
         if (d.letters.size() > 4 * kMostDropCapLetters) return false;
     }
-    int count = 0;
-    for (const QChar ch : std::as_const(d.letters)) {
+    for (const QChar ch : std::as_const(d.letters))
         if (ch.isSpace() || ch.category() == QChar::Other_Control) return false;
-        if (!ch.isLowSurrogate()) ++count;
-    }
+    const int count = dropCapCharacters(d.letters);
     if (count < 1 || count > kMostDropCapLetters) return false;
+    d.characters = count;
     d.lines = std::clamp(t.attr(frame, "lines").toInt(), 1, kMostDropCapLines);
     d.hSpace = std::clamp<qint64>(t.attr(frame, "hSpace").toLongLong(), 0, 31680);
     *out = d;
@@ -508,7 +507,7 @@ void Writer::emitParagraph(const T &t, int p, QByteArray *out, ListCtx *lc, int 
             // (the dropped letters' own look is a text style of the property; the size is the format's own, from the lines)
             static const QRegularExpression sizes(QStringLiteral(" (?:fo:font-size|style:font-size-asian|style:font-size-complex|style:text-position)=\"[^\"]*\""));
             const QByteArray look = QString::fromUtf8(textAttrs(t, dropCap.rPr)).remove(sizes).toUtf8();
-            dropXml = "<style:drop-cap style:lines=\"" + num(dropCap.lines) + "\" style:length=\"" + num(dropCap.letters.toUcs4().size()) + "\"";
+            dropXml = "<style:drop-cap style:lines=\"" + num(dropCap.lines) + "\" style:length=\"" + num(dropCap.characters) + "\"";
             if (dropCap.hSpace > 0) dropXml += " style:distance=\"" + QByteArray::number(dropCap.hSpace / 1440.0, 'f', 5) + "in" + "\"";
             if (!look.isEmpty()) dropXml += " style:style-name=\"" + esc(m_sink->make("T", "text", "", "<style:text-properties" + look + "/>")) + "\"";
             dropXml += "/>";

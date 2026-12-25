@@ -5,6 +5,7 @@
 #include "sheet/xmlscan.h"
 
 #include <QRegularExpression>
+#include <QTextBoundaryFinder>
 #include <QSet>
 #include <algorithm>
 #include <cmath>
@@ -173,6 +174,31 @@ QString encodeStyleName(const QString &display)
     }
     if (out.isEmpty() || out[0].isDigit() || out[0] == QLatin1Char('-') || out[0] == QLatin1Char('.')) out.prepend(QLatin1Char('S'));
     return out;
+}
+
+int dropCapEnd(const QString &text, int count, bool word)
+{
+    QTextBoundaryFinder finder(QTextBoundaryFinder::Grapheme, text);
+    int at = 0;
+    for (int n = 0; n < count && at < text.size(); ++n) {
+        if (word) {
+            const QChar c = text.at(at);
+            const char32_t first = c.isHighSurrogate() && at + 1 < text.size() ? QChar::surrogateToUcs4(c, text.at(at + 1)) : c.unicode();
+            if (!QChar::isLetterOrNumber(first)) return at;
+        }
+        const int next = finder.toNextBoundary();
+        if (next < 0) return int(text.size());
+        at = next;
+    }
+    return at;
+}
+
+int dropCapCharacters(const QString &letters)
+{
+    QTextBoundaryFinder finder(QTextBoundaryFinder::Grapheme, letters);
+    int count = 0;
+    while (finder.toNextBoundary() >= 0) ++count;
+    return count;
 }
 
 double clampPoints(double points)
