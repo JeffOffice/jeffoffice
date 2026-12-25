@@ -411,10 +411,10 @@ private Q_SLOTS:
         QTest::keyClick(pane, Qt::Key_Up);
         QCOMPARE(ed->currentPage(), 1);
         QCOMPARE(pane->accessibleName(), QStringLiteral("Slides"));
-        QCOMPARE(pane->item(1)->data(Qt::AccessibleTextRole).toString(), QStringLiteral("Slide 2"));
+        QCOMPARE(pane->item(1)->data(Qt::AccessibleTextRole).toString(), QStringLiteral("Slide 2: no title"));
         w.toggleHidden();
         QTRY_VERIFY(pane->item(1)->data(SlidesPane::HiddenRole).toBool());
-        QCOMPARE(pane->item(1)->data(Qt::AccessibleTextRole).toString(), QStringLiteral("Slide 2, hidden"));
+        QCOMPARE(pane->item(1)->data(Qt::AccessibleTextRole).toString(), QStringLiteral("Slide 2: no title, hidden"));
         QVERIFY(!pane->item(0)->data(SlidesPane::HiddenRole).toBool());
 
         // Drawn: the current thumbnail has the accent around it and its own white inside; the others a gray edge.
