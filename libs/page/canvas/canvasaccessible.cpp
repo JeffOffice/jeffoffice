@@ -126,7 +126,7 @@ QString PageObjectAccessible::text(QAccessible::Text t) const
     }
     if (t == QAccessible::Value) {
         if (it->type() == ItemType::Table && !editing()) return tableText(*static_cast<const TableItem *>(it));
-        return storyOf(it).isEmpty() && !editing() ? QString() : plainRange(0, CanvasAccessible::kMostValueChars);
+        return storyOf(it).isEmpty() && !editing() ? QString() : plainText();
     }
     if (t == QAccessible::Help)
         return editing() ? QCoreApplication::translate("Canvas", "Typing in it. Escape stops typing and keeps it selected.") : QCoreApplication::translate("Canvas", "Selected. The arrow keys move it, Enter types in it, and Delete removes it.");
@@ -207,24 +207,32 @@ QString PageObjectAccessible::plainRange(int from, int to) const
     return c.selection().toPlainText();
 }
 
-// A table's words: a row a line, a cell after a tab, at most kMostTableCells cells.
+// A table's words: a row a line, a cell after a tab, at most kMostTableCells cells and kMostCellChars characters of each; when that leaves words out, the last line says so.
 QString PageObjectAccessible::tableText(const TableItem &t) const
 {
     const Document *doc = m_canvas->editor()->doc();
     QString out;
     int cells = 0;
-    for (int r = 0; r < t.rows && cells < CanvasAccessible::kMostTableCells; ++r) {
+    bool cut = false;
+    for (int r = 0; r < t.rows && !cut; ++r) {
         if (r) out += QLatin1Char('\n');
-        for (int c = 0; c < t.cols && cells < CanvasAccessible::kMostTableCells; ++c, ++cells) {
+        for (int c = 0; c < t.cols; ++c, ++cells) {
+            if (cells >= CanvasAccessible::kMostTableCells) {
+                cut = true;
+                break;
+            }
             if (c) out += QLatin1Char('\t');
             const TableCell &cell = t.cell(r, c);
             const QTextDocument *sd = cell.covered || cell.storyId.isEmpty() ? nullptr : doc->storyDoc(cell.storyId);
             if (!sd) continue;
+            const int n = std::max(0, sd->characterCount() - 1);
+            if (n > kMostCellChars) cut = true;
             QTextCursor cur(const_cast<QTextDocument *>(sd));
-            cur.setPosition(std::min(kMostCellChars, std::max(0, sd->characterCount() - 1)), QTextCursor::KeepAnchor);
+            cur.setPosition(std::min(kMostCellChars, n), QTextCursor::KeepAnchor);
             out += cur.selection().toPlainText();
         }
     }
+    if (cut) out += QLatin1Char('\n') + QCoreApplication::translate("Canvas", "The rest of this table is too large to read here.");
     return out;
 }
 
@@ -347,6 +355,13 @@ CanvasAccessible::CanvasAccessible(Canvas *c) : QAccessibleWidget(c, QAccessible
     Editor *ed = c->editor();
     for (auto changed : {&Editor::changed, &Editor::pageChanged, &Editor::viewChanged, &Editor::documentReplaced})
         QObject::connect(ed, changed, m_watch.get(), [this] { m_stale = true; });
+    // A new slide or page is a new set of objects: a reader that keeps the old children is told to ask again.
+    for (auto replaced : {&Editor::pageChanged, &Editor::documentReplaced})
+        QObject::connect(ed, replaced, m_watch.get(), [this] {
+            if (!QAccessible::isActive() || !widget()) return;
+            QAccessibleEvent ev(widget(), QAccessible::ObjectReorder);
+            QAccessible::updateAccessibility(&ev);
+        });
 }
 
 CanvasAccessible::~CanvasAccessible()
@@ -371,7 +386,6 @@ QStringList CanvasAccessible::objectIds() const
     for (const ItemPtr &it : items)
         if (!it->hidden) m_list << it->id;   // (a screen reader passes over a hidden object)
     canvas()->accessibleReadingOrder(m_list);
-    if (m_list.size() > kMostObjects) m_list.resize(kMostObjects);
     // Objects gone from the document let their interfaces go.
     const QSet<QString> onPage(m_list.cbegin(), m_list.cend());
     for (auto it = m_ids.begin(); it != m_ids.end();) {

@@ -3,6 +3,9 @@
 #include "deckhelpers.h"
 #include "canvas/canvasaccessible.h"
 
+#include "core/masteredit.h"
+#include "core/sections.h"
+
 #include <QAccessible>
 
 namespace {
@@ -131,10 +134,11 @@ private Q_SLOTS:
         DeckWindow w;
         w.resize(1280, 800);
         w.show();
+        ScreenReader reader;   // (with none listening, nothing is named)
         fillSlides(w, {"Budget", "Two"});
         Editor *ed = w.editor();
         QTRY_COMPARE(pageOf(w)->text(QAccessible::Name), QStringLiteral("Slide 1 of 2: Budget"));
-        ScreenReader reader;
+        g_heard.clear();
         ed->setCurrentPage(1);
         QTRY_COMPARE(pageOf(w)->text(QAccessible::Name), QStringLiteral("Slide 2 of 2: Two"));
         QCOMPARE(ScreenReader::count(QAccessible::NameChanged, QStringLiteral("Slide 2 of 2: Two")), 1);
@@ -170,6 +174,7 @@ private Q_SLOTS:
         DeckWindow w;
         w.resize(1280, 800);
         w.show();
+        ScreenReader reader;   // (with none listening, nothing is named)
         fillSlides(w, {"Budget", "Plans", "Wrap up"});
         SlidesPane *pane = w.slidesPane();
         QAccessibleInterface *list = QAccessible::queryAccessibleInterface(pane);
@@ -182,7 +187,7 @@ private Q_SLOTS:
         w.editor()->setCurrentPage(1);
         QTRY_VERIFY(list->child(1)->state().selected);
         QVERIFY(!list->child(0)->state().selected);
-        ScreenReader reader;
+        g_heard.clear();
         w.editor()->doc()->pages[1]->hidden = true;
         w.editor()->doc()->pages[2]->title.clear();
         for (const auto &it : w.editor()->doc()->pages[2]->items)
@@ -202,8 +207,8 @@ private Q_SLOTS:
         QTRY_VERIFY(ScreenReader::count(QAccessible::TableModelChanged) >= 1);
     }
 
-    // A slide with thousands of objects gives a screen reader a bounded list; a very long text gives a bounded value and name, and a big table a bounded value.
-    void limitsHold()
+    // Nothing a person could reach before is cut: a slide of thousands of objects lists them all, and a long text has all its words. A table too big to read whole says so at its end.
+    void whatIsCutIsSaid()
     {
         DeckWindow w;
         w.resize(1280, 800);
@@ -212,12 +217,12 @@ private Q_SLOTS:
         Editor *ed = w.editor();
         QAccessibleInterface *page = pageOf(w);
         const int before = page->childCount() - int(ed->surfaceItems().size());   // the page's own controls
-        // One very long text, and a table of 4,096 cells (found by their names: the title and the other placeholders come first).
-        const int length = jp::CanvasAccessible::kMostValueChars * 3;
+        const int length = 150000;
         auto box = ed->newTextBox(QRectF(0, 0, 100, 100), QString());
         QTextCursor(ed->doc()->storyDoc(static_cast<TextItem *>(box.get())->storyId)).insertText(QString(length, QLatin1Char('w')));
         ed->surfaceItems().push_back(box);
-        ItemPtr table = ed->newTable(QRectF(0, 0, 400, 400), 16, 256, QStringLiteral("None"));
+        const int cells = jp::CanvasAccessible::kMostTableCells * 2;
+        ItemPtr table = ed->newTable(QRectF(0, 0, 400, 400), 16, cells / 16, QStringLiteral("None"));
         auto *tb = static_cast<TableItem *>(table.get());
         for (auto &cell : tb->cells) QTextCursor(ed->doc()->storyDoc(cell.storyId)).insertText(QStringLiteral("z"));
         ed->surfaceItems().push_back(table);
@@ -229,15 +234,113 @@ private Q_SLOTS:
             if (c->text(QAccessible::Name).startsWith(QLatin1String("Table,"))) grid = c;
         }
         QVERIFY(big && grid);
-        QCOMPARE(big->text(QAccessible::Value).size(), jp::CanvasAccessible::kMostValueChars);
         QVERIFY(big->text(QAccessible::Name).size() <= 120 + 10);
-        QCOMPARE(big->textInterface()->characterCount(), length);   // (a screen reader that reads on gets the rest)
-        QCOMPARE(grid->text(QAccessible::Value).count(QLatin1Char('z')), jp::CanvasAccessible::kMostTableCells);
-        // Thousands of objects: a bounded list, the title still first.
-        for (int i = 0; i < jp::CanvasAccessible::kMostObjects + 500; ++i) ed->surfaceItems().push_back(ed->newTextBox(QRectF(0, 0, 10, 10), QStringLiteral("x")));
+        QCOMPARE(big->text(QAccessible::Value).size(), length);   // (all of what it held before)
+        QCOMPARE(big->textInterface()->characterCount(), length);
+        const QString said = grid->text(QAccessible::Value);
+        QCOMPARE(said.count(QLatin1Char('z')), jp::CanvasAccessible::kMostTableCells);
+        QVERIFY2(said.endsWith(QStringLiteral("\nThe rest of this table is too large to read here.")), qPrintable(said.right(80)));
+        // Thousands of objects: every one is listed, the title still first.
+        const int many = 2500;
+        for (int i = 0; i < many; ++i) ed->surfaceItems().push_back(ed->newTextBox(QRectF(0, 0, 10, 10), QStringLiteral("x")));
         Q_EMIT ed->changed();
-        QCOMPARE(page->childCount(), jp::CanvasAccessible::kMostObjects + before);
+        QCOMPARE(page->childCount(), int(ed->surfaceItems().size()) + before);
         QCOMPARE(page->child(0)->text(QAccessible::Name), QStringLiteral("Title: Big"));
+        QVERIFY(page->child(int(ed->surfaceItems().size()) - 1));
+    }
+
+    // A small table reads whole, with no line about what is left out.
+    void aSmallTableIsReadWhole()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One"});
+        Editor *ed = w.editor();
+        ItemPtr table = ed->newTable(QRectF(0, 0, 400, 100), 2, 2, QStringLiteral("None"));
+        auto *tb = static_cast<TableItem *>(table.get());
+        for (auto &cell : tb->cells) QTextCursor(ed->doc()->storyDoc(cell.storyId)).insertText(QStringLiteral("q"));
+        ed->surfaceItems().push_back(table);
+        Q_EMIT ed->changed();
+        QAccessibleInterface *page = pageOf(w);
+        for (int i = 0; i < page->childCount(); ++i)
+            if (page->child(i)->text(QAccessible::Name).startsWith(QLatin1String("Table,"))) QCOMPARE(page->child(i)->text(QAccessible::Value), QStringLiteral("q\tq\nq\tq"));
+    }
+
+    // A new slide is a new set of objects: a screen reader that keeps the old ones is told the page's children changed.
+    void aSlideChangeTellsTheChildrenChanged()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"Budget", "Two"});
+        pageOf(w)->childCount();
+        ScreenReader reader;
+        w.editor()->setCurrentPage(1);
+        QTRY_VERIFY(ScreenReader::count(QAccessible::ObjectReorder) >= 1);
+    }
+
+    // A thumbnail's cell is the row it names even with section headings and a folded section.
+    void theSlideListMapsRowsToCellsWithSections()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"Alpha", "Beta", "Gamma", "Delta"});
+        deck::addSection(*w.editor()->doc(), 0, QStringLiteral("First"));
+        deck::addSection(*w.editor()->doc(), 2, QStringLiteral("Second"));
+        SlidesPane *pane = w.slidesPane();
+        pane->refresh();
+        pane->setCollapsed(0, true);
+        QAccessibleInterface *list = QAccessible::queryAccessibleInterface(pane);
+        QVERIFY(list);
+        QCOMPARE(pane->count(), 6);
+        QCOMPARE(list->childCount(), 6);
+        for (int r = 0; r < pane->count(); ++r)
+            QCOMPARE(list->child(r)->text(QAccessible::Name), pane->item(r)->data(Qt::AccessibleTextRole).toString().isEmpty() ? pane->item(r)->text() : pane->item(r)->data(Qt::AccessibleTextRole).toString());
+        ScreenReader reader;
+        w.editor()->doc()->pages[3]->hidden = true;
+        pane->refresh();
+        const int row = pane->rowOfSlide(3);
+        QCOMPARE(list->child(row)->text(QAccessible::Name), QStringLiteral("Slide 4: Delta, hidden"));
+        QVERIFY(ScreenReader::count(QAccessible::NameChanged, QStringLiteral("Slide 4: Delta, hidden")) >= 1);
+    }
+
+    // A shape deleted while a screen reader holds it: the question gets an empty answer, and the interface is gone once the page's list is made again. Indexes out of range have no child.
+    void aDeletedShapeAndOutOfRangeIndexes()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One"});
+        Editor *ed = w.editor();
+        addBox(w, QStringLiteral("Soon gone"));
+        QAccessibleInterface *page = pageOf(w);
+        const int last = int(ed->surfaceItems().size()) - 1;
+        QAccessibleInterface *box = page->child(last);
+        QVERIFY(box);
+        QCOMPARE(box->text(QAccessible::Name), QStringLiteral("Text box: Soon gone"));
+        const QAccessible::Id id = QAccessible::uniqueId(box);
+        ed->surfaceItems().pop_back();   // (no change signal yet: the list is still the old one)
+        QAccessibleInterface *held = QAccessible::accessibleInterface(id);
+        QVERIFY(held);
+        QVERIFY(!held->isValid());
+        QCOMPARE(held->text(QAccessible::Name), QString());
+        QCOMPARE(held->text(QAccessible::Value), QString());
+        QVERIFY(!held->textInterface() || held->textInterface()->characterCount() == 0);
+        Q_EMIT ed->changed();
+        const int n = page->childCount();
+        QVERIFY(!QAccessible::accessibleInterface(id));
+        QVERIFY(!page->child(-1));
+        QVERIFY(!page->child(n));
+        QVERIFY(!page->child(n + 100000));
+        QCOMPARE(page->indexOfChild(nullptr), -1);
+        QAccessibleInterface *title = page->child(0);
+        QVERIFY(title && title->textInterface());
+        QCOMPARE(title->textInterface()->text(-5, 3), QStringLiteral("One"));
+        QCOMPARE(title->textInterface()->text(2, 1000), QStringLiteral("e"));
+        QCOMPARE(title->textInterface()->text(1000, 2000), QString());
+        QVERIFY(!title->child(0));
     }
 };
 
