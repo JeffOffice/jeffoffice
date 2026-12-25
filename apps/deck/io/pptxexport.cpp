@@ -1989,16 +1989,58 @@ public:
         else slide.replaceChild(made, bg);
     }
 
-    // The text styles the notes master now has: the notes style element of the master as it would be written new takes the place of the one it had.
-    void setNotesStyle()
+    // The text styles the notes master now has, in the notes style the file has: only what changed of a level (its size, indent, font, or color) is written, on that level, and all else of the
+    // style (bullets, spacing, alignment, language, theme colors and fonts, the levels past what is held) stays as it was. A file with no notes style gets the one as it would be written new.
+    void setNotesStyle(const QVector<NotesLevel> &was, const QVector<NotesLevel> &now)
     {
         if (!m_ok) return;
         const QDomElement made = office::child(m_fresh.documentElement(), kP, QStringLiteral("notesStyle"));
         if (made.isNull()) return;
         m_changed = true;
-        const QDomNode copy = m_dom.importNode(made, true);
-        if (const QDomElement had = office::child(root(), kP, QStringLiteral("notesStyle")); !had.isNull()) root().replaceChild(copy, had);
-        else root().appendChild(copy);
+        QDomElement style = office::child(root(), kP, QStringLiteral("notesStyle"));
+        if (style.isNull()) {
+            const QDomNode copy = m_dom.importNode(made, true);
+            const QDomElement later = office::child(root(), kP, QStringLiteral("extLst"));
+            if (later.isNull()) root().appendChild(copy);
+            else root().insertBefore(copy, later);
+            return;
+        }
+        auto at = [](const QVector<NotesLevel> &v, int i) { return i < v.size() ? v[i] : NotesLevel(); };
+        for (int i = 0; i < kNotesLevels; ++i) {
+            const NotesLevel was1 = at(was, i), now1 = at(now, i);
+            if (was1 == now1) continue;
+            const QString name = QStringLiteral("lvl%1pPr").arg(i + 1);
+            QDomElement lvl = office::child(style, kA, name);
+            if (lvl.isNull()) {
+                // (a level the file has not: it is the one as written new)
+                QDomElement before;
+                for (QDomElement c = style.firstChildElement(); c.isNull() == false && before.isNull(); c = c.nextSiblingElement())
+                    if (c.localName() == QLatin1String("extLst") || (c.localName().startsWith(QLatin1String("lvl")) && c.localName().mid(3).toInt() > i + 1)) before = c;
+                const QDomNode copy = m_dom.importNode(office::child(made, kA, name), true);
+                if (before.isNull()) style.appendChild(copy);
+                else style.insertBefore(copy, before);
+                continue;
+            }
+            QDomElement run = ensure(lvl, "defRPr", {"extLst"});
+            if (now1.size != was1.size) set(run, "sz", QString::number(now1.size > 0 ? qRound(now1.size * 100) : 1200));
+            if (now1.indent != was1.indent) set(lvl, "marL", QString::number(now1.indent >= 0 ? office::pointsToEmu(now1.indent) : qint64(457200) * i));
+            if (now1.family != was1.family)
+                set(ensure(run, "latin", {"ea", "cs", "sym", "hlinkClick", "hlinkMouseOver", "rtl", "extLst"}), "typeface", now1.family.isEmpty() ? QStringLiteral("+mn-lt") : now1.family);
+            if (now1.color.isValid() != was1.color.isValid() || (now1.color.isValid() && now1.color.rgb() != was1.color.rgb())) {
+                static const char *const fills[] = {"noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"};
+                for (const char *f : fills)
+                    if (const QDomElement old = office::child(run, kA, QLatin1String(f)); !old.isNull()) run.removeChild(old);
+                QDomElement fill = m_dom.createElementNS(kA, QStringLiteral("a:solidFill"));
+                QDomElement color = m_dom.createElementNS(kA, now1.color.isValid() ? QStringLiteral("a:srgbClr") : QStringLiteral("a:schemeClr"));
+                set(color, "val", now1.color.isValid() ? now1.color.name().mid(1).toUpper() : QStringLiteral("tx1"));
+                fill.appendChild(color);
+                QDomElement before;
+                for (const char *n : {"effectLst", "effectDag", "highlight", "uLnTx", "uLn", "uFillTx", "uFill", "latin", "ea", "cs", "sym", "hlinkClick", "hlinkMouseOver", "rtl", "extLst"})
+                    if (before.isNull()) before = office::child(run, kA, QLatin1String(n));
+                if (before.isNull()) run.appendChild(fill);
+                else run.insertBefore(fill, before);
+            }
+        }
     }
 
     void changed() { m_changed = m_ok; }
@@ -2027,6 +2069,17 @@ public:
     }
 
 private:
+    // The child `name` of an element, made when it has none: before the first of the children `later`, which come after it, else last.
+    QDomElement ensure(QDomElement parent, const char *name, const std::initializer_list<const char *> &later)
+    {
+        if (QDomElement had = office::child(parent, kA, QLatin1String(name)); !had.isNull()) return had;
+        QDomElement made = m_dom.createElementNS(kA, QStringLiteral("a:") + QLatin1String(name)), before;
+        for (const char *n : later)
+            if (before.isNull()) before = office::child(parent, kA, QLatin1String(n));
+        if (before.isNull()) parent.appendChild(made);
+        else parent.insertBefore(made, before);
+        return made;
+    }
     // (one set without its namespace has no local name, and would be written without a name)
     static void set(QDomElement e, const char *name, const QString &value)
     {
@@ -2339,7 +2392,7 @@ void Exporter::writeNotesMaster()
             if (moved || ((pageChanged || (slideChanged && part == NotesPart::SlideImage)) && !edit.isGrouped(type))) edit.setPlace(type, rect, moved);
         }
         if (!sameBackground(now.background, was.background)) edit.setBackground(now.background);
-        if (own && now.levels != was.levels) edit.setNotesStyle();
+        if (own && now.levels != was.levels) edit.setNotesStyle(was.levels, now.levels);
         if (!edit.isChanged()) asRead = kept;
         xml = edit.xml();
     }
