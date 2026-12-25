@@ -92,6 +92,19 @@ void DeckWindow::createNotesMasterActions()
         if (st != was && !m_ed->readOnly()) m_notesPage->setNotesLevelStyle(level, st);
         return true;
     };
+    // The Bullets and list commands set the bullet of the picked level: a character or none; a numbered list or a picture is not one a level has.
+    m_ed->listHook = [this](const QTextListFormat *look) {
+        const int level = m_view == View::NotesMaster && m_notesPage ? m_notesPage->selectedLevel() : -1;
+        const Document *d = m_ed->doc();
+        if (level < 0 || !d) return false;
+        const deck::NotesMaster m = deck::notesMasterOf(*d, deck::localePaper());
+        deck::NotesLevel st = level < m.levels.size() ? m.levels[level] : deck::NotesLevel();
+        const deck::NotesLevel was = st;
+        if (!look) st.bullet.clear();
+        else if (const QString ch = deck::bulletCharOf(*look); !ch.isEmpty() && look->property(tp::BulletPicture).toByteArray().isEmpty()) st.bullet = ch;
+        if (st != was && !m_ed->readOnly()) m_notesPage->setNotesLevelStyle(level, st);
+        return true;
+    };
     m_ed->emptyParagraphTypingHook = [this](QTextCursor &c) {
         Document *d = m_ed->doc();
         const QString story = m_ed->textTarget().storyId;

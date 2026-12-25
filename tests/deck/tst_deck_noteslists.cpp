@@ -344,6 +344,55 @@ private Q_SLOTS:
         QCOMPARE(levels()[1].indent, -1.0);
     }
 
+    // In Notes Master view the Bullets command (a character, and None) sets the bullet of the picked level as one Undo step; the notes of that level show it, it is saved and read again, and
+    // with no level picked the command does nothing to the master.
+    void theBulletsCommandSetsTheBulletOfThePickedLevelOfTheNotesMaster()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.resize(1440, 900);
+        w.newSlide();
+        ed->setCurrentPage(0);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        ed->doc()->pages[0]->notesStoryId = ed->doc()->createStory();
+        notesStory(ed)->setPlainText(QStringLiteral("note"));
+        ed->undoStack()->clear();
+        w.act(QStringLiteral("view.notesMaster"))->trigger();
+        NotesPageView *v = w.notesPageView();
+        QTRY_VERIFY(v->isVisible() && v->viewport()->width() > 300);
+        auto levels = [&] { return deck::notesMasterOf(*ed->doc(), QSizeF(540, 720)).levels; };
+        auto firstBullet = [&] { return notesStory(ed)->begin().textList() ? deck::bulletCharOf(notesStory(ed)->begin().textList()->format()) : QString(); };
+        ed->setList(1);   // (no level picked: the master is not changed)
+        QVERIFY(levels().isEmpty());
+        QTest::mouseClick(v->viewport(), Qt::LeftButton, Qt::NoModifier, v->levelRect(0).center().toPoint());
+        QCOMPARE(v->selectedLevel(), 0);
+        ed->undoStack()->clear();
+        ed->setList(1);
+        QCOMPARE(levels().size(), 1);
+        QCOMPARE(levels()[0].bullet, QString::fromUtf8("\u2022"));
+        QCOMPARE(firstBullet(), QString::fromUtf8("\u2022"));   // (the note is at the first level)
+        QCOMPARE(ed->undoStack()->count(), 1);
+        ed->setList(1, 0, QString::fromUtf8("\u2713"));
+        QCOMPARE(levels()[0].bullet, QString::fromUtf8("\u2713"));
+        QCOMPARE(firstBullet(), QString::fromUtf8("\u2713"));
+        QCOMPARE(ed->undoStack()->count(), 2);
+        // saved and read again, in the notes style of the file and in the note
+        QString err;
+        auto back = deck::importPresentation(deck::exportPresentation(*ed->doc(), &err), &err);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(deck::notesMasterOf(*back, QSizeF(540, 720)).levels.value(0).bullet, QString::fromUtf8("\u2713"));
+        ed->setList(2);   // (numbers are not a level's bullet: nothing changes)
+        QCOMPARE(ed->undoStack()->count(), 2);
+        ed->setList(0);
+        QVERIFY(levels().isEmpty());
+        QVERIFY(!notesStory(ed)->begin().textList());
+        QCOMPARE(ed->undoStack()->count(), 3);
+        ed->undoStack()->undo();
+        QCOMPARE(levels()[0].bullet, QString::fromUtf8("\u2713"));
+        QCOMPARE(firstBullet(), QString::fromUtf8("\u2713"));
+    }
+
     // Words typed after a style is set, into an empty note, take the style of their level; shown, saved, and read again they are the same.
     void aNoteTypedAfterAStyleIsSetTakesItAndKeepsItThroughASave()
     {

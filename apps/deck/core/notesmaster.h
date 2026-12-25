@@ -10,6 +10,7 @@
 #include <QJsonObject>
 #include <QRectF>
 #include <QTextCursor>
+#include <QTextListFormat>
 #include <QSizeF>
 #include <QVector>
 
@@ -18,18 +19,24 @@ namespace jp::deck {
 enum class NotesPart { SlideImage, Body, Header, Date, Footer, Number };
 
 // The look of the notes' text at one outline level, as the notes master's text styles have it. What is not set (size 0, no family, no color, indent below 0) is the standard's: 12 points,
-// the theme's font and color, and an indent of half an inch for each level below the first.
+// the theme's font and color, no bullet, and an indent of half an inch for each level below the first.
 struct NotesLevel {
     double size = 0;      // points
     QString family;
     QColor color;
     double indent = -1;   // points from the left edge
-    bool isSet() const { return size > 0 || !family.isEmpty() || color.isValid() || indent >= 0; }
+    QString bullet;       // the character that marks a note of this level (a list item); empty: no bullet, as the standard's
+    bool isSet() const { return size > 0 || !family.isEmpty() || color.isValid() || indent >= 0 || !bullet.isEmpty(); }
     bool operator==(const NotesLevel &o) const;
     bool operator!=(const NotesLevel &o) const { return !(*this == o); }
 };
 // Real files have 9 levels; the master keeps no more.
 constexpr int kNotesLevels = 9;
+// A level's bullet is one character (a file's can be longer: what is past this is left off).
+constexpr int kNotesBulletLength = 8;
+
+// The character a bullet list format has (a numbered list: empty).
+QString bulletCharOf(const QTextListFormat &lf);
 
 struct NotesMaster {
     bool custom = false;   // the presentation has a layout of its own
