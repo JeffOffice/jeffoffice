@@ -3201,6 +3201,7 @@ QRect Canvas::caretScreenRect(int pos) const
 
 void Canvas::announceFocus()
 {
+    if (!m_ed->isEditingText()) m_cellTold.clear();
     if (!QAccessible::isActive() || !hasFocus()) return;
     auto *page = static_cast<CanvasAccessible *>(QAccessible::queryAccessibleInterface(this));
     if (!page) return;
@@ -3219,6 +3220,7 @@ void Canvas::announceFocus()
 
 void Canvas::announceText(bool changed)
 {
+    if (!m_ed->isEditingText()) m_cellTold.clear();   // (typing ended: the same cell entered again is told again)
     if (!QAccessible::isActive() || !hasFocus() || !m_ed->isEditingText()) return;
     auto *page = static_cast<CanvasAccessible *>(QAccessible::queryAccessibleInterface(this));
     PageObjectAccessible *table = page ? page->objectInterface(m_ed->textTarget().itemId) : nullptr;

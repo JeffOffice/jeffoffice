@@ -407,6 +407,32 @@ private Q_SLOTS:
         ed->endTextEdit();
     }
 
+    // When typing ends, the cell is forgotten: coming into the same cell again is told as the focus again.
+    void aCellEnteredAgainIsToldAgain()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One"});
+        Editor *ed = w.editor();
+        ItemPtr table = ed->newTable(QRectF(20, 200, 300, 100), 2, 2, QStringLiteral("None"));
+        auto *tb = static_cast<TableItem *>(table.get());
+        for (int i = 0; i < 4; ++i) QTextCursor(ed->doc()->storyDoc(tb->cells[i].storyId)).insertText(QString(QChar('a' + i)));
+        ed->surfaceItems().push_back(table);
+        Q_EMIT ed->changed();
+        w.canvas()->setFocus();
+        QTRY_VERIFY(w.canvas()->hasFocus());
+        ScreenReader reader;
+        ed->beginTextEdit(tb->id, 0, 1, 1);
+        QTRY_VERIFY(ScreenReader::count(QAccessible::Focus, QStringLiteral("d")) >= 1);
+        ed->endTextEdit();
+        // (The table stays selected, so nothing but the cursor says that the cell is entered again.)
+        g_heard.clear();
+        ed->beginTextEdit(tb->id, 0, 1, 1);
+        QTRY_VERIFY(ScreenReader::count(QAccessible::Focus, QStringLiteral("d")) >= 1);
+        ed->endTextEdit();
+    }
+
     // The limit is kept: a table of the most cells gives its cells, one cell more gives none and says the same as before.
     void aTableOverTheLimitGivesNoCells()
     {
