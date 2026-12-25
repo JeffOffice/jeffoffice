@@ -7,6 +7,7 @@
 #include "app/writewindow.h"
 #include "core/captionops.h"
 #include "core/citeops.h"
+#include "core/commentops.h"
 #include "fields/fieldcode.h"
 #include "core/fieldops.h"
 #include "core/indexops.h"
@@ -814,6 +815,41 @@ private Q_SLOTS:
         QVERIFY(p.part(QStringLiteral("/word/endnotes.xml")).contains("End words"));
         const QByteArray bodyXml = p.part(QStringLiteral("/word/document.xml"));
         QVERIFY(bodyXml.contains("<w:footnoteReference") && bodyXml.contains("<w:endnoteReference"));
+    }
+
+    // Save as .rtf through the document's own save path keeps a comment (its range, author, initials, date, and words), and the notice names the reply and the resolved state, which .rtf has no place for.
+    void aSaveAsRtfKeepsCommentsAndTellsRepliesAndResolvedStateLeftOut()
+    {
+        auto doc = open(makeDocxNotes(para(run("Some marked words here")), QByteArray(kSeparators), QByteArray()));
+        QVERIFY(doc);
+        doc->setReviewer(QStringLiteral("Ann Bee"), QStringLiteral("AB"));
+        QTextCursor c(doc->story());
+        c.setPosition(5);
+        c.setPosition(11, QTextCursor::KeepAnchor);
+        const int first = addComment(*doc, c, QStringLiteral("Please check"));
+        QVERIFY(first >= 0);
+        QVERIFY(replyToComment(*doc, first, QStringLiteral("Done")) >= 0);
+        QVERIFY(setCommentDone(*doc, first, true));
+        const Comment before = comments(*doc).value(0);
+        QVERIFY(before.to > before.from);
+        QStringList left;
+        QString err;
+        const QByteArray file = doc->toRtf(&err, &left);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        const QString all = left.join(QLatin1Char('|'));
+        QVERIFY2(all.contains(QLatin1String("which comments are replies")) && all.contains(QLatin1String("which comments are resolved")), qPrintable(all));
+        QVERIFY2(!left.contains(QStringLiteral("comments")), qPrintable(all));
+        QCOMPARE(int(file.count("{\\*\\atrfstart")), 2);
+        auto again = WriteDoc::fromRtf(file);
+        QVERIFY(again);
+        const QVector<Comment> back = comments(*again);
+        QCOMPARE(back.size(), 2);
+        QCOMPARE(back[0].author, QStringLiteral("Ann Bee"));
+        QCOMPARE(back[0].initials, QStringLiteral("AB"));
+        QCOMPARE(back[0].text, QStringLiteral("Please check"));
+        QVERIFY(back[0].date.isValid());
+        QCOMPARE(back[0].to - back[0].from, before.to - before.from);
+        QCOMPARE(back[1].text, QStringLiteral("Done"));
     }
 
     // ---- footnote and endnote numbering
