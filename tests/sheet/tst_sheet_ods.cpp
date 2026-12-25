@@ -15,6 +15,7 @@
 #include "sheet/oldsave.h"
 #include "odt/odtcommon.h"
 #include "sheet/xlsxbase.h"
+#include "sheet/xmlscan.h"
 #include "sheet/xlsxsave.h"
 
 #include <QXmlStreamReader>
@@ -1334,6 +1335,47 @@ private Q_SLOTS:
         Workbook longTitle = openFods(fodsWithMeta(metaElement("<dc:title>" + QByteArray(kLongestPropertyValue + 1, 'a') + "</dc:title>")));
         QVERIFY2(notes(longTitle).contains(note), qPrintable(notes(longTitle)));
         QCOMPARE(longTitle.info().sheets.size(), qsizetype(1));
+    }
+
+    // The properties of a flat document are read when its prefixes are declared on the root only (as other programs write it), and a root start tag past the bound leaves them out with the
+    // notice while the sheets still open.
+    void flatPropertiesWithPrefixesOnTheRootOnly()
+    {
+        using namespace jp::office::odt;
+        const QString note = QStringLiteral("document properties that could not be read");
+        const QByteArray plain = "<office:meta><dc:title>root only</dc:title><meta:initial-creator>Ann</meta:initial-creator></office:meta>";
+        // (every prefix the properties use is declared on the root, and nowhere else)
+        auto rootOnly = [&]() {
+            QByteArray flat = fodsWithMeta(plain);
+            if (!flat.contains("xmlns:meta=")) flat.insert(flat.indexOf("<office:document ") + int(qstrlen("<office:document")), " xmlns:meta=\"urn:oasis:names:tc:opendocument:xmlns:meta:1.0\"");
+            return flat;
+        };
+        Workbook wb = openFods(rootOnly());
+        QCOMPARE(wb.documentProperties().title, QStringLiteral("root only"));
+        QCOMPARE(wb.documentProperties().creator, QStringLiteral("Ann"));
+        // (a root start tag at the bound is read, one byte more is not)
+        auto withRoot = [&](qint64 size) {
+            QByteArray flat = rootOnly();
+            const int rootAt = flat.indexOf("<office:document");
+            const int at = flat.indexOf('>', rootAt);   // (the attribute goes last in the tag, after the type of document the first bytes tell)
+            const qsizetype before = at - rootAt + 1;
+            const QByteArray open = " xmlns:pad=\"";
+            flat.insert(at, open + QByteArray(int(size - before - open.size() - 1), 'a') + "\"");
+            return flat;
+        };
+        QCOMPARE(xmlscanRootSize(withRoot(kMaxRootTagBytes)), kMaxRootTagBytes);
+        Workbook atBound = openFods(withRoot(kMaxRootTagBytes));
+        QCOMPARE(atBound.documentProperties().title, QStringLiteral("root only"));
+        QVERIFY(!atBound.foreignBook()->changed().join(QLatin1Char('\n')).contains(note));
+        Workbook big = openFods(withRoot(kMaxRootTagBytes + 1));
+        QVERIFY(big.documentProperties().title.isEmpty());
+        QVERIFY2(big.foreignBook()->changed().join(QLatin1Char('\n')).contains(note), qPrintable(big.foreignBook()->changed().join(QLatin1Char('\n'))));
+        QCOMPARE(big.info().sheets.size(), qsizetype(1));
+    }
+    static qint64 xmlscanRootSize(const QByteArray &file)
+    {
+        jp::office::sheet::xmlscan::Tag root;
+        return jp::office::sheet::xmlscan::nextTag(file, 0, &root) ? root.end - root.start : -1;
     }
 
     // How many times a part is in the file's directory, in its list of types, and in the package's relationships (each must be once for a part that is there, and never for one that is not).

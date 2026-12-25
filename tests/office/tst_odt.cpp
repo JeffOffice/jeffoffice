@@ -1685,6 +1685,30 @@ private Q_SLOTS:
         QVERIFY2(allNotes(notes).contains(note), qPrintable(allNotes(notes)));
     }
 
+    // A root start tag past the bound leaves the properties out with the notice, and the text still opens; one at the bound is read.
+    void aHugeRootStartTagLeavesTheFlatPropertiesOut()
+    {
+        const QString note = QStringLiteral("document properties that could not be read");
+        auto withRoot = [&](qint64 size) {
+            QByteArray flat = flatWithMeta("<dc:title>kept</dc:title>");
+            const int rootAt = flat.indexOf("<office:document");
+            const int at = flat.indexOf('>', rootAt);   // (the attribute goes last in the tag, after the type of document the first bytes tell)
+            const qsizetype before = at - rootAt + 1;
+            const QByteArray open = " xmlns:pad=\"";
+            flat.insert(at, open + QByteArray(int(size - before - open.size() - 1), 'a') + "\"");
+            return flat;
+        };
+        QStringList notes;
+        QByteArray docx = docxOf(withRoot(kMaxRootTagBytes), &notes);
+        QCOMPARE(propsOfDocx(docx).title, QStringLiteral("kept"));
+        QVERIFY2(!allNotes(notes).contains(note), qPrintable(allNotes(notes)));
+        notes.clear();
+        docx = docxOf(withRoot(kMaxRootTagBytes + 1), &notes);
+        QVERIFY(part(docx, QStringLiteral("/word/document.xml")).contains(QLatin1String("flat words")));
+        QVERIFY(propsOfDocx(docx).title.isEmpty());
+        QVERIFY2(allNotes(notes).contains(note), qPrintable(allNotes(notes)));
+    }
+
     // A value past the cap is not kept and is told; a name used twice keeps the first value; a document with no properties says nothing and has the same empty properties part as before.
     void flatPropertyLimitsAndNoProperties()
     {

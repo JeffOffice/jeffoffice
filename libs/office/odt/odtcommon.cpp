@@ -439,6 +439,10 @@ QByteArray flatMetaXml(const QByteArray &file, bool *tooLarge, bool stopAtBody)
     *tooLarge = false;
     xs::Tag root;
     if (!xs::nextTag(file, 0, &root) || root.closing || root.selfClosing) return QByteArray();
+    if (root.end - root.start > kMaxRootTagBytes) {
+        *tooLarge = true;
+        return QByteArray();
+    }
     const QByteArrayView prefix = xs::prefixOf(root.name);
     xs::Tag tag;
     qsizetype from = root.end, start = -1;
