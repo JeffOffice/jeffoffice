@@ -4777,6 +4777,33 @@ private Q_SLOTS:
         QVERIFY2(again[1].contains(QLatin1String("pageBreakBefore")) && again[1].contains(QLatin1String("dropCap")) && !again[2].contains(QLatin1String("pageBreakBefore")), qPrintable(again.join(QLatin1Char('|'))));
     }
 
+    static QByteArray numberingOne() { return "<w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1.\"/></w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num>"; }
+
+    // A drop cap before a list item has no place in what is read back (a list item is an ordinary paragraph there), so the pair stays two paragraphs and is named.
+    void aDropCapBeforeAListItemIsNotMergedAndIsNamed()
+    {
+        const QByteArray frame = "<w:p><w:pPr><w:framePr w:dropCap=\"drop\" w:lines=\"3\"/></w:pPr><w:r><w:t>H</w:t></w:r></w:p>";
+        for (const bool byStyle : {false, true}) {
+            DocxHeld h;
+            h.numbering = numberingOne();
+            h.styles = "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style><w:style w:type=\"paragraph\" w:styleId=\"Counted\"><w:name w:val=\"Counted\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr></w:style>";
+            h.body = frame + (byStyle ? "<w:p><w:pPr><w:pStyle w:val=\"Counted\"/></w:pPr><w:r><w:t>ello there</w:t></w:r></w:p>"
+                                      : "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>ello there</w:t></w:r></w:p>");
+            QStringList notes;
+            const QByteArray odt = odtOfHeld(h, &notes);
+            QVERIFY2(notes.filter(QLatin1String("drop caps")).size() == 1, qPrintable(notes.join(QLatin1Char('|'))));
+            QVERIFY(!allOf(odt).contains(QLatin1String("<style:drop-cap")));
+            const QStringList back = capParagraphsOf(part(docxOf(odt), QStringLiteral("/word/document.xml")));
+            QVERIFY2(back.size() == 2 && back[1] == QStringLiteral("ello there") && back[0].endsWith(QLatin1String("H")), qPrintable(back.join(QLatin1Char('|'))));
+        }
+        // read: a drop cap on a list item keeps its letters in the text and is an ordinary paragraph
+        Made m;
+        m.autoStyles = "<style:style style:name=\"P1\" style:family=\"paragraph\"><style:paragraph-properties><style:drop-cap style:lines=\"3\"/></style:paragraph-properties></style:style>";
+        m.body = "<text:list><text:list-item><text:p text:style-name=\"P1\">Story begins</text:p></text:list-item></text:list>";
+        const QStringList read = capParagraphsOf(document(m));
+        QVERIFY2(read.size() == 1 && read[0] == QStringLiteral("Story begins"), qPrintable(read.join(QLatin1Char('|'))));
+    }
+
     void aDocumentWithoutADropCapIsWrittenWithNoneOfItsMarks()
     {
         DocxHeld h;

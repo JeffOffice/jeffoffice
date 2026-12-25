@@ -229,10 +229,17 @@ void Writer::emitBlocks(const T &t, int parent, QByteArray *out, int depth, bool
         m_tableJoined = previous >= 0 && t.is(previous, "tbl") && t.is(c, "tbl");
         DropCapPair letters;
         if (t.is(c, "p") && dropCapPair(t, c, &letters)) {
-            // (its letters are written at the start of the paragraph after it, which has the drop cap)
-            m_dropCap = letters;
-            previous = c;
-            continue;
+            // A list item that begins with a drop cap reads back as an ordinary paragraph, so it is not made: the letters stay a paragraph of their own, and are named.
+            const int nextPr = t.child(letters.next, "pPr"), nextStyle = nextPr >= 0 ? t.child(nextPr, "pStyle") : -1;
+            int numId = -1;
+            numLevelOf(t, nextPr, &numId, nextStyle >= 0 ? t.val(nextStyle) : QString());
+            if (numId > 0 && m_numDefs.contains(numId)) left(QCoreApplication::translate("odt", "drop caps (the first letters are saved as a paragraph of their own)"));
+            else {
+                // (its letters are written at the start of the paragraph after it, which has the drop cap)
+                m_dropCap = letters;
+                previous = c;
+                continue;
+            }
         }
         emitBlock(t, c, out, &lc, depth, body);
         previous = c;
