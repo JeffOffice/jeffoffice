@@ -922,6 +922,95 @@ private Q_SLOTS:
         QCOMPARE(edited, want);
     }
 
+    // The bullet of a level is read from the file's notes style, and set or taken off in place: only that level's bullet elements change, all else of the file's style stays.
+    void aLevelsBulletIsChangedInPlaceInTheFilesNotesStyle()
+    {
+        QString err;
+        const QByteArray file = fileWithNotesStyle(richNotesStyle(false), &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        const QStringList same = savedNotesMaster(file, nullptr, &err);
+        QVector<deck::NotesLevel> levels;
+        const QStringList newBullet = savedNotesMaster(file, [](deck::NotesMaster *m) { m->levels[1].bullet = QString::fromUtf8("\u2022"); }, &err, &levels);
+        QVERIFY2(levels.size() == 9 && levels[1].bullet == QLatin1String("-") && levels[8].bullet == QLatin1String("-"), qPrintable(err));
+        QStringList want = same;
+        int changes = 0;
+        for (QString &line : want)
+            if (line.contains(QLatin1String("/lvl2pPr")) && line.contains(QLatin1String("/buChar@char=-"))) {
+                line.replace(QLatin1String("char=-"), QStringLiteral("char=\u2022"));
+                ++changes;
+            }
+        QCOMPARE(changes, 1);
+        QCOMPARE(newBullet, want);
+        // taken off: the character's element goes and one that says none stands in its place
+        const QStringList none = savedNotesMaster(file, [](deck::NotesMaster *m) { m->levels[1].bullet.clear(); }, &err);
+        want = same;
+        changes = 0;
+        for (QString &line : want)
+            if (line.contains(QLatin1String("/lvl2pPr")) && line.contains(QLatin1String("/buChar@char=-"))) {
+                line.replace(QLatin1String("buChar@char=-"), QStringLiteral("buNone@"));
+                ++changes;
+            }
+        QCOMPARE(changes, 1);
+        QCOMPARE(none, want);
+    }
+
+    // A file whose notes style has no bullet gets one on a level, in place: nothing outside that level changes, and it is read back.
+    void aBulletIsAddedToALevelOfAFileWithNoneAndReadBack()
+    {
+        QString err;
+        const QByteArray file = deck::exportPresentation(*deck::newPresentation(), &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        const QStringList same = savedNotesMaster(file, [](deck::NotesMaster *m) { m->levels.resize(3); m->levels[0].size = 20; }, &err);
+        QVERIFY2(!same.isEmpty(), qPrintable(err));
+        const QStringList edited = savedNotesMaster(file, [](deck::NotesMaster *m) { m->levels.resize(3); m->levels[0].size = 20; m->levels[2].bullet = QString::fromUtf8("\u25E6"); }, &err);
+        QVERIFY2(edited.join(QLatin1Char('\n')).contains(QStringLiteral("/buChar@char=\u25E6")), qPrintable(edited.join(QLatin1Char('\n'))));
+        QCOMPARE(edited.filter(QLatin1String("buChar")).size(), 1);
+        for (const QString &line : edited)
+            if (!same.contains(line)) QVERIFY2(line.contains(QLatin1String("/lvl3pPr")), qPrintable(line));
+        for (const QString &line : same)
+            if (!edited.contains(line)) QVERIFY2(line.contains(QLatin1String("/lvl3pPr")), qPrintable(line));
+        // and through a whole save of a presentation that has it from the start, then changed once more
+        auto d = deck::newPresentation();
+        deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        m.levels.resize(2);
+        m.levels[1].bullet = QString::fromUtf8("\u25A0");
+        deck::setNotesMaster(*d, m);
+        auto back = deck::importPresentation(deck::exportPresentation(*d, &err), &err);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(deck::notesMasterOf(*back, QSizeF(540, 720)).levels.value(1).bullet, QString::fromUtf8("\u25A0"));
+        m = deck::notesMasterOf(*back, QSizeF(540, 720));
+        m.levels[1].bullet = QString::fromUtf8("\u2713");
+        deck::setNotesMaster(*back, m);
+        auto third = deck::importPresentation(deck::exportPresentation(*back, &err), &err);
+        QVERIFY2(third, qPrintable(err));
+        QCOMPARE(deck::notesMasterOf(*third, QSizeF(540, 720)).levels.value(1).bullet, QString::fromUtf8("\u2713"));
+    }
+
+    // A change of a level's bullet reaches the notes that had the old one (a note read from a file too); a numbered paragraph and a level the change is not for stay.
+    void aChangedLevelBulletReachesTheNotesThatHadTheOldOne()
+    {
+        QString err;
+        auto made = deck::newPresentation();
+        noteWithTwoLevels(*made, QStringLiteral("top"), QStringLiteral("below"));
+        QByteArray file = fileWithNotesStyle(richNotesStyle(false), &err, deck::exportPresentation(*made, &err));
+        auto d = deck::importPresentation(file, &err);
+        QVERIFY2(d, qPrintable(err));
+        QTextDocument *story = d->storyDoc(d->pages[0]->notesStoryId);
+        QVERIFY(story && story->blockCount() == 2);
+        auto bulletOfBlock = [&](int n) { return story->findBlockByNumber(n).textList() ? deck::bulletCharOf(story->findBlockByNumber(n).textList()->format()) : QString(); };
+        const deck::NotesMaster was = deck::notesMasterOf(*d, QSizeF(540, 720));
+        QCOMPARE(was.levels.value(0).bullet, QStringLiteral("-"));
+        deck::NotesMaster now = was;
+        now.levels[0].bullet = QString::fromUtf8("\u2022");
+        QVERIFY(deck::carryNotesStyles(*d, was, now));
+        QCOMPARE(bulletOfBlock(0), QString::fromUtf8("\u2022"));
+        QCOMPARE(bulletOfBlock(1), QStringLiteral("-"));   // (level 2 was not changed)
+        const deck::NotesMaster after = now;
+        now.levels[0].bullet.clear();
+        QVERIFY(deck::carryNotesStyles(*d, after, now));
+        QVERIFY(!story->findBlockByNumber(0).textList());
+    }
+
     // What the model cannot hold is kept as the file has it: a size or indent past what a page can hold is bounded where it is used and is not rewritten, a scheme color and a theme font stay, and a
     // level past the ninth stays, when another level is changed.
     void whatTheNotesMasterCannotHoldIsKeptWhenAnotherLevelChanges()

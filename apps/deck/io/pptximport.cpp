@@ -1025,7 +1025,7 @@ QColor masterBackground(const QDomElement &root)
     return rgb.isNull() || !c.isValid() ? QColor() : c;
 }
 
-// The notes master's text styles: of each level of the notes style, the size, the font named, the color given as RGB, and the indent that the standard's (12 points, the theme's font and color,
+// The notes master's text styles: of each level of the notes style, the size, the font named, the color given as RGB, the bullet character, and the indent that the standard's (12 points, the theme's font and color,
 // half an inch a level) is not; a value past what a page holds is bounded, and a scheme color or theme font is not read (the file's own stays when a level changes). A level that is the standard's is left out, so a file with the standard's has none.
 QVector<NotesLevel> readNotesLevels(const QDomElement &root)
 {
@@ -1041,6 +1041,12 @@ QVector<NotesLevel> readNotesLevels(const QDomElement &root)
         if (const QColor c(QLatin1Char('#') + office::attr(aChild(aChild(run, "solidFill"), "srgbClr"), QStringLiteral("val"))); c.isValid()) l.color = c;
         if (const double marL = office::emuToPoints(office::parseInt(office::attr(lvl, QStringLiteral("marL")))); lvl.hasAttribute(QStringLiteral("marL")) && std::abs(std::clamp(marL, 0.0, 2000.0) - 36.0 * i) > 0.005)
             l.indent = std::clamp(marL, 0.0, 2000.0);
+        // (a bullet of a symbol font is not read: its character is not the one it looks like; and a picture is not a character)
+        if (const QString ch = office::attr(aChild(lvl, "buChar"), QStringLiteral("char")); !ch.isEmpty() && aChild(lvl, "buNone").isNull()) {
+            const QString font = office::attr(aChild(lvl, "buFont"), QStringLiteral("typeface"));
+            if (!font.contains(QLatin1String("Wingdings"), Qt::CaseInsensitive) && !font.contains(QLatin1String("Symbol"), Qt::CaseInsensitive) && !font.contains(QLatin1String("Webdings"), Qt::CaseInsensitive))
+                l.bullet = ch.left(kNotesBulletLength);
+        }
         out.append(l);
     }
     while (!out.isEmpty() && !out.last().isSet()) out.removeLast();

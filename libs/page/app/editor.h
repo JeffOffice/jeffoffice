@@ -577,6 +577,9 @@ public:
     std::function<bool(const QTextCharFormat &, const QString &label)> charFormatHook;
     // Called as a letter is about to be typed into an empty paragraph with the caret in it, so the app can give the typed words the look its place has (the notes master's level).
     std::function<void(QTextCursor &)> emptyParagraphTypingHook;
+    // Where an app keeps the bullets of a place of its own (JeffDeck's notes master: the bullet of a level), setList and setListFormat offer the list they would make to this first (a null
+    // pointer: no list); true means the app took it and the Editor changes nothing.
+    std::function<bool(const QTextListFormat *look)> listHook;
     // Whether the paragraph with the caret has levels though it has no list (a slide's placeholder in a presentation with no bullets): Tab and Shift+Tab then call the hook above too.
     std::function<bool()> hasLevelsHook;
     // kind 0 none, 1 bullets, 2 numbers; indent: from the bullet to the text

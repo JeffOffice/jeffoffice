@@ -672,6 +672,7 @@ void putInList(QTextBlock b, QTextListFormat lf, int level)
 
 void Editor::setListFormat(const QTextListFormat &look, double indent)
 {
+    if (listHook && listHook(&look)) return;
     setMultilevelList({look}, indent);
 }
 
@@ -795,6 +796,12 @@ void Editor::changeIndent(int dir)
 
 void Editor::setList(int kind, int format, const QString &bullet, int start, double indent)
 {
+    if (listHook) {
+        QTextListFormat probe;
+        probe.setStyle(kind == 1 ? QTextListFormat::ListDisc : QTextListFormat::ListDecimal);
+        if (kind == 1 && !bullet.isEmpty()) probe.setProperty(tp::BulletChar, bullet);
+        if (listHook(kind == 0 ? nullptr : &probe)) return;
+    }
     auto targets = formatTargets();
     if (targets.isEmpty()) return;
     beginChange(kind == 0 ? tr("Remove List") : kind == 1 ? tr("Bullets") : tr("Numbering"));
