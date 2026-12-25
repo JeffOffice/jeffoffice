@@ -147,8 +147,9 @@ double GridSheet::cellFitPixels(quint32 cellRow, quint32 cellCol, const Cell &ce
     ++m_measured;
     // (with the formulas shown, a formula is the text of it)
     const bool formula = m_showFormulas && cell.hasFormula() && !m_data.sheet->formulaText(cell).isEmpty();
-    const Shown s = showValue(formula ? jp::calc::Value::text(QLatin1Char('=') + displayFormula(m_data.sheet->formulaText(cell))) : valueOf(cellRow, cellCol, cell), look, m_data.dateSystem, 1e9,
+    Shown s = showValue(formula ? jp::calc::Value::text(QLatin1Char('=') + displayFormula(m_data.sheet->formulaText(cell))) : valueOf(cellRow, cellCol, cell), look, m_data.dateSystem, 1e9,
                               m_looks.maxDigitWidth(), *m_meter, &m_symbols);
+    if (!formula) applyRuns(cellRow, cellCol, cell, s);   // (a text with formatting inside it is as wide as its runs are)
     if (look.wrap && s.kind == Kind::Text) {
         // A wrapped text breaks at its spaces, so no width shows it on one line without limit: it asks for its longest line (a line break starts another) up to kFitWrappedDigits
         // digits wide, and never less than its longest word, so that a word is not cut.
@@ -785,6 +786,47 @@ quint32 GridSheet::styleOf(quint32 row, quint32 col, const Cell *cell) const
 
 double GridSheet::columnWidth(qint64 col) const { return m_layout.cols.size(col); }
 
+// The formatting inside a text: the runs of the cell's text (when it has them and it is what is shown), and the width of them, each in its own font.
+void GridSheet::applyRuns(quint32 row, quint32 col, const Cell &cell, Shown &s) const
+{
+    if (!m_rich || s.kind != Kind::Text || s.hashes || s.text.isEmpty()) return;
+    jp::office::sheet::RichText rich;
+    if (m_rich(row, col, &rich) && rich.text == s.text && !rich.runs.isEmpty()) {
+        const CellLook &look = lookOf(row, col, cell.style);
+        double w = 0;
+        for (int i = 0; i < rich.runs.size(); ++i) {
+            const int from = int(std::min<qsizetype>(rich.runs[i].start, s.text.size())), to = i + 1 < rich.runs.size() ? int(std::min<qsizetype>(rich.runs[i + 1].start, s.text.size())) : int(s.text.size());
+            TextRun run;
+            run.start = from;
+            double segment = 0;
+            const QString part = s.text.mid(from, std::max(0, to - from));
+            const quint32 font = rich.runs[i].font;
+            if (font != jp::office::sheet::RichRun::kCellFont && font < quint32(rich.fonts.size()) && m_data.styles) {
+                const jp::office::sheet::FontSpec &f = rich.fonts[int(font)];
+                run.own = true;
+                run.family = f.name;
+                run.pointSize = f.size;
+                run.bold = f.bold;
+                run.italic = f.italic;
+                run.strike = f.strike;
+                run.underline = f.underline;
+                run.vertAlign = f.vertAlign;
+                run.color = f.color.isSet() ? (0xFF000000u | m_data.styles->resolve(f.color, 0x000000)) : 0;
+                QFont qf(drawFamily(f.name));
+                qf.setPixelSize(std::max(1, int(std::lround(f.size * 96.0 / 72.0 * (f.vertAlign ? 0.65 : 1.0)))));
+                qf.setBold(f.bold);
+                qf.setItalic(f.italic);
+                segment = QFontMetricsF(qf).horizontalAdvance(part);
+            } else {
+                segment = part.isEmpty() ? 0 : m_meter->width(part, look);
+            }
+            w += segment;
+            s.runs.push_back(run);
+        }
+        s.width = w;
+    }
+}
+
 Shown GridSheet::shown(quint32 row, quint32 col, const Cell &cell) const
 {
     const quint64 key = (quint64(row) << 16) | col;
@@ -842,43 +884,7 @@ Shown GridSheet::shown(quint32 row, quint32 col, const Cell &cell) const
         if (m_rtl) align = align == HAlign::Left ? HAlign::Right : align == HAlign::Right ? HAlign::Left : align;
         s.align = align;
     }
-    if (m_rich && s.kind == Kind::Text && !s.hashes && !s.text.isEmpty()) {
-        jp::office::sheet::RichText rich;
-        if (m_rich(row, col, &rich) && rich.text == s.text && !rich.runs.isEmpty()) {
-            const CellLook &look = lookOf(row, col, cell.style);
-            double w = 0;
-            for (int i = 0; i < rich.runs.size(); ++i) {
-                const int from = int(std::min<qsizetype>(rich.runs[i].start, s.text.size())), to = i + 1 < rich.runs.size() ? int(std::min<qsizetype>(rich.runs[i + 1].start, s.text.size())) : int(s.text.size());
-                TextRun run;
-                run.start = from;
-                double segment = 0;
-                const QString part = s.text.mid(from, std::max(0, to - from));
-                const quint32 font = rich.runs[i].font;
-                if (font != jp::office::sheet::RichRun::kCellFont && font < quint32(rich.fonts.size()) && m_data.styles) {
-                    const jp::office::sheet::FontSpec &f = rich.fonts[int(font)];
-                    run.own = true;
-                    run.family = f.name;
-                    run.pointSize = f.size;
-                    run.bold = f.bold;
-                    run.italic = f.italic;
-                    run.strike = f.strike;
-                    run.underline = f.underline;
-                    run.vertAlign = f.vertAlign;
-                    run.color = f.color.isSet() ? (0xFF000000u | m_data.styles->resolve(f.color, 0x000000)) : 0;
-                    QFont qf(drawFamily(f.name));
-                    qf.setPixelSize(std::max(1, int(std::lround(f.size * 96.0 / 72.0 * (f.vertAlign ? 0.65 : 1.0)))));
-                    qf.setBold(f.bold);
-                    qf.setItalic(f.italic);
-                    segment = QFontMetricsF(qf).horizontalAdvance(part);
-                } else {
-                    segment = part.isEmpty() ? 0 : m_meter->width(part, look);
-                }
-                w += segment;
-                s.runs.push_back(run);
-            }
-            s.width = w;
-        }
-    }
+    applyRuns(row, col, cell, s);
     if (m_texts.size() >= kMaxTexts) m_texts.clear();
     m_texts.emplace(key, s);
     return s;

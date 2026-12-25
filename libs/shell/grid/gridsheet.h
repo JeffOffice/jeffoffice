@@ -231,6 +231,7 @@ public:
 
 private:
     double cellFitPixels(quint32 row, quint32 col, const Cell &cell, bool formulasOnly) const;
+    void applyRuns(quint32 row, quint32 col, const Cell &cell, Shown &s) const;
     double cellFitHeight(quint32 row, quint32 col, const Cell &cell) const;
     GridData m_data;
     GridLayout m_layout;
