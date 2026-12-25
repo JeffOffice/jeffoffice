@@ -56,6 +56,11 @@ QString encodeStyleName(const QString &display);
 constexpr double kMaxLengthPoints = 1e5;
 // The most lines and letters of a drop cap (the limits of Insert > Drop Cap; real files use two to five lines and one to three letters).
 constexpr int kMostDropCapLines = 10, kMostDropCapLetters = 10;
+// A drop cap's length is a number of characters as a person sees them (ODF 1.3 part 3, 19.496 style:length), so a letter with its accents, a pair outside the basic plane,
+// and a joined sequence count once, on both sides. The offset (in UTF-16 units) after the first `count` of them in `text`, or after the letters and digits when `word` is set (at most `count`); text.size() when it has fewer.
+int dropCapEnd(const QString &text, int count, bool word = false);
+// How many characters `letters` has.
+int dropCapCharacters(const QString &letters);
 double clampPoints(double points);
 // A number out of a file's text made fit to be an integer (no overflow, nothing not finite).
 qint64 clampedInt(double v);

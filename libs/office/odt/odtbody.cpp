@@ -1837,18 +1837,17 @@ bool Reader::splitDropCap(const Props &pp, const QByteArray &pStyle, QByteArray 
     text.replace(QLatin1String("&lt;"), QLatin1String("<")).replace(QLatin1String("&gt;"), QLatin1String(">")).replace(QLatin1String("&quot;"), QLatin1String("\"")).replace(QLatin1String("&amp;"), QLatin1String("&"));
     const QString lengthText = pp.value(QStringLiteral("para:dropcap:length")).trimmed();
     int want = 1;   // (the format's own default is one letter)
+    bool word = false;
     if (lengthText == QLatin1String("word")) {
-        want = 0;
-        while (want < text.size() && want < kMostDropCapLetters && text.at(want).isLetterOrNumber()) ++want;
-        if (want == 0) return false;
+        word = true;
+        want = kMostDropCapLetters;
     } else if (!lengthText.isEmpty()) {
         want = lengthText.toInt(&ok);
         if (!ok || want < 1) return false;
     }
-    int n = std::min(want, kMostDropCapLetters);
-    n = int(std::min<qsizetype>(n, text.size()));
-    if (n < text.size() && n > 0 && text.at(n - 1).isHighSurrogate()) ++n;
-    if (n >= text.size() || n < 1) return false;   // (a length that takes all the text leaves nothing to drop beside)
+    // (the length counts characters as a person sees them: a letter keeps its accents, a pair outside the basic plane is one)
+    const int n = dropCapEnd(text, std::min(want, kMostDropCapLetters), word);
+    if (n >= text.size() || n < 1) return false;   // (no letters, or a length that takes all the text and leaves nothing to drop beside)
     for (int i = 0; i < n; ++i)
         if (text.at(i).isSpace() || text.at(i).category() == QChar::Other_Control) return false;
     const QString letters = text.left(n);
