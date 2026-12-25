@@ -32,6 +32,8 @@ public:
     static constexpr int SectionRole = Qt::UserRole + 3;
     static constexpr int CountRole = Qt::UserRole + 4;
     static constexpr int CollapsedRole = Qt::UserRole + 5;
+    // The most rows whose new names a screen reader is told one by one (a list that changes more is told as new; an edit changes one or two).
+    static constexpr int kMostNameEvents = 32;
 
     explicit SlidesPane(Editor *ed, QWidget *parent = nullptr);
     // Draws the thumbnails again (soon, or now).
@@ -87,6 +89,7 @@ protected:
 
 private:
     void rebuild();
+    void tellNameChanges(const QStringList &before);
     bool slideHidden(int slide) const;   // in a section folded away
     Editor *m_ed;
     QTimer m_timer;

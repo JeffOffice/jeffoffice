@@ -1,4 +1,7 @@
 #include "app/slidespane.h"
+#include "core/reuse.h"
+
+#include <QAccessible>
 
 #include "app/editor.h"
 #include "app/icons.h"
@@ -151,6 +154,8 @@ void SlidesPane::rebuild()
     const Document *d = m_ed->doc();
     if (!d) return;
     m_updating = true;
+    QStringList said;   // what each row said before, to tell a screen reader what changed
+    for (int r = 0; r < count(); ++r) said << item(r)->data(Qt::AccessibleTextRole).toString();
     const int n = int(d->pages.size());
     const QVector<deck::Section> sections = deck::sectionsOf(*d);
     m_shownSections = d->appData.value(QStringLiteral("sections")).toArray();
@@ -187,7 +192,11 @@ void SlidesPane::rebuild()
         it->setData(SectionRole, QVariant());
         it->setData(CountRole, QVariant());
         it->setData(CollapsedRole, QVariant());
-        it->setData(Qt::AccessibleTextRole, hidden ? tr("Slide %1, hidden").arg(slide + 1) : tr("Slide %1").arg(slide + 1));
+        {
+            const QString title = deck::slideTitle(*d, slide).simplified().left(120);
+            const QString said = title.isEmpty() ? tr("Slide %1: no title").arg(slide + 1) : tr("Slide %1: %2").arg(slide + 1).arg(title);
+            it->setData(Qt::AccessibleTextRole, hidden ? tr("%1, hidden").arg(said) : said);
+        }
         setRowHidden(row, folded);
         m_slideOfRow[row] = slide;
         m_rowOfSlide[slide] = row;
@@ -217,6 +226,29 @@ void SlidesPane::rebuild()
     }
     setCurrentRow(rowOfSlide(std::clamp(m_ed->currentPage(), 0, n - 1)));
     m_updating = false;
+    tellNameChanges(said);
+}
+
+// A screen reader hears of the rows whose words changed (a new title, a slide hidden); of the rows being more or fewer, or very many changed, it hears that the list is new.
+void SlidesPane::tellNameChanges(const QStringList &before)
+{
+    if (!QAccessible::isActive()) return;
+    QVector<int> changed;
+    for (int r = 0; r < count() && r < before.size(); ++r)
+        if (item(r)->data(Qt::AccessibleTextRole).toString() != before[r]) changed << r;
+    QAccessibleInterface *list = QAccessible::queryAccessibleInterface(this);
+    if (!list) return;
+    if (count() != before.size() || changed.size() > kMostNameEvents) {
+        QAccessibleTableModelChangeEvent ev(this, QAccessibleTableModelChangeEvent::ModelReset);
+        QAccessible::updateAccessibility(&ev);
+        return;
+    }
+    for (const int r : changed) {
+        QAccessibleInterface *cell = list->child(r);
+        if (!cell) continue;
+        QAccessibleEvent ev(cell, QAccessible::NameChanged);
+        QAccessible::updateAccessibility(&ev);
+    }
 }
 
 bool SlidesPane::isHeaderRow(int row) const { return row >= 0 && row < m_slideOfRow.size() && m_slideOfRow[row] < 0; }
