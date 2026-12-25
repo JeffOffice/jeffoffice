@@ -984,7 +984,7 @@ private Q_SLOTS:
         const QByteArray ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"";
         office::PackageWriter w;
         w.addPart(QStringLiteral("/word/document.xml"),
-                  "<?xml version=\"1.0\"?><w:document " + ns + "><w:body><w:p><w:r><w:t>note here</w:t></w:r><w:r><w:footnoteReference w:id=\"2\"/></w:r></w:p></w:body></w:document>",
+                  "<?xml version=\"1.0\"?><w:document " + ns + "><w:body><w:p><w:r><w:t>note here</w:t></w:r><w:r><w:commentReference w:id=\"2\"/></w:r></w:p></w:body></w:document>",
                   QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
         w.addRelationship(QStringLiteral("/"), QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"), QStringLiteral("/word/document.xml"));
         auto doc = write::WriteDoc::fromDocx(w.finish());
@@ -992,7 +992,7 @@ private Q_SLOTS:
         QStringList notKept;
         const QByteArray rtf = doc->toRtf(nullptr, &notKept);
         QVERIFY(rtf.contains("note here"));
-        QVERIFY2(!notKept.isEmpty() && notKept.join(QLatin1Char(' ')).contains(QLatin1String("footnote")), qPrintable(notKept.join(QLatin1Char('|'))));
+        QVERIFY2(!notKept.isEmpty() && notKept.join(QLatin1Char(' ')).contains(QLatin1String("comment")), qPrintable(notKept.join(QLatin1Char('|'))));
     }
 
     void aMacroFileSavedAsDocmKeepsItsProjectUntouched()
