@@ -137,6 +137,30 @@ void copyHere(EditWindow &e, int sheet)
     e.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
 }
 
+// What the Move or Copy box says under the book list once Copy is chosen for this workbook (sheet `sheet` picked); the box is answered with Cancel.
+QString noteOfTheBoxForACopyHere(EditWindow &e, int sheet)
+{
+    e.win.w.sheetTabs()->selectOnly(sheet);
+    e.win.w.setActiveSheet(sheet);
+    QString said;
+    QTimer poll;
+    poll.setInterval(20);
+    QObject::connect(&poll, &QTimer::timeout, [&] {
+        auto *box = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        auto *note = box ? box->findChild<QLabel *>(QStringLiteral("toBookNote")) : nullptr;
+        auto *copy = box ? box->findChild<QCheckBox *>(QStringLiteral("makeCopy")) : nullptr;
+        if (!note || !copy) return;
+        poll.stop();
+        copy->setChecked(true);
+        said = note->text();
+        box->reject();
+    });
+    poll.start();
+    e.win.w.act(QStringLiteral("sheet.moveCopy"))->trigger();
+    poll.stop();
+    return said;
+}
+
 // The window saved under the name, and the file read again (false when the save failed).
 bool saveWindowAs(CrunchWindow &w, const QString &path)
 {
@@ -2469,6 +2493,61 @@ private Q_SLOTS:
         e.win.w.undoStack()->redo();
         QVERIFY(e.settle());
         QCOMPARE(s->anchors().links(2).size(), size_t(2));
+    }
+
+    // A copy inside the workbook keeps what the sheet has that reads other sheets or names (the copy is made whole, in the same workbook): the box and the message do not say it is left out.
+    void aCopyInTheSameWorkbookDoesNotSayItLeavesOutWhatItKeeps()
+    {
+        EditWindow e;
+        QVERIFY(e.open(dataBook(true)));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        DifferentialFormat italic;
+        italic.italic = true;
+        for (const char *formula : {"Other!$A$1>1", "Total>1"}) {
+            CondRule rule;
+            rule.type = CondRule::Type::Expression;
+            rule.formula1 = QString::fromLatin1(formula);
+            rule.ranges.append(rangeOf(QStringLiteral("A4")));
+            QVERIFY(s->addCondRule(0, rule, italic).ok);
+        }
+        Validation v;
+        v.type = Validation::Type::Whole;
+        v.compare = Validation::Compare::Between;
+        v.formula1 = QStringLiteral("Total");
+        v.formula2 = QStringLiteral("Other!$A$1");
+        v.ranges.push_back(rangeOf(QStringLiteral("A5")));
+        QVERIFY(s->setValidations(0, {v}, QStringLiteral("Validation")).ok);
+        AutoFilter filter;
+        filter.ref = rangeOf(QStringLiteral("A1:C5"));
+        FilterColumn column;
+        column.kind = FilterColumn::Kind::Color;
+        column.column = 0;
+        column.color = ColorSpec::fromRgb(0xFF0000);
+        filter.columns.append(column);
+        QVERIFY(s->setFilter(0, filter, QStringLiteral("Filtering")).ok);
+        ScenarioList scenarios;
+        scenarios.list = {Scenario{QStringLiteral("Low"), QString(), QString(), false, false, {{QStringLiteral("B2"), QStringLiteral("1"), false, false, 170}}}};
+        scenarios.sqref = QStringLiteral("B2");
+        QVERIFY(s->setScenarios(0, scenarios, QStringLiteral("Scenarios")).ok);
+        LinkSpec link;
+        link.range = rangeOf(QStringLiteral("A7"));
+        link.location = QStringLiteral("Other!A1");
+        QVERIFY(s->setLink(0, link.range, link, QStringLiteral("Link")).ok);
+        QVERIFY(e.settle());
+        const crunch::EditSession::SheetExport data = s->exportSheet(0, e.win.w.filePath(), QStringList(), QStringList(), true);
+        QVERIFY(data.ok);
+        QVERIFY2(data.notCopied.isEmpty(), qPrintable(data.notCopied.join(QLatin1Char('|'))));
+        const QString note = noteOfTheBoxForACopyHere(e, 0);
+        QVERIFY2(note.isEmpty(), qPrintable(note));
+        copyHere(e, 0);
+        QVERIFY(e.settle());
+        QVERIFY2(e.win.told.isEmpty(), qPrintable(e.win.told.join(QLatin1Char('|'))));
+        QCOMPARE(s->condRules(3).size(), 2);
+        QCOMPARE(s->validationsOf(3).size(), 1);
+        QCOMPARE(e.win.w.calculation()->autoFilterOf(3).columns.size(), 1);
+        QCOMPARE(s->scenariosOf(3).list.size(), 1);
+        QCOMPARE(s->anchors().links(3).size(), size_t(1));
     }
 
     // Choosing a copy inside the workbook says, in the box and before anything is made, what the copy will not have (here: notes past what the program holds), and Cancel changes nothing.

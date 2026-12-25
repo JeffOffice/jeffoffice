@@ -700,7 +700,6 @@ crunch::EditSession::SheetExport CrunchWindow::prepareCopyInside(int sheet, crun
     crunch::EditSession::SheetExport extras = m_session->exportSheet(sheet, filePath(), carry->left, QStringList(), true);
     if (extras.ok) {
         carry->left = extras.notCopied;
-        carry->left.removeAll(tr("sparklines that read other sheets"));   // (the copy reads those sheets as the first sheet does)
     } else {
         for (const QString &what : {tr("notes"), tr("sparklines"), tr("names that belong to the sheet alone (a print area, say)")})
             if (!carry->left.contains(what)) carry->left << what;
