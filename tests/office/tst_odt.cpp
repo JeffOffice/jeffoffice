@@ -4804,6 +4804,41 @@ private Q_SLOTS:
         QVERIFY2(read.size() == 1 && read[0] == QStringLiteral("Story begins"), qPrintable(read.join(QLatin1Char('|'))));
     }
 
+    // A heading with a drop cap: the letters are not a heading (they would be an entry of its own, and numbered), and the pair goes round again as it was.
+    void theLettersOfADropCapOnAHeadingAreNotAHeading()
+    {
+        Made m;
+        m.styles = "<style:style style:name=\"Heading_20_1\" style:display-name=\"Heading 1\" style:family=\"paragraph\" style:default-outline-level=\"1\"/>";
+        m.autoStyles = "<style:style style:name=\"P1\" style:family=\"paragraph\" style:parent-style-name=\"Heading_20_1\"><style:paragraph-properties><style:drop-cap style:lines=\"2\"/></style:paragraph-properties></style:style>";
+        m.body = "<text:h text:style-name=\"P1\" text:outline-level=\"1\">Story begins</text:h>";
+        const QByteArray docx = docxOf(m.build());
+        const QString doc = part(docx, QStringLiteral("/word/document.xml"));
+        static const QRegularExpression para(QStringLiteral("<w:p>(.*?)</w:p>"), QRegularExpression::DotMatchesEverythingOption);
+        QStringList paras;
+        for (auto it = para.globalMatch(doc); it.hasNext();) paras << it.next().captured(1);
+        QVERIFY2(paras.size() == 2 && paras[0].contains(QLatin1String("dropCap")) && !paras[0].contains(QLatin1String("pStyle")) && paras[1].contains(QLatin1String("pStyle")), qPrintable(doc));
+        // written back as one paragraph, and read again as the same two
+        const QByteArray again = fromDocxPackage(docx);
+        QVERIFY2(allOf(again).contains(QLatin1String("<style:drop-cap")), qPrintable(allOf(again)));
+        QCOMPARE(docxParagraphsOf(again).size(), 2);
+        QVERIFY(!docxParagraphsOf(again)[0].contains(QLatin1String("pStyle")));
+    }
+
+    // The size of the letters is the paragraph's text size, that of its style too; a first paragraph of any length has one.
+    void theLettersTakeTheSizeOfTheParagraphsNamedStyleAndALongParagraphHasADropCap()
+    {
+        Made m;
+        m.styles = "<style:style style:name=\"Body\" style:family=\"paragraph\"><style:text-properties fo:font-size=\"20pt\"/></style:style>";
+        m.autoStyles = "<style:style style:name=\"P1\" style:family=\"paragraph\" style:parent-style-name=\"Body\"><style:paragraph-properties><style:drop-cap style:lines=\"2\"/></style:paragraph-properties></style:style>";
+        m.body = "<text:p text:style-name=\"P1\">Story begins</text:p>";
+        const QString doc = document(m);
+        QVERIFY2(doc.contains(QLatin1String("<w:sz w:val=\"140\"/>")) && doc.contains(QLatin1String("w:line=\"1216\"")), qPrintable(doc));
+        // 20 000 characters in the one run
+        const QString long_ = QStringLiteral("Story begins ") + QString(20000, QLatin1Char('x'));
+        const QStringList many = readDropCap(" style:lines=\"3\"", long_);
+        QVERIFY2(many.size() == 2 && many[0].endsWith(QLatin1String("]S")) && many[1].size() == long_.size() - 1, qPrintable(QString::number(many.size())));
+    }
+
     void aDocumentWithoutADropCapIsWrittenWithNoneOfItsMarks()
     {
         DocxHeld h;
