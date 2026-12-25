@@ -2,6 +2,7 @@
 
 #include "core/syslocale.h"
 #include "sheet/odsstyles.h"
+#include "sheet/xmlscan.h"
 
 #include <QRegularExpression>
 #include <QSet>
@@ -430,6 +431,40 @@ PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut, bool *no
         }
     }
     return p;
+}
+
+QByteArray flatMetaXml(const QByteArray &file, bool *tooLarge, bool stopAtBody)
+{
+    namespace xs = jp::office::sheet::xmlscan;
+    *tooLarge = false;
+    xs::Tag root;
+    if (!xs::nextTag(file, 0, &root) || root.closing || root.selfClosing) return QByteArray();
+    const QByteArrayView prefix = xs::prefixOf(root.name);
+    xs::Tag tag;
+    qsizetype from = root.end, start = -1;
+    int depth = 0;
+    while (xs::nextTag(file, from, &tag)) {
+        from = tag.end;
+        if (start >= 0 && tag.end - start > kMaxMetaBytes) {
+            *tooLarge = true;
+            return QByteArray();
+        }
+        if (tag.closing) {
+            if (depth == 0) return QByteArray();
+            if (--depth == 0 && start >= 0)
+                return file.mid(root.start, root.end - root.start) + file.mid(start, tag.end - start) + "</" + QByteArray(root.name.constData(), root.name.size()) + ">";
+            continue;
+        }
+        const bool own = depth == 0 && xs::prefixOf(tag.name) == prefix;
+        if (stopAtBody && own && tag.local == QByteArrayView("body")) return QByteArray();
+        if (own && tag.local == QByteArrayView("meta") && start < 0) {
+            if (tag.selfClosing) return QByteArray();
+            start = tag.start;
+        }
+        if (!tag.selfClosing) ++depth;
+    }
+    *tooLarge = start >= 0;
+    return QByteArray();
 }
 
 } // namespace jp::office::odt

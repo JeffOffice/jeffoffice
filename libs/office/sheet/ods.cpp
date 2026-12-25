@@ -1083,38 +1083,6 @@ QString validSheetName(const QString &original, int number)
     return name;
 }
 
-// The document's own office:meta element (the properties of the flat form), found among the root's children, which come before the body. Its bytes are counted as the scan goes and
-// stop at the most a meta.xml may hold: `tooLarge` says it did not end by then. Empty when there is none.
-QByteArray flatMetaBytes(const QByteArray &content, const xmlscan::Tag &root, bool *tooLarge)
-{
-    *tooLarge = false;
-    const QByteArrayView prefix = xmlscan::prefixOf(root.name);
-    xmlscan::Tag tag;
-    qsizetype from = root.end, start = -1;
-    int depth = 0;
-    while (xmlscan::nextTag(content, from, &tag)) {
-        from = tag.end;
-        if (start >= 0 && tag.end - start > odt::kMaxMetaBytes) {
-            *tooLarge = true;
-            return QByteArray();
-        }
-        if (tag.closing) {
-            if (depth == 0) return QByteArray();
-            if (--depth == 0 && start >= 0) return content.mid(start, tag.end - start);
-            continue;
-        }
-        const bool own = depth == 0 && xmlscan::prefixOf(tag.name) == prefix;
-        if (own && tag.local == QByteArrayView("body")) return QByteArray();
-        if (own && tag.local == QByteArrayView("meta") && start < 0) {
-            if (tag.selfClosing) return QByteArray();
-            start = tag.start;
-        }
-        if (!tag.selfClosing) ++depth;
-    }
-    *tooLarge = start >= 0;
-    return QByteArray();
-}
-
 } // namespace
 
 std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, const Limits &limits, WorkbookInfo *info, SharedStrings *shared, Styles *styles, QString *error)
@@ -1170,14 +1138,10 @@ std::shared_ptr<const OdsBook> OdsBook::open(const QByteArray &file, bool flat, 
     }
     // (the flat form: the same element, in a document of its own, read by the same function)
     if (flat) {
-        xmlscan::Tag top;
         bool tooLarge = false;
-        if (xmlscan::nextTag(file, 0, &top) && !top.closing && !top.selfClosing) {
-            const QByteArray meta = flatMetaBytes(file, top, &tooLarge);
-            if (tooLarge) m.propsNotAllRead = true;
-            else if (!meta.isEmpty())
-                m.props = odt::readMetaXml(file.mid(top.start, top.end - top.start) + meta + "</" + QByteArray(top.name.constData(), top.name.size()) + ">", &m.propsLeftOut, &m.propsNotAllRead);
-        }
+        const QByteArray meta = odt::flatMetaXml(file, &tooLarge);
+        if (tooLarge) m.propsNotAllRead = true;
+        else if (!meta.isEmpty()) m.props = odt::readMetaXml(meta, &m.propsLeftOut, &m.propsNotAllRead);
     }
     if (!flat && package.hasPart(QStringLiteral("/META-INF/manifest.xml")) && package.partSize(QStringLiteral("/META-INF/manifest.xml")) <= (qint64(16) << 20))
         m.manifestTypes = ole::odfManifestTypes(package.part(QStringLiteral("/META-INF/manifest.xml")));

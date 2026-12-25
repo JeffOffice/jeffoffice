@@ -111,10 +111,11 @@ bool Reader::openParts(const QByteArray &file, QString *error)
         m_flat = true;
         if (!m_content.parse(file, &why)) return fail(why);
         m_oc = std::make_unique<Odf>(m_content);
-        m_om = std::make_unique<Odf>(m_content);
         if (!m_oc->is(m_content.root(), "office:document")) return fail(QCoreApplication::translate("odt", "This is not an OpenDocument file."));
         const QString mime = m_oc->at(m_content.root(), "office:mimetype");
         if (!mime.startsWith(QLatin1String("application/vnd.oasis.opendocument.text"))) return fail(QCoreApplication::translate("odt", "This OpenDocument file is not a text document."));
+        // (the properties are read from the bytes, by the function the other forms use: past the bound they are left out)
+        m_metaXml = flatMetaXml(file, &m_metaTooLarge, false);
         return true;
     }
     if (!m_pkg.readLazyOpenDocument(file, &why, qint64(1) << 30)) return fail(why);
@@ -129,7 +130,7 @@ bool Reader::openParts(const QByteArray &file, QString *error)
         const QByteArray manifest = m_pkg.part(QStringLiteral("/META-INF/manifest.xml"));
         if (manifest.contains("encryption-data")) return fail(QCoreApplication::translate("odt", "This document is protected with a password. Open it in the program that made it and save a copy without the password."));
     }
-    for (const char *name : {"/content.xml", "/styles.xml", "/meta.xml"})
+    for (const char *name : {"/content.xml", "/styles.xml"})
         if (m_pkg.partSize(QString::fromLatin1(name)) > wml::kMaxTreeBytes) return fail(QCoreApplication::translate("odt", "A part of the file is too large to read."));
     m_contentXml = m_pkg.part(QStringLiteral("/content.xml"));
     if (!m_content.parse(m_contentXml, &why)) return fail(QCoreApplication::translate("odt", "content.xml can't be read: %1").arg(why));
@@ -141,8 +142,9 @@ bool Reader::openParts(const QByteArray &file, QString *error)
         m_os = std::make_unique<Odf>(m_styles);
     }
     if (m_pkg.hasPart(QStringLiteral("/meta.xml"))) {
-        m_metaXml = m_pkg.part(QStringLiteral("/meta.xml"));
-        if (m_meta.parse(m_metaXml, &why)) m_om = std::make_unique<Odf>(m_meta);
+        // (a meta.xml past the bound is not read, and its properties are left out; the document still opens)
+        if (m_pkg.partSize(QStringLiteral("/meta.xml")) <= kMaxMetaBytes) m_metaXml = m_pkg.part(QStringLiteral("/meta.xml"));
+        else m_metaTooLarge = true;
     }
     return true;
 }
@@ -1066,55 +1068,25 @@ bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
     }
     m_out.addPart(mainName, QByteArray(kXmlHeader) + "<w:document " + docxNamespaces() + ">" + (m_pageColor.isEmpty() ? QByteArray() : "<w:background w:color=\"" + m_pageColor.toLatin1() + "\"/>") + "<w:body>" + m_body + m_finalSect + "</w:body></w:document>", wml + QStringLiteral("document.main+xml"));
     // The properties the file names.
-    if (m_om) {
-        const wml::XmlTree &t = m_flat ? m_content : m_meta;
-        const int root = t.root();
-        const int meta = m_om->child(root, "office:meta");
-        QString title, subject, creator, last, keywords, description, created, modified;
-        QVector<CustomProperty> custom;
-        int customLeftOut = 0;
-        if (meta >= 0)
-            for (int c = t.firstChild(meta); c >= 0; c = t.next(c)) {
-                if (m_om->is(c, "meta:user-defined")) {
-                    const CustomProperty p = custom.size() < kMostCustomProperties ? userDefinedProperty(*m_om, c) : CustomProperty();
-                    if (!p.name.isEmpty()) custom.push_back(p);
-                    else ++customLeftOut;
-                    continue;
-                }
-                if (m_om->is(c, "dc:title")) title = t.text(c);
-                else if (m_om->is(c, "dc:subject")) subject = t.text(c);
-                else if (m_om->is(c, "meta:initial-creator")) creator = t.text(c);
-                else if (m_om->is(c, "dc:creator")) last = t.text(c);
-                else if (m_om->is(c, "meta:keyword")) keywords += (keywords.isEmpty() ? QString() : QStringLiteral(", ")) + t.text(c);
-                else if (m_om->is(c, "dc:description")) description = t.text(c);
-                else if (m_om->is(c, "meta:creation-date")) created = t.text(c);
-                else if (m_om->is(c, "dc:date")) modified = t.text(c);
-            }
-        auto date = [](const QString &d) {
-            const QDateTime dt = QDateTime::fromString(d.left(19), Qt::ISODate);
-            return dt.isValid() ? jp::fixedText(dt, QStringLiteral("yyyy-MM-ddTHH:mm:ssZ")) : QString();
-        };
-        QByteArray core = QByteArray(kXmlHeader) +
-                          "<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" "
-                          "xmlns:dcterms=\"http://purl.org/dc/terms/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">";
-        if (!title.isEmpty()) core += "<dc:title>" + esc(title, false) + "</dc:title>";
-        if (!subject.isEmpty()) core += "<dc:subject>" + esc(subject, false) + "</dc:subject>";
-        if (!(creator.isEmpty() ? last : creator).isEmpty()) core += "<dc:creator>" + esc(creator.isEmpty() ? last : creator, false) + "</dc:creator>";
-        if (!keywords.isEmpty()) core += "<cp:keywords>" + esc(keywords, false) + "</cp:keywords>";
-        if (!description.isEmpty()) core += "<dc:description>" + esc(description, false) + "</dc:description>";
-        if (!last.isEmpty()) core += "<cp:lastModifiedBy>" + esc(last, false) + "</cp:lastModifiedBy>";
-        if (!date(created).isEmpty()) core += "<dcterms:created xsi:type=\"dcterms:W3CDTF\">" + date(created).toLatin1() + "</dcterms:created>";
-        if (!date(modified).isEmpty()) core += "<dcterms:modified xsi:type=\"dcterms:W3CDTF\">" + date(modified).toLatin1() + "</dcterms:modified>";
-        core += "</cp:coreProperties>";
-        m_out.addPart(QStringLiteral("/docProps/core.xml"), core, QStringLiteral("application/vnd.openxmlformats-package.core-properties+xml"));
-        m_out.addRelationship(QStringLiteral("/"), QStringLiteral("http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties"), QStringLiteral("/docProps/core.xml"));
-        if (customLeftOut > 0) left(QCoreApplication::translate("odt", "custom properties that can't be kept (too many, with no name or a name or value that is too long, or with a name this program keeps for itself): %1 left out").arg(customLeftOut));
-        if (!custom.isEmpty()) {
-            PackageProps props;
-            props.custom = custom;
-            m_out.addPart(QStringLiteral("/docProps/custom.xml"), writeCustomProps(QByteArray(), props), QString::fromLatin1(kCustomPartType));
-            m_out.addRelationship(QStringLiteral("/"), QString::fromLatin1(kCustomRelationship), QStringLiteral("/docProps/custom.xml"));
-        }
+    PackageProps props;
+    int customLeftOut = 0;
+    bool notAllRead = m_metaTooLarge;
+    if (!m_metaXml.isEmpty()) props = readMetaXml(m_metaXml, &customLeftOut, &notAllRead);
+    if (m_metaTooLarge) notAllRead = true;
+    if (notAllRead) left(QCoreApplication::translate("jp::office::sheet::Ods", "document properties that could not be read (the file's list of them is too large or damaged, or a value in it is too long): left out"));
+    if (customLeftOut > 0) left(QCoreApplication::translate("odt", "custom properties that can't be kept (too many, with no name or a name or value that is too long, or with a name this program keeps for itself): %1 left out").arg(customLeftOut));
+    if (props.creator.isEmpty()) props.creator = props.lastModifiedBy;
+    if (m_flat || !m_metaXml.isEmpty()) {
+        m_out.addPart(QStringLiteral("/docProps/core.xml"), writeCoreProps(QByteArray(), props), QString::fromLatin1(kCorePartType));
+        m_out.addRelationship(QStringLiteral("/"), QString::fromLatin1(kCoreRelationship), QStringLiteral("/docProps/core.xml"));
+    }
+    if (props.totalMinutes >= 0 || props.pages >= 0 || props.words >= 0 || props.characters >= 0 || props.paragraphs >= 0) {
+        m_out.addPart(QStringLiteral("/docProps/app.xml"), writeAppProps(QByteArray(), props), QString::fromLatin1(kAppPartType));
+        m_out.addRelationship(QStringLiteral("/"), QString::fromLatin1(kAppRelationship), QStringLiteral("/docProps/app.xml"));
+    }
+    if (!props.custom.isEmpty()) {
+        m_out.addPart(QStringLiteral("/docProps/custom.xml"), writeCustomProps(QByteArray(), props), QString::fromLatin1(kCustomPartType));
+        m_out.addRelationship(QStringLiteral("/"), QString::fromLatin1(kCustomRelationship), QStringLiteral("/docProps/custom.xml"));
     }
     m_docx = m_out.finish();
     return true;

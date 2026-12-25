@@ -96,5 +96,9 @@ QByteArray metaElementsXml(const PackageProps &p);
 // The properties a meta.xml holds (empty for one that does not parse); `customLeftOut` (if given) is made the count of user-defined elements not kept, and `notAllRead` (if given) is made
 // true when the part does not parse or a standard property in it is too long to keep.
 PackageProps readMetaXml(const QByteArray &metaXml, int *customLeftOut = nullptr, bool *notAllRead = nullptr);
+// The properties of a flat document (one XML document) as a document of their own for readMetaXml: the root's start tag (it declares the prefixes), the root's office:meta element, and the
+// root's end tag. Empty when there is none. `tooLarge` is made true when the element is longer than kMaxMetaBytes or does not end
+// (the bytes are counted as the scan goes). By default the scan stops at the body, where the format has the element before it; `stopAtBody` false looks past it.
+QByteArray flatMetaXml(const QByteArray &file, bool *tooLarge, bool stopAtBody = true);
 
 } // namespace jp::office::odt

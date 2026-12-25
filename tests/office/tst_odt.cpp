@@ -1596,6 +1596,124 @@ private Q_SLOTS:
         QVERIFY(part(docx, QStringLiteral("/docProps/core.xml")).contains(QLatin1String("Flat")));
     }
 
+    // A flat document with `meta` (the text of an office:meta element, or none) where the format has it, first among the children of the root; its prefixes are declared on the root only.
+    static QByteArray flatWithMeta(const QByteArray &meta)
+    {
+        return QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\"?><office:document") + kNs + " office:version=\"1.2\" office:mimetype=\"application/vnd.oasis.opendocument.text\">" +
+               (meta.isEmpty() ? QByteArray() : "<office:meta>" + meta + "</office:meta>") +
+               "<office:styles><style:style style:name=\"Standard\" style:family=\"paragraph\"/></office:styles><office:automatic-styles/><office:body><office:text><text:p>flat words</text:p></office:text></office:body></office:document>";
+    }
+    static PackageProps propsOfDocx(const QByteArray &docx)
+    {
+        Package pkg;
+        return pkg.read(docx) ? readPackageProps(pkg) : PackageProps();
+    }
+    static QString allNotes(const QStringList &notes) { return notes.join(QLatin1Char('\n')); }
+
+    // Every property the properties part names comes through a flat document, as through a zipped one.
+    void flatPropertiesAreAllRead()
+    {
+        const QByteArray meta = "<dc:title>T</dc:title><dc:subject>S</dc:subject><meta:initial-creator>Ann</meta:initial-creator><dc:creator>Bob</dc:creator><meta:keyword>k1</meta:keyword><meta:keyword>k2</meta:keyword>"
+                                "<dc:description>D</dc:description><meta:creation-date>2024-01-02T03:04:05</meta:creation-date><dc:date>2025-06-07T08:09:10</dc:date><meta:print-date>2025-06-08T01:02:03</meta:print-date>"
+                                "<meta:editing-cycles>7</meta:editing-cycles><meta:editing-duration>PT2H15M30S</meta:editing-duration>"
+                                "<meta:document-statistic meta:page-count=\"3\" meta:word-count=\"42\" meta:character-count=\"300\" meta:paragraph-count=\"5\"/>"
+                                "<meta:user-defined meta:name=\"Project\" meta:value-type=\"string\">Apollo</meta:user-defined>";
+        Made zipped;
+        zipped.body = "<text:p>flat words</text:p>";
+        zipped.meta = meta;
+        for (const QByteArray &file : {flatWithMeta(meta), zipped.build()}) {
+            QStringList notes;
+            const PackageProps p = propsOfDocx(docxOf(file, &notes));
+            QVERIFY2(notes.isEmpty(), qPrintable(allNotes(notes)));
+            QCOMPARE(p.title, QStringLiteral("T"));
+            QCOMPARE(p.subject, QStringLiteral("S"));
+            QCOMPARE(p.creator, QStringLiteral("Ann"));
+            QCOMPARE(p.lastModifiedBy, QStringLiteral("Bob"));
+            QCOMPARE(p.keywords, QStringLiteral("k1, k2"));
+            QCOMPARE(p.comments, QStringLiteral("D"));
+            QCOMPARE(p.revision, QStringLiteral("7"));
+            QCOMPARE(p.created, QDateTime(QDate(2024, 1, 2), QTime(3, 4, 5), QTimeZone::UTC));
+            QCOMPARE(p.modified, QDateTime(QDate(2025, 6, 7), QTime(8, 9, 10), QTimeZone::UTC));
+            QCOMPARE(p.printed, QDateTime(QDate(2025, 6, 8), QTime(1, 2, 3), QTimeZone::UTC));
+            QCOMPARE(p.totalMinutes, qint64(135));
+            QCOMPARE(p.pages, 3);
+            QCOMPARE(p.words, 42);
+            QCOMPARE(p.characters, 300);
+            QCOMPARE(p.paragraphs, 5);
+            QCOMPARE(p.custom.size(), 1);
+            QCOMPARE(p.custom.first().name, QStringLiteral("Project"));
+            QCOMPARE(p.custom.first().value, QStringLiteral("Apollo"));
+        }
+    }
+
+    // A properties part past the bound, in either form, is left out with a notice; the text still opens, and a part exactly at the bound is read.
+    void anOversizedPropertiesPartIsLeftOutAndTheTextOpens()
+    {
+        const QString note = QStringLiteral("document properties that could not be read");
+        const QByteArray title = "<dc:title>kept</dc:title>";
+        auto padded = [&](qint64 total) {
+            const qsizetype fixed = QByteArray("<office:meta>" + title + "<!---->" + "</office:meta>").size();
+            return title + "<!--" + QByteArray(int(total - fixed), 'a') + "-->";
+        };
+        auto flatBytes = [&](qint64 total) { return flatWithMeta(padded(total)); };
+        // (the element, with its tags, is exactly the bound, then one byte more)
+        QStringList notes;
+        QCOMPARE(propsOfDocx(docxOf(flatBytes(kMaxMetaBytes), &notes)).title, QStringLiteral("kept"));
+        QVERIFY2(!allNotes(notes).contains(note), qPrintable(allNotes(notes)));
+        notes.clear();
+        QByteArray docx = docxOf(flatBytes(kMaxMetaBytes + 1), &notes);
+        QVERIFY(!docx.isEmpty());
+        QVERIFY(part(docx, QStringLiteral("/word/document.xml")).contains(QLatin1String("flat words")));
+        QVERIFY(propsOfDocx(docx).title.isEmpty());
+        QVERIFY2(allNotes(notes).contains(note), qPrintable(allNotes(notes)));
+        // (zipped: a meta.xml past the bound does not stop the document; its wrapper makes this one larger than the bound)
+        Made m;
+        m.body = "<text:p>zipped words</text:p>";
+        m.meta = padded(kMaxMetaBytes);
+        notes.clear();
+        docx = docxOf(m.build(), &notes);
+        QVERIFY(part(docx, QStringLiteral("/word/document.xml")).contains(QLatin1String("zipped words")));
+        QVERIFY(propsOfDocx(docx).title.isEmpty());
+        QVERIFY2(allNotes(notes).contains(note), qPrintable(allNotes(notes)));
+        // (damaged: a meta.xml that does not end)
+        Made damaged;
+        damaged.body = "<text:p>damaged words</text:p>";
+        damaged.extra.insert(QStringLiteral("meta.xml"), "<office:document-meta><office:meta><dc:title>cut off");
+        notes.clear();
+        docx = docxOf(damaged.build(), &notes);
+        QVERIFY(part(docx, QStringLiteral("/word/document.xml")).contains(QLatin1String("damaged words")));
+        QVERIFY2(allNotes(notes).contains(note), qPrintable(allNotes(notes)));
+    }
+
+    // A value past the cap is not kept and is told; a name used twice keeps the first value; a document with no properties says nothing and has the same empty properties part as before.
+    void flatPropertyLimitsAndNoProperties()
+    {
+        const QString note = QStringLiteral("document properties that could not be read");
+        QStringList notes;
+        PackageProps p = propsOfDocx(docxOf(flatWithMeta("<dc:title>" + QByteArray(kLongestPropertyValue + 1, 'a') + "</dc:title><dc:subject>fine</dc:subject>"), &notes));
+        QVERIFY(p.title.isEmpty());
+        QCOMPARE(p.subject, QStringLiteral("fine"));
+        QVERIFY2(allNotes(notes).contains(note), qPrintable(allNotes(notes)));
+        notes.clear();
+        p = propsOfDocx(docxOf(flatWithMeta("<dc:title>" + QByteArray(kLongestPropertyValue, 'a') + "</dc:title>"), &notes));
+        QCOMPARE(p.title.size(), qsizetype(kLongestPropertyValue));
+        QVERIFY(notes.isEmpty());
+        // (a name given twice: the first value wins, and the second is counted as left out)
+        notes.clear();
+        p = propsOfDocx(docxOf(flatWithMeta("<meta:user-defined meta:name=\"N\" meta:value-type=\"string\">first</meta:user-defined><meta:user-defined meta:name=\"N\" meta:value-type=\"string\">second</meta:user-defined>"), &notes));
+        QCOMPARE(p.custom.size(), 1);
+        QCOMPARE(p.custom.first().value, QStringLiteral("first"));
+        QVERIFY2(allNotes(notes).contains(QLatin1String("1 left out")), qPrintable(allNotes(notes)));
+        // (none at all)
+        notes.clear();
+        const QByteArray docx = docxOf(flatWithMeta(QByteArray()), &notes);
+        QVERIFY(notes.isEmpty());
+        QVERIFY(part(docx, QStringLiteral("/docProps/core.xml")).contains(QLatin1String("coreProperties")));
+        QVERIFY(!part(docx, QStringLiteral("/docProps/core.xml")).contains(QLatin1String("<dc:")));
+        QVERIFY(part(docx, QStringLiteral("/docProps/app.xml")).isEmpty());
+        QVERIFY(part(docx, QStringLiteral("/docProps/custom.xml")).isEmpty());
+    }
+
     void propertiesOfTheDocument()
     {
         Made m;

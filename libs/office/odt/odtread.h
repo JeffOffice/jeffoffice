@@ -204,9 +204,10 @@ private:
     // The parts
     QByteArray m_docx;
     QByteArray m_contentXml, m_stylesXml, m_metaXml;
-    wml::XmlTree m_content, m_styles, m_meta;
+    wml::XmlTree m_content, m_styles;
+    bool m_metaTooLarge = false;   // the properties are past the bound: they are left out
     bool m_flat = false, m_sameTree = false;
-    std::unique_ptr<Odf> m_oc, m_os, m_om;
+    std::unique_ptr<Odf> m_oc, m_os;
     Package m_pkg;
     QStringList *m_notes = nullptr;
     QSet<QString> m_leftKeys;
