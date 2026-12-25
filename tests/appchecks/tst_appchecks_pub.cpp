@@ -4,6 +4,7 @@
 #include "app/backstage.h"
 #include "app/chartedit.h"
 #include "app/commentspane.h"
+#include "app/dialogs.h"
 #include "app/mainwindow.h"
 #include "app/objects.h"
 #include "app/pubinfo.h"
@@ -560,6 +561,16 @@ private Q_SLOTS:
             {QStringLiteral("dash"), {QStringLiteral("a line with arrows and dashes"), QStringLiteral("a line selected")}},
             {QStringLiteral("arrow"), {QStringLiteral("a line with arrows and dashes"), QStringLiteral("a line selected")}},
             {QStringLiteral("ins.updateToc"), {QStringLiteral("a table of contents out of date")}},
+        };
+        // The dialogs that no command opens by itself, or only with an object chosen: a person reaches them from a control, a picture, or a table (see Adapter::documentDialogs).
+        m_app.documentDialogs = {
+            {QStringLiteral("Gradient Text Fill"), QStringLiteral("words selected"), [](AppWindow *aw) { textGradientDialog(aw, asPub(aw)->editor()); }},
+            {QStringLiteral("Shadow"), QStringLiteral("a shape selected"), [](AppWindow *aw) { shadowDialog(aw, asPub(aw)->editor()); }},
+            {QStringLiteral("Calendar"), QString(), [](AppWindow *aw) { calendarDialog(aw, asPub(aw)->editor()); }},
+            {QStringLiteral("Properties"), QString(), [](AppWindow *aw) { documentPropertiesDialog(aw, asPub(aw)->editor(), 1); }},   // (opens on the Commercial Print tab; the check turns to every tab)
+            {QStringLiteral("Format Picture"), QStringLiteral("a picture selected"), [](AppWindow *aw) { formatObjectDialog(aw, asPub(aw)->editor()); }},
+            {QStringLiteral("Format Table"), QStringLiteral("a table selected"), [](AppWindow *aw) { formatObjectDialog(aw, asPub(aw)->editor()); }},
+            {QStringLiteral("Change Template"), QString(), [](AppWindow *aw) { changeTemplateDialog(aw); }},
         };
         m_app.skipped = {};
         m_app.quiet = {
