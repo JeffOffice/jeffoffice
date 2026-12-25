@@ -164,6 +164,25 @@ bool Writer::dropCapPair(const wml::XmlTree &t, int p, DropCapPair *out)
     if (nextFrame >= 0 && t.attr(nextFrame, "dropCap") != QLatin1String("none") && !t.attr(nextFrame, "dropCap").isEmpty()) return false;
     DropCapPair d;
     d.next = next;
+    // What the paragraph has besides the frame must be something the paragraph that takes the letters can have too: a mark that is a tracked change, a change of the paragraph's look, a section, or a look of its own would be lost.
+    const QString nextStyle = [&] {
+        const int ps = nextPr >= 0 ? t.child(nextPr, "pStyle") : -1;
+        return ps >= 0 ? t.val(ps) : QString();
+    }();
+    for (int c = t.firstChild(pPr); c >= 0; c = t.next(c)) {
+        if (t.is(c, "framePr") || t.is(c, "keepNext") || t.is(c, "spacing") || t.is(c, "textAlignment")) continue;
+        if (t.is(c, "pStyle") && (t.val(c).isEmpty() || t.val(c) == nextStyle)) continue;
+        if (t.is(c, "pageBreakBefore")) {
+            d.breakBefore = t.val(c) != QLatin1String("0") && t.val(c) != QLatin1String("false");
+            continue;
+        }
+        if (t.is(c, "rPr")) {
+            bool tracked = false;
+            for (int k = t.firstChild(c); k >= 0; k = t.next(k)) tracked = tracked || t.is(k, "ins") || t.is(k, "del") || t.is(k, "moveFrom") || t.is(k, "moveTo");
+            if (!tracked) continue;
+        }
+        return false;
+    }
     for (int c = t.firstChild(p); c >= 0; c = t.next(c)) {
         if (t.is(c, "pPr")) continue;
         if (!t.is(c, "r")) return false;
@@ -414,6 +433,7 @@ void Writer::emitParagraph(const T &t, int p, QByteArray *out, ListCtx *lc, int 
     pc.depth = depth;
     pc.inNote = m_inNote;
     pc.xml = m_pendingBookmarks;
+    const qsizetype pendingSize = m_pendingBookmarks.size();
     m_pendingBookmarks.clear();
     emitInline(t, p, &pc, 0);
     // Fields left open at the end of the paragraph keep what they hold.
@@ -440,14 +460,17 @@ void Writer::emitParagraph(const T &t, int p, QByteArray *out, ListCtx *lc, int 
     m_dropCap = DropCapPair();
     if (dropCap.next == p) {
         // (a space right after the letters is an ordinary one, not the first of a paragraph's spaces that the format counts)
+        // (they come after what was left open from the paragraph before: the end of its tracked change or bookmark is not over them)
         QByteArray &rest = pc.fragments.first().first;
+        const qsizetype at = rest.size() >= pendingSize ? pendingSize : 0;
         static const QRegularExpression firstSpaces(QStringLiteral("^<text:s(?: text:c=\"(\\d+)\")?/>"));
-        const auto sp = firstSpaces.match(QString::fromLatin1(rest.left(40)));
+        const auto sp = firstSpaces.match(QString::fromLatin1(rest.mid(at, 40)));
         if (sp.hasMatch()) {
             const int count = sp.captured(1).isEmpty() ? 1 : sp.captured(1).toInt();
-            rest.replace(0, sp.capturedLength(0), count <= 1 ? QByteArray(" ") : count == 2 ? QByteArray(" <text:s/>") : " <text:s text:c=\"" + num(count - 1) + "\"/>");
+            rest.replace(at, sp.capturedLength(0), count <= 1 ? QByteArray(" ") : count == 2 ? QByteArray(" <text:s/>") : " <text:s text:c=\"" + num(count - 1) + "\"/>");
         }
-        rest.prepend(esc(dropCap.letters, false));
+        rest.insert(at, esc(dropCap.letters, false));
+        if (dropCap.breakBefore) breakBefore = true;
     }
     if (!atStart.isEmpty()) pc.fragments.first().first.prepend(atStart);
     bool anyContent = false;

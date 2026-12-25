@@ -70,6 +70,7 @@ public:
         int lines = 1;
         qint64 hSpace = 0;     // twips
         QString letters;
+        bool breakBefore = false;   // the letters' paragraph begins a page (the paragraph that takes them does)
         int characters = 0;    // as a person sees them (the format's length)
         int rPr = -1;          // the properties of the first run of the letters
         int next = -1;         // the paragraph the letters go to
