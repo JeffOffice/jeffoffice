@@ -433,7 +433,8 @@ struct Writer {
     }
 
     // ---- a picture of a run
-    const QVector<Relationship> *ownLinks = nullptr;   // the relationships of the header or footer being written (none: the body's)
+    const QVector<Relationship> noLinks;               // a part with no relationships: its ids name nothing
+    const QVector<Relationship> *ownLinks = nullptr;   // the relationships of the header, footer, or note being written (none: the body's)
     bool picture(const QByteArray &raw, QByteArray *out)
     {
         static const QRegularExpression embed(QStringLiteral("r:embed\\s*=\\s*\"([^\"]+)\"")), extent(QStringLiteral("<wp:extent\\s+cx\\s*=\\s*\"(\\d+)\"\\s+cy\\s*=\\s*\"(\\d+)\""));
@@ -583,7 +584,7 @@ struct Writer {
         }
         ++notesWritten;
         const QVector<Relationship> *const outerLinks = ownLinks;
-        ownLinks = k.links;
+        ownLinks = k.links ? k.links : &noLinks;   // (a note's ids never name the body's targets)
         ++noteDepth;
         QByteArray words = blocksText(found.value(), 1);
         --noteDepth;
@@ -801,7 +802,7 @@ struct Writer {
                     if (p.name.compare(target, Qt::CaseInsensitive) != 0 && !p.name.endsWith(QLatin1Char('/') + target, Qt::CaseInsensitive)) continue;
                     QVector<Block> blocks;
                     if (!readBlocks(p.data, &blocks, true)) break;
-                    ownLinks = nullptr;
+                    ownLinks = &noLinks;
                     for (auto links = doc.partRelationships.cbegin(); links != doc.partRelationships.cend(); ++links)
                         if (links.key().compare(p.name, Qt::CaseInsensitive) == 0) ownLinks = &links.value();
                     QByteArray body = blocksText(blocks, depth + 1);
