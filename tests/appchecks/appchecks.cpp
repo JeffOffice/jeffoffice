@@ -350,6 +350,27 @@ void drain()
     }
 }
 
+// The ribbon at rest: events are processed until the place and the wanted size of every control of it are the same in two passes in a row
+// (a layout asked for by an earlier one, a font or screen change the platform delivers late), at most 40 passes. No time is waited.
+static void settleRibbon(QWidget *ribbon)
+{
+    auto snapshot = [ribbon] {
+        QStringList parts;
+        for (QWidget *c : ribbon->findChildren<QWidget *>())
+            parts << QStringLiteral("%1,%2,%3x%4,%5,%6").arg(c->mapTo(ribbon, QPoint(0, 0)).x()).arg(c->mapTo(ribbon, QPoint(0, 0)).y()).arg(c->width()).arg(c->height()).arg(c->isVisibleTo(ribbon)).arg(c->sizeHint().width());
+        return parts;
+    };
+    QStringList last;
+    int same = 0;
+    for (int pass = 0; pass < 40 && same < 2; ++pass) {
+        drain();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+        const QStringList now = snapshot();
+        same = now == last ? same + 1 : 0;
+        last = now;
+    }
+}
+
 QString zipDigest(const QByteArray &zip)
 {
     QMap<QString, QByteArray> parts;
@@ -1490,8 +1511,8 @@ QStringList checkRibbonLayout(Adapter &app)
         }
         if (pass.rtl) w->setLayoutDirection(Qt::RightToLeft);
         w->resize(width, 760);
-        drain();
         jp::Ribbon *r = w->ribbon();
+        settleRibbon(r);
         if (pseudo.translator) {
             if (!shots.isEmpty()) w->grab().save(QStringLiteral("%1/%2-window-%3.png").arg(shots, app.name).arg(width));
             fails << cutTexts(app.name + QStringLiteral(" at ") + at, w.get(), r);
@@ -1553,7 +1574,7 @@ QStringList checkRibbonLayout(Adapter &app)
         drain();
         for (jp::RibbonTab *page : pages) {
             r->showTab(page);
-            drain();
+            settleRibbon(r);
             QString tabName;
             for (int i = 0; i < r->tabCount(); ++i)
                 if (r->tabPage(i) == page) tabName = r->tabName(i);
