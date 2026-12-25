@@ -160,17 +160,8 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
     m_frame = frame;
     // (Words shown through a turn, the shape's own angle, or a flip are laid out in the frame's own axes and painted through the transform; the editor then covers the turned frame.)
     m_own = turned() || look.angle != 0 || look.flipDown;
-    m_room = QRectF(QPointF(0, 0), QSizeF(frame.size()));
-    if (!look.shape.isEmpty() && shapeDef(look.shape)) {
-        // The outline's text rectangle, as insets of the frame (a mirrored shape has it mirrored: the words of a shape that is shown through a transform are moved by it instead).
-        const QSizeF size = frame.size();
-        const QRectF room = shapeTextRect(look.shape, size, look.adj);
-        m_room = room;
-        if (!turned()) {
-            const QMarginsF own(room.left(), room.top(), size.width() - room.right(), size.height() - room.bottom());
-            m_look.insets += look.flipAcross && !m_own ? QMarginsF(own.right(), own.top(), own.left(), own.bottom()) : own;
-        }
-    }
+    m_givenInsets = look.insets;
+    placeRoom();
     m_changed = false;
     m_done = false;
     m_laidOut = 0;
@@ -247,6 +238,34 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
     if (!typed.isEmpty()) m_changed = true;
     show();
     setFocus(Qt::OtherFocusReason);
+}
+
+void ShapeTextEdit::placeRoom()
+{
+    m_look.insets = m_givenInsets;
+    m_room = QRectF(QPointF(0, 0), QSizeF(m_frame.size()));
+    if (!m_look.shape.isEmpty() && shapeDef(m_look.shape)) {
+        // The outline's text rectangle, as insets of the frame (a mirrored shape has it mirrored: the words of a shape that is shown through a transform are moved by it instead).
+        const QSizeF size = m_frame.size();
+        const QRectF room = shapeTextRect(m_look.shape, size, m_look.adj);
+        m_room = room;
+        if (!turned()) {
+            const QMarginsF own(room.left(), room.top(), size.width() - room.right(), size.height() - room.bottom());
+            m_look.insets += m_look.flipAcross && !m_own ? QMarginsF(own.right(), own.top(), own.left(), own.bottom()) : own;
+        }
+    }
+}
+
+void ShapeTextEdit::setFrame(const QRect &frame, const QRectF &exact)
+{
+    if (!m_story || m_done || (frame == m_frame && exact == m_look.exactFrame)) return;
+    m_frame = frame;
+    m_look.exactFrame = exact;
+    placeRoom();
+    m_fitAll = true;   // (the width may have changed, and the room a preset gives the words with the size)
+    placeOver();
+    refit();
+    viewport()->update();
 }
 
 std::unique_ptr<QTextDocument> ShapeTextEdit::take()

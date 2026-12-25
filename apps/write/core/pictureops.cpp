@@ -3018,6 +3018,7 @@ TextBoxLook textBoxLook(const WriteDoc &doc, int position)
     const qsizetype close = m.graphic.indexOf("</wps:bodyPr>", at);
     const QByteArray inside = close < 0 ? QByteArray() : m.graphic.mid(at, close - at);
     look.autofit = inside.contains("<a:normAutofit") || inside.contains("<a:spAutoFit");
+    look.grows = inside.contains("<a:spAutoFit");
     return look;
 }
 

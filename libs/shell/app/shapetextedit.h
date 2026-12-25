@@ -75,6 +75,8 @@ public:
     std::unique_ptr<QTextDocument> snapshot() const;
     // How many paragraphs the page's layout has been run over for the lines since begin() (a key lays out the paragraphs it touched, not the whole story).
     int paragraphsLaidOut() const { return m_laidOut; }
+    // The frame is now somewhere else or another size (the shape grew with its words): the words are set in it again. `exact` is as in ShapeTextLook::exactFrame.
+    void setFrame(const QRect &frame, const QRectF &exact = QRectF());
     // Ends the edit: the story is taken from the editor (the host writes it back); `finished` is sent once.
     std::unique_ptr<QTextDocument> take();
 
@@ -159,12 +161,14 @@ private:
     QTransform turnTransform() const;   // the turned words' own place to the editor's pixels
     QTransform frameTransform() const;  // the frame's own axes to the editor's pixels (the shape's angle and flips)
     void placeOver();
+    void placeRoom();   // the room the outline gives the words, from the frame and the insets the host gave
     void wrapAt(int width);
     bool turnedViewportEvent(QEvent *e);
     void marksChanged();
     void mergeFormat(const QTextCharFormat &f);
 
     ShapeTextLook m_look;
+    QMarginsF m_givenInsets;   // the insets the host gave (m_look's are those with the room of the outline added)
     SpellCheck m_check;
     BulletMaker m_bullets;
     NumberHooks m_numbers;

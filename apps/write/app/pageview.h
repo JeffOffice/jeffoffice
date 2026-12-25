@@ -683,6 +683,7 @@ protected:
     bool m_readOnly = false;
     int m_searchBlocks = 0;
     void announceNumbersPicked();
+    void growShapeWithWords();   // (the words typed in a shape that fits them changed its height: the shape is put right at once)
     void boxEditChanged();   // (the words of the box changed: a pick of numbers that went with the step is let go)
     int m_numberCaret = -1;   // where the caret was put when the numbers were picked (a move of it lets them go)
     bool m_pickDescribed = false;   // (the description above is the picked numbers')
@@ -905,6 +906,10 @@ private:
     ToolDrag m_toolDrag;
     ShapeTextEdit *m_shapeEditor = nullptr;
     int m_shapeEditorAt = -1;
+    // A shape that fits its words: it is sized again as the words are typed (the words go in at each change of their height, all in one step of Undo, the `session`'s).
+    bool m_shapeGrows = false, m_growingShape = false;
+    quint64 m_shapeSession = 0;
+    QSizeF m_shapeWordsSize;
     double m_shapeEditorTop = 0;
     QString m_shapeDraw;   // the shape the pointer is drawing (its preset), empty when it is not
     void finishShapeDraw(const QPoint &viewportPos, Qt::KeyboardModifiers modifiers);

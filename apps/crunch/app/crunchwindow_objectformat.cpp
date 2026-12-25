@@ -1364,6 +1364,8 @@ bool CrunchWindow::beginShapeTextEdit(int id, const QString &typed)
     if (jp::spellAsYouType()) m_shapeEditor->setSpellCheck([](QTextDocument *d) { return jp::misspellings(d); });
     connect(m_shapeEditor, &ShapeTextEdit::formatChanged, this, [this] { reflectShapeEditor(); });
     m_shapeEditorId = id;
+    m_shapeGrows = !props.isNull() && jp::office::readTextBodyOptions(props).fit == jp::office::TextBodyOptions::Fit::Grow;
+    connect(m_shapeEditor, &ShapeTextEdit::formatChanged, this, [this] { growShapeWithWords(); });
     connect(m_shapeEditor, &ShapeTextEdit::finished, this, [this] { endShapeTextEdit(true); });
     connect(m_shapeEditor, &ShapeTextEdit::focusLeft, this, [this] {
         // (A click on the cells puts the words in the shape; a box or a button of the ribbon does not, since its command is for the words.)
@@ -1373,6 +1375,7 @@ bool CrunchWindow::beginShapeTextEdit(int id, const QString &typed)
         });
     });
     m_shapeEditor->begin(std::move(story), frame, look, typed);
+    m_shapeWordsSize = m_shapeEditor->document()->size();
     reflectShapeEditor();
     return true;
 }
@@ -1386,6 +1389,9 @@ void CrunchWindow::endShapeTextEdit(bool keep)
     m_shapeEditor = nullptr;
     const int id = m_shapeEditorId;
     m_shapeEditorId = -1;
+    // (The shape the words made taller or shorter as they were typed goes back to the size the workbook has it: the step of the edit sets the size the words need, with the words.)
+    if (m_shapeGrows && m_objects && id >= 0 && !m_objects->isDeleted(m_sheet, id)) m_objects->layer()->setAnchor(id, m_objects->anchorOf(m_sheet, id));
+    m_shapeGrows = false;
     editor->disconnect(this);
     editor->deleteLater();
     // (the words go in the shape they were typed in, whatever is picked by now: the click that ended the edit picked something else, or nothing, and that stays so)
@@ -1404,6 +1410,38 @@ void CrunchWindow::endShapeTextEdit(bool keep)
 }
 
 // The look of the words being typed in a shape, on the ribbon's buttons and boxes (not the look of the cell under the shape).
+void CrunchWindow::growShapeWithWords()
+{
+    if (!m_shapeEditor || !m_shapeGrows || m_growingShape || !m_shapeEditor->changed() || !m_objects || m_shapeEditorId < 0) return;
+    // (The shape's size follows the words' height, so only a change of it is worth the work.)
+    const QSizeF size = m_shapeEditor->document()->size();
+    if (size == m_shapeWordsSize) return;
+    m_shapeWordsSize = size;
+    const int id = m_shapeEditorId;
+    crunch::ObjectClip clip;
+    if (!m_objects->copyElement(m_sheet, id, &clip, nullptr)) return;
+    const QByteArray wrapped = "<w xmlns:xdr=\"" + kXdr.toUtf8() + "\" xmlns:a=\"" + kA.toUtf8() + "\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"" + clip.namespaces + ">" + clip.elementXml + "</w>";
+    QDomDocument dom;
+    if (!dom.setContent(wrapped, QDomDocument::ParseOption::UseNamespaceProcessing)) return;
+    QDomElement sp = dom.documentElement().firstChildElement();
+    // (The words as they are now, measured by the one measure that the finished edit sizes the shape by.)
+    const std::unique_ptr<QTextDocument> words = m_shapeEditor->snapshot();
+    if (!words || !setTextStory(sp, words.get(), m_objects->theme())) return;   // (no words: the editor is being taken down)
+    m_growingShape = true;
+    grid::ObjectBox box = m_objects->layer()->boxNow(id);
+    if (fitShapeToWords(m_objects.get(), sp, &box)) {
+        const DrawingAnchor was = m_objects->anchorOf(m_sheet, id);
+        DrawingAnchor anchor = was;
+        if (m_objects->layer()->anchorAtBox(box, was.kind, &anchor)) {
+            anchor.editAs = was.editAs;
+            m_objects->layer()->setAnchor(id, anchor);
+            const QRect frame = m_objects->layer()->deviceRect(id, grid::Pane::Body);
+            if (!frame.isEmpty()) m_shapeEditor->setFrame(frame);
+        }
+    }
+    m_growingShape = false;
+}
+
 void CrunchWindow::reflectShapeEditor()
 {
     if (!m_shapeEditor) return;
