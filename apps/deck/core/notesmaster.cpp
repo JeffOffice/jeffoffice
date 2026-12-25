@@ -1,7 +1,15 @@
 #include "core/notesmaster.h"
 #include "core/printheaderfooter.h"
 
+#include "core/color.h"
+#include "core/deck.h"
+#include "text/textprops.h"
+
 #include <QJsonArray>
+#include <QTextBlock>
+#include <QTextCursor>
+#include <QTextDocument>
+#include <QTextList>
 #include <algorithm>
 #include <cmath>
 
@@ -93,9 +101,14 @@ bool nearly(const QRectF &a, const QRectF &b, double tolerance)
     return std::abs(a.x() - b.x()) <= tolerance && std::abs(a.y() - b.y()) <= tolerance && std::abs(a.width() - b.width()) <= tolerance && std::abs(a.height() - b.height()) <= tolerance;
 }
 
+bool NotesLevel::operator==(const NotesLevel &o) const
+{
+    return std::abs(size - o.size) < 0.005 && family == o.family && sameColor(color, o.color) && std::abs(indent - o.indent) < 0.005;
+}
+
 bool NotesMaster::operator==(const NotesMaster &o) const
 {
-    return custom == o.custom && sameRect(slideImage, o.slideImage) && sameRect(body, o.body) && sameRect(header, o.header) && sameRect(date, o.date) && sameRect(footer, o.footer)
+    return levels == o.levels && custom == o.custom && sameRect(slideImage, o.slideImage) && sameRect(body, o.body) && sameRect(header, o.header) && sameRect(date, o.date) && sameRect(footer, o.footer)
            && sameRect(number, o.number) && sameColor(background, o.background);
 }
 
@@ -155,6 +168,16 @@ QJsonObject notesMasterJson(const NotesMaster &m)
     QJsonObject o{{QStringLiteral("slideImage"), toArray(m.slideImage)}, {QStringLiteral("body"), toArray(m.body)},     {QStringLiteral("header"), toArray(m.header)},
                   {QStringLiteral("date"), toArray(m.date)},             {QStringLiteral("footer"), toArray(m.footer)}, {QStringLiteral("number"), toArray(m.number)}};
     if (m.background.isValid()) o[QStringLiteral("background")] = m.background.name();
+    QJsonArray levels;
+    for (const NotesLevel &l : m.levels) {
+        QJsonObject lo;
+        if (l.size > 0) lo[QStringLiteral("size")] = l.size;
+        if (!l.family.isEmpty()) lo[QStringLiteral("family")] = l.family;
+        if (l.color.isValid()) lo[QStringLiteral("color")] = l.color.name();
+        if (l.indent >= 0) lo[QStringLiteral("indent")] = l.indent;
+        levels.append(lo);
+    }
+    if (!levels.isEmpty()) o[QStringLiteral("levels")] = levels;
     return o;
 }
 
@@ -169,6 +192,19 @@ NotesMaster notesMasterFromJson(const QJsonObject &o, const NotesMaster &fallbac
     m.footer = fromArray(o.value(QStringLiteral("footer")), fallback.footer);
     m.number = fromArray(o.value(QStringLiteral("number")), fallback.number);
     m.background = colorOf(o);
+    m.levels.clear();
+    const QJsonArray levels = o.value(QStringLiteral("levels")).toArray();
+    for (int i = 0; i < levels.size() && i < kNotesLevels; ++i) {
+        const QJsonObject lo = levels[i].toObject();
+        NotesLevel l;
+        const double size = lo.value(QStringLiteral("size")).toDouble(0), indent = lo.value(QStringLiteral("indent")).toDouble(-1);
+        l.size = std::isfinite(size) && size >= 1 && size <= 400 ? size : 0;   // (a size past what a page can hold is the standard's)
+        l.family = lo.value(QStringLiteral("family")).toString().left(255);
+        const QColor c(lo.value(QStringLiteral("color")).toString());
+        if (c.isValid()) l.color = c;
+        l.indent = std::isfinite(indent) && indent >= 0 && indent <= 2000 ? indent : -1;
+        m.levels.append(l);
+    }
     return m;
 }
 
@@ -281,6 +317,75 @@ QSizeF handoutPaper(const HandoutMaster &m, const QSizeF &paper)
 {
     const bool wide = paper.width() > paper.height();
     return m.landscape != wide ? paper.transposed() : paper;
+}
+
+namespace {
+int noteLevelOf(const QTextBlock &b)
+{
+    const QTextBlockFormat bf = b.blockFormat();
+    int level = bf.intProperty(tp::ListLevel);
+    if (!bf.hasProperty(tp::ListLevel))
+        if (const QTextList *list = b.textList()) level = list->format().intProperty(tp::ListLevel);
+    return std::clamp(level, 0, kNotesLevels - 1);
+}
+
+NotesLevel levelOf(const NotesMaster &m, int level) { return level < m.levels.size() ? m.levels[level] : NotesLevel(); }
+
+QTextCharFormat lookOf(const NotesLevel &l)
+{
+    QTextCharFormat f;
+    if (l.size > 0) f.setFontPointSize(l.size);
+    if (!l.family.isEmpty()) f.setFontFamilies(QStringList{l.family});
+    if (l.color.isValid()) {
+        f.setForeground(QBrush(l.color));
+        f.setProperty(tp::ColorRefP, ColorRef::rgb(l.color).toString());
+    }
+    return f;
+}
+} // namespace
+
+bool carryNotesStyles(Document &d, const NotesMaster &was, const NotesMaster &now)
+{
+    if (was.levels == now.levels) return false;
+    bool changed = false;
+    for (const auto &page : d.pages) {
+        QTextDocument *story = d.storyDoc(page->notesStoryId);
+        if (!story) continue;
+        for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) {
+            const int level = noteLevelOf(b);
+            const NotesLevel was1 = levelOf(was, level), now1 = levelOf(now, level);
+            if (was1 == now1) continue;
+            const QTextCharFormat wasLook = lookOf(was1), nowLook = lookOf(now1);
+            // (the runs are read first: setting a format splits and joins them)
+            struct Run {
+                int from, to;
+                QTextCharFormat format;
+            };
+            QVector<Run> runs;
+            for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+                const QTextFragment f = it.fragment();
+                QTextCharFormat cf = f.charFormat();
+                const QTextCharFormat before = cf;
+                followLook(cf, wasLook, nowLook);
+                if (cf != before) runs.append({f.position(), f.position() + f.length(), cf});
+            }
+            for (const Run &r : runs) {
+                QTextCursor c(story);
+                c.setPosition(r.from);
+                c.setPosition(r.to, QTextCursor::KeepAnchor);
+                c.setCharFormat(r.format);
+                changed = true;
+            }
+            QTextBlockFormat bf = b.blockFormat();
+            const bool had = was1.indent >= 0 ? std::abs(bf.leftMargin() - was1.indent) < 0.01 : bf.leftMargin() == 0;
+            if (had && (now1.indent >= 0 ? now1.indent : 0) != bf.leftMargin()) {
+                bf.setLeftMargin(now1.indent >= 0 ? now1.indent : 0);
+                QTextCursor(b).setBlockFormat(bf);
+                changed = true;
+            }
+        }
+    }
+    return changed;
 }
 
 } // namespace jp::deck

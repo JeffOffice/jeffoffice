@@ -16,10 +16,25 @@ namespace jp::deck {
 
 enum class NotesPart { SlideImage, Body, Header, Date, Footer, Number };
 
+// The look of the notes' text at one outline level, as the notes master's text styles have it. What is not set (size 0, no family, no color, indent below 0) is the standard's: 12 points,
+// the theme's font and color, and an indent of half an inch for each level below the first.
+struct NotesLevel {
+    double size = 0;      // points
+    QString family;
+    QColor color;
+    double indent = -1;   // points from the left edge
+    bool isSet() const { return size > 0 || !family.isEmpty() || color.isValid() || indent >= 0; }
+    bool operator==(const NotesLevel &o) const;
+    bool operator!=(const NotesLevel &o) const { return !(*this == o); }
+};
+// Real files have 9 levels; the master keeps no more.
+constexpr int kNotesLevels = 9;
+
 struct NotesMaster {
     bool custom = false;   // the presentation has a layout of its own
     QRectF slideImage, body, header, date, footer, number;   // fractions of the page
     QColor background;     // invalid: the page's white
+    QVector<NotesLevel> levels;   // the text styles per outline level (at most kNotesLevels; a level past the end is the standard's)
     QRectF &part(NotesPart p);
     const QRectF &part(NotesPart p) const;
     bool operator==(const NotesMaster &o) const;
@@ -62,6 +77,10 @@ void setHandoutPerPage(Document &d, int perPage);
 bool hasHandoutPerPage(const Document &d);
 void clearNotesMaster(Document &d);
 void clearHandoutMaster(Document &d);
+
+// The notes of every slide take the new styles where they had the old: a run's font, size, or color, and a paragraph's indent, that were as `was` has them for their level (or not set)
+// become as `now` has them; what a note set by hand stays. Returns whether any note changed.
+bool carryNotesStyles(Document &d, const NotesMaster &was, const NotesMaster &now);
 
 // The places in points on a page of `paper`.
 struct NotesPageGeometry {

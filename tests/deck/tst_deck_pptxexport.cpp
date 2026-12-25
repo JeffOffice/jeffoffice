@@ -1,6 +1,9 @@
 // JeffDeck's tests of writing a presentation file.
 #include "deckhelpers.h"
 #include "text/storyio.h"
+#include "text/textprops.h"
+#include <QTextBlock>
+#include <QTextCursor>
 #include "office/connectionsites.h"
 #include "core/gridview.h"
 #include "app/guidesdialog.h"
@@ -758,6 +761,116 @@ private Q_SLOTS:
         QVERIFY2(packageProblem(reset).isEmpty(), qPrintable(packageProblem(reset)));
         out = QString::fromUtf8(reset.zip.value(part.mid(1)));
         QVERIFY(!out.contains(QLatin1String("OurOwnBox")) && out.contains(QLatin1String("Second line")));
+    }
+
+    static QVector<deck::NotesLevel> threeNoteLevels()
+    {
+        deck::NotesLevel a, b, c;
+        a.size = 18;
+        a.family = QStringLiteral("Georgia");
+        a.color = QColor(0x12, 0x34, 0x56);
+        b.size = 14;
+        b.indent = 40;
+        c.color = QColor(0x65, 0x43, 0x21);
+        c.indent = 90;
+        return {a, b, c};
+    }
+
+    // The text styles of the notes master (size, font, color, and indent of each level) are saved in the notes style of the notes master and read back.
+    void theNotesMasterTextStylesOfThreeLevelsSurviveASave()
+    {
+        auto d = deck::newPresentation();
+        deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        m.levels = threeNoteLevels();
+        deck::setNotesMaster(*d, m);
+        QString err, why;
+        const QByteArray bytes = deck::exportPresentation(*d, &err);
+        QVERIFY2(!bytes.isEmpty(), qPrintable(err));
+        Exported e;
+        QVERIFY2(unpack(bytes, &e, &why), qPrintable(why));
+        const QString xml = QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")));
+        QVERIFY2(xml.contains(QLatin1String("sz=\"1800\"")) && xml.contains(QLatin1String("typeface=\"Georgia\"")) && xml.contains(QLatin1String("123456")), qPrintable(xml));
+        auto back = deck::importPresentation(bytes, &err);
+        QVERIFY2(back, qPrintable(err));
+        QVERIFY(deck::hasNotesMaster(*back));
+        QVERIFY(deck::notesMasterOf(*back, QSizeF(540, 720)).levels == threeNoteLevels());
+        // Saved again with nothing changed, they are as they were; then changed, the new ones are written.
+        const QByteArray again = deck::exportPresentation(*back, &err);
+        auto twice = deck::importPresentation(again, &err);
+        QVERIFY2(twice, qPrintable(err));
+        QVERIFY(deck::notesMasterOf(*twice, QSizeF(540, 720)).levels == threeNoteLevels());
+        deck::NotesMaster changed = deck::notesMasterOf(*back, QSizeF(540, 720));
+        changed.levels[1].size = 20;
+        deck::setNotesMaster(*back, changed);
+        auto third = deck::importPresentation(deck::exportPresentation(*back, &err), &err);
+        QVERIFY2(third, qPrintable(err));
+        QCOMPARE(deck::notesMasterOf(*third, QSizeF(540, 720)).levels[1].size, 20.0);
+        QCOMPARE(deck::notesMasterOf(*third, QSizeF(540, 720)).levels[0].family, QStringLiteral("Georgia"));
+    }
+
+    // A presentation with no text styles on its notes master writes the standard's notes style, and reads back with no notes master of its own.
+    void aPresentationWithoutNotesMasterTextStylesWritesTheStandardOnes()
+    {
+        auto d = deck::newPresentation();
+        QString err, why;
+        const QByteArray bytes = deck::exportPresentation(*d, &err);
+        Exported e;
+        QVERIFY2(unpack(bytes, &e, &why), qPrintable(why));
+        const QString xml = QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")));
+        QCOMPARE(xml.count(QLatin1String("<a:defRPr sz=\"1200\" kern=\"1200\"><a:solidFill><a:schemeClr val=\"tx1\"/>")), 9);
+        QVERIFY(xml.contains(QLatin1String("marL=\"914400\"")) && !xml.contains(QLatin1String("srgbClr val=\"")));
+        auto back = deck::importPresentation(bytes, &err);
+        QVERIFY2(back, qPrintable(err));
+        QVERIFY(!deck::hasNotesMaster(*back));
+    }
+
+    static QTextDocument *noteWithTwoLevels(jp::Document &d, const QString &first, const QString &second)
+    {
+        auto &page = *d.pages[0];
+        if (page.notesStoryId.isEmpty()) page.notesStoryId = d.createStory();
+        QTextDocument *story = d.storyDoc(page.notesStoryId);
+        story->clear();
+        QTextCursor c(story);
+        c.insertText(first);
+        c.insertBlock();
+        QTextBlockFormat bf;
+        bf.setProperty(jp::tp::ListLevel, 1);
+        c.setBlockFormat(bf);
+        c.insertText(second);
+        return story;
+    }
+
+    // A change of the notes master's styles reaches the notes by level, and what a note set by hand stays.
+    void theNotesTakeTheNotesMasterStylesByLevelAndDirectFormattingWins()
+    {
+        auto d = deck::newPresentation();
+        QTextDocument *story = noteWithTwoLevels(*d, QStringLiteral("top"), QStringLiteral("below"));
+        // The word "below" is set by hand in 30 points.
+        QTextCursor hand(story);
+        hand.setPosition(story->findBlockByNumber(1).position());
+        hand.setPosition(story->findBlockByNumber(1).position() + 2, QTextCursor::KeepAnchor);
+        QTextCharFormat set;
+        set.setFontPointSize(30);
+        hand.mergeCharFormat(set);
+        const deck::NotesMaster was = deck::notesMasterOf(*d, QSizeF(540, 720));
+        deck::NotesMaster now = was;
+        now.levels = threeNoteLevels();
+        QVERIFY(deck::carryNotesStyles(*d, was, now));
+        QCOMPARE(story->findBlockByNumber(0).begin().fragment().charFormat().fontPointSize(), 18.0);
+        QCOMPARE(story->findBlockByNumber(0).begin().fragment().charFormat().fontFamilies().toStringList(), QStringList{QStringLiteral("Georgia")});
+        QCOMPARE(story->findBlockByNumber(0).begin().fragment().charFormat().foreground().color(), QColor(0x12, 0x34, 0x56));
+        QCOMPARE(story->findBlockByNumber(1).blockFormat().leftMargin(), 40.0);
+        const QTextBlock second = story->findBlockByNumber(1);
+        QCOMPARE(second.begin().fragment().charFormat().fontPointSize(), 30.0);   // (by hand)
+        QTextBlock::iterator it = second.begin();
+        ++it;
+        QVERIFY(!it.atEnd());
+        QCOMPARE(it.fragment().charFormat().fontPointSize(), 14.0);
+        // Nothing changed: nothing is carried; and going back to the standard's styles puts the looks back.
+        QVERIFY(!deck::carryNotesStyles(*d, now, now));
+        QVERIFY(deck::carryNotesStyles(*d, now, was));
+        QVERIFY(!story->findBlockByNumber(0).begin().fragment().charFormat().hasProperty(QTextFormat::FontPointSize));
+        QCOMPARE(second.begin().fragment().charFormat().fontPointSize(), 30.0);
     }
 
     // The places of a kept notes master: one moved here moves alone; a new slide size gives the slide's place its new shape; and a notes page turned on its side has them all on the page.
