@@ -63,6 +63,14 @@ class DeckSlideTextTests : public QObject {
         for (int i = 0; i < n && i < page->childCount(); ++i) out << page->child(i)->text(QAccessible::Name);
         return out;
     }
+    // The slide's table (the first object named as one).
+    static QAccessibleInterface *tableOf(DeckWindow &w)
+    {
+        QAccessibleInterface *page = pageOf(w);
+        for (int i = 0; i < page->childCount(); ++i)
+            if (page->child(i)->text(QAccessible::Name).startsWith(QLatin1String("Table,"))) return page->child(i);
+        return nullptr;
+    }
     static void addBox(DeckWindow &w, const QString &text)
     {
         Editor *ed = w.editor();
@@ -247,6 +255,79 @@ private Q_SLOTS:
         QCOMPARE(page->childCount(), int(ed->surfaceItems().size()) + before);
         QCOMPARE(page->child(0)->text(QAccessible::Name), QStringLiteral("Title: Big"));
         QVERIFY(page->child(int(ed->surfaceItems().size()) - 1));
+    }
+
+    // A table on the slide is a table of rows and columns whose cells are given one by one: each with its row, column, spans, and words. A cell is made when asked for.
+    void aTableGivesItsCells()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One"});
+        Editor *ed = w.editor();
+        ItemPtr table = ed->newTable(QRectF(20, 200, 300, 100), 2, 3, QStringLiteral("None"));
+        auto *tb = static_cast<TableItem *>(table.get());
+        const QStringList words{"a", "b", "c", "d", "e", "f"};
+        for (int i = 0; i < 6; ++i) QTextCursor(ed->doc()->storyDoc(tb->cells[i].storyId)).insertText(words[i]);
+        ed->surfaceItems().push_back(table);
+        Q_EMIT ed->changed();
+        QAccessibleInterface *grid = tableOf(w);
+        QVERIFY(grid);
+        QCOMPARE(grid->role(), QAccessible::Table);
+        QAccessibleTableInterface *ti = grid->tableInterface();
+        QVERIFY(ti);
+        QCOMPARE(ti->rowCount(), 2);
+        QCOMPARE(ti->columnCount(), 3);
+        auto *obj = static_cast<jp::PageObjectAccessible *>(grid);
+        QCOMPARE(obj->cellsMadeForTest(), 0);   // nothing made until a cell is asked for
+        QAccessibleInterface *last = ti->cellAt(1, 2);
+        QVERIFY(last);
+        QCOMPARE(obj->cellsMadeForTest(), 1);
+        QCOMPARE(last->role(), QAccessible::Cell);
+        QCOMPARE(last->text(QAccessible::Name), QStringLiteral("f"));
+        QCOMPARE(last->text(QAccessible::Value), QStringLiteral("f"));
+        QVERIFY(last->tableCellInterface());
+        QCOMPARE(last->tableCellInterface()->rowIndex(), 1);
+        QCOMPARE(last->tableCellInterface()->columnIndex(), 2);
+        QCOMPARE(last->tableCellInterface()->rowExtent(), 1);
+        QCOMPARE(last->tableCellInterface()->columnExtent(), 1);
+        QCOMPARE(last->parent(), grid);
+        QCOMPARE(last->tableCellInterface()->table(), grid);
+        QVERIFY(last->textInterface());
+        QCOMPARE(grid->childCount(), 6);
+        QCOMPARE(grid->child(1)->text(QAccessible::Name), QStringLiteral("b"));
+        QCOMPARE(grid->child(5), last);
+        QCOMPARE(grid->indexOfChild(last), 5);
+        QVERIFY(!grid->child(6));
+        QVERIFY(!ti->cellAt(2, 0));
+        QCOMPARE(grid->text(QAccessible::Value), QStringLiteral("a\tb\tc\nd\te\tf"));
+    }
+
+    // The limit is kept: a table of the most cells gives its cells, one cell more gives none and says the same as before.
+    void aTableOverTheLimitGivesNoCells()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        fillSlides(w, {"One"});
+        Editor *ed = w.editor();
+        const int most = jp::CanvasAccessible::kMostTableCells;
+        ed->surfaceItems().push_back(ed->newTable(QRectF(0, 0, 400, 400), 40, most / 40, QStringLiteral("None")));
+        ed->surfaceItems().push_back(ed->newTable(QRectF(0, 0, 400, 400), 1, most + 1, QStringLiteral("None")));
+        Q_EMIT ed->changed();
+        QAccessibleInterface *page = pageOf(w);
+        QAccessibleInterface *fits = nullptr, *over = nullptr;
+        for (int i = 0; i < page->childCount(); ++i) {
+            QAccessibleInterface *c = page->child(i);
+            if (c->text(QAccessible::Name) == QStringLiteral("Table, 40 rows by %1 columns").arg(most / 40)) fits = c;
+            if (c->text(QAccessible::Name) == QStringLiteral("Table, 1 rows by %1 columns").arg(most + 1)) over = c;
+        }
+        QVERIFY(fits && over);
+        QVERIFY(fits->tableInterface());
+        QCOMPARE(fits->childCount(), most);
+        QVERIFY(!over->tableInterface());
+        QCOMPARE(over->childCount(), 0);
+        QVERIFY(over->text(QAccessible::Value).endsWith(QStringLiteral("The rest of this table is too large to read here.")));
     }
 
     // A small table reads whole, with no line about what is left out.

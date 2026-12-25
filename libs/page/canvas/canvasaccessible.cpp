@@ -35,6 +35,19 @@ constexpr int kNameScan = 1000;
 // The most characters of one table cell the table's value holds (real cells hold under 200).
 constexpr int kMostCellChars = 2000;
 
+// Characters `from` up to `to` (-1: the end) of a document, read without making all of its text.
+QString rangeOf(const QTextDocument *d, int from, int to)
+{
+    if (!d) return QString();
+    const int n = std::max(0, d->characterCount() - 1);
+    from = std::clamp(from, 0, n);
+    to = to < 0 ? n : std::clamp(to, from, n);
+    QTextCursor c(const_cast<QTextDocument *>(d));
+    c.setPosition(from);
+    c.setPosition(to, QTextCursor::KeepAnchor);
+    return c.selection().toPlainText();
+}
+
 QString shortText(const QString &s)
 {
     const QString t = s.simplified();
@@ -62,9 +75,110 @@ Item *PageObjectAccessible::item() const { return m_canvas ? m_canvas->editor()-
 
 bool PageObjectAccessible::isValid() const { return item() != nullptr; }
 
+// (A table is never the one typed in: the cell is, and it has its own interface.)
 bool PageObjectAccessible::editing() const
 {
-    return m_canvas && m_canvas->editor()->isEditingText() && m_canvas->editor()->textTarget().itemId == m_id;
+    if (!m_canvas || !m_canvas->editor()->isEditingText() || m_canvas->editor()->textTarget().itemId != m_id) return false;
+    const Item *it = item();
+    return it && it->type() != ItemType::Table;
+}
+
+PageObjectAccessible::~PageObjectAccessible()
+{
+    for (QAccessible::Id id : std::as_const(m_cells)) QAccessible::deleteAccessibleInterface(id);
+}
+
+// ---------------- a table's cells ----------------
+// The table, when it gives its cells: one of at most kMostTableCells (a larger one is read whole through its value, as before).
+const TableItem *PageObjectAccessible::gridItem() const
+{
+    const Item *it = item();
+    if (!it || it->type() != ItemType::Table) return nullptr;
+    const auto *t = static_cast<const TableItem *>(it);
+    if (t->rows <= 0 || t->cols <= 0 || qint64(t->rows) * t->cols > CanvasAccessible::kMostTableCells || t->cells.size() != t->rows * t->cols) return nullptr;
+    return t;
+}
+
+QAccessibleInterface *PageObjectAccessible::cellObject(int row, int col) const
+{
+    const TableItem *t = gridItem();
+    if (!t || row < 0 || col < 0 || row >= t->rows || col >= t->cols) return nullptr;
+    // A joined cell is the cell at its first row and column.
+    for (int r = row; r >= 0; --r)
+        for (int c = col; c >= 0; --c) {
+            const TableCell &k = t->cell(r, c);
+            if (!k.covered && r + k.rowSpan > row && c + k.colSpan > col) {
+                row = r;
+                col = c;
+                r = -1;
+                break;
+            }
+        }
+    if (t->rows != m_cellRows || t->cols != m_cellCols) {
+        for (QAccessible::Id id : std::as_const(m_cells)) QAccessible::deleteAccessibleInterface(id);
+        m_cells.clear();
+        m_cellRows = t->rows;
+        m_cellCols = t->cols;
+    }
+    const quint64 key = (quint64(row) << 32) | quint32(col);
+    auto it = m_cells.constFind(key);
+    if (it != m_cells.constEnd())
+        if (QAccessibleInterface *iface = QAccessible::accessibleInterface(*it)) return iface;
+    auto *iface = new TableCellAccessible(m_canvas, m_id, row, col);
+    m_cells.insert(key, QAccessible::registerAccessibleInterface(iface));
+    return iface;
+}
+
+QAccessibleInterface *PageObjectAccessible::cellInEdit() const
+{
+    if (!m_canvas || !gridItem() || !m_canvas->editor()->isEditingText()) return nullptr;
+    const Editor::TextTarget &tt = m_canvas->editor()->textTarget();
+    return tt.itemId == m_id ? cellObject(tt.row, tt.col) : nullptr;
+}
+
+QList<QAccessibleInterface *> PageObjectAccessible::selectedCells() const
+{
+    QList<QAccessibleInterface *> out;
+    if (QAccessibleInterface *c = cellInEdit()) out << c;
+    return out;
+}
+
+int PageObjectAccessible::rowCount() const { const TableItem *t = gridItem(); return t ? t->rows : 0; }
+int PageObjectAccessible::columnCount() const { const TableItem *t = gridItem(); return t ? t->cols : 0; }
+
+// The children of a table are its cells that are not under a joined one, row by row.
+int PageObjectAccessible::childCount() const
+{
+    const TableItem *t = gridItem();
+    if (!t) return 0;
+    int n = 0;
+    for (const TableCell &k : t->cells) n += k.covered ? 0 : 1;
+    return n;
+}
+
+QAccessibleInterface *PageObjectAccessible::child(int index) const
+{
+    const TableItem *t = gridItem();
+    if (!t || index < 0) return nullptr;
+    for (int r = 0; r < t->rows; ++r)
+        for (int c = 0; c < t->cols; ++c)
+            if (!t->cell(r, c).covered && index-- == 0) return cellObject(r, c);
+    return nullptr;
+}
+
+int PageObjectAccessible::indexOfChild(const QAccessibleInterface *child) const
+{
+    const auto *cell = dynamic_cast<const TableCellAccessible *>(child);
+    const TableItem *t = gridItem();
+    if (!cell || !t || cellObject(cell->row(), cell->col()) != child) return -1;
+    int n = 0;
+    for (int r = 0; r < t->rows; ++r)
+        for (int c = 0; c < t->cols; ++c) {
+            if (t->cell(r, c).covered) continue;
+            if (r == cell->row() && c == cell->col()) return n;
+            ++n;
+        }
+    return -1;
 }
 
 QWindow *PageObjectAccessible::window() const { return m_canvas ? m_canvas->window()->windowHandle() : nullptr; }
@@ -177,6 +291,7 @@ void *PageObjectAccessible::interface_cast(QAccessible::InterfaceType t)
 {
     const Item *it = item();
     if (t == QAccessible::TextInterface && it && (editing() || !storyOf(it).isEmpty())) return static_cast<QAccessibleTextInterface *>(this);
+    if (t == QAccessible::TableInterface && gridItem()) return static_cast<QAccessibleTableInterface *>(this);
     return nullptr;
 }
 
@@ -196,15 +311,7 @@ QString PageObjectAccessible::plainText() const { return plainRange(0, -1); }
 // Characters `from` up to `to` (-1: the end), read from the document without making all of its text.
 QString PageObjectAccessible::plainRange(int from, int to) const
 {
-    const QTextDocument *d = textDoc();
-    if (!d) return QString();
-    const int n = std::max(0, d->characterCount() - 1);
-    from = std::clamp(from, 0, n);
-    to = to < 0 ? n : std::clamp(to, from, n);
-    QTextCursor c(const_cast<QTextDocument *>(d));
-    c.setPosition(from);
-    c.setPosition(to, QTextCursor::KeepAnchor);
-    return c.selection().toPlainText();
+    return rangeOf(textDoc(), from, to);
 }
 
 // A table's words: a row a line, a cell after a tab, at most kMostTableCells cells and kMostCellChars characters of each; when that leaves words out, the last line says so.
@@ -344,6 +451,154 @@ void PageObjectAccessible::scrollToSubstring(int, int)
 QString PageObjectAccessible::attributes(int offset, int *startOffset, int *endOffset) const
 {
     Q_UNUSED(offset);
+    *startOffset = 0;
+    *endOffset = characterCount();
+    return QString();
+}
+
+// ---------------- one cell of a table ----------------
+const TableItem *TableCellAccessible::tableItem() const
+{
+    if (!m_canvas) return nullptr;
+    const Item *it = m_canvas->editor()->doc()->item(m_id);
+    if (!it || it->type() != ItemType::Table) return nullptr;
+    const auto *t = static_cast<const TableItem *>(it);
+    if (qint64(t->rows) * t->cols > CanvasAccessible::kMostTableCells || t->cells.size() != t->rows * t->cols) return nullptr;
+    if (m_row < 0 || m_col < 0 || m_row >= t->rows || m_col >= t->cols || t->cell(m_row, m_col).covered) return nullptr;
+    return t;
+}
+
+bool TableCellAccessible::isValid() const { return tableItem() != nullptr; }
+
+bool TableCellAccessible::editing() const
+{
+    if (!m_canvas || !m_canvas->editor()->isEditingText()) return false;
+    const Editor::TextTarget &tt = m_canvas->editor()->textTarget();
+    return tt.itemId == m_id && tt.row == m_row && tt.col == m_col && tableItem();
+}
+
+QWindow *TableCellAccessible::window() const { return m_canvas ? m_canvas->window()->windowHandle() : nullptr; }
+
+QAccessibleInterface *TableCellAccessible::parent() const
+{
+    auto *page = m_canvas ? static_cast<CanvasAccessible *>(QAccessible::queryAccessibleInterface(m_canvas.data())) : nullptr;
+    return page ? page->objectInterface(m_id) : nullptr;
+}
+
+const QTextDocument *TableCellAccessible::textDoc() const
+{
+    const TableItem *t = tableItem();
+    if (!t) return nullptr;
+    if (editing()) return m_canvas->editor()->editDoc();
+    const QString sid = t->cell(m_row, m_col).storyId;
+    return sid.isEmpty() ? nullptr : m_canvas->editor()->doc()->storyDoc(sid);
+}
+
+QString TableCellAccessible::text(QAccessible::Text t) const
+{
+    if (!tableItem()) return QString();
+    if (t == QAccessible::Name) {
+        const QString s = shortText(rangeOf(textDoc(), 0, kNameScan));
+        return s.isEmpty() ? QCoreApplication::translate("Canvas", "Empty cell") : s;
+    }
+    if (t == QAccessible::Value) return rangeOf(textDoc(), 0, kMostCellChars);
+    return QString();
+}
+
+QRect TableCellAccessible::rect() const
+{
+    const TableItem *t = tableItem();
+    return t ? m_canvas->screenRect(t->cellRect(m_row, m_col).translated(t->rect.topLeft())) : QRect();
+}
+
+QAccessible::State TableCellAccessible::state() const
+{
+    QAccessible::State s;
+    if (!tableItem()) {
+        s.invalid = true;
+        return s;
+    }
+    s.focusable = s.selectable = true;
+    if (editing()) {
+        s.selected = s.editable = s.multiLine = true;
+        s.focused = m_canvas->hasFocus();
+    }
+    return s;
+}
+
+void *TableCellAccessible::interface_cast(QAccessible::InterfaceType t)
+{
+    if (!tableItem()) return nullptr;
+    if (t == QAccessible::TableCellInterface) return static_cast<QAccessibleTableCellInterface *>(this);
+    if (t == QAccessible::TextInterface && textDoc()) return static_cast<QAccessibleTextInterface *>(this);
+    return nullptr;
+}
+
+int TableCellAccessible::columnExtent() const { const TableItem *t = tableItem(); return t ? std::max(1, t->cell(m_row, m_col).colSpan) : 1; }
+int TableCellAccessible::rowExtent() const { const TableItem *t = tableItem(); return t ? std::max(1, t->cell(m_row, m_col).rowSpan) : 1; }
+
+void TableCellAccessible::selection(int selectionIndex, int *startOffset, int *endOffset) const
+{
+    *startOffset = *endOffset = 0;
+    if (selectionIndex != 0 || !editing()) return;
+    const QTextCursor &c = m_canvas->editor()->cursor();
+    *startOffset = c.selectionStart();
+    *endOffset = c.selectionEnd();
+}
+
+int TableCellAccessible::selectionCount() const { return editing() && m_canvas->editor()->cursor().hasSelection() ? 1 : 0; }
+
+void TableCellAccessible::removeSelection(int)
+{
+    if (!editing()) return;
+    QTextCursor c = m_canvas->editor()->cursor();
+    c.clearSelection();
+    m_canvas->editor()->setCursor(c);
+}
+
+void TableCellAccessible::setSelection(int, int startOffset, int endOffset)
+{
+    if (!editing()) return;
+    const int n = characterCount();
+    QTextCursor c = m_canvas->editor()->cursor();
+    c.setPosition(std::clamp(startOffset, 0, n));
+    c.setPosition(std::clamp(endOffset, 0, n), QTextCursor::KeepAnchor);
+    m_canvas->editor()->setCursor(c);
+}
+
+int TableCellAccessible::cursorPosition() const { return editing() ? m_canvas->editor()->cursor().position() : 0; }
+
+void TableCellAccessible::setCursorPosition(int position)
+{
+    if (!editing()) return;
+    QTextCursor c = m_canvas->editor()->cursor();
+    c.setPosition(std::clamp(position, 0, characterCount()));
+    m_canvas->editor()->setCursor(c);
+}
+
+QString TableCellAccessible::text(int startOffset, int endOffset) const { return rangeOf(textDoc(), startOffset, endOffset); }
+
+int TableCellAccessible::characterCount() const
+{
+    const QTextDocument *d = textDoc();
+    return d ? std::max(0, d->characterCount() - 1) : 0;
+}
+
+QRect TableCellAccessible::characterRect(int offset) const { return editing() ? m_canvas->caretScreenRect(offset) : rect(); }
+
+int TableCellAccessible::offsetAtPoint(const QPoint &point) const
+{
+    if (!m_canvas || !tableItem()) return -1;
+    return m_canvas->textPosAt(m_id, m_canvas->toPage(m_canvas->viewport()->mapFromGlobal(point)), m_row, m_col);
+}
+
+void TableCellAccessible::scrollToSubstring(int, int)
+{
+    if (const TableItem *t = tableItem()) m_canvas->ensureVisible(t->bounds());
+}
+
+QString TableCellAccessible::attributes(int, int *startOffset, int *endOffset) const
+{
     *startOffset = 0;
     *endOffset = characterCount();
     return QString();
