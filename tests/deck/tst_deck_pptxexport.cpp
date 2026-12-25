@@ -817,8 +817,16 @@ private Q_SLOTS:
         Exported e;
         QVERIFY2(unpack(bytes, &e, &why), qPrintable(why));
         const QString xml = QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")));
-        QCOMPARE(xml.count(QLatin1String("<a:defRPr sz=\"1200\" kern=\"1200\"><a:solidFill><a:schemeClr val=\"tx1\"/>")), 9);
-        QVERIFY(xml.contains(QLatin1String("marL=\"914400\"")) && !xml.contains(QLatin1String("srgbClr val=\"")));
+        // (the notes style as it was written before levels were held, typed out here)
+        QString standard = QStringLiteral("<p:notesStyle>");
+        for (int i = 0; i < 9; ++i)
+            standard += QStringLiteral("<a:lvl%1pPr marL=\"%2\" algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"0\" hangingPunct=\"1\"><a:defRPr sz=\"1200\" kern=\"1200\">"
+                                       "<a:solidFill><a:schemeClr val=\"tx1\"/></a:solidFill><a:latin typeface=\"+mn-lt\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl%1pPr>")
+                            .arg(i + 1).arg(457200 * i);
+        standard += QStringLiteral("</p:notesStyle>");
+        const int from = int(xml.indexOf(QLatin1String("<p:notesStyle>"))), to = int(xml.indexOf(QLatin1String("</p:notesStyle>"))) + 15;
+        QVERIFY(from > 0 && to > from);
+        QCOMPARE(xml.mid(from, to - from), standard);
         auto back = deck::importPresentation(bytes, &err);
         QVERIFY2(back, qPrintable(err));
         QVERIFY(!deck::hasNotesMaster(*back));
@@ -984,6 +992,30 @@ private Q_SLOTS:
         QCOMPARE(runOf(0).foreground().color(), QColor(0x44, 0x55, 0x66));
         QCOMPARE(runOf(1).fontPointSize(), 25.0);
         QCOMPARE(story->findBlockByNumber(1).blockFormat().leftMargin(), 120.0);
+    }
+
+    // A note typed after the notes master has a style takes the style of its level, so its look is the same shown, saved, and read again.
+    void aNoteTypedAfterAStyleIsSetLooksTheSameAfterASaveAndReopen()
+    {
+        QString err;
+        auto d = deck::newPresentation();
+        deck::NotesLevel level;
+        level.size = 18;
+        deck::setNotesLevel(*d, 0, level);
+        auto &page = *d->pages[0];
+        if (page.notesStoryId.isEmpty()) page.notesStoryId = d->createStory();
+        QTextDocument *story = d->storyDoc(page.notesStoryId);
+        QTextCursor(story).insertText(QStringLiteral("typed later"));
+        auto shown = [](QTextDocument *s) {
+            const QTextCharFormat f = s->begin().begin().fragment().charFormat();
+            return f.hasProperty(QTextFormat::FontPointSize) ? f.fontPointSize() : s->defaultFont().pointSizeF();
+        };
+        const double before = shown(story);
+        auto back = deck::importPresentation(deck::exportPresentation(*d, &err), &err);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(shown(back->storyDoc(back->pages[0]->notesStoryId)), before);
+        QEXPECT_FAIL("", "known gap: a new note takes no style of the master until it is read again (needs the editor to give a new paragraph its level's look)", Continue);
+        QCOMPARE(before, 18.0);
     }
 
     // A change of the notes master's styles reaches the notes by level, and what a note set by hand stays.
