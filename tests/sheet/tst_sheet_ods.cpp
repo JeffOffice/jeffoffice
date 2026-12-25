@@ -1716,6 +1716,61 @@ private Q_SLOTS:
             QCOMPARE(chars, qint64(1000000));
         }
     }
+
+    // A document that declares only some of the namespaces controls use (the marks of a large file are made from the root's declarations): the controls are read when the namespaces they themselves
+    // use are declared, and where they are not read the file says form controls were left out, as it did before controls were read.
+    void controlsInAFileThatDeclaresSomeNamespacesAreReadOrToldOf()
+    {
+        const QString left = QStringLiteral("form controls, freehand shapes, and callouts");
+        auto without = [](const QString &tables, const QStringList &prefixes) {
+            QString xml = QString::fromUtf8(contentXml(tables));
+            for (const QString &p : prefixes) {
+                const qsizetype at = xml.indexOf(QStringLiteral(" xmlns:%1=\"").arg(p));
+                xml.remove(at, xml.indexOf(QLatin1Char('"'), at + 9 + p.size()) + 1 - at);
+            }
+            return buildOds(xml.toUtf8());
+        };
+        const QString shapes = QStringLiteral("<table:shapes>") + controlShape(QStringLiteral("k1")) + QStringLiteral("</table:shapes>");
+        const QString forms = QStringLiteral("<office:forms><form:form><form:checkbox xml:id=\"k1\" form:label=\"A\"/></form:form></office:forms>");
+        // no form or script namespace: the shape names a control no one describes: told
+        {
+            Workbook wb = open(without(table(QStringLiteral("S"), columns(1) + row(floatCell(1)) + shapes), {QStringLiteral("form"), QStringLiteral("script")}));
+            QVERIFY2(wb.skippedFeatures().contains(left), qPrintable(wb.skippedFeatures().join(QLatin1Char('|'))));
+            QVERIFY(readSheet(wb).importedControls.isEmpty());
+        }
+        // only the script namespace missing: the control is read and nothing is left out
+        {
+            Workbook wb = open(without(table(QStringLiteral("S"), forms + columns(1) + row(floatCell(1)) + shapes), {QStringLiteral("script")}));
+            QCOMPARE(readSheet(wb).importedControls.size(), 1);
+            QVERIFY2(wb.skippedFeatures().isEmpty(), qPrintable(wb.skippedFeatures().join(QLatin1Char('|'))));
+        }
+        // only the form namespace missing: the shape is told
+        {
+            Workbook wb = open(without(table(QStringLiteral("S"), columns(1) + row(floatCell(1)) + shapes), {QStringLiteral("form")}));
+            QVERIFY2(wb.skippedFeatures().contains(left), qPrintable(wb.skippedFeatures().join(QLatin1Char('|'))));
+        }
+        // a macro named by a shape, with no form namespace: told
+        {
+            const QString listener = QStringLiteral("<draw:control draw:control=\"k1\" svg:width=\"1cm\" svg:height=\"1cm\"><office:event-listeners><script:event-listener script:event-name=\"dom:click\" "
+                                                    "xlink:href=\"macro:///A.B.C()\"/></office:event-listeners></draw:control>");
+            Workbook wb = open(without(table(QStringLiteral("S"), columns(1) + row(floatCell(1)) + QStringLiteral("<table:shapes>") + listener + QStringLiteral("</table:shapes>")), {QStringLiteral("form")}));
+            QVERIFY2(wb.skippedFeatures().contains(QStringLiteral("macros")), qPrintable(wb.skippedFeatures().join(QLatin1Char('|'))));
+        }
+    }
+
+    // A file with no controls reads as it did before controls were read: these are what the same files said then.
+    void aFileWithNoControlsSaysWhatItSaidBefore()
+    {
+        Workbook shape = open(simple(table(QStringLiteral("S"), columns(1) + row(floatCell(1)) + QStringLiteral("<table:shapes><draw:polygon svg:width=\"1cm\" svg:height=\"1cm\"/></table:shapes>"))));
+        QCOMPARE(shape.skippedFeatures(), QStringList{QStringLiteral("form controls, freehand shapes, and callouts")});
+        QVERIFY(readSheet(shape).importedControls.isEmpty());
+        Workbook plain = open(simple(table(QStringLiteral("S"), columns(1) + row(floatCell(1) + cell(QString(), QStringLiteral("<office:annotation><text:p>n</text:p></office:annotation>"))))));
+        QVERIFY2(plain.skippedFeatures().isEmpty(), qPrintable(plain.skippedFeatures().join(QLatin1Char('|'))));
+        QVERIFY(readSheet(plain).importedControls.isEmpty());
+        // a shape that is no control but a form is in the file, with the form's kinds all held: nothing is said
+        Workbook formOnly = open(simple(table(QStringLiteral("S"), QStringLiteral("<office:forms><form:form><form:hidden xml:id=\"h\"/></form:form></office:forms>") + columns(1) + row(floatCell(1)))));
+        QVERIFY(formOnly.skippedFeatures().isEmpty());
+    }
 };
 
 JP_TEST_CLASS(SheetOdsTests)
