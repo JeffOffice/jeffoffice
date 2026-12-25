@@ -238,7 +238,7 @@ QByteArray odtOfBodyWithSettings(const QByteArray &bodyXml, const QByteArray &se
 // A .docx with these parts (the document's own children before the body, the body, the settings, the comments, the extended comments, and the custom properties; an empty one is left out), written as an .odt.
 struct DocxHeld {
     QByteArray beforeBody, body, settings, comments, commentsExtended, custom;
-    QByteArray header, footer, footnotes, endnotes, theme;   // (the inner XML of each part)
+    QByteArray header, footer, footnotes, endnotes, theme, numbering, styles;   // (the inner XML of each part)
 };
 QByteArray odtOfHeld(const DocxHeld &h, QStringList *notes = nullptr)
 {
@@ -274,6 +274,12 @@ QByteArray odtOfHeld(const DocxHeld &h, QStringList *notes = nullptr)
     if (!h.theme.isEmpty()) {
         w.addPart(QStringLiteral("/word/theme/theme1.xml"), h.theme, QStringLiteral("application/xml"));
         w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rId15"), rel + QStringLiteral("theme"), QStringLiteral("/word/theme/theme1.xml"));
+    }
+    for (const auto &extra : {std::pair<const QByteArray *, const char *>{&h.numbering, "numbering"}, {&h.styles, "styles"}}) {
+        if (extra.first->isEmpty()) continue;
+        const QString name = QStringLiteral("/word/") + QLatin1String(extra.second) + QStringLiteral(".xml");
+        w.addPart(name, "<w:" + QByteArray(extra.second) + " " + ns + ">" + *extra.first + "</w:" + extra.second + ">", QStringLiteral("application/xml"));
+        w.addRelationship(QStringLiteral("/word/document.xml"), rel + QLatin1String(extra.second), name);
     }
     if (!h.custom.isEmpty()) {
         w.addPart(QStringLiteral("/docProps/custom.xml"),
@@ -4713,6 +4719,62 @@ private Q_SLOTS:
         h.body = capPair(" w:lines=\"3\"", QByteArray(), accented.toUtf8(), "llo");
         const QByteArray odt = odtOfHeld(h);
         QVERIFY2(allOf(odt).contains(QLatin1String("style:length=\"1\"")), qPrintable(allOf(odt)));
+    }
+
+    static QStringList docxParagraphsOf(const QByteArray &odt)
+    {
+        QStringList out;
+        static const QRegularExpression para(QStringLiteral("<w:p>(.*?)</w:p>"), QRegularExpression::DotMatchesEverythingOption);
+        for (auto it = para.globalMatch(part(docxOf(odt), QStringLiteral("/word/document.xml"))); it.hasNext();) out << it.next().captured(1);
+        return out;
+    }
+    static const QByteArray kMarkInserted() { return "<w:rPr><w:ins w:id=\"1\" w:author=\"Ann\" w:date=\"2026-01-02T03:04:05Z\"/></w:rPr>"; }
+
+    // The letters go in after the end of a change that began in the paragraph before, not before it.
+    void theLettersOfADropCapAreOutsideATrackedChangeOfTheParagraphBefore()
+    {
+        DocxHeld h;
+        h.body = "<w:p><w:pPr>" + kMarkInserted() + "</w:pPr><w:r><w:t>Before</w:t></w:r></w:p>" + capPair();
+        const QString all = allOf(odtOfHeld(h));
+        static const QRegularExpression ok(QStringLiteral("<text:change-end text:change-id=\"[^\"]*\"/>Hello there"));
+        QVERIFY2(ok.match(all).hasMatch(), qPrintable(all));
+        // the same for a bookmark that closes there
+        DocxHeld b;
+        b.body = "<w:p><w:bookmarkStart w:id=\"3\" w:name=\"mark\"/><w:r><w:t>Before</w:t></w:r></w:p><w:bookmarkEnd w:id=\"3\"/>" + capPair();
+        const QString withBookmark = allOf(odtOfHeld(b));
+        QVERIFY2(withBookmark.contains(QLatin1String("<text:bookmark-end text:name=\"mark\"/>Hello there")), qPrintable(withBookmark));
+    }
+
+    // What the letters' paragraph holds that a paragraph with a drop cap has no place for keeps it apart (two paragraphs, named); a page break before it goes to the paragraph and comes back.
+    void aDropCapParagraphThatHoldsMoreThanTheFrameIsNotMerged()
+    {
+        const QByteArray frame = "<w:framePr w:dropCap=\"drop\" w:lines=\"3\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/>";
+        const QByteArray rest = "<w:p><w:r><w:t>ello there</w:t></w:r></w:p>";
+        for (const QByteArray &mark : {kMarkInserted(), QByteArray("<w:rPr><w:del w:id=\"1\" w:author=\"Ann\"/></w:rPr>"), QByteArray("<w:pPrChange w:id=\"2\" w:author=\"Bob\"><w:pPr/></w:pPrChange>"),
+                                       QByteArray("<w:jc w:val=\"center\"/>"), QByteArray("<w:pStyle w:val=\"Other\"/>")}) {
+            DocxHeld h;
+            h.body = "<w:p><w:pPr>" + (mark.startsWith("<w:pStyle") ? mark : QByteArray()) + frame + (mark.startsWith("<w:pStyle") ? QByteArray() : mark) + "</w:pPr><w:r><w:t>H</w:t></w:r></w:p>" + rest;
+            QStringList notes;
+            const QByteArray odt = odtOfHeld(h, &notes);
+            QVERIFY2(!allOf(odt).contains(QLatin1String("<style:drop-cap")), mark.constData());
+            QVERIFY2(notes.filter(QLatin1String("drop caps")).size() == 1, mark.constData());
+            QCOMPARE(capParagraphsOf(part(docxOf(odt), QStringLiteral("/word/document.xml"))).size(), 2);
+        }
+        // a page break before the letters is the paragraph's, and is back before the letters
+        DocxHeld h;
+        h.body = "<w:p><w:r><w:t>Earlier</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/>" + frame + "</w:pPr><w:r><w:t>H</w:t></w:r></w:p>" + rest;
+        QStringList notes;
+        const QByteArray odt = odtOfHeld(h, &notes);
+        QVERIFY2(notes.isEmpty() && allOf(odt).contains(QLatin1String("<style:drop-cap")), qPrintable(allOf(odt)));
+        const QStringList paras = docxParagraphsOf(odt);
+        QCOMPARE(paras.size(), 3);
+        QVERIFY2(paras[1].contains(QLatin1String("pageBreakBefore")) && paras[1].contains(QLatin1String("dropCap")) && !paras[2].contains(QLatin1String("pageBreakBefore")), qPrintable(paras.join(QLatin1Char('|'))));
+        // and the same when it is the paragraph with the rest that has it
+        DocxHeld r;
+        r.body = "<w:p><w:r><w:t>Earlier</w:t></w:r></w:p><w:p><w:pPr>" + frame + "</w:pPr><w:r><w:t>H</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>ello there</w:t></w:r></w:p>";
+        const QStringList again = docxParagraphsOf(odtOfHeld(r));
+        QCOMPARE(again.size(), 3);
+        QVERIFY2(again[1].contains(QLatin1String("pageBreakBefore")) && again[1].contains(QLatin1String("dropCap")) && !again[2].contains(QLatin1String("pageBreakBefore")), qPrintable(again.join(QLatin1Char('|'))));
     }
 
     void aDocumentWithoutADropCapIsWrittenWithNoneOfItsMarks()

@@ -2012,9 +2012,14 @@ void Reader::convertParagraph(const Odf &o, int n, QVector<Block> *out, int list
         return;
     }
     // A drop cap: the letters are the paragraph before, set as a frame, as a file of ours holds one.
-    if (!startsRun && !carriedBreak && !aloneBreak && !endsRun && listLevel < 0 && numPr.isEmpty() && !ppr.contains("<w:pageBreakBefore/>")) {
+    if (!startsRun && !carriedBreak && !aloneBreak && !endsRun && listLevel < 0 && numPr.isEmpty()) {
         QByteArray capPPr, capRuns;
         if (splitDropCap(pp, pStyle, &pc.runs, &capPPr, &capRuns)) {
+            // (a break before the paragraph is the break before its first part, the letters)
+            if (ppr.contains("<w:pageBreakBefore/>")) {
+                ppr.replace("<w:pageBreakBefore/>", "");
+                capPPr.replace("<w:keepNext/>", "<w:keepNext/><w:pageBreakBefore/>");
+            }
             Block cap;
             cap.para = true;
             cap.pPr = capPPr;
