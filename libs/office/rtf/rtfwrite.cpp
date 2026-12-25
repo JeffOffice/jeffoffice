@@ -111,6 +111,7 @@ struct Writer {
     struct NoteKind {
         bool loaded = false;
         QHash<int, QVector<Block>> byId;
+        QSet<int> referenced;   // the ids the text has a reference to
         const QVector<Relationship> *links = nullptr;
     } noteKind[2];
     int notesWritten = 0, noteDepth = 0;
@@ -571,6 +572,7 @@ struct Writer {
         const QRegularExpressionMatch m = idIn.match(QString::fromUtf8(raw));
         loadNotes(kind);
         NoteKind &k = noteKind[kind];
+        if (m.hasMatch()) k.referenced.insert(m.captured(1).toInt());
         const auto found = m.hasMatch() ? k.byId.constFind(m.captured(1).toInt()) : k.byId.cend();
         if (found == k.byId.cend()) {
             note(QCoreApplication::translate("rtf", "notes whose words could not be found in the file"));
@@ -1009,6 +1011,11 @@ QByteArray writeRtf(const Document &doc, QStringList *notKept, QString *error, q
         o += "\\red" + QByteArray::number((v >> 16) & 255) + "\\green" + QByteArray::number((v >> 8) & 255) + "\\blue" + QByteArray::number(v & 255) + ";";
     }
     o += "}\n{\\stylesheet\n" + styles + "}\n" + lists + body + "}\n";
+    for (int kind = 0; kind < 2; ++kind) {
+        w.loadNotes(kind);
+        for (auto n = w.noteKind[kind].byId.cbegin(); n != w.noteKind[kind].byId.cend(); ++n)
+            if (!w.noteKind[kind].referenced.contains(n.key())) w.note(QCoreApplication::translate("rtf", "notes with no place in the text (their words are left out)"));
+    }
     if (notKept) *notKept = w.lost;
     return o;
 }

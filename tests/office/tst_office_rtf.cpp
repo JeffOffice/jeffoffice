@@ -977,6 +977,35 @@ private Q_SLOTS:
         QVERIFY2(file.contains("{\\super *{\\footnote "), file.constData());
     }
 
+    void aCustomMarkIsKeptWhenTheNotesWordsDoNotBeginWithIt()
+    {
+        const QByteArray docx = docxWithNotes("<w:p>" + wr("One") + ref("footnote", 1, "*") + wr(" two") + "</w:p>", note("footnote", 1, "<w:p>" + wr(" Words only") + "</w:p>"));
+        const Document back = reopened(docx);
+        const QVector<const Inline *> refs = noteRefs(back);
+        QCOMPARE(refs.size(), 1);
+        QVERIFY2(refs[0]->raw.contains("customMarkFollows"), qPrintable(QString::fromUtf8(refs[0]->raw)));
+        QCOMPARE(bodyTexts(back), QStringList{QStringLiteral("One* two")});
+    }
+
+    void superscriptWordsBeforeAPlainNoteAreNotItsMark()
+    {
+        const Document d = must(doc("\\pard 4{\\super th}{\\footnote\\pard the fourth}\\par"));
+        const QVector<const Inline *> refs = noteRefs(d);
+        QCOMPARE(refs.size(), 1);
+        QVERIFY2(!refs[0]->raw.contains("customMarkFollows"), qPrintable(QString::fromUtf8(refs[0]->raw)));
+        QCOMPARE(bodyTexts(d), QStringList{QStringLiteral("4th")});
+    }
+
+    void aNoteWithNoReferenceInTheTextIsToldNotWritten()
+    {
+        QStringList left;
+        reopened(docxWithNotes("<w:p>" + wr("Plain") + ref("footnote", 1) + "</w:p>", note("footnote", 1, "<w:p>" + wr(" used") + "</w:p>") + note("footnote", 2, "<w:p>" + wr(" orphan") + "</w:p>")), nullptr, &left);
+        QVERIFY2(left.join(QLatin1Char('|')).contains(QLatin1String("no place in the text")), qPrintable(left.join(QLatin1Char('|'))));
+        left.clear();
+        reopened(docxWithNotes("<w:p>" + wr("Plain") + ref("footnote", 1) + "</w:p>", note("footnote", 1, "<w:p>" + wr(" used") + "</w:p>")), nullptr, &left);
+        QVERIFY2(!left.join(QLatin1Char('|')).contains(QLatin1String("no place in the text")), qPrintable(left.join(QLatin1Char('|'))));
+    }
+
     void aFootnoteAndAnEndnoteInOneParagraphKeepTheirKindsAndOrder()
     {
         const QByteArray docx = docxWithNotes("<w:p>" + wr("A") + ref("endnote", 1) + wr("B") + ref("footnote", 1) + wr("C") + "</w:p>", note("footnote", 1, "<w:p>" + auto_("footnote") + wr(" The foot") + "</w:p>"),
