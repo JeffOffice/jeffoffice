@@ -1784,11 +1784,13 @@ void documentPropertiesDialog(QWidget *p, Editor *ed, int tab)
     opSize->setRange(1, 1638);
     opSize->setDecimals(1);
     opSize->setSuffix(QStringLiteral(" pt"));
+    opSize->setAccessibleName(QCoreApplication::translate("Dialogs", "Text below"));
     auto *opLines = new QCheckBox(QCoreApplication::translate("Dialogs", "Lines"), opBox);
     auto *opFills = new QCheckBox(QCoreApplication::translate("Dialogs", "Fills"), opBox);
     auto *opThreshold = new QSpinBox(opBox);
     opThreshold->setRange(1, 100);
     opThreshold->setSuffix(QStringLiteral("%"));
+    opThreshold->setAccessibleName(QCoreApplication::translate("Dialogs", "Black counts from"));
     auto *opReset = new QPushButton(QCoreApplication::translate("Dialogs", "Reset All"), opBox);
     auto showOverprint = [=](const OverprintSettings &v) {
         opText->setChecked(v.text);
