@@ -87,10 +87,7 @@ public:
     // How many objects' ids have been listed to answer for the page's children since the program began, on this thread: a count for tests of cost (the list is made again
     // only when the publication changes, not for each child asked for).
     static qint64 idsListedForTest();
-    // The most objects of a page a screen reader is given (real pages have under 200); the rest are left out.
-    static constexpr int kMostObjects = 2000;
-    // The most characters of an object's text a screen reader is given as its value (real text boxes hold under 5,000), of a table's cells 2,000 cells, and of its name, 120.
-    static constexpr int kMostValueChars = 50000;
+    // The most cells of a table its value reads (real tables hold under 200); past it the value's last line says the rest is left out.
     static constexpr int kMostTableCells = 2000;
 
 private:
