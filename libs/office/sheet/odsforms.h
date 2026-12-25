@@ -31,6 +31,9 @@ struct OdsControl {
     ControlKind kind = ControlKind::Button;
     QString name, label, link, range;
     int checked = 0;
+    int val = 0, min = 0, max = 30000, inc = 1, page = 10;
+    QString selType;
+    bool horizontal = false;
     bool prints = true;
 };
 

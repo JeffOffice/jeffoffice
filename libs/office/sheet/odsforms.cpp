@@ -7,6 +7,7 @@
 #include <QSet>
 
 #include <algorithm>
+#include <cmath>
 
 namespace jp::office::sheet {
 
@@ -24,12 +25,12 @@ struct Kind {
 const Kind kKinds[] = {
     {"button", ControlKind::Button, true, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "buttons")},
     {"checkbox", ControlKind::CheckBox, true, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "check boxes")},
-    {"radio", ControlKind::Radio, false, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "option buttons")},
-    {"listbox", ControlKind::List, false, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "list boxes")},
-    {"combobox", ControlKind::Drop, false, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "combo boxes")},
-    {"value-range", ControlKind::Scroll, false, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "spin buttons and scroll bars")},
-    {"fixed-text", ControlKind::Label, false, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "labels")},
-    {"frame", ControlKind::GroupBox, false, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "group boxes")},
+    {"radio", ControlKind::Radio, true, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "option buttons")},
+    {"listbox", ControlKind::List, true, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "list boxes")},
+    {"combobox", ControlKind::Drop, true, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "combo boxes")},
+    {"value-range", ControlKind::Scroll, true, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "spin buttons and scroll bars")},
+    {"fixed-text", ControlKind::Label, true, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "labels")},
+    {"frame", ControlKind::GroupBox, true, QT_TRANSLATE_NOOP("jp::office::sheet::Ods", "group boxes")},
 };
 
 // The part of an address before its first ':' that is not in quotes, and the rest.
@@ -81,6 +82,14 @@ QString quotedSheet(const QString &name)
     QString q = name;
     q.replace(QLatin1Char('\''), QStringLiteral("''"));
     return QLatin1Char('\'') + q + QLatin1Char('\'');
+}
+
+// A whole number from an attribute, kept to what a control may hold (as the .xlsx form's reader keeps it); `def` when there is none or it is no number.
+int intOf(const QHash<QString, QString> &a, const char *name, int def)
+{
+    bool ok = false;
+    const double d = a.value(QLatin1String(name)).trimmed().toDouble(&ok);
+    return ok && std::isfinite(d) ? int(std::clamp(d, -1000000.0, 1000000.0)) : def;
 }
 
 QString cellText(quint32 row, quint32 col) { return QLatin1Char('$') + columnName(col) + QLatin1Char('$') + QString::number(row + 1); }
@@ -151,6 +160,28 @@ bool odsControlOf(QStringView element, const QHash<QString, QString> &a, const Q
         const QString state = a.contains(QStringLiteral("current-state")) ? a.value(QStringLiteral("current-state")) : a.value(QStringLiteral("state"));
         c.checked = state == QLatin1String("checked") ? 1 : state == QLatin1String("unknown") ? 2 : 0;
     }
+    const QString element_ = element.toString();
+    if (c.kind == ControlKind::Radio) c.checked = a.value(a.contains(QStringLiteral("current-selected")) ? QStringLiteral("current-selected") : QStringLiteral("selected")) == QLatin1String("true") ? 1 : 0;
+    if (c.kind == ControlKind::List || c.kind == ControlKind::Drop) {
+        if (a.contains(QStringLiteral("source-cell-range"))) {
+            c.range = odsControlRef(a.value(QStringLiteral("source-cell-range")), true, renames);
+            if (c.range.isEmpty()) ++*unread;
+        }
+        // (a list box that is a drop-down, and a combo box, are the drop-down the model has)
+        if (element_ == QLatin1String("listbox")) c.kind = a.value(QStringLiteral("dropdown")) == QLatin1String("true") ? ControlKind::Drop : ControlKind::List;
+        if (c.kind == ControlKind::List && a.value(QStringLiteral("multiple")) == QLatin1String("true")) c.selType = QStringLiteral("Multi");
+    }
+    if (element_ == QLatin1String("value-range")) {
+        const QString impl = a.value(QStringLiteral("control-implementation"));
+        c.kind = impl.contains(QLatin1String("SpinButton"), Qt::CaseInsensitive) ? ControlKind::Spin : ControlKind::Scroll;
+        c.val = intOf(a, a.contains(QStringLiteral("current-value")) ? "current-value" : "value", 0);
+        c.min = intOf(a, "min-value", 0);
+        c.max = intOf(a, "max-value", 30000);
+        c.inc = std::max(1, intOf(a, "step-size", 1));
+        c.page = std::max(1, intOf(a, "page-step-size", 10));
+        c.horizontal = a.value(QStringLiteral("orientation")) == QLatin1String("horizontal");
+        c.val = std::clamp(c.val, std::min(c.min, c.max), std::max(c.min, c.max));
+    }
     *out = c;
     return true;
 }
@@ -189,6 +220,13 @@ QVector<FormControl> odsPlaceControls(const QVector<odsdraw::SheetShape> &shapes
         c.link = form->link;
         c.range = form->range;
         c.checked = form->checked;
+        c.val = form->val;
+        c.min = form->min;
+        c.max = form->max;
+        c.inc = form->inc;
+        c.page = form->page;
+        c.horizontal = form->horizontal;
+        c.selType = form->selType;
         c.prints = form->prints;
         c.anchor.kind = AnchorKind::TwoCell;
         grid.columnAt(x, &c.anchor.from.col, &c.anchor.from.colOff);
