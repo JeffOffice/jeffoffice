@@ -408,11 +408,25 @@ private:
 
     // The form controls of the sheet (read from an .ods): the office:forms that describes them, which is returned, and their draw:control shapes, which are put in `shapes` (the sheet's
     // table:shapes, or one made for them). What the workbook may hold of them in all is bounded as the .xlsx form's copy bounds it, and the rest is told. No macro or listener is written.
-    QString controlsOf(const Sheet &sheet, QString *shapes)
+    QString controlsOf(const Sheet &sheet, QString *shapes, int place)
     {
-        if (sheet.importedControls.isEmpty()) return QString();
+        // (a workbook read from an .ods has them in the model of its sheet; any other, and the .xlsx a window's save makes for a copy, in its package, as they are now: a control taken away, moved, or made
+        // there is as the window has it, and its place is the box its cells give)
+        QVector<FormControl> now = sheet.importedControls;
+        if (now.isEmpty() && place >= 0 && !m_book.isConverted() && m_book.package().isLazy() && m_book.info().sheets.value(place).kind == SheetKind::Worksheet) {
+            now = readFormControls(m_book.package(), m_book.info().sheets.value(place).part);
+            if (!now.isEmpty()) {
+                const odsdraw::Grid grid = gridOf(sheet);
+                for (FormControl &c : now) {
+                    qint64 x = 0, y = 0, cx = 0, cy = 0;
+                    grid.boxOf(c.anchor, &x, &y, &cx, &cy);
+                    c.place = QRectF(double(std::max<qint64>(x, 0)) / 12700.0, double(std::max<qint64>(y, 0)) / 12700.0, double(cx) / 12700.0, double(cy) / 12700.0);
+                }
+            }
+        }
+        if (now.isEmpty()) return QString();
         QVector<FormControl> fit;
-        for (const FormControl &c : sheet.importedControls) {
+        for (const FormControl &c : now) {
             if (m_controlsKept >= kMaxControlsPerBook || m_controlChars + c.text.size() > kMaxControlTextPerBook) {
                 m_controlsLeft = true;
                 break;
@@ -1431,7 +1445,7 @@ private:
             m_features.note(sheet, w.name);
         }
         QString shapes = shapesOf(sheet, w, index, w.place);
-        const QString formsXml = controlsOf(sheet, &shapes);
+        const QString formsXml = controlsOf(sheet, &shapes, w.place);
         // the notes of the sheet, by cell (a workbook read from an OpenDocument file has them in the model of its sheet, any other in its package)
         std::map<quint64, NoteInfo> noteMap;
         if (w.place >= 0) {

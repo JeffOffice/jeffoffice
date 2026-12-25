@@ -1720,6 +1720,59 @@ private Q_SLOTS:
         compareControls(third.importedControls[8], first.importedControls[8]);
     }
 
+    // What the window's .ods copy does: the .xlsx a save makes (the window's changes are in it), read back, and written as an .ods.
+    static QByteArray copyAsOds(const Workbook &wb, const SaveChanges &changes, CopyReport *report = nullptr)
+    {
+        QByteArray xlsx, ods;
+        QString why;
+        jp::office::Package package;
+        Workbook made;
+        CopyReport local;
+        if (!saveXlsx(wb, changes, &xlsx, &why) || !package.readLazy(xlsx, &why) || !made.open(package, &why) || !saveOds(made, &ods, report ? report : &local, &why)) qWarning("%s", qPrintable(why));
+        return ods;
+    }
+
+    // A control deleted, moved, or changed in its state in the window is as it is now in the .ods copy (the copy goes through the .xlsx a save makes, as the .xlsx copy does), and one made there is in it.
+    void controlsEditedInTheWindowAreWrittenToOdsAsTheyAre()
+    {
+        const QString forms = QStringLiteral("<form:button xml:id=\"b1\" form:label=\"Run\"/><form:checkbox xml:id=\"k1\" form:label=\"Agree\"/><form:checkbox xml:id=\"k2\" form:label=\"Other\"/>");
+        const Workbook wb = open(controlBook(forms, controlShape(QStringLiteral("b1")) + controlShape(QStringLiteral("k1"), QStringLiteral("svg:x=\"3cm\" svg:y=\"1cm\" svg:width=\"4cm\" svg:height=\"0.5cm\""))
+                                                  + controlShape(QStringLiteral("k2"), QStringLiteral("svg:x=\"3cm\" svg:y=\"3cm\" svg:width=\"4cm\" svg:height=\"0.5cm\""))));
+        const std::shared_ptr<const jp::office::Package> shown = makeObjectPackage(wb);
+        QVERIFY(shown);
+        const QVector<FormControl> was = readFormControls(*shown, wb.info().sheets.at(0).part);
+        QCOMPARE(was.size(), 3);
+        SaveChanges changes;
+        SheetChanges &sc = changes.sheets[0];
+        FormControl gone = was[0];
+        gone.removed = true;
+        FormControl moved = was[1];
+        moved.anchor.from.row += 5;
+        moved.anchor.to.row += 5;
+        moved.checked = 1;
+        FormControl fresh;
+        fresh.kind = ControlKind::Button;
+        fresh.isNew = true;
+        fresh.shapeId = 3000;
+        fresh.text = QStringLiteral("Made here");
+        fresh.anchor.from = {6, 8, 0, 0};
+        fresh.anchor.to = {8, 10, 0, 0};
+        fresh.place = QRectF(100, 100, 60, 20);
+        sc.controlsWas = {was[0], was[1]};
+        sc.controlsNow = {gone, moved, fresh};
+        const Sheet back = readSheet(open(copyAsOds(wb, changes)));
+        QCOMPARE(back.importedControls.size(), 3);
+        QStringList texts;
+        for (const FormControl &c : back.importedControls) texts << c.text;
+        QVERIFY2(!texts.contains(QStringLiteral("Run")), "a control deleted in the window came back");
+        QVERIFY2(texts.contains(QStringLiteral("Agree")) && texts.contains(QStringLiteral("Other")) && texts.contains(QStringLiteral("Made here")), qPrintable(texts.join(QLatin1Char('|'))));
+        for (const FormControl &c : back.importedControls)
+            if (c.text == QStringLiteral("Agree")) {
+                QCOMPARE(c.checked, 1);
+                QVERIFY(c.place.top() > 5 * 15);
+            }
+    }
+
     // A workbook with no controls is written with no form element, no draw:control, and no declaration of the form namespace: the file is what it was before controls were written.
     void aWorkbookWithNoControlsWritesNoFormParts()
     {
