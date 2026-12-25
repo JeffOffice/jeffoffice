@@ -455,6 +455,10 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
     auto add = [&left](const QString &what) {
         if (!left.contains(what)) left << what;
     };
+    // (a copy inside the workbook is made whole: what stays behind only when the sheet goes to another workbook is not told for it)
+    auto addForAnotherBook = [&](const QString &what) {
+        if (!extrasOnly) add(what);
+    };
     for (const QString &d : drawn) add(d);
     // sparklines that read only this sheet (and those it goes with) are carried; ignored-error marks and scenarios too, unless a scenario names a number format of this workbook
     left.removeAll(tr("sparklines"));
@@ -479,14 +483,14 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
             out.sparksResolved.push_back(std::move(shown));
         }
         if (stays) add(tr("sparklines"));
-        else if (far) add(tr("sparklines that read other sheets"));
+        else if (far) addForAnotherBook(tr("sparklines that read other sheets"));
     }
     out.ignoredErrors = s.ignoredErrors;
     {
         bool custom = false;
         for (const Scenario &sc : s.scenarios.list)
             for (const ScenarioCell &cell : sc.cells) custom = custom || cell.numFmtId >= 164;
-        if (custom) add(tr("scenarios"));
+        if (custom) addForAnotherBook(tr("scenarios"));
         else out.scenarios = s.scenarios;
     }
     // the rules of conditional formatting that read nothing outside the sheet
@@ -509,7 +513,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
             out.condRulesResolved.push_back(resolvedRule(styles, c));
             out.condRules.push_back(std::move(c));
         }
-        if (stayed > 0) add(tr("rules of conditional formatting that read other sheets, names, or tables"));
+        if (stayed > 0) addForAnotherBook(tr("rules of conditional formatting that read other sheets, names, or tables"));
     }
     {
         bool stayed = false;
@@ -517,7 +521,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
             if (readsOutside(v.formula1, out.sheetName, names, mates) || readsOutside(v.formula2, out.sheetName, names, mates)) stayed = true;
             else out.validations.push_back(v);
         }
-        if (stayed) add(tr("rules for what can be typed that read other sheets, names, or tables"));
+        if (stayed) addForAnotherBook(tr("rules for what can be typed that read other sheets, names, or tables"));
     }
     out.protection = s.protection;
     if (s.autoFilter.ref.valid) {
@@ -529,7 +533,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
             out.filter = s.autoFilter;
             out.hasFilter = true;
         } else {
-            add(tr("filter"));
+            addForAnotherBook(tr("filter"));
         }
     }
     {
@@ -561,7 +565,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
                 }
             }
         }
-        if (stayed) add(tr("links to places in the workbook that point outside the sheet"));
+        if (stayed) addForAnotherBook(tr("links to places in the workbook that point outside the sheet"));
     }
     out.tabColor = s.tabColor;
     out.tabColorResolved = s.tabColor;
@@ -585,7 +589,7 @@ EditSession::SheetExport EditSession::exportSheet(int sheet, const QString &file
         }
         if (stayed) add(tr("names that belong to the sheet alone and read other sheets or names"));
     }
-    if (followsStyle) add(tr("names of the cell styles: the cells look the same"));
+    if (followsStyle) addForAnotherBook(tr("names of the cell styles: the cells look the same"));
     out.notCopied = left;
     // the kinds of cell that come as values, from a fixed list in a fixed order
     if (kindNames) out.frozenKinds << tr("use names of the other workbook");
