@@ -1809,6 +1809,46 @@ private Q_SLOTS:
         QVERIFY2(out.contains("w:lines=\"2\"") && out.contains(">Cha</w:t>") && out.contains(">pter one begins here.</w:t>") && out.contains("Cousine"), out.constData());
     }
 
+    // The letters a drop cap holds are counted as a person sees them when the file is saved: whole characters with their combining marks.
+    QByteArray dropCapXmlOf(const QString &text, int chars)
+    {
+        auto doc = open(makeDocx(para(text.toUtf8().constData())));
+        QTextCursor c(doc->story());
+        DropCapSetup w;
+        w.lines = 2;
+        w.chars = chars;
+        if (!setDropCap(*doc, c, w)) return QByteArray("not set");
+        return documentXml(doc->toDocx());
+    }
+
+    void aDropCapLetterOutsideTheBasicPlaneIsNotCutInHalf()
+    {
+        const QString letter = QString::fromUcs4(U"\U00010400");   // (two UTF-16 units)
+        const QByteArray out = dropCapXmlOf(letter + QStringLiteral("rest of it"), 1);
+        QVERIFY2(out.contains(QByteArray(">") + letter.toUtf8() + "</w:t>") && out.contains(">rest of it</w:t>"), out.constData());
+        const QByteArray two = dropCapXmlOf(letter + letter + QStringLiteral("rest"), 2);
+        QVERIFY2(two.contains(QByteArray(">") + letter.toUtf8() + letter.toUtf8() + "</w:t>") && two.contains(">rest</w:t>"), two.constData());
+    }
+
+    void aDropCapLetterKeepsItsCombiningMarks()
+    {
+        const QString letter = QStringLiteral("e\u0301\u0302");
+        const QByteArray out = dropCapXmlOf(letter + QStringLiteral("xtra"), 1);
+        QVERIFY2(out.contains(QByteArray(">") + letter.toUtf8() + "</w:t>") && out.contains(">xtra</w:t>"), out.constData());
+    }
+
+    void aDropCapOfTheFirstWordTakesThatWholeWord()
+    {
+        const QByteArray out = dropCapXmlOf(QStringLiteral("Chapter one"), 7);
+        QVERIFY2(out.contains(">Chapter</w:t>") && out.contains("one</w:t>") && !out.contains("Chapter one"), out.constData());
+    }
+
+    void anOrdinaryDropCapLetterIsWrittenAsBefore()
+    {
+        const QByteArray out = dropCapXmlOf(QStringLiteral("Ordinary text"), 1);
+        QVERIFY2(out.contains(">O</w:t>") && out.contains(">rdinary text</w:t>"), out.constData());
+    }
+
     void aDropCapIsRefusedWhereItCannotBe()
     {
         auto doc = WriteDoc::blank();

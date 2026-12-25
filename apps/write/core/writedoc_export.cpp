@@ -9,6 +9,7 @@
 #include "office/privacy.h"
 #include "wml/wmlhtml.h"
 
+#include "core/dropcapops.h"
 #include "core/editops.h"
 #include "core/fontops.h"
 #include "core/fontfiles.h"
@@ -73,8 +74,18 @@ static bool takeDropCap(Paragraph *p, const ParaProps &direct, int lines, int ch
 {
     if (p->content.isEmpty() || p->content.first().kind != Inline::Text || lines <= 0) return false;
     Inline &first = p->content.first();
-    qsizetype n = std::min<qsizetype>(std::max(1, chars), first.text.size());
-    if (n < first.text.size() && first.text.at(n - 1).isHighSurrogate()) ++n;
+    // `chars` counts letters as a person sees them: a whole character (two units when it is outside the basic plane) with the marks that combine with it.
+    const QString &t = first.text;
+    qsizetype n = 0;
+    for (int seen = 0; seen < std::clamp(chars, 1, kMostDropCapChars) && n < t.size(); ++seen) {
+        n += (t.at(n).isHighSurrogate() && n + 1 < t.size() && t.at(n + 1).isLowSurrogate()) ? 2 : 1;
+        while (n < t.size()) {
+            const uint cp = (t.at(n).isHighSurrogate() && n + 1 < t.size() && t.at(n + 1).isLowSurrogate()) ? QChar::surrogateToUcs4(t.at(n), t.at(n + 1)) : t.at(n).unicode();
+            const QChar::Category cat = QChar::category(cp);
+            if (cat != QChar::Mark_NonSpacing && cat != QChar::Mark_SpacingCombining && cat != QChar::Mark_Enclosing) break;
+            n += cp > 0xFFFF ? 2 : 1;
+        }
+    }
     if (n <= 0) return false;
     Inline letters = first;
     letters.text = first.text.left(n);
