@@ -1188,6 +1188,81 @@ private Q_SLOTS:
                                    "\\pard\\s0 {Plain }{\\b bold}{\\field{\\*\\fldinst HYPERLINK \"https://example.com/a\"}{\\fldrslt {link}}}\\par\n}\n"));
     }
 
+    // ---- comments
+
+    static QVector<wml::CommentPart> commentsOf(const Document &d)
+    {
+        QVector<wml::CommentPart> out;
+        if (const wml::KeptPart *p = part(d, QStringLiteral("/word/comments.xml"))) wml::readComments(p->data, &out);
+        return out;
+    }
+    // The marks of comments in the body, in order: "S1" a range's start, "E1" its end, "R1" a reference.
+    static QString commentMarks(const Document &d, int *refBlock = nullptr)
+    {
+        static const QRegularExpression idIn(QStringLiteral("w:id=\"(\\d+)\""));
+        QString out;
+        for (qsizetype i = 0; i < d.body.size(); ++i)
+            for (const Inline &in : d.body[i].para.content) {
+                const bool start = in.tag == QLatin1String("commentRangeStart"), end = in.tag == QLatin1String("commentRangeEnd"), reference = in.raw.contains("commentReference");
+                if (!start && !end && !reference) continue;
+                if (reference && refBlock) *refBlock = int(i);
+                out += QLatin1String(start ? "S" : end ? "E" : "R") + idIn.match(QString::fromUtf8(in.raw)).captured(1) + QLatin1Char(' ');
+            }
+        return out.trimmed();
+    }
+
+    // ---- comments read from .rtf
+
+    static QByteArray annotation(const QByteArray &ref, const QByteArray &words, const QByteArray &who = "Ann Lee", const QByteArray &initials = "AL", const QByteArray &date = "132328084")
+    {
+        return "{\\*\\atnid " + initials + "}{\\*\\atnauthor " + who + "}\\chatn{\\*\\annotation{\\*\\atnref " + ref + "}{\\*\\atndate " + date + "}\\pard\\plain " + words + "\\par}";
+    }
+
+    void aCommentKeepsItsRangeAuthorInitialsAndDate()
+    {
+        const Document d = must(doc("\\pard Before {\\*\\atrfstart 7}marked{\\*\\atrfend 7}" + annotation("7", "Words here") + " after\\par"));
+        QCOMPARE(commentMarks(d), QStringLiteral("S1 E1 R1"));
+        const QVector<wml::CommentPart> all = commentsOf(d);
+        QCOMPARE(all.size(), 1);
+        QCOMPARE(all[0].author, QStringLiteral("Ann Lee"));
+        QCOMPARE(all[0].initials, QStringLiteral("AL"));
+        QCOMPARE(all[0].date, QStringLiteral("2026-03-05T10:20:00Z"));
+        QCOMPARE(paragraphText(all[0].blocks.value(0)), QStringLiteral("Words here"));
+        QVERIFY(!bodyTexts(d).join(QString()).contains(QLatin1String("Words here")));
+    }
+
+    void hostileCommentMarksAreBounded()
+    {
+        // An end with no start writes no end; an id used again keeps its first range; a comment whose id has no range still stands.
+        Document d = must(doc("\\pard {\\*\\atrfend 4}a{\\*\\atrfstart 5}b{\\*\\atrfstart 5}c{\\*\\atrfend 5}{\\*\\atrfend 5}" + annotation("5", "one") + annotation("5", "two") + annotation("9", "three") + "\\par"));
+        QCOMPARE(commentMarks(d), QStringLiteral("S1 E1 R1 R2 R3"));
+        QCOMPARE(commentsOf(d).size(), 3);
+        // A comment inside a comment is left out, with a note.
+        ReadNotes notes;
+        Document e;
+        QVERIFY(read(doc("\\pard x{\\*\\annotation{\\*\\atnref 1}\\pard in {\\*\\annotation{\\*\\atnref 2}\\pard inner\\par}\\par}\\par"), &e, &notes));
+        QCOMPARE(commentsOf(e).size(), 1);
+        QVERIFY(notes.leftOut);
+        // Words that are not numbers or dates, and a very long author, do no harm.
+        Document f = must(doc("\\pard {\\*\\atnauthor " + QByteArray(5000, 'z') + "}{\\*\\annotation{\\*\\atnref zz}{\\*\\atndate -5}\\pard w\\par}\\par"));
+        QCOMPARE(commentsOf(f).size(), 1);
+        QVERIFY(commentsOf(f)[0].author.size() <= 255);
+        QVERIFY(commentsOf(f)[0].date.isEmpty());
+    }
+
+    void moreCommentsThanTheLimitAreLeftOut()
+    {
+        QByteArray body = "\\pard ";
+        const int n = rtf::kMaxComments + 50;
+        for (int i = 0; i < n; ++i) body += "{\\*\\annotation x}";
+        body += "\\par";
+        ReadNotes notes;
+        Document d;
+        QVERIFY(read(doc(body), &d, &notes));
+        QVERIFY(notes.leftOut);
+        QCOMPARE(commentsOf(d).size(), rtf::kMaxComments);
+    }
+
     // ---- hostile files
 
     void deepGroups()
