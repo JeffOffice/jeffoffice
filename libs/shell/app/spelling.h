@@ -105,11 +105,12 @@ public:
     explicit SpellingWatch(Speller *speller);
     ~SpellingWatch() override;
     void watchFiles(const QStringList &files);   // (returns at once: the thread sets the watch)
-    // Ends the thread for at most `budgetMs`; returns 1 when it did not end in time and is let go of, else 0.
+    // Ends the thread for at most `budgetMs`; returns 1 when it did not end in time and is let go of, else 0. A thread let go of
+    // while it is inside a call of the system's watch (which runs none of our code) is counted by noteWatchLetGo() instead, and returns 0.
     int stop(int budgetMs);
     QStringList pathsWatched() const { return m_watched; }   // (what the thread is asked to watch)
-    // For tests: `hook` is called on the thread before it sets the watch (empty: none).
-    static void setThreadHookForTest(const std::function<void()> &hook);
+    // For tests: `hook` is called on the thread when it sets the watch: inside the call of the system's watch, or just before it (empty: none).
+    static void setThreadHookForTest(const std::function<void()> &hook, bool insideSystemCall = true);
 Q_SIGNALS:
     void changed();
 private:

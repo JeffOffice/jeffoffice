@@ -16,6 +16,8 @@
 #include <QtTest>
 
 #include <atomic>
+#include <cstdio>
+#include <cstdlib>
 #include <memory>
 
 namespace {
@@ -370,8 +372,9 @@ private Q_SLOTS:
             jp::Speller s(dir.filePath(QStringLiteral("words.txt")));
             QVERIFY(s.watch());
             QVERIFY(!entered->tryAcquire(1, 300));   // (no event loop has run: nothing has called the system)
+            const int watchBefore = jp::shutdownWatchLetGo();
             QCOMPARE(jp::shutdownServices(), 0);      // (so there is no thread to let go of)
-            QVERIFY(!jp::shutdownLetGo());
+            QCOMPARE(jp::shutdownWatchLetGo(), watchBefore);
         }
         {
             jp::Speller s(dir.filePath(QStringLiteral("words2.txt")));
@@ -386,6 +389,60 @@ private Q_SLOTS:
             QVERIFY(reached);   // (the event loop ran: the thread started and made the call)
             release->release();
             QCOMPARE(watch->stop(30000), 0);
+        }
+    }
+
+    // The exit report tells a watch let go of while it is inside the system's file-watch call ("watch=1", "threads=0") from a thread held anywhere else ("threads=1"). Each case is a run of this
+    // program of its own (the child: JP_WATCH_CASE names it), so that what it lets go of is not left in this one.
+    void theReportTellsAWatchInTheSystemApartFromAThreadHeldElsewhere()
+    {
+        const QByteArray which = qgetenv("JP_WATCH_CASE");
+        if (!which.isEmpty()) {
+            jp::keepSettingsApart();   // (the hook and the report are for a run that keeps its settings apart)
+            auto entered = std::make_shared<QSemaphore>(), release = std::make_shared<QSemaphore>();
+            jp::SpellingWatch::setThreadHookForTest([entered, release] {
+                entered->release();
+                release->tryAcquire(1, 8000);
+            }, which == "inside");
+            QTemporaryDir dir;
+            jp::Speller s(dir.filePath(QStringLiteral("words.txt")));
+            s.watch();
+            QElapsedTimer clock;
+            clock.start();
+            bool reached = false;
+            while (!reached && clock.elapsed() < 30000) {
+                reached = entered->tryAcquire(1, 10);
+                QCoreApplication::processEvents();
+            }
+            jp::shutdownServices();
+            std::fflush(nullptr);
+            std::_Exit(reached ? 0 : 3);   // (as a program that let go of a thread leaves)
+        }
+        for (const char *name : {"inside", "outside"}) {
+            QTemporaryDir dir;
+            QVERIFY(dir.isValid());
+            const QString report = dir.filePath(QStringLiteral("report.txt"));
+            QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+            env.insert(QStringLiteral("JP_WATCH_CASE"), QString::fromLatin1(name));
+            env.insert(QStringLiteral("JP_SHUTDOWN_REPORT"), report);
+            QProcess child;
+            child.setProcessEnvironment(env);
+            child.start(QCoreApplication::applicationFilePath(), {QStringLiteral("theReportTellsAWatchInTheSystemApartFromAThreadHeldElsewhere")});
+            QVERIFY(child.waitForStarted(30000));
+            QVERIFY(child.waitForFinished(120000));
+            QCOMPARE(child.exitCode(), 0);
+            QFile f(report);
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray text = f.readAll().trimmed();
+            const QList<QByteArray> parts = text.split(' ');
+            QVERIFY2(parts.value(1).startsWith("steps="), text.constData());
+            if (QByteArray(name) == "inside") {
+                QCOMPARE(parts.value(0), QByteArray("threads=0"));
+                QCOMPARE(parts.value(2), QByteArray("watch=1"));
+            } else {
+                QCOMPARE(parts.value(0), QByteArray("threads=1"));
+                QCOMPARE(parts.value(2), QByteArray("watch=0"));
+            }
         }
     }
 
