@@ -115,10 +115,12 @@ Q_SIGNALS:
 private:
     struct Shared;
     void touched();
+    void armed(quint64 generation);
     Speller *m_speller;
     std::shared_ptr<Shared> m_shared;
     QTimer *m_later;
     QStringList m_paths, m_watched;
+    quint64 m_asked = 0;
     friend class Speller;
 };
 
