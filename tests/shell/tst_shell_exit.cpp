@@ -1,8 +1,12 @@
 // Each program, started as a person starts it, closes its window and must be gone soon after, with nothing left running in the background (libs/shell/app/shutdown.h).
+#include "app/settings.h"
 #include "app/shutdown.h"
+#include "app/spelling.h"
 #include "../isolatesettings.h"
 
+#include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QDirIterator>
 #include <QFile>
 #include <QProcess>
@@ -345,6 +349,44 @@ private Q_SLOTS:
         QVERIFY(!jp::runWithinTime([hold, started] { started->release(); hold->acquire(); }, 0));   // (a budget of nothing: the work is still going when the wait is over)
         QVERIFY(started->tryAcquire(1, 30000));
         hold->release();   // (the thread ends by itself; its object is kept, as the function says)
+    }
+
+    // Issue 567: a run that makes a file and ends (JeffPub exporting, JeffDeck refusing a file) makes the dictionary watch but never runs the event loop. The system's file watch is then never
+    // asked for anything, so no thread is let go of at its end even when the system never answers; once the event loop runs, the thread starts.
+    void aRunThatNeverRunsTheEventLoopNeverStartsTheDictionaryWatch()
+    {
+        jp::keepSettingsApart();   // (the hook is for a run that keeps its settings apart)
+        struct Reset {
+            ~Reset() { jp::SpellingWatch::setThreadHookForTest({}); }
+        } reset;
+        auto entered = std::make_shared<QSemaphore>(), release = std::make_shared<QSemaphore>();
+        jp::SpellingWatch::setThreadHookForTest([entered, release] {
+            entered->release();
+            release->tryAcquire(1, 8000);   // (a system that never answers; ends by itself so that the test cannot hang)
+        });
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        {
+            jp::Speller s(dir.filePath(QStringLiteral("words.txt")));
+            QVERIFY(s.watch());
+            QVERIFY(!entered->tryAcquire(1, 300));   // (no event loop has run: nothing has called the system)
+            QCOMPARE(jp::shutdownServices(), 0);      // (so there is no thread to let go of)
+            QVERIFY(!jp::shutdownLetGo());
+        }
+        {
+            jp::Speller s(dir.filePath(QStringLiteral("words2.txt")));
+            jp::SpellingWatch *watch = s.watch();
+            QElapsedTimer clock;
+            clock.start();
+            bool reached = false;
+            while (!reached && clock.elapsed() < 30000) {
+                reached = entered->tryAcquire(1, 10);
+                QCoreApplication::processEvents();
+            }
+            QVERIFY(reached);   // (the event loop ran: the thread started and made the call)
+            release->release();
+            QCOMPARE(watch->stop(30000), 0);
+        }
     }
 
     void aStepThatLetGoOfAThreadIsRemembered()

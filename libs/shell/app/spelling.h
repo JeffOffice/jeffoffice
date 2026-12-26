@@ -115,6 +115,7 @@ Q_SIGNALS:
 private:
     struct Shared;
     void touched();
+    void startThread();
     void armed(quint64 generation);
     Speller *m_speller;
     std::shared_ptr<Shared> m_shared;

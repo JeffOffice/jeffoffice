@@ -81,6 +81,18 @@ bool setLists(Speller &s, const QStringList &custom, const QStringList &excluded
 
 } // namespace
 
+// Waits for the watch's thread to reach the hook, which it does once the event loop has run (the thread is started then).
+static bool held(const std::shared_ptr<QSemaphore> &entered)
+{
+    QElapsedTimer clock;
+    clock.start();
+    while (clock.elapsed() < 30000) {
+        if (entered->tryAcquire(1, 10)) return true;
+        QCoreApplication::processEvents();
+    }
+    return false;
+}
+
 class ShellProofingTests : public QObject {
     Q_OBJECT
 
@@ -327,7 +339,7 @@ private Q_SLOTS:
             SpellingWatch *watch = s.watch();   // (the start: returns while the call is still waiting)
             QVERIFY(watch);
             QVERIFY(clock.elapsed() < 3000);
-            QVERIFY(entered->tryAcquire(1, 30000));
+            QVERIFY(held(entered));
             QVERIFY(where->load() != QThread::currentThread());
             QVERIFY(release->available() == 0);   // (still waiting)
             clock.restart();
@@ -353,7 +365,7 @@ private Q_SLOTS:
         QTemporaryDir dir;
         Speller s(dir.filePath(QStringLiteral("words.txt")));
         QVERIFY(s.watch());
-        QVERIFY(entered->tryAcquire(1, 30000));
+        QVERIFY(held(entered));
         QElapsedTimer clock;
         clock.start();
         QVERIFY(jp::shutdownServices() >= 1);   // (this speller's step let go of its thread)
@@ -378,14 +390,14 @@ private Q_SLOTS:
         const QString path = dir.filePath(QStringLiteral("words.txt"));
         Speller a(path), b(path);
         b.watch();
-        QVERIFY(entered->tryAcquire(1, 30000));   // (the first setting is held)
+        QVERIFY(held(entered));   // (the first setting is held)
         QVERIFY(a.change({{}, {}, {QStringLiteral("house")}, {}}));
         QVERIFY(!b.isExcluded(QStringLiteral("house")));
         release->release();
         QTRY_VERIFY_WITH_TIMEOUT(b.isExcluded(QStringLiteral("house")), 30000);
         // (and again for a setting made later: held, the save made, let go)
         b.watch()->watchFiles({path});
-        QVERIFY(entered->tryAcquire(1, 30000));
+        QVERIFY(held(entered));
         QVERIFY(a.change({{QStringLiteral("zzlater")}, {}, {}, {}}));
         release->release();
         QTRY_VERIFY_WITH_TIMEOUT(b.check(kEn, QStringLiteral("zzlater")), 30000);
