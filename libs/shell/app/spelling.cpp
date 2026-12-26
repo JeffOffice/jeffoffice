@@ -323,7 +323,17 @@ SpellingWatch::SpellingWatch(Speller *speller) : m_speller(speller), m_shared(st
     connect(m_later, &QTimer::timeout, this, [this] {
         watchFiles(m_paths);   // (a file put in place by a rename is a new file: watched again, and read when it is)
     });
+    // (the thread starts when the event loop first runs: a run that never gets there, one that makes a file and ends, never has the system's watch asked for anything)
+    QTimer::singleShot(0, this, [this] { startThread(); });
+}
+
+void SpellingWatch::startThread()
+{
     const std::shared_ptr<Shared> shared = m_shared;
+    {
+        std::lock_guard<std::mutex> hold(shared->lock);
+        if (shared->stopped || shared->thread) return;
+    }
     auto work = [shared] {
         QEventLoop loop;
         QObject inbox;
