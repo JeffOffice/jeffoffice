@@ -1,6 +1,7 @@
 // The user's dictionary (libs/shell/app/spelling, libs/page/app/userdictionarydialog): excluded words, word list files read and written safely, and the dialog that edits both lists.
 #include "app/optionsdialog.h"
 #include "app/settings.h"
+#include "app/shutdown.h"
 #include "app/spelling.h"
 #include "app/userdictionarydialog.h"
 #include "../isolatesettings.h"
@@ -10,24 +11,24 @@
 #include <QCheckBox>
 #include <QDialog>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
-#include <QElapsedTimer>
-#include <QSemaphore>
-#include <QThread>
-#include <atomic>
-#include <memory>
 #include <QLineEdit>
 #include <QLockFile>
 #include <QListWidget>
 #include <QProcess>
+#include <QSemaphore>
 #include <QPushButton>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QTimer>
 #include <QtTest>
 
+#include <atomic>
 #include <cstdio>
+#include <memory>
 
 using namespace jp;
 
@@ -306,6 +307,7 @@ private Q_SLOTS:
     // a short time only. The hook makes the system's call wait, as it did there (a wait that ends by itself after a few seconds, so that this test can never hang).
     void aWatchThatNeverAnswersHoldsUpNeitherStartNorExit()
     {
+        jp::keepSettingsApart();   // (the hook is for a run that keeps its settings apart)
         struct Reset {
             ~Reset() { SpellingWatch::setThreadHookForTest({}); }
         } reset;
@@ -334,6 +336,59 @@ private Q_SLOTS:
             release->release();
         }
         QVERIFY(clock.elapsed() < 3000);
+    }
+
+    // The real way out: the step the speller registers (not stop() called by the test) is run by shutdownServices(), and the watch that never answers is let go of within the cap.
+    void theEndOfTheProgramLetsGoOfAWatchThatNeverAnswers()
+    {
+        jp::keepSettingsApart();   // (the hook is for a run that keeps its settings apart)
+        struct Reset {
+            ~Reset() { SpellingWatch::setThreadHookForTest({}); }
+        } reset;
+        auto entered = std::make_shared<QSemaphore>(), release = std::make_shared<QSemaphore>();
+        SpellingWatch::setThreadHookForTest([entered, release] {
+            entered->release();
+            release->tryAcquire(1, 8000);
+        });
+        QTemporaryDir dir;
+        Speller s(dir.filePath(QStringLiteral("words.txt")));
+        QVERIFY(s.watch());
+        QVERIFY(entered->tryAcquire(1, 30000));
+        QElapsedTimer clock;
+        clock.start();
+        QVERIFY(jp::shutdownServices() >= 1);   // (this speller's step let go of its thread)
+        QVERIFY(clock.elapsed() < 6500);
+        QVERIFY(jp::shutdownLetGo());   // (remembered: runProgram() leaves without destroying a static; nothing else in this program asks)
+        release->release();
+    }
+
+    // A save made while the watch is being set (the first time, or again after a change) is seen by no watch: the words are read when the watch is set.
+    void aSaveWhileTheWatchIsBeingSetIsReadWhenItIsSet()
+    {
+        jp::keepSettingsApart();   // (the hook is for a run that keeps its settings apart)
+        struct Reset {
+            ~Reset() { SpellingWatch::setThreadHookForTest({}); }
+        } reset;
+        auto entered = std::make_shared<QSemaphore>(), release = std::make_shared<QSemaphore>();
+        SpellingWatch::setThreadHookForTest([entered, release] {
+            entered->release();
+            release->tryAcquire(1, 8000);
+        });
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("words.txt"));
+        Speller a(path), b(path);
+        b.watch();
+        QVERIFY(entered->tryAcquire(1, 30000));   // (the first setting is held)
+        QVERIFY(a.change({{}, {}, {QStringLiteral("house")}, {}}));
+        QVERIFY(!b.isExcluded(QStringLiteral("house")));
+        release->release();
+        QTRY_VERIFY_WITH_TIMEOUT(b.isExcluded(QStringLiteral("house")), 30000);
+        // (and again for a setting made later: held, the save made, let go)
+        b.watch()->watchFiles({path});
+        QVERIFY(entered->tryAcquire(1, 30000));
+        QVERIFY(a.change({{QStringLiteral("zzlater")}, {}, {}, {}}));
+        release->release();
+        QTRY_VERIFY_WITH_TIMEOUT(b.check(kEn, QStringLiteral("zzlater")), 30000);
     }
 
     void aWatchThatIsNotHeldUpEndsAtOnce()

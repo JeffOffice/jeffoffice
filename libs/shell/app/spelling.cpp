@@ -280,6 +280,7 @@ std::function<void()> &threadHook() { static auto *f = new std::function<void()>
 
 void SpellingWatch::setThreadHookForTest(const std::function<void()> &hook)
 {
+    if (!settingsKeptApart()) return;   // (a test's: a person's run has none)
     std::lock_guard<std::mutex> hold(hookLock());
     threadHook() = hook;
 }
@@ -292,13 +293,15 @@ struct SpellingWatch::Shared {
     QObject *inbox = nullptr;                // (lives on the thread: what is posted to it runs there)
     std::function<void()> drain;             // (sets the watch to `wanted`; called on the thread only)
     QStringList wanted;
+    quint64 generation = 0;                  // (of `wanted`: the main thread's count of the asks)
     bool dirty = false, stopped = false;
     std::shared_ptr<WorkThread> thread;
 
-    void post(const QStringList &paths)
+    void post(const QStringList &paths, quint64 asked)
     {
         std::lock_guard<std::mutex> hold(lock);
         wanted = paths;
+        generation = asked;
         dirty = true;
         if (inbox) QMetaObject::invokeMethod(inbox, [this] { drain(); }, Qt::QueuedConnection);
     }
@@ -318,8 +321,7 @@ SpellingWatch::SpellingWatch(Speller *speller) : m_speller(speller), m_shared(st
     m_later->setSingleShot(true);
     m_later->setInterval(200);   // (a save is a few events: they are read once)
     connect(m_later, &QTimer::timeout, this, [this] {
-        watchFiles(m_paths);   // (a file put in place by a rename is a new file: watched again)
-        m_speller->reload();
+        watchFiles(m_paths);   // (a file put in place by a rename is a new file: watched again, and read when it is)
     });
     const std::shared_ptr<Shared> shared = m_shared;
     auto work = [shared] {
@@ -332,13 +334,14 @@ SpellingWatch::SpellingWatch(Speller *speller) : m_speller(speller), m_shared(st
         };
         QObject::connect(&files, &QFileSystemWatcher::fileChanged, &inbox, told);
         QObject::connect(&files, &QFileSystemWatcher::directoryChanged, &inbox, told);
-        QStringList armed;   // (what the watch was last set to)
-        auto drain = [shared, &files, &armed, told] {
+        auto drain = [shared, &files] {
             QStringList paths;
+            quint64 generation = 0;
             {
                 std::lock_guard<std::mutex> hold(shared->lock);
                 if (!shared->dirty) return;
                 paths = shared->wanted;
+                generation = shared->generation;
                 shared->dirty = false;
             }
             std::function<void()> hook;
@@ -350,9 +353,9 @@ SpellingWatch::SpellingWatch(Speller *speller) : m_speller(speller), m_shared(st
             if (!files.files().isEmpty()) files.removePaths(files.files());
             if (!files.directories().isEmpty()) files.removePaths(files.directories());
             for (const QString &p : paths) files.addPath(p);
-            if (paths == armed) return;
-            armed = paths;
-            told();   // (a file saved before the watch was set is read now)
+            // (every setting of the watch is told back: what was saved before it was set is seen by nobody else, so the words are read when it is)
+            std::lock_guard<std::mutex> hold(shared->lock);
+            if (shared->owner) QMetaObject::invokeMethod(shared->owner, [o = shared->owner, generation] { o->armed(generation); }, Qt::QueuedConnection);
         };
         {
             std::lock_guard<std::mutex> hold(shared->lock);
@@ -395,7 +398,12 @@ void SpellingWatch::watchFiles(const QStringList &files)
         if (info.exists()) m_watched << f;
         if (info.dir().exists()) m_watched << info.absolutePath();
     }
-    m_shared->post(m_watched);
+    m_shared->post(m_watched, ++m_asked);
+}
+
+void SpellingWatch::armed(quint64 generation)
+{
+    if (generation == m_asked) m_speller->reload();   // (the last ask: a later one is read when it is set; reading does not ask again)
 }
 
 void SpellingWatch::touched() { m_later->start(); }
