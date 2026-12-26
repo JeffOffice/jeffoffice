@@ -34,7 +34,38 @@ struct Result {
     QProcess::ExitStatus status = QProcess::CrashExit;
     int code = -1;
     QByteArray report;
+    QByteArray tail;       // what the program last printed (the end of it)
+    QByteArray evidence;   // for a program that was not gone in time: what it was doing, as far as can be had cheaply
 };
+
+constexpr int kTailBytes = 4000;
+constexpr int kSampleBytes = 6000;
+
+// The tail of what a program printed, kept to a bounded size.
+void keepTail(QByteArray &tail, const QByteArray &more)
+{
+    tail += more;
+    if (tail.size() > kTailBytes) tail = tail.right(kTailBytes);
+}
+
+#if defined(Q_OS_MACOS)
+// A short look at what a stuck program is doing (the tool that samples a process, for two seconds), or nothing when the tool is missing or slow.
+QByteArray sampleOf(qint64 pid)
+{
+    if (!QFileInfo(QStringLiteral("/usr/bin/sample")).isFile()) return QByteArray("(no sample tool)");
+    QProcess tool;
+    tool.setProcessChannelMode(QProcess::MergedChannels);
+    tool.start(QStringLiteral("/usr/bin/sample"), {QString::number(pid), QStringLiteral("2")});
+    if (!tool.waitForStarted(5000)) return QByteArray("(sample did not start)");
+    if (!tool.waitForFinished(20000)) {
+        tool.kill();
+        tool.waitForFinished(5000);
+        return QByteArray("(sample did not end in time)");
+    }
+    const QByteArray out = tool.readAll();
+    return out.size() > kSampleBytes ? out.left(kSampleBytes) + "\n(cut)" : out;
+}
+#endif
 
 // Starts the program on a folder of its own (settings, recovery copies, and data), and asks it to close its window after a few turns of its event loop, when its background services
 // have been started.
@@ -63,10 +94,18 @@ Result runOnce(const QString &program, const QStringList &arguments, const QStri
     child.start(program, arguments);
     if (!child.waitForStarted(30000)) return r;
     for (int round = 0; round < rounds && !r.gone; ++round) {
-        child.readAll();   // (what it says is not kept, and its pipe never fills)
+        keepTail(r.tail, child.readAll());   // (its pipe never fills; the end of what it says is kept)
         r.gone = child.waitForFinished(250);
     }
     if (!r.gone) {
+        keepTail(r.tail, child.readAll());
+        QFile now(report);
+        const QByteArray doing = now.open(QIODevice::ReadOnly) ? now.readAll().trimmed() : QByteArray();
+        r.evidence = "report file: " + (doing.isEmpty() ? QByteArray("(none)") : doing);
+#if defined(Q_OS_MACOS)
+        r.evidence += "\nsample:\n" + sampleOf(child.processId());
+#endif
+        r.evidence += "\nlast output:\n" + (r.tail.isEmpty() ? QByteArray("(none)") : r.tail);
         child.kill();
         child.waitForFinished(10000);
     }
@@ -129,7 +168,7 @@ private Q_SLOTS:
             const QString work = dir.filePath(QString::number(i));
             QDir().mkpath(work);
             const Result r = runOnce(program, argumentsFor(withFile, work), work);
-            QVERIFY2(r.gone, qPrintable(QStringLiteral("%1 was still running after its window closed (launch %2)").arg(app).arg(i)));
+            QVERIFY2(r.gone, qPrintable(QStringLiteral("%1 was still running after its window closed (launch %2)\n%3").arg(app).arg(i).arg(QString::fromLocal8Bit(r.evidence))));
             QCOMPARE(r.status, QProcess::NormalExit);
             QCOMPARE(r.code, 0);
         }
@@ -202,6 +241,19 @@ private Q_SLOTS:
         QVERIFY(other.isValid());
         r = runOnce(program, {}, other.path(), "3", false, 40);
         QVERIFY2(!r.gone, "a person's run closed its own window");
+    }
+
+    // A program that is not gone in time comes back with what it was doing, for the failure text.
+    void aProgramThatIsNotGoneComesBackWithEvidence()
+    {
+        const QString program = programPath(QStringLiteral("JeffPub"));
+        QVERIFY(!program.isEmpty());
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const Result r = runOnce(program, {}, dir.path(), QByteArray(), true, 8);   // (no one closes the window)
+        QVERIFY(!r.gone);
+        QVERIFY2(r.evidence.contains("report file:"), r.evidence.constData());
+        QVERIFY2(r.evidence.contains("last output:"), r.evidence.constData());
     }
 
     // The machinery itself, with a clock the test counts: no test waits.
