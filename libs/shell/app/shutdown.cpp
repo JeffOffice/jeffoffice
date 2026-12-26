@@ -38,6 +38,27 @@ int runBackwards(const std::vector<ShutdownStep> &todo, const ShutdownLimits &li
     }
     return left;
 }
+
+// For a test run (JP_SHUTDOWN_REPORT, settings kept apart): the report file says which part of the shutdown is under way, so that a program stuck there is named by the file.
+void noteProgress(const QByteArray &what)
+{
+    const QByteArray report = qgetenv("JP_SHUTDOWN_REPORT");
+    if (report.isEmpty() || !settingsKeptApart()) return;
+    QFile f(QString::fromLocal8Bit(report));
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write("running: " + what + "\n");
+}
+
+// The steps, each noting itself before it runs; a step is numbered in the order it was added.
+std::vector<ShutdownStep> noting(const std::vector<ShutdownStep> &todo, const char *which)
+{
+    std::vector<ShutdownStep> out;
+    for (size_t i = 0; i < todo.size(); ++i) {
+        const QByteArray name = QByteArray(which) + " step " + QByteArray::number(int(i + 1)) + " of " + QByteArray::number(int(todo.size()));
+        const ShutdownStep step = todo[i];
+        out.push_back([name, step](int budget) { noteProgress(name); return step(budget); });
+    }
+    return out;
+}
 } // namespace
 
 void addShutdownStep(const ShutdownStep &step)
@@ -71,13 +92,15 @@ int shutdownServices()
     clock.start();
     const ShutdownLimits limits{kWholeMs, kStepMs};
     const std::function<qint64()> now = [&clock] { return clock.elapsed(); };
-    int left = runBackwards(todo, limits, now, 0, nullptr);
+    noteProgress("shutdown begun");
+    int left = runBackwards(noting(todo, "first"), limits, now, 0, nullptr);
+    noteProgress("waiting for the shared thread pool");
     // (the pool every program shares: work still on it is waited for a moment, and what has not ended is let go of; before the settings are written, so that nothing is set after the last write)
     if (QThreadPool *pool = QThreadPool::globalInstance()) {
         const int budget = int(std::max<qint64>(0, std::min<qint64>(kStepMs, kWholeMs - clock.elapsed())));
         if (!pool->waitForDone(budget)) left += std::max(1, pool->activeThreadCount());
     }
-    left += runBackwards(last, limits, now, 0, nullptr);
+    left += runBackwards(noting(last, "last"), limits, now, 0, nullptr);
     if (left > 0) letGo().store(true);
     const QByteArray report = qgetenv("JP_SHUTDOWN_REPORT");
     if (!report.isEmpty() && settingsKeptApart()) {
