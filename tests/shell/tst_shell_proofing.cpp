@@ -329,7 +329,7 @@ private Q_SLOTS:
             where->store(QThread::currentThread());
             entered->release();
             release->tryAcquire(1, 5000);
-        });
+        }, false);   // (held outside the system's call: a thread let go of)
         QTemporaryDir dir;
         const QString path = dir.filePath(QStringLiteral("words.txt"));
         QElapsedTimer clock;
@@ -361,7 +361,7 @@ private Q_SLOTS:
         SpellingWatch::setThreadHookForTest([entered, release] {
             entered->release();
             release->tryAcquire(1, 8000);
-        });
+        }, false);   // (held outside the system's call: a thread let go of)
         QTemporaryDir dir;
         Speller s(dir.filePath(QStringLiteral("words.txt")));
         QVERIFY(s.watch());
@@ -401,6 +401,28 @@ private Q_SLOTS:
         QVERIFY(a.change({{QStringLiteral("zzlater")}, {}, {}, {}}));
         release->release();
         QTRY_VERIFY_WITH_TIMEOUT(b.check(kEn, QStringLiteral("zzlater")), 30000);
+    }
+
+    // A thread that is let go of while it is inside the system's call, running none of our code, is counted apart (the exit report says "watch=1"), and is no thread let go of.
+    void aWatchInsideTheSystemsCallIsCountedApartFromAThread()
+    {
+        jp::keepSettingsApart();   // (the hook is for a run that keeps its settings apart)
+        struct Reset {
+            ~Reset() { SpellingWatch::setThreadHookForTest({}); }
+        } reset;
+        auto entered = std::make_shared<QSemaphore>(), release = std::make_shared<QSemaphore>();
+        SpellingWatch::setThreadHookForTest([entered, release] {
+            entered->release();
+            release->tryAcquire(1, 5000);
+        });   // (inside the system's call)
+        QTemporaryDir dir;
+        Speller s(dir.filePath(QStringLiteral("words.txt")));
+        SpellingWatch *watch = s.watch();
+        QVERIFY(held(entered));
+        const int before = jp::shutdownWatchLetGo();
+        QCOMPARE(watch->stop(50), 0);
+        QCOMPARE(jp::shutdownWatchLetGo(), before + 1);
+        release->release();
     }
 
     void aWatchThatIsNotHeldUpEndsAtOnce()
