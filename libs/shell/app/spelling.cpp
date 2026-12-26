@@ -2,12 +2,14 @@
 
 #include "app/settings.h"
 #include "app/shutdown.h"
+#include "core/workthread.h"
 #include "text/dictionaries.h"
 #include "text/textprops.h"
 
 #include <QCoreApplication>
 #include <QPointer>
 #include <QDir>
+#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
@@ -21,6 +23,7 @@
 #include <QTextDocument>
 #include <QTextFragment>
 #include <algorithm>
+#include <mutex>
 #include <limits>
 #include "app/plaintext.h"
 
@@ -263,39 +266,136 @@ SpellingWatch *Speller::watch()
     if (!m_watch) {
         m_watch = new SpellingWatch(this);
         m_watch->watchFiles({customPath(), excludedPath()});
-        // (the watcher has a helper thread: it is ended when the program ends, app/shutdown.h)
+        // (the watcher has a thread of its own: it is ended when the program ends, app/shutdown.h; the system may never answer it, so it is waited for a moment and let go of)
         QObject::connect(m_watch, &QObject::destroyed, [this] { m_watch = nullptr; });
-        addShutdownStep([w = QPointer<SpellingWatch>(m_watch)](int) {
-            delete w.data();
-            return 0;
-        });
+        addShutdownStep([w = QPointer<SpellingWatch>(m_watch)](int budgetMs) { return w ? w->stop(budgetMs) : 0; });
     }
     return m_watch;
 }
 
-SpellingWatch::SpellingWatch(Speller *speller) : m_speller(speller), m_files(new QFileSystemWatcher(this)), m_later(new QTimer(this))
+namespace {
+std::mutex &hookLock() { static std::mutex *m = new std::mutex; return *m; }
+std::function<void()> &threadHook() { static auto *f = new std::function<void()>; return *f; }
+} // namespace
+
+void SpellingWatch::setThreadHookForTest(const std::function<void()> &hook)
 {
+    std::lock_guard<std::mutex> hold(hookLock());
+    threadHook() = hook;
+}
+
+// What the main thread and the watch's thread share. Its lock is held for a moment only, never across a call into the system's watch.
+struct SpellingWatch::Shared {
+    std::mutex lock;
+    SpellingWatch *owner = nullptr;          // (null once the watch is gone: nothing is told to it)
+    QEventLoop *loop = nullptr;              // (the thread's, while it runs)
+    QObject *inbox = nullptr;                // (lives on the thread: what is posted to it runs there)
+    std::function<void()> drain;             // (sets the watch to `wanted`; called on the thread only)
+    QStringList wanted;
+    bool dirty = false, stopped = false;
+    std::shared_ptr<WorkThread> thread;
+
+    void post(const QStringList &paths)
+    {
+        std::lock_guard<std::mutex> hold(lock);
+        wanted = paths;
+        dirty = true;
+        if (inbox) QMetaObject::invokeMethod(inbox, [this] { drain(); }, Qt::QueuedConnection);
+    }
+    std::shared_ptr<WorkThread> end()
+    {
+        std::lock_guard<std::mutex> hold(lock);
+        owner = nullptr;
+        stopped = true;
+        if (loop) QMetaObject::invokeMethod(loop, &QEventLoop::quit, Qt::QueuedConnection);
+        return std::move(thread);
+    }
+};
+
+SpellingWatch::SpellingWatch(Speller *speller) : m_speller(speller), m_shared(std::make_shared<Shared>()), m_later(new QTimer(this))
+{
+    m_shared->owner = this;
     m_later->setSingleShot(true);
     m_later->setInterval(200);   // (a save is a few events: they are read once)
-    connect(m_files, &QFileSystemWatcher::fileChanged, this, &SpellingWatch::touched);
-    connect(m_files, &QFileSystemWatcher::directoryChanged, this, &SpellingWatch::touched);
     connect(m_later, &QTimer::timeout, this, [this] {
         watchFiles(m_paths);   // (a file put in place by a rename is a new file: watched again)
         m_speller->reload();
     });
+    const std::shared_ptr<Shared> shared = m_shared;
+    auto work = [shared] {
+        QEventLoop loop;
+        QObject inbox;
+        QFileSystemWatcher files;
+        auto told = [shared] {
+            std::lock_guard<std::mutex> hold(shared->lock);
+            if (shared->owner) QMetaObject::invokeMethod(shared->owner, [o = shared->owner] { o->touched(); }, Qt::QueuedConnection);
+        };
+        QObject::connect(&files, &QFileSystemWatcher::fileChanged, &inbox, told);
+        QObject::connect(&files, &QFileSystemWatcher::directoryChanged, &inbox, told);
+        QStringList armed;   // (what the watch was last set to)
+        auto drain = [shared, &files, &armed, told] {
+            QStringList paths;
+            {
+                std::lock_guard<std::mutex> hold(shared->lock);
+                if (!shared->dirty) return;
+                paths = shared->wanted;
+                shared->dirty = false;
+            }
+            std::function<void()> hook;
+            {
+                std::lock_guard<std::mutex> hold(hookLock());
+                hook = threadHook();
+            }
+            if (hook) hook();
+            if (!files.files().isEmpty()) files.removePaths(files.files());
+            if (!files.directories().isEmpty()) files.removePaths(files.directories());
+            for (const QString &p : paths) files.addPath(p);
+            if (paths == armed) return;
+            armed = paths;
+            told();   // (a file saved before the watch was set is read now)
+        };
+        {
+            std::lock_guard<std::mutex> hold(shared->lock);
+            if (shared->stopped) return;
+            shared->loop = &loop;
+            shared->inbox = &inbox;
+            shared->drain = drain;
+        }
+        drain();
+        loop.exec();
+        std::lock_guard<std::mutex> hold(shared->lock);
+        shared->loop = nullptr;
+        shared->inbox = nullptr;
+        shared->drain = nullptr;
+    };
+    auto thread = std::make_shared<WorkThread>(work);
+    std::lock_guard<std::mutex> hold(m_shared->lock);
+    m_shared->thread = std::move(thread);
+}
+
+SpellingWatch::~SpellingWatch()
+{
+    if (std::shared_ptr<WorkThread> thread = m_shared->end()) runDetached([thread] { thread->join(); });   // (nothing here waits for the system)
+}
+
+int SpellingWatch::stop(int budgetMs)
+{
+    const std::shared_ptr<WorkThread> thread = m_shared->end();
+    if (!thread) return 0;
+    return runWithinTime([thread] { thread->join(); }, budgetMs) ? 0 : 1;
 }
 
 void SpellingWatch::watchFiles(const QStringList &files)
 {
     m_paths = files;
-    if (!m_files->files().isEmpty()) m_files->removePaths(m_files->files());
-    if (!m_files->directories().isEmpty()) m_files->removePaths(m_files->directories());
+    m_watched.clear();
     for (const QString &f : files) {
         const QFileInfo info(f);
         if (info.isDir()) continue;   // (a folder is not a list: it and the folder around it are not watched)
-        if (info.exists()) m_files->addPath(f);
-        if (info.dir().exists()) m_files->addPath(info.absolutePath());
+        if (info.exists()) m_watched << f;
+        if (info.dir().exists()) m_watched << info.absolutePath();
     }
+    m_shared->post(m_watched);
 }
 
 void SpellingWatch::touched() { m_later->start(); }
