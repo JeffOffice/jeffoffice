@@ -1,6 +1,7 @@
 // The user's dictionary (libs/shell/app/spelling, libs/page/app/userdictionarydialog): excluded words, word list files read and written safely, and the dialog that edits both lists.
 #include "app/optionsdialog.h"
 #include "app/settings.h"
+#include "app/shutdown.h"
 #include "app/spelling.h"
 #include "app/userdictionarydialog.h"
 #include "../isolatesettings.h"
@@ -10,20 +11,24 @@
 #include <QCheckBox>
 #include <QDialog>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
-#include <QFileSystemWatcher>
 #include <QLineEdit>
 #include <QLockFile>
 #include <QListWidget>
 #include <QProcess>
+#include <QSemaphore>
 #include <QPushButton>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QTimer>
 #include <QtTest>
 
+#include <atomic>
 #include <cstdio>
+#include <memory>
 
 using namespace jp;
 
@@ -75,6 +80,18 @@ bool setLists(Speller &s, const QStringList &custom, const QStringList &excluded
 }
 
 } // namespace
+
+// Waits for the watch's thread to reach the hook, which it does once the event loop has run (the thread is started then).
+static bool held(const std::shared_ptr<QSemaphore> &entered)
+{
+    QElapsedTimer clock;
+    clock.start();
+    while (clock.elapsed() < 30000) {
+        if (entered->tryAcquire(1, 10)) return true;
+        QCoreApplication::processEvents();
+    }
+    return false;
+}
 
 class ShellProofingTests : public QObject {
     Q_OBJECT
@@ -295,10 +312,126 @@ private Q_SLOTS:
         QVERIFY(!QFileInfo::exists(dir.path() + QStringLiteral(".lock")));
         SpellingWatch *watch = s.watch();
         watch->watchFiles({dir.path()});
-        QFileSystemWatcher *files = watch->findChild<QFileSystemWatcher *>();
-        QVERIFY(files);
-        QVERIFY(files->files().isEmpty());
-        QVERIFY(files->directories().isEmpty());   // (neither the folder nor the busy folder around it)
+        QVERIFY(watch->pathsWatched().isEmpty());   // (neither the folder nor the busy folder around it)
+    }
+
+    // Issue 567: the system's file watch once never answered on the main thread, and the program never opened. The watch is called on a thread of its own, and the end of the program waits for it
+    // a short time only. The hook makes the system's call wait, as it did there (a wait that ends by itself after a few seconds, so that this test can never hang).
+    void aWatchThatNeverAnswersHoldsUpNeitherStartNorExit()
+    {
+        jp::keepSettingsApart();   // (the hook is for a run that keeps its settings apart)
+        struct Reset {
+            ~Reset() { SpellingWatch::setThreadHookForTest({}); }
+        } reset;
+        auto entered = std::make_shared<QSemaphore>(), release = std::make_shared<QSemaphore>();
+        auto where = std::make_shared<std::atomic<QThread *>>(nullptr);
+        SpellingWatch::setThreadHookForTest([entered, release, where] {
+            where->store(QThread::currentThread());
+            entered->release();
+            release->tryAcquire(1, 5000);
+        }, false);   // (held outside the system's call: a thread let go of)
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("words.txt"));
+        QElapsedTimer clock;
+        clock.start();
+        {
+            Speller s(path);
+            SpellingWatch *watch = s.watch();   // (the start: returns while the call is still waiting)
+            QVERIFY(watch);
+            QVERIFY(clock.elapsed() < 3000);
+            QVERIFY(held(entered));
+            QVERIFY(where->load() != QThread::currentThread());
+            QVERIFY(release->available() == 0);   // (still waiting)
+            clock.restart();
+            QCOMPARE(watch->stop(50), 1);   // (the end: the thread did not end in its time, and is let go of)
+            QVERIFY(clock.elapsed() < 3000);
+            release->release();
+        }
+        QVERIFY(clock.elapsed() < 3000);
+    }
+
+    // The real way out: the step the speller registers (not stop() called by the test) is run by shutdownServices(), and the watch that never answers is let go of within the cap.
+    void theEndOfTheProgramLetsGoOfAWatchThatNeverAnswers()
+    {
+        jp::keepSettingsApart();   // (the hook is for a run that keeps its settings apart)
+        struct Reset {
+            ~Reset() { SpellingWatch::setThreadHookForTest({}); }
+        } reset;
+        auto entered = std::make_shared<QSemaphore>(), release = std::make_shared<QSemaphore>();
+        SpellingWatch::setThreadHookForTest([entered, release] {
+            entered->release();
+            release->tryAcquire(1, 8000);
+        }, false);   // (held outside the system's call: a thread let go of)
+        QTemporaryDir dir;
+        Speller s(dir.filePath(QStringLiteral("words.txt")));
+        QVERIFY(s.watch());
+        QVERIFY(held(entered));
+        QElapsedTimer clock;
+        clock.start();
+        QVERIFY(jp::shutdownServices() >= 1);   // (this speller's step let go of its thread)
+        QVERIFY(clock.elapsed() < 6500);
+        QVERIFY(jp::shutdownLetGo());   // (remembered: runProgram() leaves without destroying a static; nothing else in this program asks)
+        release->release();
+    }
+
+    // A save made while the watch is being set (the first time, or again after a change) is seen by no watch: the words are read when the watch is set.
+    void aSaveWhileTheWatchIsBeingSetIsReadWhenItIsSet()
+    {
+        jp::keepSettingsApart();   // (the hook is for a run that keeps its settings apart)
+        struct Reset {
+            ~Reset() { SpellingWatch::setThreadHookForTest({}); }
+        } reset;
+        auto entered = std::make_shared<QSemaphore>(), release = std::make_shared<QSemaphore>();
+        SpellingWatch::setThreadHookForTest([entered, release] {
+            entered->release();
+            release->tryAcquire(1, 8000);
+        });
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("words.txt"));
+        Speller a(path), b(path);
+        b.watch();
+        QVERIFY(held(entered));   // (the first setting is held)
+        QVERIFY(a.change({{}, {}, {QStringLiteral("house")}, {}}));
+        QVERIFY(!b.isExcluded(QStringLiteral("house")));
+        release->release();
+        QTRY_VERIFY_WITH_TIMEOUT(b.isExcluded(QStringLiteral("house")), 30000);
+        // (and again for a setting made later: held, the save made, let go)
+        b.watch()->watchFiles({path});
+        QVERIFY(held(entered));
+        QVERIFY(a.change({{QStringLiteral("zzlater")}, {}, {}, {}}));
+        release->release();
+        QTRY_VERIFY_WITH_TIMEOUT(b.check(kEn, QStringLiteral("zzlater")), 30000);
+    }
+
+    // A thread that is let go of while it is inside the system's call, running none of our code, is counted apart (the exit report says "watch=1"), and is no thread let go of.
+    void aWatchInsideTheSystemsCallIsCountedApartFromAThread()
+    {
+        jp::keepSettingsApart();   // (the hook is for a run that keeps its settings apart)
+        struct Reset {
+            ~Reset() { SpellingWatch::setThreadHookForTest({}); }
+        } reset;
+        auto entered = std::make_shared<QSemaphore>(), release = std::make_shared<QSemaphore>();
+        SpellingWatch::setThreadHookForTest([entered, release] {
+            entered->release();
+            release->tryAcquire(1, 5000);
+        });   // (inside the system's call)
+        QTemporaryDir dir;
+        Speller s(dir.filePath(QStringLiteral("words.txt")));
+        SpellingWatch *watch = s.watch();
+        QVERIFY(held(entered));
+        const int before = jp::shutdownWatchLetGo();
+        QCOMPARE(watch->stop(50), 0);
+        QCOMPARE(jp::shutdownWatchLetGo(), before + 1);
+        release->release();
+    }
+
+    void aWatchThatIsNotHeldUpEndsAtOnce()
+    {
+        QTemporaryDir dir;
+        Speller s(dir.filePath(QStringLiteral("words.txt")));
+        SpellingWatch *watch = s.watch();
+        QCOMPARE(watch->stop(30000), 0);
+        QCOMPARE(watch->stop(30000), 0);   // (said twice: nothing left to end)
     }
 
     void aLockFileLeftByAProgramThatEndedIsSteppedOver()

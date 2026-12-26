@@ -14,8 +14,10 @@
 #include <QStringList>
 #include <QVector>
 
+#include <functional>
+#include <memory>
+
 class QRegularExpression;
-class QFileSystemWatcher;
 class QTimer;
 class QWidget;
 class QTextBlock;
@@ -95,20 +97,32 @@ private:
     friend class SpellingWatch;
 };
 
-// Tells that the words of the files have changed under the speller (another app saved them).
+// Tells that the words of the files have changed under the speller (another app saved them). The system's file watch lives on a thread of its own and is never called from the
+// main thread: when the system does not answer, only that thread waits, and the program runs without the watch.
 class JO_COMMON_EXPORT SpellingWatch : public QObject {
     Q_OBJECT
 public:
     explicit SpellingWatch(Speller *speller);
-    void watchFiles(const QStringList &files);
+    ~SpellingWatch() override;
+    void watchFiles(const QStringList &files);   // (returns at once: the thread sets the watch)
+    // Ends the thread for at most `budgetMs`; returns 1 when it did not end in time and is let go of, else 0. A thread let go of
+    // while it is inside a call of the system's watch (which runs none of our code) is counted by noteWatchLetGo() instead, and returns 0.
+    int stop(int budgetMs);
+    QStringList pathsWatched() const { return m_watched; }   // (what the thread is asked to watch)
+    // For tests: `hook` is called on the thread when it sets the watch: inside the call of the system's watch, or just before it (empty: none).
+    static void setThreadHookForTest(const std::function<void()> &hook, bool insideSystemCall = true);
 Q_SIGNALS:
     void changed();
 private:
+    struct Shared;
     void touched();
+    void startThread();
+    void armed(quint64 generation);
     Speller *m_speller;
-    QFileSystemWatcher *m_files;
+    std::shared_ptr<Shared> m_shared;
     QTimer *m_later;
-    QStringList m_paths;
+    QStringList m_paths, m_watched;
+    quint64 m_asked = 0;
     friend class Speller;
 };
 

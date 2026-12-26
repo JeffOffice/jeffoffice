@@ -22,6 +22,7 @@ namespace {
 std::mutex &stepsLock() { static std::mutex *m = new std::mutex; return *m; }
 std::vector<ShutdownStep> &steps() { static auto *v = new std::vector<ShutdownStep>; return *v; }
 std::vector<ShutdownStep> &lastSteps() { static auto *v = new std::vector<ShutdownStep>; return *v; }
+std::atomic<int> &watchLetGo() { static auto *n = new std::atomic<int>(0); return *n; }
 std::atomic<bool> &letGo() { static auto *b = new std::atomic<bool>(false); return *b; }
 
 constexpr int kWholeMs = 6000;   // (all the steps together)
@@ -73,7 +74,9 @@ void addLastShutdownStep(const ShutdownStep &step)
     lastSteps().push_back(step);
 }
 
-bool shutdownLetGo() { return letGo().load(); }
+bool shutdownLetGo() { return letGo().load() || watchLetGo().load() > 0; }
+void noteWatchLetGo() { watchLetGo().fetch_add(1); }
+int shutdownWatchLetGo() { return watchLetGo().load(); }
 
 int runShutdownSteps(const std::vector<ShutdownStep> &todo, const ShutdownLimits &limits, const std::function<qint64()> &nowMs, std::vector<int> *given)
 {
@@ -105,7 +108,7 @@ int shutdownServices()
     const QByteArray report = qgetenv("JP_SHUTDOWN_REPORT");
     if (!report.isEmpty() && settingsKeptApart()) {
         QFile f(QString::fromLocal8Bit(report));
-        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write("threads=" + QByteArray::number(left) + " steps=" + QByteArray::number(int(todo.size() + last.size())) + "\n");
+        if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write("threads=" + QByteArray::number(left) + " steps=" + QByteArray::number(int(todo.size() + last.size())) + " watch=" + QByteArray::number(watchLetGo().load()) + "\n");
     }
     return left;
 }

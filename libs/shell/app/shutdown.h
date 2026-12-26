@@ -31,7 +31,7 @@ JO_COMMON_EXPORT void addLastShutdownStep(const ShutdownStep &step);
 // Runs every step, then the pool of threads every program shares is waited for, then the last steps (the settings are written). Called by ShutdownGuard (below) when main is left, on the
 // main thread, and safe to call twice (a step runs once). Every wait is bounded by a step's own cap (2 s) and a cap for the whole (6 s), except that a step is only ever given the time
 // that is left: a step that overruns is let go of, and a thread let go of is counted in the answer. Returns how many threads had to be let go of. When JP_SHUTDOWN_REPORT names a file
-// and this run keeps its settings apart (a test run: settingsKeptApart()), the result is written to it ("threads=N steps=K", one line: the threads let go of, and the steps that ran) for
+// and this run keeps its settings apart (a test run: settingsKeptApart()), the result is written to it ("threads=N steps=K watch=W", one line: the threads let go of, the steps that ran, and the watches let go of inside the system) for
 // the tests of the programs; a person's run never writes it.
 JO_COMMON_EXPORT int shutdownServices();
 
@@ -59,6 +59,11 @@ struct ShutdownLimits {
     int stepMs = 2000;
 };
 JO_COMMON_EXPORT int runShutdownSteps(const std::vector<ShutdownStep> &steps, const ShutdownLimits &limits, const std::function<qint64()> &nowMs, std::vector<int> *given = nullptr);
+
+// A step that lets go of a thread that is only inside a call of the system (it runs none of our code) says so here and returns 0 for it: the exit report counts these apart ("watch=N"),
+// and the program still leaves without destroying a static (shutdownLetGo()).
+JO_COMMON_EXPORT void noteWatchLetGo();
+JO_COMMON_EXPORT int shutdownWatchLetGo();
 
 // Whether any step has let go of a thread so far in this run.
 JO_COMMON_EXPORT bool shutdownLetGo();
