@@ -1469,6 +1469,25 @@ bool readNotes(const QByteArray &xml, QVector<NotePart> *notes, int *highestId)
     return true;
 }
 
+bool readComments(const QByteArray &xml, QVector<CommentPart> *comments)
+{
+    XmlTree tree;
+    if (!tree.parse(xml, nullptr)) return false;
+    Reader reader(tree);
+    reader.tablesAsStandIns = true;
+    for (int c = tree.firstChild(tree.root()); c >= 0 && comments->size() < kMaxNotes; c = tree.next(c)) {
+        if (!tree.is(c, "comment")) continue;
+        CommentPart n;
+        n.id = intOf(tree, c, "id").value_or(0);
+        n.author = tree.attr(c, "author");
+        n.initials = tree.attr(c, "initials");
+        n.date = tree.attr(c, "date");
+        reader.bodyContent(c, &n.blocks, 0, nullptr, nullptr);
+        comments->push_back(std::move(n));
+    }
+    return true;
+}
+
 bool readFonts(const QByteArray &xml, QVector<FontEntry> *fonts)
 {
     XmlTree tree;

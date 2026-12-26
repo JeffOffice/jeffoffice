@@ -6,6 +6,7 @@
 #include "sheet/xlscodepage.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QSet>
 #include <QSize>
 #include <algorithm>
@@ -44,7 +45,7 @@ const char *const kKnownWords[] = {
 
 enum class Dest {
     Normal, Skip, FontTbl, ColorTbl, StyleSheet, StyleDef, ListTable, ListDef, ListLevel, LevelText, ListOverrideTable, ListOverride, LfoLevel,
-    RevTbl, OldCprops, OldPprops, FldInst, Field, BkmkStart, BkmkEnd, Pict, Header, Footnote, NestProps, Pn, PnText, ShapeProp, Shape, ShapeText, SpName, SpValue
+    RevTbl, OldCprops, OldPprops, FldInst, Field, BkmkStart, BkmkEnd, Pict, Header, Footnote, Atn, NestProps, Pn, PnText, ShapeProp, Shape, ShapeText, SpName, SpValue
 };
 
 // Which destinations the children of a group carry on (the rest start as plain text).
@@ -80,7 +81,7 @@ struct Picture {
 
 struct Story {
     QString part;
-    bool note = false, endnote = false;
+    bool note = false, endnote = false, comment = false;
     bool autoMark = false;          // a note: it has \chftn (its mark is the automatic number)
     QString firstText;              // a note: its first run of text (a note without \chftn begins with its own mark)
     int slot = -1;
@@ -175,6 +176,14 @@ private:
     qint64 m_pictureBytes = 0;
     QByteArray m_notesXml[2];
     int m_noteCount[2] = {0, 0};
+    // Comments: the ids the file gives (as text) and ours, the ones whose range began, ended, or whose words were read; the xml of the comments part.
+    QHash<QString, int> m_commentOf;
+    QSet<int> m_commentStarted, m_commentEnded, m_commentWords;
+    QByteArray m_commentsXml;
+    int m_commentCount = 0;
+    QString m_atnId, m_atnAuthor, m_atnRef;
+    qint64 m_atnDate = 0;
+    uint32_t m_atnWord = 0;
     QHash<QByteArray, QString> m_mediaOf;
     QHash<QString, QString> m_relOfMedia;
     QHash<QString, int> m_bookmarks;
@@ -317,6 +326,7 @@ private:
     void finishListLevel(const State &g);
     void finishPict(const State &g);
     void finishNote(const State &g);
+    void finishAtn();
     void finishHeader(const State &g);
     void finishShapeText(const State &g);
     QByteArray shapeAttributes(const char *type, double least, bool filled = true, bool strokedByDefault = false);
@@ -397,7 +407,7 @@ void Reader::routeText(const QString &s)
         }
         addText(story(), s, g.chr);
         break;
-    case Dest::FontTbl: case Dest::StyleDef: case Dest::BkmkStart: case Dest::BkmkEnd: case Dest::PnText: case Dest::SpName: case Dest::SpValue: case Dest::RevTbl:
+    case Dest::FontTbl: case Dest::StyleDef: case Dest::BkmkStart: case Dest::BkmkEnd: case Dest::PnText: case Dest::SpName: case Dest::SpValue: case Dest::RevTbl: case Dest::Atn:
         if (m_name.size() < 1000) m_name += s;
         break;
     case Dest::FldInst:
@@ -1097,6 +1107,7 @@ void Reader::popGroup()
             break;
         }
         case Dest::Footnote: finishNote(g); break;
+        case Dest::Atn: finishAtn(); break;
         case Dest::OldPprops:
             if (m_stack.size() >= 2 && m_oldPars.size() < 100000) {
                 m_oldPars.append(g.par);
@@ -1352,6 +1363,40 @@ void Reader::finishShapeText(const State &g)
     addRaw(story(), xml, m_stack[m_stack.size() - 2].chr, false);
 }
 
+void Reader::finishAtn()
+{
+    const QString v = m_name.trimmed();
+    m_name.clear();
+    if (m_stopped) return;
+    switch (m_atnWord) {
+    case H("atnid"): m_atnId = v.left(32); break;
+    case H("atnauthor"): m_atnAuthor = v.left(255); break;
+    case H("atnref"): m_atnRef = v.left(20); break;
+    case H("atndate"): m_atnDate = std::clamp<qint64>(v.toLongLong(), 0, 0xFFFFFFFFLL); break;
+    case H("atrfstart"): {
+        const QString key = v.left(20);
+        if (m_commentOf.contains(key)) break;   // (an id used again: its range is the first one)
+        if (m_commentCount >= kMaxComments) {
+            left(QStringLiteral("comments"), QCoreApplication::translate("jp::office::rtf", "Some comments were left out."));
+            break;
+        }
+        const int id = ++m_commentCount;
+        m_commentOf.insert(key, id);
+        m_commentStarted.insert(id);
+        addInline(story(), "<w:commentRangeStart w:id=\"" + num(id) + "\"/>");
+        break;
+    }
+    case H("atrfend"): {
+        const int id = m_commentOf.value(v.left(20), 0);
+        if (id == 0 || !m_commentStarted.contains(id) || m_commentEnded.contains(id)) break;   // (an end with no start, or a second one, is no more than a word)
+        m_commentEnded.insert(id);
+        addInline(story(), "<w:commentRangeEnd w:id=\"" + num(id) + "\"/>");
+        break;
+    }
+    default: break;
+    }
+}
+
 void Reader::finishNote(const State &g)
 {
     if (m_stories.empty()) return;
@@ -1360,6 +1405,35 @@ void Reader::finishNote(const State &g)
     std::unique_ptr<Story> s = std::move(m_stories.back());
     m_stories.pop_back();
     if (m_stopped) return;
+    if (s->comment) {
+        // (The comment's id is the one its range has, when the file's id for it was met there and not used for another comment's words.)
+        const QString key = m_atnRef.trimmed().left(20);
+        int id = m_commentOf.value(key, 0);
+        if (id == 0 || m_commentWords.contains(id)) {
+            id = ++m_commentCount;
+            if (!key.isEmpty() && !m_commentOf.contains(key)) m_commentOf.insert(key, id);
+        }
+        m_commentWords.insert(id);
+        QString date;
+        if (m_atnDate > 0) {
+            const int mon = (m_atnDate >> 16) & 15, day = (m_atnDate >> 11) & 31, year = 1900 + int((m_atnDate >> 20) & 511);
+            const QDateTime when(QDate(year, mon, day), QTime(int((m_atnDate >> 6) & 31), int(m_atnDate & 63)), Qt::UTC);
+            if (when.isValid()) date = when.toString(Qt::ISODate);
+        }
+        QByteArray xml = "<w:comment w:id=\"" + num(id) + "\" w:author=\"" + xmlEscape(m_atnAuthor.isEmpty() ? QStringLiteral("Unknown") : m_atnAuthor) + "\"";
+        if (!m_atnId.isEmpty()) xml += " w:initials=\"" + xmlEscape(m_atnId) + "\"";
+        if (!date.isEmpty()) xml += " w:date=\"" + date.toUtf8() + "\"";
+        xml += ">" + body + "</w:comment>";
+        m_atnId.clear(); m_atnAuthor.clear(); m_atnRef.clear(); m_atnDate = 0;
+        if (m_commentStarted.contains(id) && !m_commentEnded.contains(id)) {
+            m_commentEnded.insert(id);
+            addInline(story(), "<w:commentRangeEnd w:id=\"" + num(id) + "\"/>");
+        }
+        if (spend(xml.size())) m_commentsXml += xml;
+        Chr c = m_stack[m_stack.size() - 2].chr;
+        addRaw(story(), "<w:commentReference w:id=\"" + num(id) + "\"/>", c);
+        return;
+    }
     const int kind = s->endnote ? 1 : 0;
     // (A note that has no \chftn and stands inside superscript words has the words just before it, at most 16 letters, for its mark: those it begins with, else all of them.)
     QString mark;
@@ -1572,7 +1646,7 @@ void Reader::destWord(State &g, uint32_t h, bool has, int param, bool *handled)
     case H("revtbl"): enter(Dest::RevTbl); m_name.clear(); break;
     case H("oldcprops"): enter(Dest::OldCprops); g.chr = Chr(); break;
     case H("oldpprops"): enter(Dest::OldPprops); g.par = Par(); break;
-    case H("info"): case H("filetbl"): case H("listtext"): case H("pntext"): case H("pnseclvl"): case H("listname"): case H("upr"): case H("annotation"):
+    case H("info"): case H("filetbl"): case H("listtext"): case H("pntext"): case H("pnseclvl"): case H("listname"): case H("upr"):
     case H("xe"): case H("tc"): case H("tcn"): case H("rxe"): case H("txe"): case H("pgdsctbl"): case H("template"): case H("fchars"): case H("lchars"): case H("mmath"):
     case H("shprslt"): case H("nonesttables"): case H("levelnumbers"): case H("background"): case H("stylerestrictions"): case H("themedata"): case H("falt"): case H("panose"):
         g.dest = Dest::Skip;
@@ -1639,6 +1713,24 @@ void Reader::destWord(State &g, uint32_t h, bool has, int param, bool *handled)
         break;
     case H("bkmkstart"): enter(Dest::BkmkStart); m_name.clear(); break;
     case H("bkmkend"): enter(Dest::BkmkEnd); m_name.clear(); break;
+    case H("atrfstart"): case H("atrfend"): case H("atnid"): case H("atnauthor"): case H("atnref"): case H("atndate"): enter(Dest::Atn); m_atnWord = h; m_name.clear(); break;
+    case H("annotation"):
+        if (m_commentCount >= kMaxComments || m_stories.size() >= 3u || m_stopped || (!m_stories.empty() && m_stories.back()->comment)) {
+            g.dest = Dest::Skip;
+            g.owns = true;
+            left(QStringLiteral("comments"), QCoreApplication::translate("jp::office::rtf", "Some comments were left out."));
+            break;
+        }
+        enter(Dest::Footnote);
+        {
+            auto ns = std::make_unique<Story>();
+            ns->comment = true;
+            ns->part = QStringLiteral("/word/comments.xml");
+            m_stories.push_back(std::move(ns));
+        }
+        g.chr = Chr();
+        g.par = Par();
+        break;
     case H("pict"): enter(Dest::Pict); m_pict = Picture(); m_half = -1; break;
     case H("nesttableprops"): enter(Dest::NestProps); break;
     case H("pn"): enter(Dest::Pn); m_pn = PnScratch(); m_pn.any = true; break;
@@ -2041,7 +2133,8 @@ void Reader::word(uint32_t h, const char *name, int len, bool has, int param)
         m_star = false;
         switch (h) {
         case H("revtbl"): case H("oldcprops"): case H("oldpprops"): case H("fldinst"): case H("bkmkstart"): case H("bkmkend"): case H("listtable"): case H("listoverridetable"): case H("pn"): case H("nesttableprops"): case H("shpinst"):
-        case H("shppict"): case H("cs"): case H("ts"): case H("pntxtb"): case H("pntxta"): case H("txbxcontent"): case H("footnote"):
+        case H("shppict"): case H("cs"): case H("ts"): case H("pntxtb"): case H("pntxta"): case H("txbxcontent"): case H("footnote"): case H("annotation"):
+        case H("atrfstart"): case H("atrfend"): case H("atnid"): case H("atnauthor"): case H("atnref"): case H("atndate"):
             break;
         default:
             if (g.dest != Dest::Skip) {
@@ -2279,7 +2372,7 @@ void Reader::control()
                 break;
             }
             if (st().dest == Dest::FontTbl || st().dest == Dest::StyleDef || st().dest == Dest::Normal || st().dest == Dest::Header || st().dest == Dest::Footnote || st().dest == Dest::Field ||
-                st().dest == Dest::FldInst || st().dest == Dest::BkmkStart || st().dest == Dest::BkmkEnd || st().dest == Dest::LevelText || st().dest == Dest::PnText)
+                st().dest == Dest::FldInst || st().dest == Dest::BkmkStart || st().dest == Dest::BkmkEnd || st().dest == Dest::Atn || st().dest == Dest::LevelText || st().dest == Dest::PnText)
                 routeText(QString(QChar(c)));
         }
         break;
@@ -2350,6 +2443,10 @@ QByteArray Reader::build(const State &g)
         x += m_notesXml[kind] + "</" + tag + "s>";
         pkg.addPart(name, x, wml + (kind ? QStringLiteral("endnotes+xml") : QStringLiteral("footnotes+xml")));
         pkg.addRelationship(mainName, rel + (kind ? QStringLiteral("endnotes") : QStringLiteral("footnotes")), name);
+    }
+    if (!m_commentsXml.isEmpty()) {
+        pkg.addPart(QStringLiteral("/word/comments.xml"), QByteArray(kXmlHeader) + "<w:comments " + kNamespaces + ">" + m_commentsXml + "</w:comments>", wml + QStringLiteral("comments+xml"));
+        pkg.addRelationship(mainName, rel + QStringLiteral("comments"), QStringLiteral("/word/comments.xml"));
     }
     const QByteArray sect = "<w:sectPr>" + sectionPropertiesXml(m_sec, refs) + "</w:sectPr>";
     pkg.addPart(mainName, QByteArray(kXmlHeader) + "<w:document " + kNamespaces + "><w:body>" + (s.body.isEmpty() ? QByteArray("<w:p/>") : s.body) + sect + "</w:body></w:document>",
