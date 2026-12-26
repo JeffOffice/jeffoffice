@@ -288,14 +288,25 @@ SpellingWatch::SpellingWatch(Speller *speller) : m_speller(speller), m_files(new
 void SpellingWatch::watchFiles(const QStringList &files)
 {
     m_paths = files;
-    if (!m_files->files().isEmpty()) m_files->removePaths(m_files->files());
-    if (!m_files->directories().isEmpty()) m_files->removePaths(m_files->directories());
+    QStringList lists, folders;
     for (const QString &f : files) {
         const QFileInfo info(f);
         if (info.isDir()) continue;   // (a folder is not a list: it and the folder around it are not watched)
-        if (info.exists()) m_files->addPath(f);
-        if (info.dir().exists()) m_files->addPath(info.absolutePath());
+        if (info.exists()) lists << f;
+        if (info.dir().exists() && !folders.contains(info.absolutePath())) folders << info.absolutePath();
     }
+    // A folder that is watched stays watched: on the Mac a watch starts a moment after it is asked for, and a change made in that moment is told to nobody. A list put in place by a
+    // rename shows in its folder. The lists themselves are watched again, for one that is a new file by now.
+    const QStringList watchedFolders = m_files->directories(), watchedLists = m_files->files();
+    for (const QString &d : watchedFolders)
+        if (!folders.contains(d)) m_files->removePath(d);
+    if (!watchedLists.isEmpty()) m_files->removePaths(watchedLists);
+    for (const QString &f : std::as_const(lists)) m_files->addPath(f);
+    for (const QString &d : std::as_const(folders))
+        if (!watchedFolders.contains(d) && m_files->addPath(d)) {
+            ++m_folderStarts;
+            m_later->start();   // (the lists are read once more after it, for a change made before the watch had started)
+        }
 }
 
 void SpellingWatch::touched() { m_later->start(); }
