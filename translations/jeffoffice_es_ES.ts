@@ -450,6 +450,10 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">El número desde el que cuenta la primera diapositiva no se puede guardar en este tipo de fichero.</translation>
     </message>
     <message>
+        <source>The text styles of the notes master can't be saved in this kind of file.</source>
+        <translation type="unfinished">Los estilos de texto del patrón de notas no se pueden guardar en este tipo de fichero.</translation>
+    </message>
+    <message>
         <source>How objects are shown in the Grayscale and Black and White views can't be saved in this kind of file.</source>
         <translation type="unfinished">No se puede guardar en este tipo de fichero cómo se muestran los objetos en las vistas Escala de grises y Blanco y negro.</translation>
     </message>
@@ -488,6 +492,10 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>The captions of a movie are not kept in a document presentation file, so they were left out.</source>
         <translation type="unfinished">Los títulos de un vídeo no se conservan en un fichero de presentación de documento, así que se omitieron.</translation>
+    </message>
+    <message>
+        <source>A table's shadow that is a preset, slanted, or double one can't be saved in this kind of file.</source>
+        <translation type="unfinished">La sombra de una tabla predefinida, inclinada o doble no se puede guardar en este tipo de fichero.</translation>
     </message>
     <message>
         <source>Inner shadows can't be saved in this kind of file.</source>
@@ -948,6 +956,10 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Se omiten algunos efectos de las tablas: son demasiado grandes o apuntan a otra parte del fichero.</translation>
     </message>
     <message>
+        <source>Some effects of shapes and pictures are left out: they are too large, or they point to another part of the file.</source>
+        <translation type="unfinished">Algunos efectos de formas e imágenes se omiten: son demasiado grandes o apuntan a otra parte del fichero.</translation>
+    </message>
+    <message>
         <source>The file holds more than %1 MB of animation, transition, and other settings in all; what is past that is left out.</source>
         <translation type="unfinished">El fichero contiene más de %1 MB de configuración de animación, transición y otros ajustes en total; lo que supere ese límite se omite.</translation>
     </message>
@@ -974,6 +986,14 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <source>The number the first slide counts from in the file is too large or too small, so it is %1.</source>
         <translation type="unfinished">El número desde el que cuenta la primera diapositiva en el fichero es demasiado grande o demasiado pequeño, así que es %1.</translation>
+    </message>
+    <message>
+        <source>The notes master of the file is too large to keep, or a part of it is missing. Only its places, its background color, and the words of its header, footer, and date are read.</source>
+        <translation type="unfinished">El patrón de notas del fichero es demasiado grande para conservarlo, o falta una parte. Solo se leen sus marcadores de posición, su color de fondo y el texto de su encabezado, pie de página y fecha.</translation>
+    </message>
+    <message>
+        <source>The handout master of the file is too large to keep, or a part of it is missing. Only its places, its background color, and the words of its header, footer, and date are read.</source>
+        <translation type="unfinished">El patrón de documento del fichero es demasiado grande para conservarlo, o falta una parte. Solo se leen sus marcadores de posición, su color de fondo y el texto de su encabezado, pie de página y fecha.</translation>
     </message>
     <message>
         <source>The file has no presentation in it: %1</source>
@@ -2186,6 +2206,10 @@ No se puede abrir el fichero.</translation>
         <translation type="unfinished">%1 es demasiado grande para incluirlo en esta presentación: con él, el fichero no se podría volver a abrir.</translation>
     </message>
     <message>
+        <source>This table has a set of linked effects from its file, and a shadow here would replace them. To use Shadow, take those effects off in the program that made the file.</source>
+        <translation type="unfinished">Esta tabla tiene un conjunto de efectos vinculados desde su fichero, y una sombra aquí los reemplazaría. Para usar Sombra, quite esos efectos en el programa que creó el fichero.</translation>
+    </message>
+    <message>
         <source>This file has more properties than %1 reads, so this choice can't be kept.</source>
         <translation type="unfinished">Este fichero tiene más propiedades de las que lee %1, así que esta opción no se puede mantener.</translation>
     </message>
@@ -2296,6 +2320,14 @@ No se puede abrir el fichero.</translation>
     <message>
         <source>All Files (*)</source>
         <translation type="unfinished">Todos los ficheros (*)</translation>
+    </message>
+    <message>
+        <source>This table has a set of linked effects from its file, and an effect set here would replace them. To change its effects, take those off in the program that made the file.</source>
+        <translation type="unfinished">Esta tabla tiene un conjunto de efectos vinculados de su fichero, y un efecto establecido aquí los reemplazaría. Para cambiar sus efectos, quítelos en el programa que creó el fichero.</translation>
+    </message>
+    <message>
+        <source>This table has a shadow in a set of linked effects from its file, and a glow, reflection, or soft edge set here would replace it. To use them, choose No Shadow on the Table Design tab first.</source>
+        <translation type="unfinished">Esta tabla tiene una sombra en un conjunto de efectos vinculados de su fichero, y un iluminado, reflexión o bordes suaves establecido aquí la reemplazaría. Para usarlos, elija primero Sin sombra en la pestaña Diseño de tabla.</translation>
     </message>
 </context>
 <context>
@@ -2444,6 +2476,13 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
     </message>
 </context>
 <context>
+    <name>jp::KeptPartsRow</name>
+    <message>
+        <source>Parts of the file that this program does not show or use, but keeps so that saving does not lose them, such as embedded objects, macro projects, and printer settings. They can hold information that no page shows. This list is for you to read: Inspect does not remove them.</source>
+        <translation type="unfinished">Partes del fichero que este programa no muestra ni usa, pero conserva para que al guardar no se pierdan, como objetos incrustados, proyectos de macros y configuración de impresora. Pueden contener información que ninguna página muestra. Esta lista es para que la revise: Inspeccionar no las elimina.</translation>
+    </message>
+</context>
+<context>
     <name>jp::LinkDialog</name>
     <message>
         <source>A web page or a file</source>
@@ -2479,6 +2518,21 @@ No se encontraron los ficheros de la Ayuda junto al programa. Volver a instalar 
     <message>
         <source>Link to File</source>
         <translation>Vincular a fichero</translation>
+    </message>
+</context>
+<context>
+    <name>jp::ListDialogs</name>
+    <message>
+        <source>This file is not a picture JeffOffice can use. Choose a PNG, JPEG, GIF, or BMP file.</source>
+        <translation type="unfinished">Este fichero no es una imagen que JeffOffice pueda usar. Seleccione un fichero PNG, JPEG, GIF o BMP.</translation>
+    </message>
+    <message>
+        <source>This file could not be opened. Choose another picture.</source>
+        <translation type="unfinished">No se pudo abrir este fichero. Seleccione otra imagen.</translation>
+    </message>
+    <message>
+        <source>This picture file is larger than %1 MB. Choose a smaller picture.</source>
+        <translation type="unfinished">Este fichero de imagen es mayor de %1 MB. Seleccione una imagen más pequeña.</translation>
     </message>
 </context>
 <context>
@@ -3012,6 +3066,10 @@ The password couldn't be put on the file.</source>
 No se pudo aplicar la contraseña al fichero.</translation>
     </message>
     <message>
+        <source>Line breaks were put in for the first %1 pages only. The rest of the file has a line break at the end of each paragraph.</source>
+        <translation type="unfinished">Los saltos de línea se insertaron solo en las primeras %1 páginas. El resto del fichero tiene un salto de línea al final de cada párrafo.</translation>
+    </message>
+    <message>
         <source>This document came from a web page, which %1 doesn't write over, so it is saved as a new .docx file.</source>
         <translation type="unfinished">Este documento procede de una página web, que %1 no sobrescribe; por eso se guarda como un nuevo fichero .docx.</translation>
     </message>
@@ -3056,6 +3114,10 @@ No se pudo aplicar la contraseña al fichero.</translation>
         <translation type="unfinished">Crea un fichero PDF/A-1b: todas las fuentes van incluidas en el fichero, así que se verá igual dentro de años.</translation>
     </message>
     <message>
+        <source>The file will hold the words of the document and nothing else: no fonts, pictures, or tables' borders. Choose how the characters and line ends are written. A line break comes at the end of each paragraph, and at the end of each line of the page if you choose Insert line breaks. A character the encoding can't hold is saved as a question mark.</source>
+        <translation type="unfinished">El fichero contendrá solo las palabras del documento y nada más: ni tipos de letra, imágenes ni bordes de tablas. Elija cómo se escriben los caracteres y los finales de línea. Se inserta un salto de línea al final de cada párrafo y, al final de cada línea de la página, si elige Insertar saltos de línea. Un carácter que la codificación no puede representar se guarda como un signo de interrogación.</translation>
+    </message>
+    <message>
         <source>PDF/A is turned off, because a PDF with a password can't be a PDF/A file.</source>
         <translation type="unfinished">PDF/A está desactivado, porque un PDF con contraseña no puede ser un fichero PDF/A.</translation>
     </message>
@@ -3064,16 +3126,16 @@ No se pudo aplicar la contraseña al fichero.</translation>
         <translation type="unfinished">El tamaño mínimo hace que las imágenes no tengan más de 150 píxeles por pulgada, para que el fichero sea más pequeño.</translation>
     </message>
     <message>
+        <source>The text file has the words of the document's main text only. These are not in it: %1.</source>
+        <translation type="unfinished">El fichero de texto contiene solo las palabras del texto principal del documento. No incluye: %1.</translation>
+    </message>
+    <message>
         <source>This makes a message file. Nothing is sent. Open the file in your email program, add who it is for, and send it.</source>
         <translation type="unfinished">Esto crea un fichero de mensaje. No se envía nada. Abra el fichero en su programa de correo electrónico, añada los destinatarios y envíelo.</translation>
     </message>
     <message>
         <source>The document, as a file</source>
         <translation type="unfinished">El documento, como fichero</translation>
-    </message>
-    <message>
-        <source>The file will hold the words of the document and nothing else: no fonts, pictures, or tables' borders. Choose how the characters and line ends are written. A line break comes at the end of each paragraph. A character the encoding can't hold is saved as a question mark.</source>
-        <translation type="unfinished">El fichero contendrá solo las palabras del documento: sin fuentes, imágenes ni bordes de tablas. Elija cómo se escriben los caracteres y los finales de línea. Se inserta un salto de línea al final de cada párrafo. Los caracteres que la codificación no admite se guardan como signos de interrogación.</translation>
     </message>
     <message>
         <source>This file has more properties than %1 reads, so the mark can't be added.</source>
@@ -3535,6 +3597,17 @@ No se pudo aplicar la contraseña al fichero.</translation>
     </message>
 </context>
 <context>
+    <name>jp::office::KeptParts</name>
+    <message>
+        <source>Preview picture of the file</source>
+        <translation type="unfinished">Imagen de vista previa del fichero</translation>
+    </message>
+    <message>
+        <source>List of the people who worked on the file</source>
+        <translation type="unfinished">Lista de las personas que trabajaron en el fichero</translation>
+    </message>
+</context>
+<context>
     <name>jp::office::Privacy</name>
     <message>
         <source>The file is not a package that could be read.</source>
@@ -3793,12 +3866,20 @@ No se pudo aplicar la contraseña al fichero.</translation>
         <translation type="unfinished">El fichero está dañado: no se pueden distinguir sus hojas.</translation>
     </message>
     <message>
+        <source>document properties that could not be read (the file's list of them is too large or damaged, or a value in it is too long): left out</source>
+        <translation type="unfinished">No se pudieron leer las propiedades del documento (la lista de propiedades del fichero es demasiado grande o está dañada, o un valor de la lista es demasiado largo): se omitieron las propiedades</translation>
+    </message>
+    <message>
         <source>page headers and footers this program cannot keep (for example text styles, pictures, or page styles past the most a file keeps), which are left out</source>
         <translation type="unfinished">encabezados y pies de página que este programa no puede conservar (por ejemplo, estilos de texto, imágenes o estilos de página más allá del máximo que admite un fichero), que se omiten</translation>
     </message>
     <message>
         <source>The sheet has more columns defined than any real file has.</source>
         <translation type="unfinished">La hoja tiene más columnas definidas que cualquier fichero real.</translation>
+    </message>
+    <message>
+        <source>what buttons open (a web address, a file, or a program)</source>
+        <translation type="unfinished">a qué abren los botones (una dirección web, un fichero o un programa)</translation>
     </message>
     <message>
         <source>A text in this file is longer than any real file's.</source>
@@ -3865,6 +3946,10 @@ No se pudo aplicar la contraseña al fichero.</translation>
     <message>
         <source>the setup of %1 of the %2 pivot tables in the file (%3their cells stay as ordinary cells)</source>
         <translation type="unfinished">la configuración de %1 de las %2 tablas dinámicas del fichero (%3sus celdas se mantienen como celdas normales)</translation>
+    </message>
+    <message>
+        <source>file, picture, and table controls</source>
+        <translation type="unfinished">controles de fichero, imagen y tabla</translation>
     </message>
 </context>
 <context>
@@ -4311,6 +4396,13 @@ No se pudo aplicar la contraseña al fichero.</translation>
     <message>
         <source>embedded objects made in another kind of file (kept as pictures)</source>
         <translation type="unfinished">objetos incrustados creados en otro tipo de fichero (se conservan como imágenes)</translation>
+    </message>
+</context>
+<context>
+    <name>rtf</name>
+    <message>
+        <source>notes whose words could not be found in the file</source>
+        <translation type="unfinished">notas cuyas palabras no se encontraron en el fichero</translation>
     </message>
 </context>
 </TS>
