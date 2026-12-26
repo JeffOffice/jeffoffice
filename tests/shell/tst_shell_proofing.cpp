@@ -13,7 +13,11 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLabel>
-#include <QFileSystemWatcher>
+#include <QElapsedTimer>
+#include <QSemaphore>
+#include <QThread>
+#include <atomic>
+#include <memory>
 #include <QLineEdit>
 #include <QLockFile>
 #include <QListWidget>
@@ -295,10 +299,50 @@ private Q_SLOTS:
         QVERIFY(!QFileInfo::exists(dir.path() + QStringLiteral(".lock")));
         SpellingWatch *watch = s.watch();
         watch->watchFiles({dir.path()});
-        QFileSystemWatcher *files = watch->findChild<QFileSystemWatcher *>();
-        QVERIFY(files);
-        QVERIFY(files->files().isEmpty());
-        QVERIFY(files->directories().isEmpty());   // (neither the folder nor the busy folder around it)
+        QVERIFY(watch->pathsWatched().isEmpty());   // (neither the folder nor the busy folder around it)
+    }
+
+    // Issue 567: the system's file watch once never answered on the main thread, and the program never opened. The watch is called on a thread of its own, and the end of the program waits for it
+    // a short time only. The hook makes the system's call wait, as it did there (a wait that ends by itself after a few seconds, so that this test can never hang).
+    void aWatchThatNeverAnswersHoldsUpNeitherStartNorExit()
+    {
+        struct Reset {
+            ~Reset() { SpellingWatch::setThreadHookForTest({}); }
+        } reset;
+        auto entered = std::make_shared<QSemaphore>(), release = std::make_shared<QSemaphore>();
+        auto where = std::make_shared<std::atomic<QThread *>>(nullptr);
+        SpellingWatch::setThreadHookForTest([entered, release, where] {
+            where->store(QThread::currentThread());
+            entered->release();
+            release->tryAcquire(1, 5000);
+        });
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("words.txt"));
+        QElapsedTimer clock;
+        clock.start();
+        {
+            Speller s(path);
+            SpellingWatch *watch = s.watch();   // (the start: returns while the call is still waiting)
+            QVERIFY(watch);
+            QVERIFY(clock.elapsed() < 3000);
+            QVERIFY(entered->tryAcquire(1, 30000));
+            QVERIFY(where->load() != QThread::currentThread());
+            QVERIFY(release->available() == 0);   // (still waiting)
+            clock.restart();
+            QCOMPARE(watch->stop(50), 1);   // (the end: the thread did not end in its time, and is let go of)
+            QVERIFY(clock.elapsed() < 3000);
+            release->release();
+        }
+        QVERIFY(clock.elapsed() < 3000);
+    }
+
+    void aWatchThatIsNotHeldUpEndsAtOnce()
+    {
+        QTemporaryDir dir;
+        Speller s(dir.filePath(QStringLiteral("words.txt")));
+        SpellingWatch *watch = s.watch();
+        QCOMPARE(watch->stop(30000), 0);
+        QCOMPARE(watch->stop(30000), 0);   // (said twice: nothing left to end)
     }
 
     void aLockFileLeftByAProgramThatEndedIsSteppedOver()
