@@ -105,6 +105,8 @@ public:
     void setFooterActions(const QList<QAction *> &a) { m_footer = a; }
     void setCurrent(const QString &id);
     void reload();   // refill the inline row from the provider
+    // What the provider gives changed: the row is filled again, with its place and its scroll kept. Out of sight that waits until the gallery shows, and while a tile is pressed until it is let go.
+    void refresh();
     void setTitle(const QString &title);   // its name for screen readers
     // The items it offers (the provider's, else those set) and the choosing of one as a click does (for the command search).
     QVector<GalleryItem> items() const { return m_provider ? m_provider() : m_items; }
@@ -130,6 +132,7 @@ private:
     int m_cols;
     int m_moreCols = 0;
     QString m_current;
+    bool m_stale = false, m_pressed = false;
 };
 
 // A drop-down button that opens a grid of items (shapes, TextArt, page parts...).
