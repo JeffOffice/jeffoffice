@@ -5,6 +5,7 @@
 #include "core/blipeffects.h"
 
 #include "io/odpexport_p.h"
+#include "io/heldsave.h"
 #include "io/presentationfile.h"
 #include "io/pptxreview.h"
 
@@ -1221,7 +1222,11 @@ QByteArray Exporter::run(QString *error)
 
 QByteArray exportOdp(const Document &doc, bool asTemplate, QString *error, QStringList *skipped, bool namesOut)
 {
-    odpw::Exporter exporter(doc, asTemplate, skipped);
+    // (held to what the reader of this kind of file takes, as a .pptx save is; the copy lives as long as the writer)
+    QStringList told;
+    const std::unique_ptr<Document> held = holdToOdpReader(doc, &told);
+    if (skipped) *skipped += told;
+    odpw::Exporter exporter(held ? *held : doc, asTemplate, skipped);
     exporter.setNamesOut(namesOut);
     return exporter.run(error);
 }
