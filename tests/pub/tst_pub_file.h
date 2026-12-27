@@ -176,6 +176,8 @@ private Q_SLOTS:
     void pubFirstPageMarkedSpecialIsKept();
     void pubContentWithNoObjectIsRefused();
     void pubShadowFromLineColor();
+    void pubEffectsKeptOrTold_data();
+    void pubEffectsKeptOrTold();
     void pubLineCornersRoundTrip();
     void pubCompoundLinesRoundTrip();
     void compoundLinesAreDrawnInBands();
