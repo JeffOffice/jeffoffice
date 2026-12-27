@@ -73,13 +73,13 @@ QByteArray linesShapeBook(const QString &bodyAttributes, int count, int size, bo
     return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1905000, sp)), {});
 }
 
-// A shape that says "resize shape to fit text", with no words yet, 240 by 30 points.
-QByteArray growShapeBook()
+// A shape that says "resize shape to fit text", with no words yet, `width` by 30 points, of the preset (a rounded rectangle gives its words less room than the rectangle does).
+QByteArray growShapeBook(const QString &preset = QStringLiteral("rect"), int width = 3048000)
 {
-    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"381000\"/></a:xfrm>"
-                                      "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr><a:spAutoFit/></a:bodyPr><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\" sz=\"1600\"/></a:p></xdr:txBody></xdr:sp>");
+    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"%2\" cy=\"381000\"/></a:xfrm>"
+                                      "<a:prstGeom prst=\"%1\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr><a:spAutoFit/></a:bodyPr><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\" sz=\"1600\"/></a:p></xdr:txBody></xdr:sp>").arg(preset).arg(width);
     const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
-    return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 381000, sp)), {});
+    return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, width, 381000, sp)), {});
 }
 
 // A shape with two paragraphs whose settings are written out: the first a share of the line with room before and after, hung in from the left and centered, the second a line of fixed points and right aligned.
@@ -859,6 +859,11 @@ private Q_SLOTS:
         const auto check = [&](const char *what) {
             const double now = layer->boxNow(liveId(e)).h;
             QVERIFY2(std::abs(edit->geometry().height() - layer->deviceRect(liveId(e), grid::Pane::Body).height()) <= 2, what);
+            // The shape is as tall as the editor's own words and the room round them (a unit of the sheet is a pixel at zoom 1; the room is 3.6 points above and below; the tolerance is
+            // a pixel for the frame's rounding and half a pixel for each line's).
+            const double zoom = e.view()->zoom();
+            const double words = edit->document()->size().height() + 2 * 3.6 * 96.0 / 72.0 * zoom;
+            QVERIFY2(std::abs(now * zoom - words) <= 1 + 0.5 * edit->document()->blockCount(), qPrintable(QStringLiteral("%1: the shape is %2 pixels, its words and room %3").arg(QLatin1String(what)).arg(now * zoom).arg(words)));
             if (now > last + 0.5) ++grew;
             if (now < last - 0.5) ++shrank;
             last = now;
@@ -889,6 +894,49 @@ private Q_SLOTS:
         stack->undo();
         QVERIFY(e.settle());
         QVERIFY(std::abs(layer->boxNow(liveId(e)).h - was) <= 0.5);
+    }
+
+    // The size a shape that fits its text has on the sheet when the edit ends is the one it was showing, kept when the sheet is zoomed in the middle of the edit, saved, and read back
+    // (a rounded rectangle's room for words depends on its size, so a size measured from the first one is another size).
+    void aRoundedShapeKeepsTheSizeItShowedWhenTheEditEnds()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(growShapeBook(QStringLiteral("roundRect"), 1143000)) && e.settle());
+        grid::ObjectLayer *layer = e.win.w.objects()->layer();
+        const int id = liveId(e);
+        layer->select(id);
+        QVERIFY(e.settle());
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        for (int line = 0; line < 4; ++line) {
+            QTest::keyClicks(edit, QStringLiteral("many words fill"));
+            QTest::keyClick(edit, Qt::Key_Return);
+            if (line == 1) {
+                const double beforeZoom = layer->boxNow(id).h;
+                e.view()->setZoom(1.5);
+                QApplication::processEvents();
+                QVERIFY2(std::abs(layer->boxNow(id).h - beforeZoom) <= 0.5, "a zoom in the edit put the shape back to the size the workbook has");
+            }
+        }
+        const double shown = layer->boxNow(id).h;
+        QVERIFY2(shown > 60, qPrintable(QString::number(shown)));
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+        const double kept = layer->boxNow(liveId(e)).h;   // (the step puts the shape back as another object)
+        QVERIFY2(std::abs(kept - shown) <= 0.5, qPrintable(QString::number(kept) + QStringLiteral(" of ") + QString::number(shown)));
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        EditWindow second;
+        second.win.w.resize(1100, 700);
+        QVERIFY(second.win.open(e.copyOfFile()) && second.settle());
+        const grid::ObjectLayer *again = second.win.w.objects()->layer();
+        double reopened = 0;
+        for (int i = 0; i < again->count(); ++i)
+            if (!again->isDeleted(again->object(i).id)) reopened = again->boxNow(again->object(i).id).h;
+        QVERIFY2(std::abs(reopened - shown) <= 0.5, qPrintable(QString::number(reopened) + QStringLiteral(" of ") + QString::number(shown)));
     }
 
     void whatIsCopiedHoldsNoLineHeightOfTheEditor()
