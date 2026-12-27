@@ -694,6 +694,8 @@ public:
     // The name given another name: every formula (the cells', the rules', the other names') that uses it follows, and `record` says what they were, for undoRenameName. A change of capitals alone
     // changes nothing (formulas read a name in any case).
     void renameName(int scope, const QString &oldName, const QString &newName, SheetRewrite *record);
+    // The rules of validation and of conditional formatting of a sheet, each use of one of `names` written with `prefix` in front (a sheet copy's rules reading names that stayed on the sheet it is a copy of).
+    void qualifyNamesInRules(int sheet, const QStringList &names, const QString &prefix);
     void undoRenameName(int scope, const QString &oldName, const QString &newName, const SheetRewrite &record);
     qint64 nameCount() const { return qint64(m_names.size()); }
     // The color of a sheet's tab, and the default sizes (see SheetFormat), put back.
@@ -1017,6 +1019,7 @@ private:
     void tellGoneBlock(int sheet, qint32 formula, const CellRange &was, const CellRange &keep, quint32 row0, quint32 col0) const;
     void tellGone(int sheet, quint32 rowId, quint32 colId) const;
     void nameTextsChanged();
+    void renameNamesInRules(int sheet, const QString &oldName, const QString &newName, const std::function<bool(const QString &)> &applies, SheetRewrite *record);
     void adjustValidations(const StructEdit &edit, const QStringList &sheetNames, EditRecord *record);
     void adjustConditionalFormats(const StructEdit &edit, const QStringList &sheetNames, EditRecord *record);
     void adjustSparklines(const StructEdit &edit, const QStringList &sheetNames, EditRecord *record);

@@ -907,17 +907,34 @@ bool EditSession::applySheetEdits(Step *step, bool forward, Calculation *calc, W
                     for (const auto &[r, c, text] : changes) calc->setFormula(made, r, c, text);
                 }
                 if (!e.namesLeft.isEmpty()) {
-                    // (a name of the first sheet alone that stayed behind is read from the first sheet: written with its name in front, it is the same name there as here, whatever the copy has of that text)
-                    std::vector<std::tuple<quint32, quint32, QString>> changes;
+                    // (a name of the first sheet alone that stayed behind is read from the first sheet: written with its name in front, it is the same name there as here, whatever the copy has of that text.
+                    // A formula is looked at for a name only if it holds the name's letters: a sheet of many formulas and a list of many names is a cheap look for each pair, and a full read for few.)
                     const QString prefix = jp::office::sheet::sheetNamePrefix(e.copyOfName);
-                    calc->forEachFormulaText([&](int s, quint32 r, quint32 c, const QString &text) {
-                        if (s != made) return;
+                    auto qualified = [&](const QString &text) {
                         QString now = text;
                         for (const QString &n : e.namesLeft)
-                            now = jp::office::sheet::renameNameInFormula(now, n, prefix + n, [](const QString &written) { return written.isEmpty(); });
+                            if (now.contains(n, Qt::CaseInsensitive)) now = jp::office::sheet::renameNameInFormula(now, n, prefix + n, [](const QString &written) { return written.isEmpty(); });
+                        return now;
+                    };
+                    std::vector<std::tuple<quint32, quint32, QString>> changes, arrays;
+                    calc->forEachFormulaText([&](int s, quint32 r, quint32 c, const QString &text) {
+                        if (s != made) return;
+                        const QString now = qualified(text);
                         if (now != text) changes.emplace_back(r, c, now);
                     });
+                    calc->forEachArrayFormulaText([&](int s, quint32 r, quint32 c, const QString &text) {
+                        if (s != made) return;
+                        const QString now = qualified(text);
+                        if (now != text) arrays.emplace_back(r, c, now);
+                    });
                     for (const auto &[r, c, text] : changes) calc->setFormula(made, r, c, text);
+                    for (const auto &[r, c, text] : arrays) {
+                        jp::office::sheet::Calculation::CellContent content = calc->content(made, r, c, false);
+                        content.formula = text;
+                        calc->dissolveArrayAt(made, r, c);
+                        calc->putArray(made, r, c, content);
+                    }
+                    calc->qualifyNamesInRules(made, e.namesLeft, prefix);
                 }
                 // (a new sheet prints as the defaults say, a copy as the sheet it is a copy of does now, and the file is told of it)
                 m_pages.addSheet(e.kind == SheetEdit::Kind::Copy ? m_pages.sheet(e.copyOf) : jp::office::sheet::PageSetup(), e.kind == SheetEdit::Kind::Copy);

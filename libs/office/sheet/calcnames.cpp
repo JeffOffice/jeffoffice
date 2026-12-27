@@ -64,6 +64,49 @@ void Calculation::setNameTagged(int scope, const QString &name, bool has, const 
     nameTextsChangedFor({name});
 }
 
+// The rules of validation and of conditional formatting of a sheet, with a name written anew in their formulas (`record`, when given, keeps what they were).
+void Calculation::renameNamesInRules(int si, const QString &oldName, const QString &newName, const std::function<bool(const QString &)> &applies, SheetRewrite *record)
+{
+    Sheet &s = m_sheets[size_t(si)];
+    bool rulesChanged = false;
+    QVector<Validation> validations = s.validations;
+    for (Validation &v : validations) {
+        bool c1 = false, c2 = false;
+        v.formula1 = renameNameInFormula(v.formula1, oldName, newName, applies, &c1);
+        v.formula2 = renameNameInFormula(v.formula2, oldName, newName, applies, &c2);
+        rulesChanged = rulesChanged || c1 || c2;
+    }
+    if (rulesChanged) {
+        if (record) record->validations.push_back({si, s.validations});
+        s.validations = validations;
+        forgetRuleIndex();
+    }
+    bool cfChanged = false;
+    QVector<CondRule> rules = s.conditionalFormats;
+    for (CondRule &r : rules) {
+        bool c1 = false, c2 = false;
+        r.formula1 = renameNameInFormula(r.formula1, oldName, newName, applies, &c1);
+        r.formula2 = renameNameInFormula(r.formula2, oldName, newName, applies, &c2);
+        cfChanged = cfChanged || c1 || c2;
+        for (CondValue &v : r.values)
+            if (v.type == CondValue::Type::Formula) {
+                bool cv = false;
+                v.value = renameNameInFormula(v.value, oldName, newName, applies, &cv);
+                cfChanged = cfChanged || cv;
+            }
+    }
+    if (cfChanged) {
+        if (record) record->conditionalFormats.push_back({si, s.conditionalFormats});
+        s.conditionalFormats = rules;
+    }
+}
+
+void Calculation::qualifyNamesInRules(int sheet, const QStringList &names, const QString &prefix)
+{
+    if (sheet < 0 || sheet >= int(m_sheets.size())) return;
+    for (const QString &n : names) renameNamesInRules(sheet, n, prefix + n, [](const QString &written) { return written.isEmpty(); }, nullptr);
+}
+
 void Calculation::renameName(int scope, const QString &oldName, const QString &newName, SheetRewrite *record)
 {
     if (oldName.toUpper() == newName.toUpper()) return;   // (only the capitals differ: formulas read it the same)
@@ -109,38 +152,7 @@ void Calculation::renameName(int scope, const QString &oldName, const QString &n
                 record->rewritten.push_back({si, rowOf(m_nodes[id]), colOf(m_nodes[id]), m_nodes[id].rowId, m_nodes[id].colId, c && (c->flags & DataTable)});
             }
         }
-        // the rules of validation and of conditional formatting
-        bool rulesChanged = false;
-        QVector<Validation> validations = s.validations;
-        for (Validation &v : validations) {
-            bool c1 = false, c2 = false;
-            v.formula1 = renameNameInFormula(v.formula1, oldName, newName, applies, &c1);
-            v.formula2 = renameNameInFormula(v.formula2, oldName, newName, applies, &c2);
-            rulesChanged = rulesChanged || c1 || c2;
-        }
-        if (rulesChanged) {
-            record->validations.push_back({si, s.validations});
-            s.validations = validations;
-            forgetRuleIndex();
-        }
-        bool cfChanged = false;
-        QVector<CondRule> rules = s.conditionalFormats;
-        for (CondRule &r : rules) {
-            bool c1 = false, c2 = false;
-            r.formula1 = renameNameInFormula(r.formula1, oldName, newName, applies, &c1);
-            r.formula2 = renameNameInFormula(r.formula2, oldName, newName, applies, &c2);
-            cfChanged = cfChanged || c1 || c2;
-            for (CondValue &v : r.values)
-                if (v.type == CondValue::Type::Formula) {
-                    bool cv = false;
-                    v.value = renameNameInFormula(v.value, oldName, newName, applies, &cv);
-                    cfChanged = cfChanged || cv;
-                }
-        }
-        if (cfChanged) {
-            record->conditionalFormats.push_back({si, s.conditionalFormats});
-            s.conditionalFormats = rules;
-        }
+        renameNamesInRules(si, oldName, newName, applies, record);
     }
     // the other names' texts (a name belongs to the sheet its key says, or to the workbook)
     for (auto it = m_names.begin(); it != m_names.end(); ++it) {
