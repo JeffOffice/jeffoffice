@@ -978,6 +978,7 @@ void Reader::dropUnusedEffectSounds()
         for (const QString &id : deck::timingSoundIds(page->props.value(QStringLiteral("timingXml")).toString())) unused.remove(id);
     auto scan = [&](const ItemList &items) {
         walkItems(items, [&](const ItemPtr &it) {
+            unused.remove(it->clickSoundMedia);
             if (it->type() != ItemType::Picture) return;
             const auto &pic = static_cast<const PictureItem &>(*it);
             unused.remove(pic.mediaId);

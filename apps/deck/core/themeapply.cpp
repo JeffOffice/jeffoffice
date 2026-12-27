@@ -435,6 +435,7 @@ private:
     void carry(Item *it)
     {
         fill(it->fill);
+        it->clickSoundMedia = media(it->clickSoundMedia);
         switch (it->type()) {
         case ItemType::Text: {
             auto *t = static_cast<TextItem *>(it);

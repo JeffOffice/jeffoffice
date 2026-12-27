@@ -380,7 +380,7 @@ bool writeKeptBlipExtension(QXmlStreamWriter &w, DrawingWriteContext &ctx, const
     return true;
 }
 
-void writeKeptClick(QXmlStreamWriter &w, DrawingWriteContext &ctx, const QString &kept)
+void writeKeptClick(QXmlStreamWriter &w, DrawingWriteContext &ctx, const QString &kept, const std::function<void()> &sound)
 {
     if (ctx.slideCount <= 0 || kept.isEmpty()) return;
     const QString target = kept.section(QChar(0x1F), 0, 0);
@@ -393,13 +393,17 @@ void writeKeptClick(QXmlStreamWriter &w, DrawingWriteContext &ctx, const QString
     in.readNext();
     in.readNext();
     in.readNext();   // (past the wrapper's start)
+    int depth = 0;
+    bool soundDone = !sound;
     while (!in.atEnd() && !(in.isEndElement() && in.name() == QLatin1String("k"))) {
         if (in.hasError()) return;
         // (by the names as the file wrote them: the writer's own namespace handling would rename the prefixes)
         if (in.isStartElement()) {
+            if (depth++ == 1 && !soundDone) sound(), soundDone = true;
             w.writeStartElement(in.qualifiedName().toString());
             for (const QXmlStreamAttribute &a : in.attributes()) w.writeAttribute(a.qualifiedName().toString(), a.value().toString());
         } else if (in.isEndElement()) {
+            if (--depth == 0 && !soundDone) sound(), soundDone = true;
             w.writeEndElement();
         } else if (in.isCharacters()) {
             w.writeCharacters(in.text().toString());
@@ -419,9 +423,13 @@ QString actionWithExtras(const QString &action, const QString &extras)
     return had;
 }
 
-void writeLinkExtras(QXmlStreamWriter &w, const QString &extras)
+void writeLinkExtras(QXmlStreamWriter &w, const QString &extras, const std::function<void()> &sound)
 {
-    if (extras.isEmpty()) return;
+    if (extras.isEmpty()) {
+        if (sound) sound();
+        return;
+    }
+    bool soundDone = !sound;
     QXmlStreamReader in(QStringLiteral("<k xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">") + extras + QStringLiteral("</k>"));
     in.readNext();
     in.readNext();
@@ -436,11 +444,15 @@ void writeLinkExtras(QXmlStreamWriter &w, const QString &extras)
                     if (name != QLatin1String("action") && name != QLatin1String("r:id")) w.writeAttribute(name, a.value().toString());
                 }
             } else {
+                if (!soundDone) sound(), soundDone = true;
                 w.writeStartElement(in.qualifiedName().toString());
                 for (const QXmlStreamAttribute &a : in.attributes()) w.writeAttribute(a.qualifiedName().toString(), a.value().toString());
             }
         } else if (in.isEndElement()) {
-            if (--depth <= 0) return;
+            if (--depth <= 0) {
+                if (!soundDone) sound();
+                return;
+            }
             w.writeEndElement();
         } else if (in.isCharacters() && depth > 0) {
             w.writeCharacters(in.text().toString());
@@ -494,60 +506,70 @@ bool linkClickParts(DrawingWriteContext &ctx, const QString &link, QString *rId,
     return !rId->isEmpty();
 }
 
+// The part a movie's or sound's bytes are stored in, once for each media id, beside the pictures, as the presentation program does; empty when there are no bytes.
+static QString mediaPart(DrawingWriteContext &ctx, const QString &mediaId, bool video)
+{
+    if (mediaId.isEmpty() || !ctx.package || !ctx.mediaParts || !ctx.mediaBytes) return QString();
+    const QString key = QStringLiteral("media:") + mediaId;
+    QString part = ctx.mediaParts->value(key);
+    if (part.isEmpty()) {
+        QString contentType, extension;
+        const QByteArray bytes = ctx.mediaBytes(mediaId, &contentType, &extension);
+        static const QRegularExpression plain(QStringLiteral("^[a-z0-9]{1,8}$"));
+        extension = extension.toLower();
+        if (!plain.match(extension).hasMatch()) extension = QStringLiteral("bin");
+        if (contentType.isEmpty()) contentType = video ? QStringLiteral("video/unknown") : QStringLiteral("audio/unknown");
+        if (!bytes.isEmpty()) {
+            const QStringList taken = ctx.mediaParts->values();
+            int n = 1;
+            do {
+                part = QStringLiteral("/ppt/media/media%1.%2").arg(n++).arg(extension);
+            } while (taken.contains(part));
+            ctx.package->addPart(part, bytes, contentType);
+            ctx.mediaParts->insert(key, part);
+        }
+    }
+    return part;
+}
+
+QString relateSound(DrawingWriteContext &ctx, const QString &mediaId)
+{
+    const QString part = mediaPart(ctx, mediaId, false);
+    return part.isEmpty() ? QString() : relate(ctx, QStringLiteral("audio"), part);
+}
+
 MediaRelations relateMedia(DrawingWriteContext &ctx, const PictureItem &p)
 {
     MediaRelations r;
     const bool video = p.mediaKind == QLatin1String("video");
     if (!video && p.mediaKind != QLatin1String("audio")) return r;
     const QString type = video ? QStringLiteral("video") : QStringLiteral("audio");
-    if (!p.mediaId.isEmpty() && ctx.package && ctx.mediaParts && ctx.mediaBytes) {
-        // Stored once for each media id, beside the pictures, as the presentation program does.
-        const QString key = QStringLiteral("media:") + p.mediaId;
-        QString part = ctx.mediaParts->value(key);
-        if (part.isEmpty()) {
-            QString contentType, extension;
-            const QByteArray bytes = ctx.mediaBytes(p.mediaId, &contentType, &extension);
-            static const QRegularExpression plain(QStringLiteral("^[a-z0-9]{1,8}$"));
-            extension = extension.toLower();
-            if (!plain.match(extension).hasMatch()) extension = QStringLiteral("bin");
-            if (contentType.isEmpty()) contentType = video ? QStringLiteral("video/unknown") : QStringLiteral("audio/unknown");
-            if (!bytes.isEmpty()) {
+    if (const QString part = mediaPart(ctx, p.mediaId, video); !part.isEmpty()) {
+        r.link = relate(ctx, type, part);
+        r.copy = relate(ctx, QStringLiteral("http://schemas.microsoft.com/office/2007/relationships/media"), part);
+        // The caption tracks: each file a part of its own, related from the slide.
+        for (const PictureItem::Caption &c : p.mediaCaptions) {
+            const QString captionKey = QStringLiteral("media:") + c.mediaId;
+            QString captionPart = ctx.mediaParts->value(captionKey);
+            if (captionPart.isEmpty()) {
+                QString contentType, extension;
+                const QByteArray bytes = ctx.mediaBytes(c.mediaId, &contentType, &extension);
+                static const QRegularExpression plainName(QStringLiteral("^[a-z0-9]{1,8}$"));
+                extension = extension.toLower();
+                if (!plainName.match(extension).hasMatch()) extension = QStringLiteral("bin");
+                if (bytes.isEmpty()) continue;
+                if (contentType.isEmpty()) contentType = QStringLiteral("application/octet-stream");
                 const QStringList taken = ctx.mediaParts->values();
                 int n = 1;
                 do {
-                    part = QStringLiteral("/ppt/media/media%1.%2").arg(n++).arg(extension);
-                } while (taken.contains(part));
-                ctx.package->addPart(part, bytes, contentType);
-                ctx.mediaParts->insert(key, part);
+                    captionPart = QStringLiteral("/ppt/media/caption%1.%2").arg(n++).arg(extension);
+                } while (taken.contains(captionPart));
+                ctx.package->addPart(captionPart, bytes, contentType);
+                ctx.mediaParts->insert(captionKey, captionPart);
             }
+            r.captions.push_back({c.language, relate(ctx, QStringLiteral("http://schemas.microsoft.com/office/2011/relationships/subTitle"), captionPart)});
         }
-        if (!part.isEmpty()) {
-            r.link = relate(ctx, type, part);
-            r.copy = relate(ctx, QStringLiteral("http://schemas.microsoft.com/office/2007/relationships/media"), part);
-            // The caption tracks: each file a part of its own, related from the slide.
-            for (const PictureItem::Caption &c : p.mediaCaptions) {
-                const QString captionKey = QStringLiteral("media:") + c.mediaId;
-                QString captionPart = ctx.mediaParts->value(captionKey);
-                if (captionPart.isEmpty()) {
-                    QString contentType, extension;
-                    const QByteArray bytes = ctx.mediaBytes(c.mediaId, &contentType, &extension);
-                    static const QRegularExpression plainName(QStringLiteral("^[a-z0-9]{1,8}$"));
-                    extension = extension.toLower();
-                    if (!plainName.match(extension).hasMatch()) extension = QStringLiteral("bin");
-                    if (bytes.isEmpty()) continue;
-                    if (contentType.isEmpty()) contentType = QStringLiteral("application/octet-stream");
-                    const QStringList taken = ctx.mediaParts->values();
-                    int n = 1;
-                    do {
-                        captionPart = QStringLiteral("/ppt/media/caption%1.%2").arg(n++).arg(extension);
-                    } while (taken.contains(captionPart));
-                    ctx.package->addPart(captionPart, bytes, contentType);
-                    ctx.mediaParts->insert(captionKey, captionPart);
-                }
-                r.captions.push_back({c.language, relate(ctx, QStringLiteral("http://schemas.microsoft.com/office/2011/relationships/subTitle"), captionPart)});
-            }
-            return r;
-        }
+        return r;
     }
     if (!p.mediaLink.isEmpty()) r.link = relate(ctx, type, p.mediaLink, true);
     return r;

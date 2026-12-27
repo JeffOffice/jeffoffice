@@ -234,9 +234,41 @@ QString linkOfClick(const QDomElement &click, const DrawingContext &ctx)
 }
 
 
-QString extrasOfClick(const QDomElement &click, const DrawingContext &ctx)
+// The click as it is kept: without its sound, which is kept as a sound (Item::clickSoundMedia).
+static QDomElement withoutSound(const QDomElement &click)
 {
-    if (click.isNull() || !ctx.slideNumberOf) return QString();
+    QDomElement copy = click.cloneNode(true).toElement();
+    for (QDomElement k = copy.firstChildElement(); !k.isNull();) {
+        const QDomElement next = k.nextSiblingElement();
+        if (k.localName() == QLatin1String("snd")) copy.removeChild(k);
+        k = next;
+    }
+    return copy;
+}
+
+void clickSoundOf(const QDomElement &click, const DrawingContext &ctx, QString *media, QString *name, bool *unread)
+{
+    media->clear();
+    name->clear();
+    if (unread) *unread = false;
+    if (click.isNull() || !ctx.slideNumberOf || !ctx.clickSound || !ctx.package) return;
+    const QDomElement snd = child(click, ns::A, QStringLiteral("snd"));
+    const QString id = attrNs(snd, ns::R, QStringLiteral("embed"));
+    if (snd.isNull() || id.isEmpty()) return;
+    const Relationship rel = ctx.package->relationship(ctx.part, id);
+    const QString kept = !rel.id.isEmpty() && !rel.external && rel.type.endsWith(QLatin1String("/relationships/audio")) ? ctx.clickSound(rel.target) : QString();
+    if (kept.isEmpty()) {
+        if (unread) *unread = true;
+        return;
+    }
+    *media = kept;
+    *name = attr(snd, QStringLiteral("name"));
+}
+
+QString extrasOfClick(const QDomElement &whole, const DrawingContext &ctx)
+{
+    if (whole.isNull() || !ctx.slideNumberOf) return QString();
+    const QDomElement click = withoutSound(whole);
     const QString action = attr(click, QStringLiteral("action"));
     bool extra = click.hasChildNodes() && !click.firstChildElement().isNull();
     const QDomNamedNodeMap attributes = click.attributes();
@@ -254,11 +286,19 @@ QString extrasOfClick(const QDomElement &click, const DrawingContext &ctx)
     return xml;
 }
 
-QString keptClickOf(const QDomElement &click, const DrawingContext &ctx)
+QString keptClickOf(const QDomElement &whole, const DrawingContext &ctx)
 {
-    if (click.isNull() || !ctx.slideNumberOf) return QString();
+    if (whole.isNull() || !ctx.slideNumberOf) return QString();
+    const QDomElement click = withoutSound(whole);
     const QString action = attr(click, QStringLiteral("action"));
-    if (action.isEmpty() || action.startsWith(QLatin1String("ppaction://media")) || action.startsWith(QLatin1String("ppaction://hlinkshowjump")) ||
+    // (a click that does nothing but play a sound has nothing left to keep)
+    bool bare = action == QLatin1String("ppaction://noaction") && click.firstChildElement().isNull();
+    const QDomNamedNodeMap attributes = click.attributes();
+    for (int i = 0; i < attributes.length() && bare; ++i) {
+        const QString name = attributes.item(i).nodeName();
+        bare = name == QLatin1String("action") || name == QLatin1String("r:id") || name.startsWith(QLatin1String("xmlns"));
+    }
+    if (action.isEmpty() || bare || action.startsWith(QLatin1String("ppaction://media")) || action.startsWith(QLatin1String("ppaction://hlinkshowjump")) ||
         action == QLatin1String("ppaction://hlinksldjump") || action == QLatin1String("ppaction://hlinkfile") || action.startsWith(QLatin1String("ppaction://customshowjump?")))
         return QString();
     if (action.startsWith(QLatin1String("ppaction://hlinkpres")) && !linkOfClick(click, ctx).isEmpty()) return QString();

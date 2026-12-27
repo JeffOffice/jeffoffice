@@ -739,6 +739,9 @@ private:
     bool m_keptRanOut = false;
     bool keepXml(const QDomElement &e, QString *out);
     void keepEffectSounds(const QDomElement &timing, const QString &part);
+    QString keepSoundPart(const QString &target, int *pastLimit);
+    int m_clickSoundsPastLimit = 0;               // sounds of clicks left out, the same way
+    QSet<QString> m_unusableSounds;               // the sounds already found missing, no media file, or too large (not looked at again)
     qint64 m_effectSoundBytes = 0;                // what the sounds of animation effects kept so far come to
     int m_effectSoundsPastLimit = 0;              // sounds of effects left out: over the size of one, or of all
     QHash<QString, std::optional<QJsonObject>> m_chartParts;
@@ -817,28 +820,39 @@ void Importer::keepEffectSounds(const QDomElement &timing, const QString &part)
             QDomAttr a = attrs.item(i).toAttr();
             if (a.localName() != QLatin1String("embed") || !office::sameNamespace(a.namespaceURI(), office::ns::R)) continue;
             const office::Relationship r = m_pkg.relationship(part, a.value());
-            if (r.id.isEmpty() || r.external || !r.type.endsWith(QLatin1String("/relationships/audio")) || !m_pkg.hasPart(r.target)) break;
-            const QString key = QStringLiteral("media:") + r.target.toLower();
-            QString id = m_images.value(key);
-            if (id.isEmpty()) {
-                const qint64 size = m_pkg.partSize(r.target);
-                if (size <= 0 || size > deck::kMaxEffectSoundBytes || m_effectSoundBytes + size > kMostSoundsBytes) {
-                    ++m_effectSoundsPastLimit;
-                    break;
-                }
-                const QByteArray bytes = m_pkg.part(r.target);
-                const qsizetype dot = r.target.lastIndexOf(QLatin1Char('.'));
-                const QString extension = dot > r.target.lastIndexOf(QLatin1Char('/')) ? r.target.mid(dot + 1).toLower() : QString();
-                if (bytes.isEmpty() || !deck::looksLikeMediaFile(bytes)) break;
-                id = m_doc.addMedia(bytes, m_pkg.contentType(r.target), extension);
-                if (id.isEmpty()) break;
-                m_effectSoundBytes += bytes.size();
-                m_images.insert(key, id);
-            }
-            a.setValue(QStringLiteral("media:") + id);
+            if (r.id.isEmpty() || r.external || !r.type.endsWith(QLatin1String("/relationships/audio"))) break;
+            const QString id = keepSoundPart(r.target, &m_effectSoundsPastLimit);
+            if (!id.isEmpty()) a.setValue(QStringLiteral("media:") + id);
             break;
         }
     }
+}
+
+// The sound in a part of the file, kept among the media (once for each part, whoever names it); empty when it is missing, is no media file, or is over the size of one or of
+// all (said at the end).
+QString Importer::keepSoundPart(const QString &target, int *pastLimit)
+{
+    constexpr qint64 kMostSoundsBytes = qint64(128) << 20;
+    if (!m_pkg.hasPart(target)) return QString();
+    const QString key = QStringLiteral("media:") + target.toLower();
+    if (const QString known = m_images.value(key); !known.isEmpty()) return known;
+    if (m_unusableSounds.contains(key)) return QString();
+    QString id;
+    const qint64 size = m_pkg.partSize(target);
+    if (size <= 0 || size > deck::kMaxEffectSoundBytes || m_effectSoundBytes + size > kMostSoundsBytes) {
+        ++*pastLimit;
+    } else {
+        const QByteArray bytes = m_pkg.part(target);
+        const qsizetype dot = target.lastIndexOf(QLatin1Char('.'));
+        const QString extension = dot > target.lastIndexOf(QLatin1Char('/')) ? target.mid(dot + 1).toLower() : QString();
+        if (!bytes.isEmpty() && deck::looksLikeMediaFile(bytes)) id = m_doc.addMedia(bytes, m_pkg.contentType(target), extension);
+        if (!id.isEmpty()) {
+            m_effectSoundBytes += bytes.size();
+            m_images.insert(key, id);
+        }
+    }
+    if (id.isEmpty()) m_unusableSounds.insert(key);
+    return id;
 }
 
 void Importer::note(const QString &text)
@@ -873,6 +887,8 @@ void Importer::sayWhatRanOut()
         note(QCoreApplication::translate("PptxImport", "The file holds more than %1 MB of animation, transition, and other settings in all; what is past that is left out.").arg(kMaxKeptXmlBytes >> 20));
     if (m_effectSoundsPastLimit > 0)
         note(QCoreApplication::translate("PptxImport", "Some sounds of animation effects are left out: each may be up to %1 MB, and all of them together up to 128 MB.").arg(deck::kMaxEffectSoundBytes >> 20));
+    if (m_clickSoundsPastLimit > 0)
+        note(QCoreApplication::translate("PptxImport", "Some sounds that clicks play are left out: each may be up to %1 MB, and all of them together up to 128 MB.").arg(deck::kMaxEffectSoundBytes >> 20));
     if (m_objectsPastLimit > 0)
         note(QCoreApplication::translate("PptxImport", "Some embedded objects are kept as pictures only (%1 in all): the file holds more objects than can be kept, or they are too large.").arg(m_objectsPastLimit));
     if (m_chartsPastLimit > 0)
@@ -929,6 +945,7 @@ office::DrawingContext Importer::contextFor(const MasterCtx &master, const offic
     ctx.newStory = [this] { return m_doc.createStory(); };
     ctx.storyDoc = [this](const QString &id) { return m_doc.storyDoc(id); };
     ctx.slideNumberOf = [this](const QString &target) { return m_slideNumbers.value(target.toLower(), 0); };
+    ctx.clickSound = [this](const QString &target) { return keepSoundPart(target, &m_clickSoundsPastLimit); };
     return ctx;
 }
 

@@ -226,6 +226,20 @@ ItemPtr Reader::readShape(const QDomElement &e, Scope &sc, const QTransform &t)
         if (const QByteArray ref = a.get("jo:style-ref").toUtf8(); !ref.isEmpty()) it->styleRef = StyleRef::fromJson(QJsonDocument::fromJson(ref).object());
         for (const QDomElement &l : kids(kid(e, "office:event-listeners"), "presentation:event-listener"))
             if (at(l, "script:event-name") == QLatin1String("dom:mouseover") && it->hoverLink.isEmpty() && isWebLink(at(l, "xlink:href"))) it->hoverLink = at(l, "xlink:href");
+        // The sound a click plays: a listener of its own, which says the file.
+        for (const QDomElement &l : kids(kid(e, "office:event-listeners"), "presentation:event-listener")) {
+            if (at(l, "presentation:action") != QLatin1String("sound") || (!at(l, "script:event-name").isEmpty() && at(l, "script:event-name") != QLatin1String("dom:click")) || !it->clickSoundMedia.isEmpty()) continue;
+            const QDomElement sound = kid(l, "presentation:sound");
+            const QString href = at(sound, "xlink:href").trimmed();
+            bool unread = false;
+            const QString media = href.isEmpty() ? QString() : keepEffectSound(href, &unread);
+            if (media.isEmpty()) {
+                ++m_clickSoundsLeftOut;
+                continue;
+            }
+            it->clickSoundMedia = media;
+            it->clickSoundName = !at(sound, "jo:name").isEmpty() ? at(sound, "jo:name") : href.mid(href.lastIndexOf(QLatin1Char('/')) + 1);
+        }
         if (it->hyperlink.isEmpty())
             for (const QDomElement &l : kids(kid(e, "office:event-listeners"), "presentation:event-listener")) {
                 // Only a click (or an event that is not named) is a link: mouseover, mouseout, keydown, and the rest never are.

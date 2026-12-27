@@ -949,6 +949,7 @@ bool Reader::run(QString *error)
     dropUnusedEffectSounds();
     if (m_effectsLost) note(QCoreApplication::translate("OdpImport", "%n animation effect(s) were left out: JeffDeck has no match for them.", nullptr, m_effectsLost));
     if (m_effectSoundsLeftOut) note(QCoreApplication::translate("OdpImport", "Some sounds of animation effects could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those effects play without them.").arg(deck::kMaxEffectSoundBytes >> 20));
+    if (m_clickSoundsLeftOut) note(QCoreApplication::translate("OdpImport", "Some sounds that clicks play could not be read (each may be up to %1 MB, and all of them together up to 128 MB), so those clicks play without them.").arg(deck::kMaxEffectSoundBytes >> 20));
     comments::limitComments(m_doc);
     if (m_doc.commentsLeftOut > 0) note(QCoreApplication::translate("OdpImport", "This file has more comments than %1 keeps (%2 threads in all, and %3 replies to each), so %4 past that were left out.").arg(appInfo().name).arg(comments::kMaxComments).arg(comments::kMaxReplies).arg(m_doc.commentsLeftOut));
     if (m_transitionsLost) note(QCoreApplication::translate("OdpImport", "The transitions of %1 slides have no match in JeffDeck, and were left out.").arg(m_transitionsLost));

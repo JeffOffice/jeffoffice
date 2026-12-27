@@ -154,8 +154,20 @@ void Exporter::writeInside(X &x, const Item &it)
     if (!it.altTitle.isEmpty()) x.open("svg:title").text(it.altTitle).close();
     // (An empty description beside a title says there is none, so that reading it back doesn't take the title for it.)
     if (!it.altText.isEmpty() || !it.altTitle.isEmpty()) x.open("svg:desc").text(it.altText).close();
-    if (!it.hyperlink.isEmpty() || !it.hoverLink.isEmpty()) {
+    // The sound a click plays: a listener of its own, with the file in the package (a sound with no bytes here is left out, and the person is told).
+    QString soundPart;
+    if (!it.clickSoundMedia.isEmpty()) {
+        soundPart = addMedia(it.clickSoundMedia, nullptr, QStringLiteral("audio"));
+        if (soundPart.isEmpty()) sayOnce(QStringLiteral("clicksound"), QCoreApplication::translate("OdpExport", "A sound that a click plays could not be read, so that click is saved without it."));
+    }
+    if (!it.hyperlink.isEmpty() || !it.hoverLink.isEmpty() || !soundPart.isEmpty()) {
         x.open("office:event-listeners");
+        if (!soundPart.isEmpty()) {
+            x.open("presentation:event-listener").attr("script:event-name", "dom:click").attr("presentation:action", "sound");
+            x.open("presentation:sound").attr("xlink:href", soundPart).attr("xlink:type", "simple").attr("xlink:show", "new").attr("xlink:actuate", "onRequest");
+            if (!it.clickSoundName.isEmpty()) x.attr("jo:name", it.clickSoundName);
+            x.close().close();
+        }
         if (!it.hyperlink.isEmpty()) {
             x.open("presentation:event-listener").attr("script:event-name", "dom:click").attr("presentation:action", "show");
             x.attr("xlink:href", it.hyperlink).attr("xlink:type", "simple").attr("xlink:show", "embed").attr("xlink:actuate", "onRequest").close();
