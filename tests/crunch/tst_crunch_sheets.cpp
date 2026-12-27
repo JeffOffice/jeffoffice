@@ -1665,14 +1665,15 @@ private Q_SLOTS:
     }
 
     // A formula on the copy that uses a name of the first sheet alone which stayed behind (it reads another sheet) keeps reading the first sheet's name, also where the workbook has a name of the
-    // same text; a name that came is read from the copy. One step of Undo, and the saved copy reads the same.
+    // same text; a name that came is read from the copy (the first sheet's A1 is changed after the copy, so the two read different numbers). Array formulas and the rules of validation and of
+    // conditional formatting are the same. One step of Undo, and the saved copy reads the same.
     void aFormulaOnACopyKeepsReadingANameThatStayedBehind()
     {
         EditWindow e;
         QVERIFY(e.open(dataBook()));
         QVERIFY(e.settle());
         crunch::EditSession *s = e.win.w.session();
-        crunch::EditSession::NameDraft near, away, gone, wide;
+        crunch::EditSession::NameDraft near, away, gone, wide, longer;
         near.name = QStringLiteral("Local");
         near.scope = 0;
         near.text = QStringLiteral("=Data!$A$1");
@@ -1684,27 +1685,64 @@ private Q_SLOTS:
         gone.text = QStringLiteral("=Other!$A$1");
         wide.name = QStringLiteral("Faraway");   // (the whole workbook's, of the same text, reading something else)
         wide.text = QStringLiteral("=Data!$A$1");
-        for (const auto &d : {near, away, gone, wide}) QVERIFY(s->defineName(d).ok);
+        longer.name = QStringLiteral("MyFaraway");   // (a name that has the other's letters inside it)
+        longer.text = QStringLiteral("=Data!$A$1");
+        for (const auto &d : {near, away, gone, wide, longer}) QVERIFY(s->defineName(d).ok);
         QVERIFY(s->type(0, 0, 5, QStringLiteral("=Faraway+1")).ok);
         QVERIFY(s->type(0, 1, 5, QStringLiteral("=beyond*2+Local")).ok);
         QVERIFY(s->type(0, 2, 5, QStringLiteral("=\"Faraway\"&LEN(\"Beyond\")")).ok);
+        QVERIFY(s->type(0, 3, 5, QStringLiteral("=MyFaraway+Faraway")).ok);
+        QVERIFY(s->typeArray(0, 4, 5, 5, 5, QStringLiteral("=Faraway*2")).ok);
+        jp::office::sheet::Validation rule;
+        rule.type = jp::office::sheet::Validation::Type::Whole;
+        rule.compare = jp::office::sheet::Validation::Compare::Between;
+        rule.formula1 = QStringLiteral("Faraway");
+        rule.formula2 = QStringLiteral("Local");
+        rule.ranges.push_back(rangeOf(QStringLiteral("H1")));
+        QVERIFY(s->setValidations(0, {rule}, QStringLiteral("Validation")).ok);
+        jp::office::sheet::CondRule cond;
+        cond.type = jp::office::sheet::CondRule::Type::Expression;
+        cond.formula1 = QStringLiteral("beyond>Local");
+        cond.ranges.append(rangeOf(QStringLiteral("H2")));
+        jp::office::sheet::DifferentialFormat look;
+        look.bold = true;
+        QVERIFY(s->addCondRule(0, cond, look).ok);
         QVERIFY(e.settle());
         QCOMPARE(valueOf(e, 0, QStringLiteral("F1")), QStringLiteral("n:101"));
         const int steps = e.win.w.undoStack()->index();
         copyHere(e, 0);
         QVERIFY(e.settle());
         QCOMPARE(e.win.w.undoStack()->index(), steps + 1);
+        QVERIFY(s->type(0, 0, 0, QStringLiteral("6")).ok);   // (the first sheet's A1 now differs from the copy's)
+        QVERIFY(e.settle());
         auto check = [&](EditWindow &on) {
+            crunch::EditSession *os = on.win.w.session();
             QCOMPARE(valueOf(on, 2, QStringLiteral("F1")), QStringLiteral("n:101"));   // (the first sheet's name, not the workbook's, which is 5)
-            QCOMPARE(valueOf(on, 2, QStringLiteral("F2")), QStringLiteral("n:205"));   // (a name that stayed behind, and one that came, which reads the copy's A1)
+            QCOMPARE(valueOf(on, 2, QStringLiteral("F2")), QStringLiteral("n:205"));   // (Beyond stayed behind: 200; Local came and reads the copy's A1, 5; the first sheet's is 6)
+            QCOMPARE(valueOf(on, 0, QStringLiteral("F2")), QStringLiteral("n:206"));
             QVERIFY2(textOf(on, 2, QStringLiteral("F1")).contains(QStringLiteral("Data!Faraway"), Qt::CaseInsensitive), qPrintable(textOf(on, 2, QStringLiteral("F1"))));
             QCOMPARE(textOf(on, 2, QStringLiteral("F3")), textOf(on, 0, QStringLiteral("F3")));   // (a word in quotes is no name)
+            // (a name with the other's letters inside it is no use of it: only the whole word is written with the sheet)
+            QCOMPARE(textOf(on, 2, QStringLiteral("F4")), QString(textOf(on, 0, QStringLiteral("F4"))).replace(QStringLiteral("+Faraway"), QStringLiteral("+Data!Faraway")));
+            QVERIFY2(textOf(on, 2, QStringLiteral("F4")).contains(QStringLiteral("MyFaraway+")), qPrintable(textOf(on, 2, QStringLiteral("F4"))));
+            QCOMPARE(valueOf(on, 2, QStringLiteral("F5")), QStringLiteral("n:200"));   // (an array formula)
+            QCOMPARE(valueOf(on, 2, QStringLiteral("F6")), QStringLiteral("n:200"));
+            QVERIFY2(textOf(on, 2, QStringLiteral("F5")).contains(QStringLiteral("Data!Faraway"), Qt::CaseInsensitive), qPrintable(textOf(on, 2, QStringLiteral("F5"))));
+            QCOMPARE(valueOf(on, 0, QStringLiteral("F5")), QStringLiteral("n:200"));
+            const auto &rules = os->validationsOf(2);
+            QVERIFY(rules.size() == 1);
+            QVERIFY2(rules[0].formula1.contains(QStringLiteral("Data!Faraway"), Qt::CaseInsensitive) && !rules[0].formula2.contains(QLatin1Char('!')), qPrintable(rules[0].formula1 + QLatin1Char('|') + rules[0].formula2));   // (Local came)
+            const auto formats = os->condRules(2);
+            QVERIFY(formats.size() == 1);
+            QVERIFY2(formats[0].formula1.contains(QStringLiteral("Data!beyond"), Qt::CaseInsensitive) || formats[0].formula1.contains(QStringLiteral("Data!Beyond"), Qt::CaseInsensitive), qPrintable(formats[0].formula1));
             QCOMPARE(valueOf(on, 0, QStringLiteral("F1")), QStringLiteral("n:101"));
         };
         check(e);
         e.win.w.undoStack()->undo();
+        e.win.w.undoStack()->undo();
         QVERIFY(e.settle());
         QCOMPARE(e.win.w.calculation()->sheetCount(), 2);
+        e.win.w.undoStack()->redo();
         e.win.w.undoStack()->redo();
         QVERIFY(e.settle());
         check(e);
@@ -1713,6 +1751,66 @@ private Q_SLOTS:
         QVERIFY(again.win.open(e.copyOfFile()));
         QVERIFY(again.settle());
         check(again);
+    }
+
+    // A first sheet whose name has a space or an apostrophe is written in quotes (the apostrophe doubled) in front of the name that stayed behind.
+    void aNameThatStayedBehindIsWrittenWithAQuotedSheetName()
+    {
+        for (const QString &sheetName : {QStringLiteral("My Data"), QStringLiteral("Bob's Data")}) {
+            EditWindow e;
+            QVERIFY(e.open(dataBook()));
+            QVERIFY(e.settle());
+            crunch::EditSession *s = e.win.w.session();
+            QVERIFY(s->renameSheet(0, sheetName).ok);
+            crunch::EditSession::NameDraft away;
+            away.name = QStringLiteral("Faraway");
+            away.scope = 0;
+            away.text = QStringLiteral("=Other!$A$1");
+            QVERIFY(s->defineName(away).ok);
+            QVERIFY(s->type(0, 0, 5, QStringLiteral("=Faraway+1")).ok);
+            QVERIFY(e.settle());
+            copyHere(e, 0);
+            QVERIFY(e.settle());
+            const QString quoted = QString(sheetName).replace(QLatin1Char('\''), QStringLiteral("''"));
+            const QString want = QStringLiteral("'") + quoted + QStringLiteral("'!Faraway");
+            auto check = [&] {
+                QVERIFY2(textOf(e, 2, QStringLiteral("F1")).contains(want), qPrintable(sheetName + QLatin1Char(' ') + textOf(e, 2, QStringLiteral("F1"))));
+                QCOMPARE(valueOf(e, 2, QStringLiteral("F1")), QStringLiteral("n:101"));
+            };
+            check();
+            e.win.w.undoStack()->undo();
+            QVERIFY(e.settle());
+            e.win.w.undoStack()->redo();
+            QVERIFY(e.settle());
+            check();
+        }
+    }
+
+    // Many names and many formulas: only a formula that holds a name's letters is looked at for it, and only the uses are written (counts: 60 names, 400 formulas, 4 uses).
+    void aCopyWithManyNamesAndFormulasRewritesOnlyTheUses()
+    {
+        EditWindow e;
+        QVERIFY(e.open(dataBook()));
+        QVERIFY(e.settle());
+        crunch::EditSession *s = e.win.w.session();
+        for (int i = 0; i < 60; ++i) {
+            crunch::EditSession::NameDraft d;
+            d.name = QStringLiteral("Fa_%1").arg(i);
+            d.scope = 0;
+            d.text = QStringLiteral("=Other!$A$1");
+            QVERIFY(s->defineName(d).ok);
+        }
+        for (int r = 0; r < 400; ++r) QVERIFY(s->type(0, quint32(r), 7, r % 130 == 0 ? QStringLiteral("=Fa_%1+1").arg(r / 130 + 7) : QStringLiteral("=A1+%1").arg(r)).ok);
+        QVERIFY(e.settle());
+        copyHere(e, 0);
+        QVERIFY(e.settle());
+        int written = 0;
+        for (int r = 1; r <= 400; ++r) {
+            const QString on = textOf(e, 2, QStringLiteral("H%1").arg(r));
+            if (on.contains(QStringLiteral("Data!Fa_"))) ++written;
+            else QCOMPARE(on, textOf(e, 0, QStringLiteral("H%1").arg(r)));
+        }
+        QCOMPARE(written, 4);
     }
 
     // The sparklines of a sheet read the copy in a copy inside the workbook (those that read other sheets still read them); one step of Undo, and the saved copy has them.
