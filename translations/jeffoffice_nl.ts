@@ -13416,8 +13416,8 @@ Nu downloaden van %2? (%3, eenmalig.)</translation>
         <translation type="unfinished">(Geen spellingsuggesties)</translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/spelling.cpp" line="+187"/>
-        <location line="+158"/>
+        <location filename="../libs/shell/app/spelling.cpp" line="+190"/>
+        <location line="+320"/>
         <source>The file is read-only.</source>
         <translation type="unfinished">Het bestand is alleen-lezen.</translation>
     </message>

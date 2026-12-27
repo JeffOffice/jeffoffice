@@ -13416,8 +13416,8 @@ Scaricarlo ora da %2? (%3, una sola volta.)</translation>
         <translation type="unfinished">(Nessun suggerimento ortografico)</translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/spelling.cpp" line="+187"/>
-        <location line="+158"/>
+        <location filename="../libs/shell/app/spelling.cpp" line="+190"/>
+        <location line="+320"/>
         <source>The file is read-only.</source>
         <translation type="unfinished">Il file è di sola lettura.</translation>
     </message>
