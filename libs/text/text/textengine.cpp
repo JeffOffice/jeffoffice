@@ -10,6 +10,7 @@
 #include "text/numbersystems.h"
 #include "text/opentype.h"
 #include "text/textprops.h"
+#include "text/dropcaplength.h"
 #include "core/syslocale.h"
 #include "render/pixelsnap.h"
 
@@ -4044,11 +4045,12 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
             }
             int start = 0;
             if (dropRemaining > 0) {
-                const int k = std::min<int>(dropRemaining, text.size());
+                int found = 0;
+                const int k = int(jp::tp::dropCapLength(text, dropRemaining, &found));
                 if (B->dropText.isEmpty()) dropFmt = rf;
                 B->dropText += text.left(k);
                 B->map << Seg{rel, k, int(B->disp.size()), 0};
-                dropRemaining -= k;
+                dropRemaining -= found;
                 start = k;
             }
             if (start < text.size()) {
