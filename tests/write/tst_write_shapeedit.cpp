@@ -19,6 +19,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QElapsedTimer>
 #include <QImage>
 #include <QMimeData>
 #include <QScopeGuard>
@@ -802,6 +803,28 @@ private Q_SLOTS:
         QVERIFY(w.view()->beginShapeTextEdit(QStringLiteral("a")));
         QCOMPARE(int(doc->undoNames(1000).size()), undoable);
         QVERIFY(w.view()->endShapeTextEdit(true));
+        QCOMPARE(int(doc->undoNames(1000).size()), undoable + 1);
+    }
+
+    // Two hundred lines typed one after the other into one shape that fits its text still end as one step of Undo (the time it took is told, not judged).
+    void twoHundredLinesInOneShapeThatFitsItsTextAreOneStep()
+    {
+        WriteWindow w;
+        WriteDoc *doc = growShape(w, 20);
+        QVERIFY(doc);
+        const int undoable = doc->undoNames(1000).size();
+        const double start = pictureAt(*doc, doc->story(), 0).height;
+        QVERIFY(w.view()->beginShapeTextEdit());
+        ShapeTextEdit *edit = w.view()->shapeEditor();
+        QElapsedTimer timer;
+        timer.start();
+        for (int line = 0; line < 200; ++line) {
+            QTest::keyClicks(edit, QStringLiteral("abc"));
+            QTest::keyClick(edit, Qt::Key_Return);
+        }
+        qInfo("200 lines typed in a shape that fits its text: %lld ms", timer.elapsed());
+        QVERIFY(w.view()->endShapeTextEdit(true));
+        QVERIFY(pictureAt(*doc, doc->story(), 0).height > start + 100);
         QCOMPARE(int(doc->undoNames(1000).size()), undoable + 1);
     }
 
