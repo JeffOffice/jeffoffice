@@ -1794,15 +1794,15 @@ bool PageView::beginShapeTextEdit(const QString &typed)
         });
     });
     connect(m_shapeEditor, &ShapeTextEdit::formatChanged, this, &PageView::shapeTextLookChanged);
-    m_shapeGrows = box.grows;
+    m_shapeGrows = false;   // (the words grow the shape from the first change after the edit has begun, not the key that began it)
     m_shapeSession = 0;
     connect(m_shapeEditor, &ShapeTextEdit::formatChanged, this, &PageView::growShapeWithWords);
     // (the words are in the document before it is written to bytes: a save, a recovery copy, an export)
     m_doc->setFlushHook([this] { commitShapeText(false); });
     m_shapeEditor->begin(std::move(story), r.toRect(), look, typed);
     m_shapeWordsSize = m_shapeEditor->document()->size();
+    m_shapeGrows = box.grows;
     Q_EMIT shapeTextLookChanged();
-    growShapeWithWords();
     return true;
 }
 
@@ -1858,7 +1858,8 @@ bool PageView::commitShapeText(bool close)
     if (setTextBoxStory(*m_doc, m_shapeEditorAt, story.get(), &refused)) {
         Q_EMIT contentChanged();
     } else if (refused) {
-        Q_EMIT notice(m_doc->pictureNotice.isEmpty() ? tr("This text box can't hold that many words (at most 50,000 letters in 2,000 paragraphs), so they are not put in it yet. Take some out, and press Esc again.") : m_doc->pictureNotice);
+        // (A size made as the words are typed is told at the end of the edit, as it was: not at each new line)
+        if (!m_growingShape) Q_EMIT notice(m_doc->pictureNotice.isEmpty() ? tr("This text box can't hold that many words (at most 50,000 letters in 2,000 paragraphs), so they are not put in it yet. Take some out, and press Esc again.") : m_doc->pictureNotice);
         return false;
     }
     return true;
