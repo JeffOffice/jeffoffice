@@ -112,7 +112,7 @@ void Item::copyBase(const Item &o)
 {
     id = newId();
     sourceId = 0;
-    name = o.name; role = o.role; altText = o.altText; altTitle = o.altTitle; decorative = o.decorative; hidden = o.hidden; hyperlink = o.hyperlink; hoverLink = o.hoverLink; keptClick = o.keptClick; clickExtras = o.clickExtras; hoverExtras = o.hoverExtras; keptHover = o.keptHover;
+    name = o.name; role = o.role; altText = o.altText; altTitle = o.altTitle; decorative = o.decorative; hidden = o.hidden; hyperlink = o.hyperlink; hoverLink = o.hoverLink; keptClick = o.keptClick; clickExtras = o.clickExtras; hoverExtras = o.hoverExtras; keptHover = o.keptHover; clickSoundMedia = o.clickSoundMedia; clickSoundName = o.clickSoundName;
     rect = o.rect; rotation = o.rotation; flipH = o.flipH; flipV = o.flipV; locked = o.locked; lockAspect = o.lockAspect;
     fill = o.fill; stroke = o.stroke; fx = o.fx; keptEffects = o.keptEffects; keptShadow = o.keptShadow; keptShadowValue = o.keptShadowValue; keptHeld = o.keptHeld; keptGone = o.keptGone; styleRef = o.styleRef; wrap = o.wrap;
 }
@@ -199,6 +199,8 @@ QJsonObject Item::toJson() const
     if (!hoverExtras.isEmpty()) o["hoverExtras"] = hoverExtras;
     if (!keptHover.isEmpty()) o["keptHover"] = keptHover;
     if (!keptClick.isEmpty()) o["keptClick"] = keptClick;
+    if (!clickSoundMedia.isEmpty()) o["clickSound"] = clickSoundMedia;
+    if (!clickSoundName.isEmpty()) o["clickSoundName"] = clickSoundName;
     o["rect"] = rectJson(rect);
     if (rotation) o["rot"] = rotation;
     if (flipH) o["flipH"] = true;
@@ -238,6 +240,8 @@ void Item::fromJson(const QJsonObject &o)
     hoverExtras = o["hoverExtras"].toString();
     keptHover = o["keptHover"].toString();
     keptClick = o["keptClick"].toString();
+    clickSoundMedia = o["clickSound"].toString();
+    clickSoundName = o["clickSoundName"].toString();
     rect = rectFrom(o["rect"]);
     rotation = o["rot"].toDouble();
     flipH = o["flipH"].toBool();

@@ -117,6 +117,9 @@ struct DrawingContext {
     std::function<QTextDocument *(const QString &id)> storyDoc;
     // The number (from 1) of the slide in a part, for a link to a slide; 0 when it is none.
     std::function<int(const QString &part)> slideNumberOf;
+    // Keeps the sound a click action plays, given the part it is in; returns its id among the media (Item::clickSoundMedia), or empty when it can't be kept (missing, not a sound,
+    // too large). Unset, the sound of a click is not read.
+    std::function<QString(const QString &part)> clickSound;
 };
 
 // The list styles a text body inherits, lowest priority first. Each is an

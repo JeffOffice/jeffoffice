@@ -76,11 +76,14 @@ QString relateAddress(DrawingWriteContext &ctx, const QString &address);
 // What an a:hlinkClick for a link says: its relationship (empty for a jump inside the show) and its action. False when the link can't be written: a jump to a slide
 // the presentation doesn't have, or a link with no address.
 // Writes a click kept from a file (Item::keptClick, tp::KeptClick) as it was, with a relationship of its own for the address it names. Nothing for a writer with no slides.
-void writeKeptClick(QXmlStreamWriter &w, DrawingWriteContext &ctx, const QString &kept);
+// `sound`, when set, writes the click's sound inside it, before anything else it holds (a:snd comes first).
+void writeKeptClick(QXmlStreamWriter &w, DrawingWriteContext &ctx, const QString &kept, const std::function<void()> &sound = {});
 // The action a link element is written with: the one it had (see extrasOfClick) when it is a link to another presentation like the one `action` says, else `action`.
 QString actionWithExtras(const QString &action, const QString &extras);
 // The rest of a link element: the attributes its `extras` had besides the relationship id and the action, then what was inside it.
-void writeLinkExtras(QXmlStreamWriter &w, const QString &extras);
+void writeLinkExtras(QXmlStreamWriter &w, const QString &extras, const std::function<void()> &sound = {});
+// The relationship of the sound a click plays (Item::clickSoundMedia), its part stored once beside the pictures; empty when its bytes can't be had.
+QString relateSound(DrawingWriteContext &ctx, const QString &mediaId);
 bool linkClickParts(DrawingWriteContext &ctx, const QString &link, QString *rId, QString *action);
 // The relationships of the movie or sound a picture plays: `link` for its
 // a:videoFile or a:audioFile, and `copy` for the p14:media that says the file

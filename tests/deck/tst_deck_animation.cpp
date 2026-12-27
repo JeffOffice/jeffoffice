@@ -3248,6 +3248,128 @@ private Q_SLOTS:
         QCOMPARE(seq.effects[0].sound, deck::SoundKind::None);
     }
 
+    // ---- the sound a click on a shape plays (Dec 27 2026) ----
+
+    static const Item *itemNamed(const Document &d, const QString &name)
+    {
+        for (const auto &it : d.pages[0]->items)
+            if (it->name == name) return it.get();
+        return nullptr;
+    }
+    // Three boxes with a click action: 1 jumps and plays the sound, 2 only plays it, 3 opens an address and plays the same sound. Saved to `path`.
+    static bool writeClickSoundFile(const QString &path, const QByteArray &wav)
+    {
+        DeckWindow w;
+        w.resize(1200, 800);
+        w.show();
+        Editor *ed = w.editor();
+        triggerSlide(ed, QString());
+        const QString id = ed->doc()->addMedia(wav, QStringLiteral("audio/wav"), QStringLiteral("wav"));
+        const QStringList links = {QStringLiteral("#next"), QString(), QStringLiteral("https://example.test/page")};
+        for (int i = 0; i < 3; ++i) {
+            Item *box = ed->doc()->pages[0]->items[ed->doc()->pages[0]->items.size() - 3 + i].get();
+            box->hyperlink = links[i];
+            box->clickSoundMedia = id;
+            box->clickSoundName = QStringLiteral("tone.wav");
+        }
+        w.setNotifier([](const QString &, const QString &) {});
+        return w.saveTo(path);
+    }
+    static bool rewriteZipSounds(const QString &from, const QString &to, const QByteArray &wav, const QByteArray &instead, bool remove)
+    {
+        QFile in(from);
+        if (!in.open(QIODevice::ReadOnly)) return false;
+        QMap<QString, QByteArray> zip;
+        QString err;
+        if (!readZip(in.readAll(), zip, &err)) return false;
+        ZipWriter out;
+        for (auto it = zip.cbegin(); it != zip.cend(); ++it) {
+            if (it.value() == wav && remove) continue;
+            out.add(it.key(), it.value() == wav ? instead : it.value(), true);
+        }
+        QFile f(to);
+        if (!f.open(QIODevice::WriteOnly)) return false;
+        f.write(out.finish());
+        return true;
+    }
+
+    // A click sound is read from a presentation file and saved back, in both formats: one part for the file used three times, the action kept beside it, a second
+    // save the same. Fails when off: yes (with the sound not read or not written, the opened shapes have none).
+    void clickSoundSurvivesSaveAndOpen()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray wav = soundWav();
+        for (const char *ext : {"pptx", "odp"}) {
+            const QString path = dir.filePath(QStringLiteral("click.") + QLatin1String(ext));
+            QVERIFY2(writeClickSoundFile(path, wav), ext);
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QMap<QString, QByteArray> zip;
+            QString err;
+            QVERIFY2(readZip(file.readAll(), zip, &err), qPrintable(err));
+            int parts = 0;
+            for (auto it = zip.cbegin(); it != zip.cend(); ++it) parts += it.value() == wav;
+            QCOMPARE(parts, 1);
+            if (QLatin1String(ext) == QLatin1String("pptx")) {
+                const QString slideXml = QString::fromUtf8(zip.value(QStringLiteral("ppt/slides/slide1.xml")));
+                QCOMPARE(int(slideXml.count(QStringLiteral("<a:snd r:embed=\"rId"))), 3);
+                QVERIFY(!slideXml.contains(QStringLiteral("media:")));
+            } else {
+                QCOMPARE(int(QString::fromUtf8(zip.value(QStringLiteral("content.xml"))).count(QStringLiteral("presentation:action=\"sound\""))), 3);
+            }
+            DeckWindow again;
+            QVERIFY2(again.openFile(path), ext);
+            Document *d = again.editor()->doc();
+            const QStringList links = {QStringLiteral("#next"), QString(), QStringLiteral("https://example.test/page")};
+            QCOMPARE(int(d->media.size()), 1);
+            for (int i = 0; i < 3; ++i) {
+                const Item *box = itemNamed(*d, QStringLiteral("Box %1").arg(i + 1));
+                QVERIFY2(box, ext);
+                QCOMPARE(d->media.value(box->clickSoundMedia).bytes, wav);
+                QCOMPARE(box->clickSoundName, QStringLiteral("tone.wav"));
+                QCOMPARE(box->hyperlink, links[i]);
+            }
+            // Saved again, still one part and three sounds.
+            again.setNotifier([](const QString &, const QString &) {});
+            const QString second = dir.filePath(QStringLiteral("second.") + QLatin1String(ext));
+            QVERIFY(again.saveTo(second));
+            DeckWindow third;
+            QVERIFY2(third.openFile(second), ext);
+            QCOMPARE(int(third.editor()->doc()->media.size()), 1);
+            QCOMPARE(third.editor()->doc()->media.value(itemNamed(*third.editor()->doc(), QStringLiteral("Box 2"))->clickSoundMedia).bytes, wav);
+        }
+    }
+
+    // A click sound whose part is missing or larger than the most (32 MB) is read without the sound, the shape and its action kept, and the person told; the large part
+    // is not kept among the media. Fails when off: yes (with the limit off, the large sound is kept).
+    void clickSoundMissingOrTooLargeIsLeftOut()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray wav = soundWav();
+        for (const char *ext : {"pptx", "odp"})
+            for (bool missing : {true, false}) {
+                const QString good = dir.filePath(QStringLiteral("good.") + QLatin1String(ext));
+                const QString bad = dir.filePath(QStringLiteral("bad.") + QLatin1String(ext));
+                QVERIFY2(writeClickSoundFile(good, wav), ext);
+                QVERIFY2(rewriteZipSounds(good, bad, wav, QByteArray(int(deck::kMaxEffectSoundBytes) + 1, '\0'), missing), ext);
+                QStringList told;
+                DeckWindow opened;
+                opened.setNotifier([&told](const QString &, const QString &text) { told << text; });
+                QVERIFY2(opened.openFile(bad), ext);
+                Document *d = opened.editor()->doc();
+                QVERIFY2(d->media.isEmpty(), ext);
+                for (int i = 1; i <= 3; ++i) {
+                    const Item *box = itemNamed(*d, QStringLiteral("Box %1").arg(i));
+                    QVERIFY2(box, ext);
+                    QVERIFY2(box->clickSoundMedia.isEmpty(), ext);
+                }
+                QCOMPARE(itemNamed(*d, QStringLiteral("Box 1"))->hyperlink, QStringLiteral("#next"));
+                if (!missing) QVERIFY2(told.join(QLatin1Char('\n')).contains(QStringLiteral("sounds that clicks play")), ext);
+            }
+    }
+
     // ---- sounds of effects: brought with a slide, capped per step, dropped when they fail (Nov 25 2026) ----
 
     // A presentation file of one slide with three effects (boxes 10, 11, and 12, a click step each): the first two play `wav`, the third has no sound.

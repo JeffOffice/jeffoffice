@@ -559,18 +559,32 @@ void writeIdentity(QXmlStreamWriter &w, const Item &it, int id, const QString &f
     if (it.hidden) attribute(w, "hidden", QStringLiteral("1"));
     QString rId, linkAction;
     const bool linked = !it.hyperlink.isEmpty() && linkClickParts(ctx, it.hyperlink, &rId, &linkAction);
+    // The sound a click plays (a presentation's only: no other program's slides have clicks).
+    const QString soundId = ctx.slideCount > 0 ? relateSound(ctx, it.clickSoundMedia) : QString();
+    const std::function<void()> sound = soundId.isEmpty() ? std::function<void()>() : std::function<void()>([&] {
+        begin(w, "a:snd");
+        attribute(w, "r:embed", soundId);
+        if (!it.clickSoundName.isEmpty()) attribute(w, "name", clean(it.clickSoundName));
+        w.writeEndElement();
+    });
     if (linked) {
         begin(w, "a:hlinkClick");
         attribute(w, "r:id", rId);
         if (!linkAction.isEmpty()) attribute(w, "action", actionWithExtras(linkAction, it.clickExtras));
-        writeLinkExtras(w, it.clickExtras);
+        writeLinkExtras(w, it.clickExtras, sound);
         w.writeEndElement();
     } else if (!it.keptClick.isEmpty() && !playsMedia) {
-        writeKeptClick(w, ctx, it.keptClick);
+        writeKeptClick(w, ctx, it.keptClick, sound);
     } else if (playsMedia) {
         begin(w, "a:hlinkClick");
         attribute(w, "r:id", QString());
         attribute(w, "action", QStringLiteral("ppaction://media"));
+        w.writeEndElement();
+    } else if (sound) {
+        begin(w, "a:hlinkClick");
+        attribute(w, "r:id", QString());
+        attribute(w, "action", QStringLiteral("ppaction://noaction"));
+        sound();
         w.writeEndElement();
     }
     QString hoverId, hoverAction;

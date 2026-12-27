@@ -58,6 +58,8 @@ public:
     // A click action of a file that is no link here (a program, a macro: never followed), kept as the file had it so that saving does not lose it: the address it
     // names, then the element's XML (see office::keptClickOf). Written back as it was.
     QString keptClick;
+    // A sound a click on the object plays before its action: its id among the presentation's media (empty for none), and the name of its file as the file keeps it.
+    QString clickSoundMedia, clickSoundName;
     QRectF rect{72, 72, 144, 72};
     double rotation = 0;     // degrees clockwise
     bool flipH = false, flipV = false;
