@@ -1721,6 +1721,71 @@ void PubFileTests::pubShadowFromLineColor()
 }
 
 
+// Every effect a shape can have is either kept by a .pub save or named in
+// the list of what the file can't hold, once per export.
+void PubFileTests::pubEffectsKeptOrTold_data()
+{
+    QTest::addColumn<int>("effect");
+    QTest::addColumn<QString>("word");
+    QTest::addColumn<bool>("kept");
+    QTest::newRow("shadow") << 0 << QString() << true;
+    QTest::newRow("inner shadow") << 1 << QStringLiteral("inner shadow") << false;
+    QTest::newRow("glow") << 2 << QStringLiteral("glow") << false;
+    QTest::newRow("soft edges") << 3 << QStringLiteral("soft edges") << false;
+    QTest::newRow("reflection") << 4 << QStringLiteral("reflection") << false;
+    QTest::newRow("bevel") << 5 << QStringLiteral("bevel") << false;
+    QTest::newRow("3-D rotation") << 6 << QStringLiteral("3-D rotation") << false;
+}
+
+void PubFileTests::pubEffectsKeptOrTold()
+{
+    QFETCH(int, effect);
+    QFETCH(QString, word);
+    QFETCH(bool, kept);
+    auto doc = Document::blank(QSizeF(612, 792));
+    for (int i = 0; i < 2; ++i) {   // two shapes: the list names the effect once
+        auto s = std::make_shared<ShapeItem>();
+        s->shape = QStringLiteral("rect");
+        s->rect = QRectF(72, 72 + 150 * i, 200, 100);
+        s->fill = Fill::solid(ColorRef::rgb(Qt::white));
+        switch (effect) {
+        case 0: s->fx.shadow.on = true; s->fx.shadow.distance = 6; break;
+        case 1: s->fx.shadow.on = true; s->fx.shadow.inner = true; break;
+        case 2: s->fx.glow.on = true; break;
+        case 3: s->fx.softEdge = 5; break;
+        case 4: s->fx.reflection.on = true; break;
+        case 5: s->fx.bevel.type = 1; break;
+        default: s->fx.rot3d.x = 20; break;
+        }
+        doc->pages[0]->items.push_back(s);
+    }
+    int named = 0;
+    for (const QString &l : publisherLosses(*doc))
+        if (!word.isEmpty() && l.contains(word, Qt::CaseInsensitive)) ++named;
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("effects.pub"));
+    QString err;
+    QVERIFY2(exportPublisher(*doc, path, &err), qPrintable(err));
+    QFile f(path);
+    QVERIFY(f.open(QIODevice::ReadOnly));
+    auto back = importPublisher(f.readAll(), nullptr);
+    QVERIFY(back);
+    int restored = 0;
+    for (const auto &it : back->pages[0]->items) {
+        const Effects &fx = it->fx;
+        const bool has = effect == 0 ? (fx.shadow.on && !fx.shadow.inner) : effect == 1 ? (fx.shadow.on && fx.shadow.inner) : effect == 2 ? fx.glow.on
+                       : effect == 3 ? fx.softEdge > 0 : effect == 4 ? fx.reflection.on : effect == 5 ? fx.bevel.type != 0 : fx.rot3d.x != 0;
+        restored += has ? 1 : 0;
+    }
+    if (kept) {
+        QCOMPARE(restored, 2);
+        QCOMPARE(named, 0);
+    } else if (restored < 2) {
+        QCOMPARE(named, 1);   // lost, so told, once
+    }
+}
+
+
 // A line's corners go through a .pub: Publisher's designs store round
 // corners (0x01D6 = 2) and JeffPub drew them mitered.
 void PubFileTests::pubLineCornersRoundTrip()
