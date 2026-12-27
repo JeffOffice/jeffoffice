@@ -16,6 +16,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QImage>
 #include <QListWidget>
@@ -937,6 +938,34 @@ private Q_SLOTS:
         for (int i = 0; i < again->count(); ++i)
             if (!again->isDeleted(again->object(i).id)) reopened = again->boxNow(again->object(i).id).h;
         QVERIFY2(std::abs(reopened - shown) <= 0.5, qPrintable(QString::number(reopened) + QStringLiteral(" of ") + QString::number(shown)));
+    }
+
+    // Two hundred lines typed one after the other into one shape that fits its text end as one step (the time it took is told, not judged).
+    void twoHundredLinesInOneShapeThatFitsItsTextAreOneStep()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(growShapeBook()) && e.settle());
+        grid::ObjectLayer *layer = e.win.w.objects()->layer();
+        layer->select(liveId(e));
+        QVERIFY(e.settle());
+        QUndoStack *stack = e.win.w.session()->undoStack();
+        const int base = stack->count();
+        const double was = layer->boxNow(liveId(e)).h;
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        QElapsedTimer timer;
+        timer.start();
+        for (int line = 0; line < 200; ++line) {
+            QTest::keyClicks(edit, QStringLiteral("abc"));
+            QTest::keyClick(edit, Qt::Key_Return);
+        }
+        qInfo("200 lines typed in a shape that fits its text: %lld ms", timer.elapsed());
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+        QVERIFY(layer->boxNow(liveId(e)).h > was + 100);
+        QCOMPARE(stack->count(), base + 1);
     }
 
     void whatIsCopiedHoldsNoLineHeightOfTheEditor()
