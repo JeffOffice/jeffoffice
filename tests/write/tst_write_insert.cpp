@@ -8,6 +8,7 @@
 #include "app/linktargetpicker.h"
 #include "app/navpane.h"
 #include "core/blockops.h"
+#include "text/dropcaplength.h"
 #include "app/blockgallery.h"
 #include "app/pagepaint.h"
 #include "app/pageview.h"
@@ -1809,10 +1810,10 @@ private Q_SLOTS:
         QVERIFY2(out.contains("w:lines=\"2\"") && out.contains(">Cha</w:t>") && out.contains(">pter one begins here.</w:t>") && out.contains("Cousine"), out.constData());
     }
 
-    // The letters a drop cap holds are counted as a person sees them when the file is saved: whole characters with their combining marks.
-    QByteArray dropCapXmlOf(const QString &text, int chars)
+    // The letters a drop cap holds are counted by one function (the page's layout uses it too): whole characters with their combining marks.
+    QByteArray dropCapXmlOfBody(const QByteArray &body, int chars)
     {
-        auto doc = open(makeDocx(para(text.toUtf8().constData())));
+        auto doc = open(makeDocx(body));
         QTextCursor c(doc->story());
         DropCapSetup w;
         w.lines = 2;
@@ -1820,14 +1821,34 @@ private Q_SLOTS:
         if (!setDropCap(*doc, c, w)) return QByteArray("not set");
         return documentXml(doc->toDocx());
     }
+    QByteArray dropCapXmlOf(const QString &text, int chars) { return dropCapXmlOfBody(para(text.toUtf8().constData()), chars); }
+
+    void theDropCapCountTakesWholeCharactersAndTheirMarks()
+    {
+        const QString pair = QString::fromUcs4(U"\U00010400");   // (two UTF-16 units)
+        int taken = 0;
+        QCOMPARE(jp::tp::dropCapLength(pair + QStringLiteral("rest"), 1, &taken), qsizetype(2));
+        QCOMPARE(taken, 1);
+        QCOMPARE(jp::tp::dropCapLength(QStringLiteral("e\u0301\u0302xtra"), 1), qsizetype(3));
+        QCOMPARE(jp::tp::dropCapLength(QStringLiteral("ab"), 5, &taken), qsizetype(2));   // (the text ends first)
+        QCOMPARE(taken, 2);
+        QCOMPARE(jp::tp::dropCapLength(QStringLiteral("ab") + QChar(0xD801), 3), qsizetype(3));   // (a lone high surrogate at the end is one unit, nothing is read past it)
+        QCOMPARE(jp::tp::dropCapLength(QString(), 2, &taken), qsizetype(0));
+        QCOMPARE(taken, 0);
+        // Marks only: the first is the letter, the rest follow it as marks.
+        QCOMPARE(jp::tp::dropCapLength(QStringLiteral("\u0301\u0302"), 1), qsizetype(2));
+        // A letter takes at most kMostDropCapMarks marks, however many follow.
+        QCOMPARE(jp::tp::dropCapLength(QStringLiteral("e") + QString(40, QChar(0x0301)), 1), qsizetype(1 + jp::tp::kMostDropCapMarks));
+    }
 
     void aDropCapLetterOutsideTheBasicPlaneIsNotCutInHalf()
     {
-        const QString letter = QString::fromUcs4(U"\U00010400");   // (two UTF-16 units)
-        const QByteArray out = dropCapXmlOf(letter + QStringLiteral("rest of it"), 1);
-        QVERIFY2(out.contains(QByteArray(">") + letter.toUtf8() + "</w:t>") && out.contains(">rest of it</w:t>"), out.constData());
+        const QString letter = QString::fromUcs4(U"\U00010400");
         const QByteArray two = dropCapXmlOf(letter + letter + QStringLiteral("rest"), 2);
         QVERIFY2(two.contains(QByteArray(">") + letter.toUtf8() + letter.toUtf8() + "</w:t>") && two.contains(">rest</w:t>"), two.constData());
+        // A letter and the same count as the page's layout makes of it.
+        const QByteArray one = dropCapXmlOf(letter + QStringLiteral("rest of it"), 1);
+        QVERIFY2(one.contains(QByteArray(">") + letter.toUtf8() + "</w:t>") && one.contains(">rest of it</w:t>"), one.constData());
     }
 
     void aDropCapLetterKeepsItsCombiningMarks()
@@ -1835,6 +1856,32 @@ private Q_SLOTS:
         const QString letter = QStringLiteral("e\u0301\u0302");
         const QByteArray out = dropCapXmlOf(letter + QStringLiteral("xtra"), 1);
         QVERIFY2(out.contains(QByteArray(">") + letter.toUtf8() + "</w:t>") && out.contains(">xtra</w:t>"), out.constData());
+    }
+
+    void aDropCapTakesOnlyAFewMarksOfALetter()
+    {
+        const QString marks(30, QChar(0x0301));
+        const QByteArray out = dropCapXmlOf(QStringLiteral("e") + marks + QStringLiteral("z"), 1);
+        const QString cap = QStringLiteral("e") + marks.left(jp::tp::kMostDropCapMarks);
+        QVERIFY2(out.contains(QByteArray(">") + cap.toUtf8() + "</w:t>") && out.contains(QByteArray(">") + marks.left(30 - jp::tp::kMostDropCapMarks).toUtf8() + "z</w:t>"), out.constData());
+    }
+
+    void aDropCapOfALoneSurrogateAtTheEndOrOnlyMarksOrNothingIsSafe()
+    {
+        QVERIFY(!dropCapXmlOf(QStringLiteral("ab") + QChar(0xD801), 3).isEmpty());   // (no read past the end)
+        const QByteArray marksOnly = dropCapXmlOf(QStringLiteral("\u0301\u0302"), 1);
+        QVERIFY2(marksOnly.contains(">\xCC\x81\xCC\x82</w:t>"), marksOnly.constData());
+        const QByteArray empty = dropCapXmlOfBody("<w:p/>", 1);
+        QVERIFY2(!empty.contains("w:framePr"), empty.constData());
+    }
+
+    void theRestOfADropCapParagraphKeepsItsFormattingRuns()
+    {
+        const QByteArray body = "<w:p><w:r><w:t>Big</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>bold</w:t></w:r></w:p>";
+        const QByteArray out = dropCapXmlOfBody(body, 1);
+        QVERIFY2(out.contains(">B</w:t>") && out.contains(">ig</w:t>"), out.constData());
+        const int at = int(out.indexOf(">bold</w:t>"));
+        QVERIFY2(at > 0 && out.lastIndexOf("<w:b/>", at) > out.lastIndexOf("<w:p>", at), out.constData());
     }
 
     void aDropCapOfTheFirstWordTakesThatWholeWord()

@@ -19,6 +19,7 @@
 #include <QDialogButtonBox>
 #include "app/dialogs.h"
 #include "app/toc.h"
+#include "text/dropcaplength.h"
 #include <QBuffer>
 #include <QCheckBox>
 #include <QScopeGuard>
@@ -4010,6 +4011,35 @@ private Q_SLOTS:
         QCOMPARE(lay.lineBriefs().first().pos, 1);
         QCOMPARE(lay.firstPosition(0), 1);
         QVERIFY2(lay.hitTest(0, QPointF(lines[0].rect.left() + 0.5, lines[0].rect.center().y())) >= 1, "a click at the start of the first line lands after the cap");
+    }
+
+    // The page counts a drop cap's letters with the function the .docx writer uses: a letter outside the basic plane, or with combining marks, is not cut.
+    void aDropCapOfOneLetterIsNotCutOnThePage()
+    {
+        auto lineStartOf = [](const QString &text) {
+            QTextDocument doc;
+            QTextCursor c(&doc);
+            QTextBlockFormat bf;
+            bf.setProperty(jp::tp::DropCapLines, 3);
+            bf.setProperty(jp::tp::DropCapChars, 1);
+            c.setBlockFormat(bf);
+            QTextCharFormat cf;
+            cf.setFontPointSize(11);
+            c.insertText(text, cf);
+            jp::StoryLayout lay;
+            jp::FrameSpec fs;
+            fs.size = QSizeF(300, 400);
+            fs.insets = QMarginsF(0, 0, 0, 0);
+            fs.hyphenate = false;
+            lay.build(&doc, {fs}, jp::LayoutEnv());
+            return lay.lineInfo(0).first().docPos;
+        };
+        const QString tail = QStringLiteral(" and the paragraph goes on for a few lines so that the layout has text to wrap beside the big letter at its start.");
+        const QString pair = QString::fromUcs4(U"\U00010400");
+        const QString accented = QStringLiteral("e\u0301\u0302");
+        QCOMPARE(lineStartOf(pair + tail), int(jp::tp::dropCapLength(pair + tail, 1)));
+        QCOMPARE(lineStartOf(accented + tail), int(jp::tp::dropCapLength(accented + tail, 1)));
+        QCOMPARE(lineStartOf(QStringLiteral("Plain") + tail), 1);
     }
 
     // The Bullets and Numbering menus' lists are one step of Undo each, and a Publisher file keeps what it can hold of them: the bullet or the counting style with its punctuation (but not where it
