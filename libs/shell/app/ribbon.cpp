@@ -775,6 +775,14 @@ void RibbonTab::showEvent(QShowEvent *e)
     relayout();
 }
 
+// A group or button that wants another width with no resize (a larger font, a title that arrives late) folds the groups again: the layout alone would squeeze a group below what it wants.
+bool RibbonTab::event(QEvent *e)
+{
+    const bool done = QWidget::event(e);
+    if (e->type() == QEvent::LayoutRequest && isVisible()) relayout();
+    return done;
+}
+
 void RibbonTab::relayout()
 {
     if (m_inRelayout || m_groups.isEmpty()) return;

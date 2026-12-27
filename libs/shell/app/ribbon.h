@@ -120,6 +120,7 @@ Q_SIGNALS:
 protected:
     void resizeEvent(QResizeEvent *e) override;
     void showEvent(QShowEvent *e) override;
+    bool event(QEvent *e) override;
 
 private:
     void relayout();
