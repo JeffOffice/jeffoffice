@@ -2100,7 +2100,7 @@
         {
          "hide_soon": true,
          "status": "done",
-         "text": "dd5a758682a775900f77ea9a520fa1d27248b04aae01268985eccd8c5db38c35"
+         "text": "453172b8fe9435d7a31352cc6d81932bec009841dfc881aac3bbe7362408cb4b"
         }
        ]
       }
@@ -2290,7 +2290,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "f8cdd53269b4f3cddbe82b22b639e3132bad965f5bacf418baba8474269f4f76"
+         "text": "97b593c3e4572df5336e9d921c9191c5aabcfb8ecc5b8370a89ae0b5f63630bc"
         },
         {
          "hide_soon": true,
@@ -2762,7 +2762,7 @@
         },
         {
          "status": "partly",
-         "text": "5fd8c148b8900112d871a3c75cb9fc23d466293d43922c34308de5df6902c114"
+         "text": "f748a7c5f73db768c1d8003cd8c97eb5ebe9b647673f778f58daba9ff1a4827e"
         }
        ]
       },
@@ -7895,7 +7895,7 @@
         },
         {
          "status": "partly",
-         "text": "d26f9c11ca1d974095e0018bc289784d89bb55cd973f4755facd7f865ee9efc0"
+         "text": "f5e578d2aa3417e823e5dedc5a49f00fc8fa9fbc58abae225384585f4ced36af"
         },
         {
          "hide_soon": true,
@@ -13489,6 +13489,18 @@
     "fr": ""
    }
   },
+  "453172b8fe9435d7a31352cc6d81932bec009841dfc881aac3bbe7362408cb4b": {
+   "drop": false,
+   "en": "Every menu, button, and dialog has a name that screen readers can read.",
+   "es": "Cada menú, botón y cuadro de diálogo tiene un nombre que los lectores de pantalla pueden leer.",
+   "fr": "Chaque menu, bouton et boîte de dialogue a un nom que les lecteurs d’écran peuvent lire.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "45356641f55ce2de0a3fcc45a41d5b43675363fc93c170a98bdd7e23a3e8bd16": {
    "drop": false,
    "en": "Protect",
@@ -15443,18 +15455,6 @@
     "en": "High contrast, sound and animation feedback, and keyboard focus options",
     "es": "Opciones de alto contraste, de sonido y animación, y de foco del teclado",
     "fr": "Options de contraste élevé, de retour sonore et d’animation, et de focus du clavier"
-   }
-  },
-  "5fd8c148b8900112d871a3c75cb9fc23d466293d43922c34308de5df6902c114": {
-   "drop": false,
-   "en": "Screen readers hear a name for every menu, button, and dialog control. Each slide is read as a document with its place, title, and objects in reading order, and each thumbnail is named.",
-   "es": "Los lectores de pantalla leen un nombre para cada menú, botón y control de cuadro de diálogo. Cada diapositiva se lee como un documento con su posición, título y objetos en orden de lectura, y cada miniatura tiene nombre.",
-   "fr": "Les lecteurs d’écran énoncent un nom pour chaque menu, bouton et contrôle de boîte de dialogue. Chaque diapositive est lue comme un document avec sa position, son titre et ses objets dans l’ordre de lecture, et chaque miniature est nommée.",
-   "soon": {
-    "drop": false,
-    "en": "Table cells read as cells",
-    "es": "Celdas de tabla leídas como celdas",
-    "fr": "Cellules de tableau lues comme des cellules"
    }
   },
   "5fe4ece1736245f8188f6aa518d6e94a20482b6113fb8645325ef6eeb5bddfd3": {
@@ -19607,6 +19607,18 @@
     "en": "Spelling check exceptions and the main dictionary for each language",
     "es": "Excepciones para la revisión ortográfica y el diccionario principal para cada idioma",
     "fr": "Exceptions du correcteur orthographique et dictionnaire principal pour chaque langue"
+   }
+  },
+  "97b593c3e4572df5336e9d921c9191c5aabcfb8ecc5b8370a89ae0b5f63630bc": {
+   "drop": false,
+   "en": "Open `.ods` and `.ots` files, including cells of every value type, formulas with their stored results, merged cells, number formats, styles, named ranges, filters and sorts, hyperlinks, print ranges, page styles with headers and footers, protection, and view settings. Pictures, shapes, text boxes, text styles, charts, comments, data validation, conditional formats, form controls, and basic pivot tables are read and kept when saving as `.xlsx` or `.ods`. Password-protected `.ods` files open.",
+   "es": "Abra archivos `.ods` y `.ots`, con celdas de todos los tipos de valor, fórmulas con sus resultados almacenados, celdas combinadas, formatos de número, estilos, rangos con nombre, filtros y ordenaciones, hipervínculos, áreas de impresión, estilos de página con encabezados y pies de página, protección y configuración de vista. Las imágenes, formas, cuadros de texto, estilos de texto, gráficos, comentarios, validación de datos, formatos condicionales, controles de formulario y tablas dinámicas básicas se leen y se conservan al guardar como `.xlsx` o `.ods`. Los archivos `.ods` protegidos con contraseña se abren.",
+   "fr": "Ouvrez des fichiers `.ods` et `.ots`, avec des cellules de tous les types de valeur, des formules avec leurs résultats enregistrés, des cellules fusionnées, des formats de nombre, des styles, des plages nommées, des filtres et tris, des liens hypertexte, des zones d’impression, des styles de page avec en-têtes et pieds de page, la protection et les paramètres d’affichage. Les images, formes, zones de texte, styles de texte, graphiques, commentaires, validations de données, mises en forme conditionnelles, contrôles de formulaire et tableaux croisés dynamiques de base sont lus et conservés lors de l’enregistrement en `.xlsx` ou `.ods`. Les fichiers `.ods` protégés par mot de passe s’ouvrent.",
+   "soon": {
+    "drop": false,
+    "en": "Freehand shapes and macros in `.ods` files: read",
+    "es": "Formas a mano alzada y macros en archivos `.ods`: lectura",
+    "fr": "Formes à main levée et macros dans les fichiers `.ods` : lecture"
    }
   },
   "97ba36f5a3ac33bd09f3ace99a4f24da5a71814ce2cc590590fe224885a11275": {
@@ -23821,18 +23833,6 @@
     "fr": ""
    }
   },
-  "d26f9c11ca1d974095e0018bc289784d89bb55cd973f4755facd7f865ee9efc0": {
-   "drop": false,
-   "en": "Save and Save As write `.rtf` files with text in any language, character and paragraph formatting, styles, bulleted and numbered lists, tables, sections with page setup and page numbers, headers and footers, links and fields, footnotes and endnotes, and PNG, JPEG, and EMF pictures. Comments, tracked changes, equations, shapes, and text boxes are left out, and the app tells you.",
-   "es": "Guardar y Guardar como escriben archivos `.rtf` con texto en cualquier idioma, formato de carácter y de párrafo, estilos, listas con viñetas y numeradas, tablas, secciones con configuración de página y números de página, encabezados y pies de página, vínculos y campos, notas al pie y notas al final, e imágenes PNG, JPEG y EMF. Los comentarios, los cambios con seguimiento, las ecuaciones, las formas y los cuadros de texto se omiten, y la aplicación se lo indica.",
-   "fr": "Enregistrer et Enregistrer sous écrivent des fichiers `.rtf` avec du texte dans toutes les langues, la mise en forme des caractères et des paragraphes, les styles, les listes à puces et numérotées, les tableaux, les sections avec mise en page et numéros de page, les en-têtes et pieds de page, les liens et champs, les notes de bas de page et de fin, et les images PNG, JPEG et EMF. Les commentaires, les modifications suivies, les équations, les formes et les zones de texte sont omis, et l’application vous en informe.",
-   "soon": {
-    "drop": false,
-    "en": "Footnote and endnote numbering format and restart settings in `.rtf` files",
-    "es": "Formato de numeración y reinicio de notas al pie y notas al final en archivos `.rtf`",
-    "fr": "Format de numérotation et redémarrage des notes de bas de page et de fin dans les fichiers `.rtf`"
-   }
-  },
   "d2c308adaf9454cb5982bb1a5cd2dcf610c91b8bf6d654fdada54d4c1ea5e922": {
    "drop": false,
    "en": "Start a numbered list from the Home tab. Lists in files keep their number formats.",
@@ -24642,18 +24642,6 @@
    "en": "Macros, links, linked media, and remote content do nothing until the person allows it. Macros are kept and never run, and a link opens only when it is clicked in the slide show.",
    "es": "Las macros, los vínculos, los medios vinculados y el contenido remoto no hacen nada hasta que usted lo permita. Las macros se conservan y nunca se ejecutan, y un vínculo se abre solo cuando se hace clic en él durante la presentación.",
    "fr": "Les macros, les liens, les médias liés et le contenu distant ne font rien tant que vous ne l’autorisez pas. Les macros sont conservées et ne s’exécutent jamais, et un lien ne s’ouvre que lorsque l’on clique dessus pendant le diaporama.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "dd5a758682a775900f77ea9a520fa1d27248b04aae01268985eccd8c5db38c35": {
-   "drop": false,
-   "en": "Every menu, button, and dialog has a name for screen readers.",
-   "es": "Cada menú, botón y cuadro de diálogo tiene un nombre para los lectores de pantalla.",
-   "fr": "Chaque menu, bouton et boîte de dialogue porte un nom pour les lecteurs d’écran.",
    "soon": {
     "drop": true,
     "en": "",
@@ -26593,6 +26581,18 @@
     "fr": ""
    }
   },
+  "f5e578d2aa3417e823e5dedc5a49f00fc8fa9fbc58abae225384585f4ced36af": {
+   "drop": false,
+   "en": "Save `.rtf` files with text in any language, character and paragraph formatting, styles, bulleted and numbered lists, tables, sections with page setup and page numbers, headers and footers, links and fields, footnotes and endnotes, comments, and PNG, JPEG, and EMF pictures. Items that cannot be saved are reported.",
+   "es": "Guarde archivos `.rtf` con texto en cualquier idioma, formato de caracteres y párrafos, estilos, listas con viñetas y numeradas, tablas, secciones con configuración de página y números de página, encabezados y pies de página, vínculos y campos, notas al pie y notas finales, comentarios e imágenes PNG, JPEG y EMF. Los elementos que no se pueden guardar se indican.",
+   "fr": "Enregistrez des fichiers `.rtf` avec du texte dans toutes les langues, la mise en forme des caractères et des paragraphes, des styles, des listes à puces et numérotées, des tableaux, des sections avec mise en page et numéros de page, des en-têtes et pieds de page, des liens et champs, des notes de bas de page et de fin, des commentaires et des images PNG, JPEG et EMF. Les éléments qui ne peuvent pas être enregistrés sont signalés.",
+   "soon": {
+    "drop": false,
+    "en": "Saved `.rtf`: tracked changes, equations, shapes, and text boxes",
+    "es": "`.rtf` guardado: cambios con control, ecuaciones, formas y cuadros de texto",
+    "fr": "`.rtf` enregistré : suivi des modifications, équations, formes et zones de texte"
+   }
+  },
   "f5f9eb968acdc4069421209328dc4bdc9c3328e457931c0fb5ac252da524242f": {
    "drop": false,
    "en": "Format an axis: bounds, major and minor units, a log scale, reverse order, where the other axis crosses, display units, number format, tick marks, and label position. Set the fill and line of the chart area, the plot area, and each series, including smooth lines and markers.",
@@ -26639,6 +26639,18 @@
     "en": "Artistic effects for pictures: blur, pencil sketch, paint, and more",
     "es": "Efectos artísticos para imágenes: desenfoque, boceto a lápiz, pintura y más",
     "fr": "Effets artistiques pour les images : flou, croquis au crayon, peinture et autres"
+   }
+  },
+  "f748a7c5f73db768c1d8003cd8c97eb5ebe9b647673f778f58daba9ff1a4827e": {
+   "drop": false,
+   "en": "Screen readers can read every menu, button, and dialog by name. The slide view is read in order, with each slide’s place and title, its objects, and the text being typed.",
+   "es": "Los lectores de pantalla pueden leer por su nombre cada menú, botón y cuadro de diálogo. La vista de diapositiva se lee en orden, con la posición y el título de cada diapositiva, sus objetos y el texto que se escribe.",
+   "fr": "Les lecteurs d’écran peuvent lire chaque menu, bouton et boîte de dialogue par son nom. La vue des diapositives est lue dans l’ordre, avec la position et le titre de chaque diapositive, ses objets et le texte en cours de saisie.",
+   "soon": {
+    "drop": false,
+    "en": "Screen readers: table cells read as cells",
+    "es": "Lectores de pantalla: celdas de tabla leídas como celdas",
+    "fr": "Lecteurs d’écran : cellules de tableau lues comme des cellules"
    }
   },
   "f758d55747a6fb072e129bf3968c7fb46d2d94c499a6a8c8fb72eb4e517abe55": {
@@ -26783,18 +26795,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "f8cdd53269b4f3cddbe82b22b639e3132bad965f5bacf418baba8474269f4f76": {
-   "drop": false,
-   "en": "Open `.ods` and `.ots` files with cells of every value type, formulas with stored results, merges, number formats, styles, named ranges, filters and sorts, hyperlinks, print settings, headers and footers, protection, and view settings. Pictures, shapes, text boxes, groups, charts, comments, data validation, conditional formats, and basic pivot tables are read and kept in `.xlsx` or `.ods` copies. Password-protected files open.",
-   "es": "Abra archivos `.ods` y `.ots` con celdas de todos los tipos de valor, fórmulas con resultados guardados, combinaciones, formatos de número, estilos, rangos con nombre, filtros y ordenaciones, hipervínculos, ajustes de impresión, encabezados y pies de página, protección y ajustes de vista. Las imágenes, formas, cuadros de texto, grupos, gráficos, comentarios, validación de datos, formatos condicionales y tablas dinámicas básicas se leen y se conservan en copias `.xlsx` o `.ods`. Se abren los archivos protegidos con contraseña.",
-   "fr": "Ouvrez des fichiers `.ods` et `.ots` avec des cellules de tout type de valeur, des formules avec résultats enregistrés, des fusions, des formats de nombre, des styles, des plages nommées, des filtres et tris, des liens hypertextes, des paramètres d’impression, des en-têtes et pieds de page, la protection et les paramètres d’affichage. Les images, formes, zones de texte, groupes, graphiques, commentaires, validations de données, mises en forme conditionnelles et tableaux croisés dynamiques de base sont lus et conservés dans des copies `.xlsx` ou `.ods`. Les fichiers protégés par mot de passe s’ouvrent.",
-   "soon": {
-    "drop": false,
-    "en": "Freehand shapes and macros, and writing form controls to `.ods` and `.xls` copies",
-    "es": "Formas a mano alzada y macros, y escritura de controles de formulario en copias `.ods` y `.xls`",
-    "fr": "Formes à main levée et macros, et écriture des contrôles de formulaire dans les copies `.ods` et `.xls`"
    }
   },
   "f903f431e4802d6db7bc2d5d54e8afe5b89b2c9aead34c595a178394ad05d003": {
