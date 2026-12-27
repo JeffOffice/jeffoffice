@@ -3,6 +3,7 @@
 #include "office/xml.h"
 #include "core/fonts.h"
 #include "deckhelpers.h"
+#include "../localepin.h"
 #include "text/storyio.h"
 #include "../office/odfvalidate.h"
 #include "office/packageprops.h"
@@ -325,6 +326,67 @@ QStringList masterHolders(const Document &d, const QString &role)
 {
     QStringList out;
     for (const auto &m : d.masters) out << shownTexts(d, m->items, role);
+    return out;
+}
+
+// A presentation saved as .odp with the limits of the reader at `lim`, and read again with the same: what the save said, and what the opening said.
+struct OdpHeld {
+    std::unique_ptr<Document> back;
+    QStringList saved, opened;
+    QString error;
+};
+
+OdpHeld saveHeldAndReopen(const Document &d, const deck::OdpLimits &lim, const QString &path)
+{
+    struct Reset { ~Reset() { deck::resetOdpLimits(); } } reset;
+    deck::setOdpLimits(lim);
+    OdpHeld r;
+    if (!deck::saveOdpFile(d, path, &r.error, &r.saved)) return r;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) return r;
+    r.back = deck::importOdp(f.readAll(), &r.error, &r.opened);
+    return r;
+}
+
+// The lines of a list that hold `word`.
+QStringList linesWith(const QStringList &list, const QString &word)
+{
+    return list.filter(word);
+}
+
+const TableItem *firstTableOn(const Page &page)
+{
+    for (const ItemPtr &it : page.items)
+        if (it->type() == ItemType::Table) return static_cast<const TableItem *>(it.get());
+    return nullptr;
+}
+
+std::shared_ptr<TableItem> tableOf(Document &d, int rows, int cols, const QString &text)
+{
+    auto table = std::make_shared<TableItem>();
+    table->rect = QRectF(20, 20, 40.0 * cols, 20.0 * rows);
+    table->rows = rows;
+    table->cols = cols;
+    table->colW = QVector<double>(cols, 40);
+    table->rowH = QVector<double>(rows, 20);
+    table->cells.resize(rows * cols);
+    for (TableCell &cell : table->cells) cell.storyId = d.createStory(text);
+    return table;
+}
+
+std::shared_ptr<TextItem> textBoxOf(Document &d, const QString &text)
+{
+    auto t = std::make_shared<TextItem>();
+    t->rect = QRectF(10, 10, 300, 100);
+    t->storyId = d.createStory(text);
+    return t;
+}
+
+QStringList textBoxesOf(const Document &d, const Page &page)
+{
+    QStringList out;
+    for (const ItemPtr &it : page.items)
+        if (it->type() == ItemType::Text) out << d.storyDoc(static_cast<const TextItem &>(*it).storyId)->toPlainText();
     return out;
 }
 
@@ -5546,6 +5608,204 @@ private Q_SLOTS:
         QVERIFY2(r.warnings.isEmpty(), qPrintable(r.warnings.mid(0, 3).join(QLatin1Char('\n'))));
         QVERIFY2(r.errors.isEmpty(), qPrintable(QString::number(r.errors.size()) + QLatin1String(" errors: ") + r.errors.mid(0, 6).join(QLatin1Char('\n'))));
         QVERIFY2(odfcheck::unlistedPrivateName(r).isEmpty(), qPrintable(QLatin1String("a name of another maker: ") + odfcheck::unlistedPrivateName(r)));
+    }
+    // A save as .odp is held to what its reader takes, for each limit of it: a presentation just under the limit says nothing and is read whole, one past it says what it leaves
+    // out (once, with the number), and what is read again is exactly what the save kept, with nothing more said at opening. The limits are lowered for the test (OdpLimits).
+    void anOdpSaveHoldsTheSlidesToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.slides = 3;
+        for (const int slides : {3, 5}) {
+            auto d = deck::newPresentation();
+            while (int(d->pages.size()) < slides) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("slides.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            QCOMPARE(int(r.back->pages.size()), 3);
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("slides, so the slides after"));
+            if (slides == 3) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said, QStringList{QStringLiteral("This kind of file keeps up to 3 slides, so the slides after slide 3 are left out.")});
+        }
+    }
+
+    void anOdpSaveHoldsTheObjectsOfASlideToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.shapes = 12;   // (a master has some)
+        for (const int extra : {0, 2}) {
+            auto d = deck::newPresentation();
+            while (int(d->pages.size()) < 2) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+            for (int slide = 0; slide < 2; ++slide) {
+                d->pages[slide]->items.clear();
+                for (int i = 0; i < 12 + extra; ++i) {
+                    auto sh = std::make_shared<ShapeItem>();
+                    sh->rect = QRectF(10 + 5 * i, 10 + 5 * i, 30, 20);
+                    d->pages[slide]->items.push_back(sh);
+                }
+            }
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("objects.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            QCOMPARE(int(r.back->pages[0]->items.size()), 12);
+            QCOMPARE(int(r.back->pages[1]->items.size()), 12);
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("more objects than"));
+            if (extra == 0) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said, QStringList{QStringLiteral("Some slides hold more objects than this kind of file keeps (12 on a slide). Objects left out: 4.")});
+        }
+    }
+
+    void anOdpSaveHoldsTheRowsAndColumnsOfATableToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.tableSide = 3;
+        for (const int side : {3, 5}) {
+            auto d = deck::newPresentation();
+            d->pages[0]->items.clear();
+            d->pages[0]->items.push_back(tableOf(*d, side, side + 1, QStringLiteral("x")));
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("side.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            const TableItem *t = firstTableOn(*r.back->pages[0]);
+            QVERIFY(t);
+            QCOMPARE(t->rows, 3);
+            QCOMPARE(t->cols, 3);
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("Some tables are larger"));
+            if (side == 3) QCOMPARE(said.size(), 1);   // (it has a column too many)
+            else QCOMPARE(said, QStringList{QStringLiteral("Some tables are larger than this kind of file keeps (3 rows or columns, and 10,000 cells). Tables saved smaller: 1.")});
+        }
+    }
+
+    void anOdpSaveHoldsTheCellsOfATableToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.tableCells = 12;
+        for (const int rows : {3, 5}) {
+            auto d = deck::newPresentation();
+            d->pages[0]->items.clear();
+            d->pages[0]->items.push_back(tableOf(*d, rows, 4, QStringLiteral("x")));
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("cells.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            const TableItem *t = firstTableOn(*r.back->pages[0]);
+            QVERIFY(t);
+            QCOMPARE(t->rows, 3);
+            QCOMPARE(t->cols, 4);
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("Some tables are larger"));
+            if (rows == 3) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said.size(), 1);
+        }
+    }
+
+    void anOdpSaveHoldsTheLettersOfATableToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.tableChars = 6;
+        for (const int rows : {1, 2}) {
+            auto d = deck::newPresentation();
+            d->pages[0]->items.clear();
+            d->pages[0]->items.push_back(tableOf(*d, rows, 2, QStringLiteral("abc")));
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("chars.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            const TableItem *t = firstTableOn(*r.back->pages[0]);
+            QVERIFY(t);
+            QCOMPARE(t->rows, rows);
+            QCOMPARE(r.back->storyDoc(t->cell(0, 1).storyId)->toPlainText(), QStringLiteral("abc"));
+            if (rows == 2) QVERIFY(r.back->storyDoc(t->cell(1, 0).storyId)->toPlainText().isEmpty());
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("Some tables hold more text"));
+            if (rows == 1) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said, QStringList{QStringLiteral("Some tables hold more text than this kind of file keeps (6 letters in a table). Tables saved without the text of their last cells: 1.")});
+        }
+    }
+
+    void anOdpSaveHoldsTheParagraphsOfATextToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.paragraphs = 40;   // (the masters have a few of them)
+        for (const int paragraphs : {40, 43}) {
+            auto d = deck::newPresentation();
+            d->pages[0]->items.clear();
+            QStringList lines;
+            for (int i = 0; i < paragraphs; ++i) lines << QStringLiteral("p%1").arg(i);
+            d->pages[0]->items.push_back(textBoxOf(*d, lines.join(QLatin1Char('\n'))));
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("paragraphs.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            const QStringList back = textBoxesOf(*r.back, *r.back->pages[0]);
+            QCOMPARE(int(back.size()), 1);
+            QCOMPARE(back[0].count(QLatin1Char('\n')) + 1, 40);
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            QCOMPARE(int(linesWith(r.saved, QStringLiteral("Some text holds more")).size()), paragraphs == 40 ? 0 : 1);
+        }
+    }
+
+    void anOdpSaveHoldsTheLettersOfATextToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.letters = 60;   // (the masters have up to 37 in a place)
+        for (const int letters : {60, 75}) {
+            auto d = deck::newPresentation();
+            d->pages[0]->items.clear();
+            d->pages[0]->items.push_back(textBoxOf(*d, QString(30, QLatin1Char('a')) + QLatin1Char('\n') + QString(letters - 30, QLatin1Char('b'))));
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("letters.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            const QStringList back = textBoxesOf(*r.back, *r.back->pages[0]);
+            QCOMPARE(int(back.size()), 1);
+            QCOMPARE(back[0], QString(30, QLatin1Char('a')) + QLatin1Char('\n') + QString(30, QLatin1Char('b')));
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            QCOMPARE(int(linesWith(r.saved, QStringLiteral("Some text holds more")).size()), letters == 60 ? 0 : 1);
+        }
+    }
+
+    void anOdpSaveHoldsTheEffectsOfASlideToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.effects = 3;
+        for (const int effects : {3, 5}) {
+            auto d = deck::newPresentation();
+            Page &slide = *d->pages[0];
+            slide.items.clear();
+            auto sh = std::make_shared<ShapeItem>();
+            sh->rect = QRectF(20, 40, 60, 40);
+            slide.items.push_back(sh);
+            deck::AnimSequence seq;
+            for (int i = 0; i < effects; ++i) {
+                deck::Anim an = deck::makeAnim(QStringLiteral("entr.dissolve"), deck::shapeNumber(slide, sh->id));
+                an.variant = QStringLiteral("none");
+                seq.add(an);
+            }
+            deck::setAnimations(*d, slide, seq);
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("effects.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            QCOMPARE(int(deck::readAnimations(*r.back->pages[0], r.back.get()).effects.size()), 3);
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("more animation effects than"));
+            if (effects == 3) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said, QStringList{QStringLiteral("Some slides hold more animation effects than this kind of file keeps (3 on a slide). Effects left out: 2.")});
+        }
     }
 };
 
