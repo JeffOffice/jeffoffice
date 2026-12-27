@@ -35,15 +35,13 @@ namespace jp::deck::odp {
 
 namespace {
 
-constexpr int kMaxShapes = 100000;
 constexpr int kMaxDepth = 64;
-constexpr int kMaxTableSide = 256, kMaxTableCells = 10000;
 // The text of one table, in all its cells: the cells after it are left without text. And how much of it the rows are fitted to, in all and
 // in one cell: laying out a long text in a narrow cell takes a long time (a tenth of a second for two thousand characters, a second and a
 // half for twenty thousand), so the rows of cells past those limits keep the height the file gives them. The tables of the real decks
 // here hold 1,107 characters at the most (a cell, 675) and 48 cells; a table of a million took minutes to draw, so a table keeps 90 times
 // the most real ones hold.
-constexpr qsizetype kMaxTableChars = 100000, kMaxFitChars = 50000, kMaxFitCellChars = 10000;
+constexpr qsizetype kMaxFitChars = 50000, kMaxFitCellChars = 10000;
 constexpr double kMaxPoint = 1e6;
 
 
@@ -143,7 +141,9 @@ void Reader::readShapes(const QDomElement &parent, Scope &sc, ItemList &out, con
 {
     for (QDomElement c = parent.firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) {
         ++g_work.elementsRead;
-        if (sc.shapes >= kMaxShapes) {
+        if (sc.shapes >= odpLimits().shapes) {
+            // (the notes and the timing of a page are not objects: a page of exactly the most is whole)
+            if (!tagOf(c).startsWith(QLatin1String("draw:")) && !tagOf(c).startsWith(QLatin1String("dr3d:"))) continue;
             if (!m_said.contains(QStringLiteral("shapes"))) note(QCoreApplication::translate("OdpImport", "A page holds more than 100,000 objects; the rest are left out."));
             m_said.insert(QStringLiteral("shapes"));
             break;
@@ -633,7 +633,7 @@ ItemPtr Reader::readTableFrame(const QDomElement &frame, const QDomElement &tabl
                     info.width = lengthOr(cb.get(Column, "style:column-width"), 0);
                     info.cellStyle = ca.get("table:default-cell-style-name");
                     for (int i = 0; i < int(repeat); ++i) {
-                        if (columns->size() >= kMaxTableSide) {
+                        if (columns->size() >= odpLimits().tableSide) {
                             *tooBig = true;
                             break;
                         }
@@ -647,7 +647,7 @@ ItemPtr Reader::readTableFrame(const QDomElement &frame, const QDomElement &tabl
                     info.cellStyle = ca.get("table:default-cell-style-name");
                     info.element = c;
                     for (int i = 0; i < int(repeat); ++i) {
-                        if (rows->size() >= kMaxTableSide) {
+                        if (rows->size() >= odpLimits().tableSide) {
                             *tooBig = true;
                             break;
                         }
@@ -667,8 +667,8 @@ ItemPtr Reader::readTableFrame(const QDomElement &frame, const QDomElement &tabl
         return nullptr;
     }
     // A table of more cells than that is read as far as its rows go.
-    if (columns.size() * rows.size() > kMaxTableCells) {
-        rows.resize(std::max<qsizetype>(1, kMaxTableCells / columns.size()));
+    if (columns.size() * rows.size() > odpLimits().tableCells) {
+        rows.resize(std::max<qsizetype>(1, odpLimits().tableCells / columns.size()));
         if (!m_said.contains(QStringLiteral("tablecells"))) note(QCoreApplication::translate("OdpImport", "Tables are read up to 10,000 cells."));
         m_said.insert(QStringLiteral("tablecells"));
     }
@@ -732,7 +732,7 @@ ItemPtr Reader::readTableFrame(const QDomElement &frame, const QDomElement &tabl
             const Attrs ca(cell);
             const int repeat = int(std::clamp(lengthOr(ca.get("table:number-columns-repeated", QStringLiteral("1")), 1), 1.0, 10000.0));
             for (int k = 0; k < repeat && c < nc; ++k, ++c) {
-                if (++cellCount > kMaxTableCells) break;
+                if (++cellCount > odpLimits().tableCells) break;
                 TableCell &out = t->cell(r, c);
                 // The cell's style: its own, else its row's, else its column's.
                 QString styleName = ca.get("table:style-name");
@@ -753,7 +753,7 @@ ItemPtr Reader::readTableFrame(const QDomElement &frame, const QDomElement &tabl
                     out.rowSpan = int(std::clamp(lengthOr(ca.get("table:number-rows-spanned", QStringLiteral("1")), 1), 1.0, double(nr - r)));
                 }
                 if (twin) {
-                    const bool room = tableChars + twin->chars <= kMaxTableChars;
+                    const bool room = tableChars + twin->chars <= odpLimits().tableChars;
                     textCut = textCut || !room;
                     out.storyId = room && !covered ? m_doc.copyStory(twin->cell.storyId) : m_doc.createStory();
                     if (room) tableChars += twin->chars;
@@ -800,7 +800,7 @@ ItemPtr Reader::readTableFrame(const QDomElement &frame, const QDomElement &tabl
                 qsizetype chars = 0;
                 if (!covered) {
                     chars = cell.text().size();
-                    if (tableChars + chars > kMaxTableChars) {
+                    if (tableChars + chars > odpLimits().tableChars) {
                         textCut = true;
                         chars = 0;
                     } else {
