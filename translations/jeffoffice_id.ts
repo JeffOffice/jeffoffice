@@ -13388,8 +13388,8 @@ Unduh dari %2 sekarang? (%3, sekali saja.)</translation>
         <translation type="unfinished">(Tidak ada saran ejaan)</translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/spelling.cpp" line="+187"/>
-        <location line="+158"/>
+        <location filename="../libs/shell/app/spelling.cpp" line="+190"/>
+        <location line="+320"/>
         <source>The file is read-only.</source>
         <translation type="unfinished">Berkas hanya dapat dibaca.</translation>
     </message>

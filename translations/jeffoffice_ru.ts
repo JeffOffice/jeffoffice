@@ -13444,8 +13444,8 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">(Нет вариантов написания)</translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/spelling.cpp" line="+187"/>
-        <location line="+158"/>
+        <location filename="../libs/shell/app/spelling.cpp" line="+190"/>
+        <location line="+320"/>
         <source>The file is read-only.</source>
         <translation type="unfinished">Файл доступен только для чтения.</translation>
     </message>
