@@ -7,10 +7,32 @@
 
 #include "../applookguard.h"
 #include "app/theme.h"
+#include "app/formatpresets.h"
 
 #include <memory>
 
 using namespace jp;
+
+namespace {
+// The Shape Effects menu of the Shape Format tab (made again each time it opens).
+QMenu *effectsMenu(MainWindow &w)
+{
+    for (QToolButton *b : w.ribbon()->findChildren<QToolButton *>())
+        if (b->defaultAction() && b->defaultAction()->objectName() == QLatin1String("ribbon.shapeEffects") && b->menu()) return b->menu();
+    return nullptr;
+}
+QMenu *submenu(QMenu *m, const QString &title)
+{
+    for (QAction *a : m->actions())
+        if (a->menu() && a->text() == title) return a->menu();
+    return nullptr;
+}
+void addTwoShapes(Editor *ed)
+{
+    for (const char *json : {"{\"type\":\"shape\",\"id\":\"sa\",\"rect\":[72,72,120,80]}", "{\"type\":\"shape\",\"id\":\"sb\",\"rect\":[240,72,120,80]}"})
+        ed->addItem(Item::fromJsonAny(QJsonDocument::fromJson(json).object()));
+}
+} // namespace
 
 class PubShapeEditTests : public QObject {
     Q_OBJECT
@@ -77,6 +99,120 @@ private Q_SLOTS:
         QVERIFY2(o.during < 9999, "no red word was drawn");
         QVERIFY2(allowed < 0 || o.during <= allowed, qPrintable(QStringLiteral("the word moved %1 px when the words were typed in").arg(o.during)));
         QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
+    }
+
+    // The Shape Effects menu of the Shape Format tab is the shared one: Shadow, Reflection, Glow, Soft Edges, Bevel, and 3-D Rotation, each with its presets.
+    void theShapeEffectsMenuIsOnTheShapeFormatTabWithTheSharedPresets()
+    {
+        MainWindow w;
+        w.resize(1200, 800);
+        w.editor()->setDocument(Document::blank(QSizeF(612, 792)));
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.ribbon()->buildAllTabs();
+        QMenu *menu = effectsMenu(w);
+        QVERIFY(menu);
+        Q_EMIT menu->aboutToShow();
+        QStringList titles;
+        for (QAction *a : menu->actions())
+            if (a->menu()) titles << a->text();
+        QCOMPARE(titles, (QStringList{QStringLiteral("Shadow"), QStringLiteral("Reflection"), QStringLiteral("Glow"), QStringLiteral("Soft Edges"), QStringLiteral("Bevel"),
+                                      QStringLiteral("3-D Rotation")}));
+        QMenu *shadow = submenu(menu, QStringLiteral("Shadow"));
+        QVERIFY(shadow);
+        QStringList names;
+        for (QAction *a : shadow->actions())
+            if (!a->isSeparator()) names << a->text();
+        QCOMPARE(names.size(), 1 + formatpresets::shadowCount());
+        QCOMPARE(names.at(1), formatpresets::shadowName(0));
+        QCOMPARE(submenu(menu, QStringLiteral("Bevel"))->actions().size(), 2 + formatpresets::bevelCount());
+    }
+
+    // A choice changes every selected shape as one step of Undo; Undo puts them back.
+    void aShapeEffectIsOneStepOnEveryShapeSelected()
+    {
+        MainWindow w;
+        w.resize(1200, 800);
+        w.editor()->setDocument(Document::blank(QSizeF(612, 792)));
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        addTwoShapes(ed);
+        ed->select(QStringList{QStringLiteral("sa"), QStringLiteral("sb")});
+        QMenu *menu = effectsMenu(w);
+        QVERIFY(menu);
+        Q_EMIT menu->aboutToShow();
+        QAction *glow = nullptr;
+        for (QAction *a : submenu(menu, QStringLiteral("Glow"))->actions())
+            if (a->text() == formatpresets::glowName(2)) glow = a;
+        QVERIFY(glow && glow->isEnabled());
+        const int before = ed->undoStack()->index();
+        glow->trigger();
+        QCOMPARE(ed->undoStack()->index(), before + 1);
+        QVERIFY(ed->doc()->item(QStringLiteral("sa"))->fx.glow.on && ed->doc()->item(QStringLiteral("sb"))->fx.glow.on);
+        ed->undoStack()->undo();
+        QVERIFY(!ed->doc()->item(QStringLiteral("sa"))->fx.glow.on && !ed->doc()->item(QStringLiteral("sb"))->fx.glow.on);
+    }
+
+    // Every effect of the menu comes back after Save and Open.
+    void aShapeEffectIsKeptWhenThePublicationIsSavedAndOpened()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath(QStringLiteral("effects.jpub"));
+        {
+            MainWindow w;
+            w.resize(1200, 800);
+            w.editor()->setDocument(Document::blank(QSizeF(612, 792)));
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            Editor *ed = w.editor();
+            addTwoShapes(ed);
+            ed->select(QStringLiteral("sa"));
+            QMenu *menu = effectsMenu(w);
+            QVERIFY(menu);
+            Q_EMIT menu->aboutToShow();
+            for (const char *title : {"Shadow", "Reflection", "Glow", "Soft Edges", "Bevel", "3-D Rotation"}) {
+                QMenu *sub = submenu(menu, QLatin1String(title));
+                QVERIFY(sub);
+                sub->actions().constLast()->trigger();   // (the last preset of each)
+            }
+            const Item *it = ed->doc()->item(QStringLiteral("sa"));
+            QVERIFY(it->fx.shadow.on && it->fx.reflection.on && it->fx.glow.on && it->fx.softEdge > 0 && it->fx.bevel.type != 0 && (it->fx.rot3d.x || it->fx.rot3d.y));
+            QVERIFY(w.saveTo(path));
+        }
+        MainWindow again;
+        QVERIFY(again.openFile(path));
+        const Item *it = again.editor()->doc()->item(QStringLiteral("sa"));
+        QVERIFY(it);
+        QVERIFY(it->fx.shadow.on && it->fx.reflection.on && it->fx.glow.on && it->fx.softEdge > 0 && it->fx.bevel.type != 0 && (it->fx.rot3d.x || it->fx.rot3d.y));
+        QVERIFY(!again.editor()->doc()->item(QStringLiteral("sb"))->fx.glow.on);
+    }
+
+    // With nothing selected, or only a picture or a table, the menu is off (and Shape Effects of the tab with it).
+    void theShapeEffectsMenuIsOffWithoutAShapeSelected()
+    {
+        MainWindow w;
+        w.resize(1200, 800);
+        w.editor()->setDocument(Document::blank(QSizeF(612, 792)));
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        addTwoShapes(ed);
+        ed->addItem(Item::fromJsonAny(QJsonDocument::fromJson("{\"type\":\"picture\",\"id\":\"pc\",\"rect\":[300,300,80,80]}").object()));
+        w.ribbon()->buildAllTabs();
+        QAction *button = w.findChild<QAction *>(QStringLiteral("ribbon.shapeEffects"));
+        QVERIFY(button);
+        ed->select(QStringLiteral("sa"));
+        QTRY_VERIFY(button->isEnabled());
+        ed->select(QStringList{});
+        QTRY_VERIFY(!button->isEnabled());
+        ed->select(QStringLiteral("pc"));
+        QTRY_VERIFY(!button->isEnabled());
+        QMenu *menu = effectsMenu(w);
+        QVERIFY(menu);
+        Q_EMIT menu->aboutToShow();
+        for (QAction *a : menu->actions()) QVERIFY(!a->isEnabled());
     }
 
     // The Insert > Shapes gallery as the ribbon opens it: one title for each category, every shape in a list, and the last row reachable when it scrolls (the checks JeffDeck and
