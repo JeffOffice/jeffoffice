@@ -240,7 +240,7 @@ static QDomElement withoutSound(const QDomElement &click)
     QDomElement copy = click.cloneNode(true).toElement();
     for (QDomElement k = copy.firstChildElement(); !k.isNull();) {
         const QDomElement next = k.nextSiblingElement();
-        if (k.localName() == QLatin1String("snd")) copy.removeChild(k);
+        if (k.localName() == QLatin1String("snd") && !attrNs(k, ns::R, QStringLiteral("embed")).isEmpty()) copy.removeChild(k);   // (one with no file stays as written)
         k = next;
     }
     return copy;
