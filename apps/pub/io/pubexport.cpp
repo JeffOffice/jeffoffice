@@ -3371,7 +3371,15 @@ QStringList publisherLosses(const Document &doc)
 {
     QStringList phrases;
     bool anyHidden = false, anyAlt = false, anyObjectLink = false, anyChainFit = false;
+    bool anyInner = false, anyGlow = false, anySoft = false, anyReflection = false, anyBevel = false, any3d = false;
     doc.forEachItem([&](Item *it, int, const QString &) {
+        const Effects &fx = it->fx;   // (the .pub format keeps the outer shadow only)
+        anyInner = anyInner || (fx.shadow.on && fx.shadow.inner);
+        anyGlow = anyGlow || fx.glow.on;
+        anySoft = anySoft || fx.softEdge > 0;
+        anyReflection = anyReflection || fx.reflection.on;
+        anyBevel = anyBevel || fx.bevel.type != 0;
+        any3d = any3d || fx.rot3d.x != 0 || fx.rot3d.y != 0;
         anyHidden = anyHidden || it->hidden;
         anyAlt = anyAlt || !it->altText.isEmpty() || !it->altTitle.isEmpty() || it->decorative;
         anyObjectLink = anyObjectLink || !it->hyperlink.isEmpty() || !it->hoverLink.isEmpty();
@@ -3392,6 +3400,12 @@ QStringList publisherLosses(const Document &doc)
     if (anyObjectLink) phrases << QCoreApplication::translate("jp::PubExport", "links on objects and on mouse-over (links in text are kept)");
     if (anyHidden) phrases << QCoreApplication::translate("jp::PubExport", "hidden objects (the .pub format can't keep them hidden, so they are visible the next time it opens)");
     if (anyChainFit) phrases << QCoreApplication::translate("jp::PubExport", "the text fit of linked text boxes (the .pub format can't keep it for boxes that are linked, and the text itself is kept)");
+    if (anyInner) phrases << QCoreApplication::translate("jp::PubExport", "inner shadows");
+    if (anyGlow) phrases << QCoreApplication::translate("jp::PubExport", "glow on objects");
+    if (anySoft) phrases << QCoreApplication::translate("jp::PubExport", "soft edges on objects");
+    if (anyReflection) phrases << QCoreApplication::translate("jp::PubExport", "reflections of objects");
+    if (anyBevel) phrases << QCoreApplication::translate("jp::PubExport", "bevels on objects");
+    if (any3d) phrases << QCoreApplication::translate("jp::PubExport", "3-D rotation of objects");
     phrases << publisherListLosses(doc);
     phrases << publisherFileLosses(doc, QStringLiteral(".pub"));
     if (!doc.merge.isEmpty()) phrases << QCoreApplication::translate("jp::PubExport", "the mail merge list, and which of its recipients are left out");
