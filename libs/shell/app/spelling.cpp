@@ -261,6 +261,11 @@ bool Speller::reload()
     return true;
 }
 
+namespace {
+// (main thread only; never destroyed: no static's destructor touches a watch)
+std::vector<QPointer<SpellingWatch>> &watchesToEnd() { static auto *v = new std::vector<QPointer<SpellingWatch>>; return *v; }
+} // namespace
+
 SpellingWatch *Speller::watch()
 {
     if (!m_watch) {
@@ -270,6 +275,19 @@ SpellingWatch *Speller::watch()
         QObject::connect(m_watch, &QObject::destroyed, [this] { m_watch = nullptr; });
         // (a healthy thread ends at once: a short wait)
         addShutdownStep([w = QPointer<SpellingWatch>(m_watch)](int budgetMs) { return w ? w->stop(std::min(budgetMs, 500)) : 0; });
+        // (a program that returns from main without those steps, a test's, ends it when the application object goes: on Windows the system ends every other thread before the program's
+        // exit routines run, and one that held a lock leaves it held, for the main thread to wait on for ever)
+        auto &ending = watchesToEnd();
+        ending.erase(std::remove_if(ending.begin(), ending.end(), [](const QPointer<SpellingWatch> &w) { return !w; }), ending.end());
+        ending.push_back(m_watch);
+        static bool added = false;
+        if (!added) {
+            added = true;
+            qAddPostRoutine([] {
+                for (const QPointer<SpellingWatch> &w : watchesToEnd())
+                    if (w) w->stop(500);
+            });
+        }
     }
     return m_watch;
 }
