@@ -28,8 +28,6 @@ namespace {
 
 constexpr int kMaxListDepth = 9;       // the levels a story keeps
 constexpr int kMaxNesting = 64;        // elements inside a paragraph, and lists inside lists
-constexpr int kMaxParagraphs = 100000;
-constexpr qsizetype kMaxChars = 20000000;
 const QString kA = QStringLiteral("http://schemas.openxmlformats.org/drawingml/2006/main");
 const QString kR = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships");
 
@@ -357,7 +355,7 @@ public:
 
     void body(const QDomElement &e, int depth, const QString &listStyle)
     {
-        for (QDomElement c = e.firstChildElement(); !c.isNull() && count < kMaxParagraphs && m_chars < kMaxChars; c = c.nextSiblingElement()) {
+        for (QDomElement c = e.firstChildElement(); !c.isNull() && count < odpLimits().paragraphs && m_chars < odpLimits().letters; c = c.nextSiblingElement()) {
             const QString t = tagOf(c);
             if (t == QLatin1String("text:p") || t == QLatin1String("text:h")) {
                 paragraph(c, depth, listStyle);
@@ -485,7 +483,7 @@ private:
 
     void paragraph(const QDomElement &p, int depth, const QString &listStyleName)
     {
-        if (const QString id = at(p, "xml:id", at(p, "text:id")); !id.isEmpty() && ids.size() < kMaxParagraphs) ids.insert(id, count);
+        if (const QString id = at(p, "xml:id", at(p, "text:id")); !id.isEmpty() && ids.size() < odpLimits().paragraphs) ids.insert(id, count);
         ++count;
         const int level = std::min(depth, kMaxListDepth);   // 0 outside lists: the first level
         // Level 1 is the first of a placeholder's outline, whether or not it is in a list.
@@ -566,7 +564,7 @@ private:
     {
         if (depth > kMaxNesting) return;
         const QString props = m_runs.props("rPr", bag, href);
-        for (QDomNode n = parent.firstChild(); !n.isNull() && m_chars < kMaxChars; n = n.nextSibling()) {
+        for (QDomNode n = parent.firstChild(); !n.isNull() && m_chars < odpLimits().letters; n = n.nextSibling()) {
             if (n.isText() || n.isCDATASection()) {
                 add(collapse(n.nodeValue()), props);
                 continue;
@@ -729,7 +727,7 @@ void Reader::fillStory(const QString &storyId, const QDomElement &body, const Te
     QHash<QString, int> ids;
     if (!office::parseXml(textXml(body, env, &ids).toUtf8(), &dom, &why)) return;
     // (the paragraphs an animation may aim at, by id, to the slide's end)
-    for (auto it = ids.cbegin(); it != ids.cend() && m_paragraphOf.size() < kMaxParagraphs; ++it) m_paragraphOf.insert(it.key(), {storyId, it.value()});
+    for (auto it = ids.cbegin(); it != ids.cend() && m_paragraphOf.size() < odpLimits().paragraphs; ++it) m_paragraphOf.insert(it.key(), {storyId, it.value()});
     const office::DrawingContext ctx = drawingContext();
     office::readTextBody(dom.documentElement(), doc, ctx);
 }

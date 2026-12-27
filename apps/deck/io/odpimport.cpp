@@ -35,7 +35,7 @@ namespace jp::deck::odp {
 
 namespace {
 
-constexpr int kMaxSlides = 10000, kMaxMasters = 1000, kMaxLayouts = 1000, kMaxNotes = 20;
+constexpr int kMaxMasters = 1000, kMaxLayouts = 1000, kMaxNotes = 20;
 // A slide may be 56 inches across at most, and is a point at least.
 constexpr double kMinSlide = 1, kMaxSlide = 4032;
 
@@ -730,7 +730,7 @@ void Reader::readSlides(const QDomElement &presentation)
     }
     int number = 0;
     for (const QDomElement &p : kids(presentation, "draw:page")) {
-        if (++number > kMaxSlides) {
+        if (++number > odpLimits().slides) {
             note(QCoreApplication::translate("OdpImport", "Only the first 10,000 slides are read."));
             break;
         }
@@ -958,6 +958,13 @@ bool Reader::run(QString *error)
 } // namespace jp::deck::odp
 
 namespace jp::deck {
+
+namespace {
+OdpLimits g_odpLimits;
+}
+const OdpLimits &odpLimits() { return g_odpLimits; }
+void setOdpLimits(const OdpLimits &limits) { g_odpLimits = limits; }
+void resetOdpLimits() { g_odpLimits = OdpLimits(); }
 
 bool looksLikeOpenDocument(const QByteArray &head)
 {

@@ -40,6 +40,16 @@ namespace jp::deck {
 // out; empty when all of it was read.
 std::unique_ptr<Document> importOdp(const QByteArray &zip, QString *error = nullptr, QStringList *skipped = nullptr);
 
+// What a file of this kind is read to, and what a save of one is held to (so that a file the program writes is read again whole; io/odpexport.cpp): the slides of a file, the objects of
+// a slide, the sides, cells, and letters of a table, the paragraphs and letters of one text, and the effects of a slide. A test lowers them (setOdpLimits) and puts them back (resetOdpLimits).
+struct OdpLimits {
+    int slides = 10000, shapes = 100000, tableSide = 256, tableCells = 10000, paragraphs = 100000, effects = 2000;
+    qint64 tableChars = 100000, letters = 20000000;
+};
+const OdpLimits &odpLimits();
+void setOdpLimits(const OdpLimits &limits);
+void resetOdpLimits();
+
 // Counted since the program began on this thread, for tests of cost: the elements of a page read as objects, the characters of table cells read into their stories, and the
 // characters of cells that rows were fitted to (laid out).
 struct OdpImportWork {

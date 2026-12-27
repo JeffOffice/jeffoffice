@@ -27,7 +27,7 @@ namespace jp::deck::odp {
 namespace {
 
 // What a file may hold of each kind, past which the rest is left out (real slides have a few dozen effects and a few nodes for each).
-constexpr int kMaxEffects = 2000, kMaxNodes = 50000, kMaxNodeDepth = 12, kMaxAnnotations = 4000, kMaxPageNames = 16;
+constexpr int kMaxNodes = 50000, kMaxNodeDepth = 12, kMaxAnnotations = 4000, kMaxPageNames = 16;
 // What an effect of a kind with no standard form may hold, and what the slide's such effects may come to together (real ones have a few parts, each with up to a few keyframes, and
 // a few hundred bytes each), past which the effect is left out and counted.
 constexpr int kMaxCustomParts = 64, kMaxKeyframes = 64, kMaxFormulaChars = 200;
@@ -867,7 +867,7 @@ struct EffectReader {
                 continue;
             }
             if (tag == QLatin1String("anim:par") && (type == QLatin1String("on-click") || type == QLatin1String("with-previous") || type == QLatin1String("after-previous"))) {
-                if (seq.effects.size() + triggerEffects + lost >= kMaxEffects) {
+                if (seq.effects.size() + triggerEffects + lost >= odpLimits().effects) {
                     full = true;
                     return;
                 }
@@ -1015,7 +1015,7 @@ void Reader::readAnimations(const QDomElement &pageElement, Page &page, const QH
     m_effectsLost += reader.lost + reader.triggers;
     if (reader.full && !m_said.contains(QStringLiteral("effects-all"))) {
         m_said.insert(QStringLiteral("effects-all"));
-        note(QCoreApplication::translate("OdpImport", "A slide has more animation than %1 keeps, so what is past that was left out.").arg(kMaxEffects));
+        note(QCoreApplication::translate("OdpImport", "A slide has more animation than %1 keeps, so what is past that was left out.").arg(odpLimits().effects));
     }
 }
 

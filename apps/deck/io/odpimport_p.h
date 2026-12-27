@@ -5,6 +5,7 @@
 // and the reader itself, whose members are in odpimport*.cpp.
 
 #include "core/deck.h"
+#include "io/odpimport.h"
 #include "core/document.h"
 #include "office/drawingml.h"
 #include "office/drawingml_geometry.h"
