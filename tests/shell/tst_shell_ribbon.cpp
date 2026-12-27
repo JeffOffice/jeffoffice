@@ -2007,6 +2007,28 @@ class RibbonPopupTests : public QObject {
     };
 
 private Q_SLOTS:
+    // A group's wanted width that grows with no resize (a larger font, a text that arrives late) folds the groups that no longer fit, and never leaves one narrower than it wants.
+    void aGroupThatGrowsWithoutAResizeIsFoldedNotSqueezed()
+    {
+        Host h(3, 2, 900);
+        QTRY_VERIFY(h.host.isVisible());
+        // (the width that just fits the groups as they are, found from their own hints)
+        int need = 0;
+        for (RibbonGroup *g : h.tab->groups()) need += g->sizeHint().width();
+        const QMargins mg = h.tab->layout()->contentsMargins();
+        h.host.setFixedWidth(need + mg.left() + mg.right() + h.tab->layout()->spacing() * int(h.tab->groups().size() - 1));
+        QTRY_COMPARE(h.tab->width(), h.host.width());
+        QCOMPARE(h.tab->collapsedCount(), 0);
+        QFont f = h.host.font();
+        f.setPointSizeF(f.pointSizeF() + 3);
+        h.host.setFont(f);
+        QTRY_VERIFY(h.tab->collapsedCount() > 0);
+        for (RibbonGroup *g : h.tab->groups())
+            if (g->isVisibleTo(h.tab)) QVERIFY2(g->width() >= g->minimumSizeHint().width(), "a group is narrower than it wants");
+        for (int i = 0; i < h.tab->groups().size(); ++i)
+            if (QToolButton *b = h.tab->collapsedButton(i); b && b->isVisibleTo(h.tab)) QVERIFY2(b->width() >= b->sizeHint().width(), "a collapsed button is narrower than it wants");
+    }
+
     void aPopupOfACollapsedGroupStaysOnTheScreen()
     {
         Host h(3, 5, 380);
