@@ -1551,7 +1551,7 @@ void SlideShow::keyPressEvent(QKeyEvent *e)
         return;
     }
     if ((k == Qt::Key_Return || k == Qt::Key_Enter) && !focusedLink().isEmpty()) {
-        followLink(focusedLink());
+        followClick(*focusedArea());
         return;
     }
     m_typed.clear();
@@ -1605,7 +1605,7 @@ const QVector<deck::LinkArea> &SlideShow::areasNow() const
     if (m_areasSlide != m_slide) {
         QSet<int> triggers;
         for (const deck::Trigger &t : playOf(m_slide).timeline.triggers) triggers.insert(t.shape);
-        m_areas = deck::linkAreas(*m_doc, *m_cache, m_slide, RenderOptions(), true, triggers);
+        m_areas = deck::linkAreas(*m_doc, *m_cache, m_slide, RenderOptions(), true, triggers, true);
         m_areasSlide = m_slide;
     }
     return m_areas;
@@ -1625,18 +1625,48 @@ static bool areaShown(const deck::LinkArea &area, const deck::States &states)
     return !(item.sourceId > 0 && state != states.constEnd() && (!state->visible || state->opacity <= 0));
 }
 
-// The link of the topmost object or line of text with one under `pos`.
-QString SlideShow::linkAt(const QPointF &pos) const
+// The click area of the topmost object or line of text with one under `pos`.
+const deck::LinkArea *SlideShow::clickAreaAt(const QPointF &pos) const
 {
-    if (m_atEnd || m_animating || m_blank.isValid() || m_slide < 0 || m_slide >= m_doc->pages.size()) return QString();
+    if (m_atEnd || m_animating || m_blank.isValid() || m_slide < 0 || m_slide >= m_doc->pages.size()) return nullptr;
     const QRectF at = slideRect();
-    if (!at.contains(pos)) return QString();
+    if (!at.contains(pos)) return nullptr;
     const QPointF page = (pos - at.topLeft()) * (m_doc->pageSize().width() / at.width());
     const deck::States states = linkStates();
     const QVector<deck::LinkArea> &areas = areasNow();
     for (auto it = areas.crbegin(); it != areas.crend(); ++it)
-        if (!it->hover && it->rect.contains(page) && areaShown(*it, states)) return it->link;
-    return QString();
+        if (!it->hover && it->rect.contains(page) && areaShown(*it, states)) return &*it;
+    return nullptr;
+}
+
+// The link of the topmost object or line of text with one under `pos`.
+QString SlideShow::linkAt(const QPointF &pos) const
+{
+    const deck::LinkArea *area = clickAreaAt(pos);
+    return area ? area->link : QString();
+}
+
+// A click on an object with a sound of its own plays it (through the same player the effects' sounds use), and does what the click does. A jump to another slide stops the
+// sounds that play, so the sound of the click begins after it.
+void SlideShow::followClick(const deck::LinkArea &area)
+{
+    // (what is needed is copied first: a jump works the slide's areas out anew)
+    const QString link = area.link, media = area.sound && area.item ? area.item->clickSoundMedia : QString();
+    auto play = [&] {
+        if (media.isEmpty()) return;
+        m_sounds->beginStep();
+        m_sounds->cue({deck::SoundKind::File, media, 0});
+    };
+    switch (office::parseLink(link).kind) {
+    case office::LinkKind::Next: case office::LinkKind::Previous: case office::LinkKind::First: case office::LinkKind::Last: case office::LinkKind::Slide:
+    case office::LinkKind::LastViewed: case office::LinkKind::CustomShow:
+        followLink(link);
+        play();
+        return;
+    default:
+        play();
+        followLink(link);
+    }
 }
 
 // The mouse-over action of the topmost object under `pos` that has one.
@@ -1667,11 +1697,17 @@ QVector<const deck::LinkArea *> SlideShow::tabAreas() const
     return out;
 }
 
+const deck::LinkArea *SlideShow::focusedArea() const
+{
+    if (m_focusSlide != m_slide || m_focusIndex < 0) return nullptr;
+    const QVector<const deck::LinkArea *> areas = tabAreas();
+    return m_focusIndex < areas.size() ? areas[m_focusIndex] : nullptr;
+}
+
 QString SlideShow::focusedLink() const
 {
-    if (m_focusSlide != m_slide || m_focusIndex < 0) return QString();
-    const QVector<const deck::LinkArea *> areas = tabAreas();
-    return m_focusIndex < areas.size() ? areas[m_focusIndex]->link : QString();
+    const deck::LinkArea *area = focusedArea();
+    return area ? area->link : QString();
 }
 
 // Tab and Shift+Tab go from link to link on the slide, round at the ends; Esc and the other keys are as they were.
@@ -2065,8 +2101,8 @@ void SlideShow::mousePressEvent(QMouseEvent *e)
                 return;
             }
         }
-        if (const QString link = linkAt(e->position()); !link.isEmpty()) {
-            followLink(link);
+        if (const deck::LinkArea *area = clickAreaAt(e->position()); area && !area->link.isEmpty()) {
+            followClick(*area);
             return;
         }
         if (isKiosk()) return;
