@@ -17,13 +17,15 @@ struct LinkArea {
     QString link;          // as the model holds it (see office/hyperlink.h)
     const Item *item = nullptr;   // the object it is on
     bool hover = false;           // the link is the object's mouse-over action, not a click's
+    bool sound = false;           // the area is the object's own click action, and the click plays the object's sound first (Item::clickSoundMedia)
 };
 
 // The areas of slide `slide`, the bottom ones first. Hidden objects have none. The text is laid out with `opt`, the options the slide is drawn with, so that the layout the
 // drawing made is the one used (none is made again).
 // With `withHover` the objects' mouse-over actions come too, marked, after the click areas of the object they are on.
+// With `withSounds`, an object with a click sound and no link has an area too (the link "#sound", which leads nowhere), and the area of an object's own click carries `sound`.
 // With `triggers`, the objects whose numbers (Item::sourceId) are in it have an area too, with the link triggerLink(number): a click on one starts the effects that wait for it.
-QVector<LinkArea> linkAreas(const Document &d, LayoutCache &cache, int slide, const RenderOptions &opt, bool withHover = false, const QSet<int> &triggers = QSet<int>());
+QVector<LinkArea> linkAreas(const Document &d, LayoutCache &cache, int slide, const RenderOptions &opt, bool withHover = false, const QSet<int> &triggers = QSet<int>(), bool withSounds = false);
 
 // The link an object's trigger area has, and the number in such a link (0 for any other link).
 QString triggerLink(int shape);

@@ -3370,6 +3370,50 @@ private Q_SLOTS:
             }
     }
 
+    // In the show, a click on a shape with a click sound plays it through the effects' player (a test's output stands in for the audio device) and then does the
+    // action: a sound alone keeps the slide, a jump moves on, a shape with no sound plays none; Enter on a tabbed-to shape does the same. Fails when off: yes (with the
+    // sound not played, the counts stay 0; with the sound's own area left out, the click on the sound alone finds nothing).
+    void clickOnAShapePlaysItsSound()
+    {
+        auto d = showDeck(2);
+        Page &slide = *d->pages[0];
+        slide.items.clear();
+        const QByteArray wav = soundWav();
+        const QString id = d->addMedia(wav, QStringLiteral("audio/wav"), QStringLiteral("wav"));
+        QList<const Item *> boxes;
+        for (int i = 0; i < 3; ++i) {
+            auto box = std::make_shared<ShapeItem>();
+            box->rect = QRectF(40, 40 + 150 * i, 200, 100);
+            box->fill = Fill::solid(ColorRef::rgb(QColor(200, 60, 40)));
+            box->hyperlink = i == 1 ? QStringLiteral("#next") : QString();
+            if (i < 2) box->clickSoundMedia = id;
+            slide.items.push_back(box);
+            boxes << box.get();
+        }
+        // 0: a sound alone; 1: a sound and a jump to the next slide; 2: a jump with no sound.
+        slide.items[2]->hyperlink = QStringLiteral("#last");
+        LayoutCache cache;
+        SlideShow show(d.get(), &cache, 0);
+        show.resize(d->pageSize().toSize());
+        int plays = 0;
+        show.effectSounds()->setOutput([&plays, &wav](const EffectSounds::Request &r) { plays += r.kind == EffectSounds::Request::Kind::Play && r.bytes == wav ? 1 : 0; });
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, boxes[0]->bounds().center().toPoint());
+        QCOMPARE(plays, 1);
+        QCOMPARE(show.currentSlide(), 0);
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, boxes[2]->bounds().center().toPoint());
+        QCOMPARE(plays, 1);
+        show.goTo(0);
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, boxes[1]->bounds().center().toPoint());
+        QCOMPARE(plays, 2);
+        QTRY_COMPARE(show.currentSlide(), 1);
+        // Tab to the shape with the sound alone, and Enter.
+        show.goTo(0);
+        show.setFocus();
+        QTest::keyClick(&show, Qt::Key_Tab);
+        QTest::keyClick(&show, Qt::Key_Return);
+        QCOMPARE(plays, 3);
+    }
+
     // ---- sounds of effects: brought with a slide, capped per step, dropped when they fail (Nov 25 2026) ----
 
     // A presentation file of one slide with three effects (boxes 10, 11, and 12, a click step each): the first two play `wav`, the third has no sound.

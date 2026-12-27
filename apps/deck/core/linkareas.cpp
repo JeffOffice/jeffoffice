@@ -29,17 +29,20 @@ bool hasAnchor(const QTextDocument *td)
     return false;
 }
 
-void collect(const Document &d, LayoutCache &cache, const RenderOptions &opt, int slide, const ItemList &items, QVector<LinkArea> &out, bool withHover, const QSet<int> &triggers)
+void collect(const Document &d, LayoutCache &cache, const RenderOptions &opt, int slide, const ItemList &items, QVector<LinkArea> &out, bool withHover, const QSet<int> &triggers, bool withSounds)
 {
     for (const ItemPtr &ptr : items) {
         const Item &it = *ptr;
         if (it.hidden) continue;
         // Before the object's own link: where both are, the link wins.
-        if (it.sourceId > 0 && triggers.contains(it.sourceId) && !it.bounds().isEmpty()) out.push_back({it.bounds(), triggerLink(it.sourceId), &it});
-        if (!it.hyperlink.trimmed().isEmpty() && !it.bounds().isEmpty()) out.push_back({it.bounds(), documentLink(it.hyperlink), &it});
+        const bool sounds = withSounds && !it.clickSoundMedia.isEmpty() && !it.bounds().isEmpty();
+        const bool triggered = it.sourceId > 0 && triggers.contains(it.sourceId) && !it.bounds().isEmpty();
+        if (triggered) out.push_back({it.bounds(), triggerLink(it.sourceId), &it, false, sounds});
+        if (!it.hyperlink.trimmed().isEmpty() && !it.bounds().isEmpty()) out.push_back({it.bounds(), documentLink(it.hyperlink), &it, false, sounds});
+        else if (sounds && !triggered) out.push_back({it.bounds(), QStringLiteral("#sound"), &it, false, true});
         if (withHover && !it.hoverLink.trimmed().isEmpty() && !it.bounds().isEmpty()) out.push_back({it.bounds(), documentLink(it.hoverLink), &it, true});
         if (it.type() == ItemType::Group) {
-            collect(d, cache, opt, slide, static_cast<const GroupItem &>(it).children, out, withHover, triggers);
+            collect(d, cache, opt, slide, static_cast<const GroupItem &>(it).children, out, withHover, triggers, withSounds);
         } else if (it.type() == ItemType::Text) {
             const auto &t = static_cast<const TextItem &>(it);
             const QTextDocument *td = d.storyDoc(t.storyId);
@@ -100,12 +103,12 @@ QSet<int> clickableTriggerShapes(const Document &d, LayoutCache &cache, int slid
     return out;
 }
 
-QVector<LinkArea> linkAreas(const Document &d, LayoutCache &cache, int slide, const RenderOptions &opt, bool withHover, const QSet<int> &triggers)
+QVector<LinkArea> linkAreas(const Document &d, LayoutCache &cache, int slide, const RenderOptions &opt, bool withHover, const QSet<int> &triggers, bool withSounds)
 {
     ++g_runs;
     QVector<LinkArea> out;
     if (slide < 0 || slide >= d.pages.size()) return out;
-    collect(d, cache, opt, slide, d.pages[slide]->items, out, withHover, triggers);
+    collect(d, cache, opt, slide, d.pages[slide]->items, out, withHover, triggers, withSounds);
     return out;
 }
 

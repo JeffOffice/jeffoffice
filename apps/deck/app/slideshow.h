@@ -437,6 +437,9 @@ private:
     void applyScreens();
     // The link under a point of the window, if the slide on it has one.
     QString linkAt(const QPointF &pos) const;
+    const deck::LinkArea *clickAreaAt(const QPointF &pos) const;
+    void followClick(const deck::LinkArea &area);
+    const deck::LinkArea *focusedArea() const;
     // The areas of the slide on the screen (worked out once), the states its animations have it in, and the click areas among them that are on the screen, one for each link.
     const QVector<deck::LinkArea> &areasNow() const;
     deck::States linkStates() const;
