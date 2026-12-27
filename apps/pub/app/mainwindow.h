@@ -276,6 +276,7 @@ private:
     void buildStatusBar();
     void updateTitle();
     void updateContextTabs();
+    bool shapeEffectsApply() const;   // a shape, line, text box, Text Art, or group (or several) is selected
     void contextMenu(const QPoint &global);
     void dropRecoveryCopy();
     QAction *mk(const QString &id, const QString &text, const QString &iconName, const QKeySequence &key, const std::function<void()> &fn,

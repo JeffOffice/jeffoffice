@@ -13,6 +13,7 @@
 #include "app/textoptions.h"
 #include "app/clipboardpicture.h"
 #include "app/picturetools.h"
+#include "office/drawingml_table.h"
 #include "app/shapestyletools.h"
 #include "app/taskpane.h"
 #include "app/textartgallery.h"
@@ -715,6 +716,18 @@ void MainWindow::ribbonGalleryParts(RibbonParts &parts)
         connect(m, &QMenu::aboutToShow, m, [this, m] { fillPictureEffectsMenu(m, m_ed, [this] { formatObjectDialog(this, m_ed, 0); }); });
         return m;
     };
+    // Shape Effects: the menu every app with shapes has (libs/page/app/picturetools); a choice is one step on every selected object.
+    parts.menus[QStringLiteral("shapeEffectsMenu")] = [this](QWidget *owner) {
+        auto *m = new QMenu(owner);
+        m->setObjectName(QStringLiteral("shapeEffectsMenu"));
+        connect(m, &QMenu::aboutToShow, m, [this, m] {
+            fillShapeEffectsMenu(m, true, [this](const QString &label, const EffectChange &change) {
+                m_ed->forEachSelected(label, [change](Item *it) { office::changeEffectsOf(*it, change); });
+            }, [this] { formatSelection(FormatPane::Tab::Effects); });
+            for (QAction *a : m->actions()) a->setEnabled(shapeEffectsApply());
+        });
+        return m;
+    };
     parts.widgets[QStringLiteral("tableFormats")] = [this]() -> QWidget * {
         auto *gal = new Gallery(QSize(48, 36), 5);
         Editor *e = m_ed;
@@ -1094,6 +1107,12 @@ void MainWindow::buildStatusBar()
     mkBtn("zoom.page");
 }
 
+bool MainWindow::shapeEffectsApply() const
+{
+    const QString kind = m_ed->selectionKind();
+    return kind == "shape" || kind == "line" || kind == "multi" || kind == "group" || kind == "text" || kind == "textart";
+}
+
 void MainWindow::updateContextTabs()
 {
     const QString kind = m_ed->selectionKind();
@@ -1164,6 +1183,7 @@ void MainWindow::refreshUi()
         act(id)->setEnabled(sel);
     for (const char *id : {"arr.eqW", "arr.eqH", "arr.eqBoth"}) act(id)->setEnabled(kind == "multi");
     act("arr.sendMaster")->setEnabled(sel);
+    if (auto *fxAct = findChild<QAction *>(QStringLiteral("ribbon.shapeEffects"))) fxAct->setEnabled(shapeEffectsApply());
     act("page.sectionStart")->setEnabled(m_ed->masterView().isEmpty() && m_ed->currentPage() > 0);
     act("page.sectionMerge")->setEnabled(m_ed->masterView().isEmpty() && m_ed->currentPage() >= 0 && m_ed->currentPage() < int(m_ed->doc()->pages.size()) && m_ed->doc()->pages[m_ed->currentPage()]->startsSection);
     for (const char *id : {"shape.union", "shape.combine", "shape.subtract", "shape.intersect", "shape.fragment"}) act(id)->setEnabled(kind == "multi");
