@@ -1989,7 +1989,7 @@ private:
     void focusText();
     // The look of the words being typed in a shape, on the ribbon's buttons and boxes.
     void reflectShapeEditor();
-    void growShapeWithWords();   // (the words typed in a shape that fits them changed its height: the shape on the sheet is sized to them at once, and goes into Undo with the words when the edit ends)
+    void growShapeWithWords(bool force = false);   // (the words typed in a shape that fits them changed its height: the shape on the sheet is sized to them at once, and goes into Undo with the words when the edit ends; `force` measures them though their height is the same)
     void compressPicturesDialog();
     void insertEquationDialog();
     void equationDialog(const QString &pick);   // Insert or Edit Equation, with what a button of the Equation tab puts in the line

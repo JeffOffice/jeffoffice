@@ -1169,6 +1169,26 @@ bool takesTextOptions(const QDomElement &sp)
     return !prst.contains(QLatin1String("Connector")) && prst != QLatin1String("line");
 }
 
+// The drawn size of the shape, as the box says it (so the words are not stretched into a new box).
+void putShapeSize(QDomElement &sp, const grid::ObjectBox &box)
+{
+    QDomDocument doc = sp.ownerDocument();
+    QDomElement spPr = childNamed(sp, QStringLiteral("spPr"));
+    if (spPr.isNull()) return;
+    QDomElement xfrm = childNamed(spPr, QStringLiteral("xfrm"));
+    if (xfrm.isNull()) {
+        xfrm = newA(doc, "xfrm");
+        spPr.insertBefore(xfrm, spPr.firstChild());
+    }
+    QDomElement ext = childNamed(xfrm, QStringLiteral("ext"));
+    if (ext.isNull()) {
+        ext = newA(doc, "ext");
+        xfrm.appendChild(ext);
+    }
+    ext.setAttribute(QStringLiteral("cx"), qint64(box.w * 9525));
+    ext.setAttribute(QStringLiteral("cy"), qint64(box.h * 9525));
+}
+
 // A shape that says "resize shape to fit text" is made as tall as its words need (as wide, for words that run turned), by the one measure every app sets a shape's words by. Its drawn size
 // is put in the shape too, so the words are not stretched into the new box. Nothing changes for a shape that does not say it, or whose size is already right.
 bool fitShapeToWords(crunch::SheetObjects *objects, QDomElement &sp, grid::ObjectBox *box)
@@ -1183,21 +1203,7 @@ bool fitShapeToWords(crunch::SheetObjects *objects, QDomElement &sp, grid::Objec
     const double fitted = std::clamp(need, 4.0, 20000.0);
     if (std::abs(fitted - side) <= 0.5) return false;
     side = fitted;
-    QDomDocument doc = sp.ownerDocument();
-    QDomElement spPr = childNamed(sp, QStringLiteral("spPr"));
-    if (spPr.isNull()) return true;
-    QDomElement xfrm = childNamed(spPr, QStringLiteral("xfrm"));
-    if (xfrm.isNull()) {
-        xfrm = newA(doc, "xfrm");
-        spPr.insertBefore(xfrm, spPr.firstChild());
-    }
-    QDomElement ext = childNamed(xfrm, QStringLiteral("ext"));
-    if (ext.isNull()) {
-        ext = newA(doc, "ext");
-        xfrm.appendChild(ext);
-    }
-    ext.setAttribute(QStringLiteral("cx"), qint64(box->w * 9525));
-    ext.setAttribute(QStringLiteral("cy"), qint64(box->h * 9525));
+    putShapeSize(sp, *box);
     return true;
 }
 
@@ -1385,37 +1391,48 @@ void CrunchWindow::endShapeTextEdit(bool keep)
     if (!m_shapeEditor) return;
     ShapeTextEdit *editor = m_shapeEditor;
     const bool changed = editor->changed();
+    // (The words as they are now size the shape once more, and the step of the edit gives the saved shape the size on the sheet then: the one the typing showed, not another measured from the first.)
+    const bool grows = m_shapeGrows && keep && changed;
+    if (grows) growShapeWithWords(true);
     std::unique_ptr<QTextDocument> story = editor->take();
     m_shapeEditor = nullptr;
     const int id = m_shapeEditorId;
     m_shapeEditorId = -1;
-    // (The shape the words made taller or shorter as they were typed goes back to the size the workbook has it: the step of the edit sets the size the words need, with the words.)
-    if (m_shapeGrows && m_objects && id >= 0 && !m_objects->isDeleted(m_sheet, id)) m_objects->layer()->setAnchor(id, m_objects->anchorOf(m_sheet, id));
+    const bool wasGrowing = m_shapeGrows;
     m_shapeGrows = false;
     editor->disconnect(this);
     editor->deleteLater();
     // (the words go in the shape they were typed in, whatever is picked by now: the click that ended the edit picked something else, or nothing, and that stays so)
+    bool done = false;
     if (keep && changed && story && id >= 0 && m_objects && !m_objects->isDeleted(m_sheet, id)) {
         const int pickedNow = pickedObject();
         const jp::office::Theme &theme = m_objects->theme();
-        restyleObject(tr("Edit Text"), [&](QDomElement &el, grid::ObjectBox *box) {
+        const grid::ObjectBox shown = m_objects->layer()->boxNow(id);
+        done = restyleObject(tr("Edit Text"), [&](QDomElement &el, grid::ObjectBox *box) {
             if (!setTextStory(el, story.get(), theme)) return false;
-            fitShapeToWords(m_objects.get(), el, box);
+            if (grows) {
+                putShapeSize(el, shown);
+                *box = shown;
+            } else {
+                fitShapeToWords(m_objects.get(), el, box);
+            }
             return true;
         }, false, id);
         if (pickedNow != id && m_objects->layer()->selectedId() != pickedNow) m_objects->layer()->select(pickedNow);
     }
+    // (A shape that was made taller or shorter as the words were typed, and is not given the words, goes back to the size the workbook has it.)
+    if (wasGrowing && !done && m_objects && id >= 0 && !m_objects->isDeleted(m_sheet, id)) m_objects->layer()->setAnchor(id, m_objects->anchorOf(m_sheet, id));
     m_view->setFocus(Qt::OtherFocusReason);
     m_view->viewport()->update();
 }
 
 // The look of the words being typed in a shape, on the ribbon's buttons and boxes (not the look of the cell under the shape).
-void CrunchWindow::growShapeWithWords()
+void CrunchWindow::growShapeWithWords(bool force)
 {
     if (!m_shapeEditor || !m_shapeGrows || m_growingShape || !m_shapeEditor->changed() || !m_objects || m_shapeEditorId < 0) return;
-    // (The shape's size follows the words' height, so only a change of it is worth the work.)
+    // (The shape's size follows the words' height, so only a change of it is worth the work, unless the words are asked to be measured again.)
     const QSizeF size = m_shapeEditor->document()->size();
-    if (size == m_shapeWordsSize) return;
+    if (size == m_shapeWordsSize && !force) return;
     m_shapeWordsSize = size;
     const int id = m_shapeEditorId;
     crunch::ObjectClip clip;
