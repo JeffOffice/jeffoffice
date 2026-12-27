@@ -44,6 +44,22 @@ struct Result {
     QByteArray evidence;   // for a program that was not gone in time: what it was doing, as far as can be had cheaply
 };
 
+// What the child of aProgramThatStartedTheWatchAndReturnsFromMainEndsPromptly checks when the application object goes: how many threads the program has (Linux only: elsewhere -1).
+int threadsOfThisProgram()
+{
+#ifdef Q_OS_LINUX
+    return QDir(QStringLiteral("/proc/self/task")).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size();
+#else
+    return -1;
+#endif
+}
+int &threadsBeforeTheWatch() { static int n = 0; return n; }
+void writeThreadsLeft()
+{
+    QFile f(QString::fromLocal8Bit(qgetenv("JP_THREADS_FILE")));
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) f.write("before=" + QByteArray::number(threadsBeforeTheWatch()) + " left=" + QByteArray::number(threadsOfThisProgram()) + "\n");
+}
+
 constexpr int kTailBytes = 4000;
 constexpr int kSampleBytes = 6000;
 
@@ -444,6 +460,56 @@ private Q_SLOTS:
                 QCOMPARE(parts.value(2), QByteArray("watch=0"));
             }
         }
+    }
+
+    // Windows ends every other thread first when a program ends and then runs what is left on the main thread; a thread that held a lock then leaves it held for ever. A test program does not run
+    // the shutdown steps: the watch is ended when the application object goes, before anything else is. Each case is a run of this program of its own (the child: JP_END_CASE).
+    void aProgramThatStartedTheWatchAndReturnsFromMainEndsPromptly()
+    {
+        if (!qgetenv("JP_END_CASE").isEmpty()) {
+            jp::keepSettingsApart();
+            qAddPostRoutine(writeThreadsLeft);   // (added first, so it runs after the ones the watch added: what is left when the application object goes)
+            threadsBeforeTheWatch() = threadsOfThisProgram();
+            auto entered = std::make_shared<QSemaphore>();
+            jp::SpellingWatch::setThreadHookForTest([entered] { entered->release(); }, true);
+            QTemporaryDir dir;
+            jp::Speller *s = new jp::Speller(dir.filePath(QStringLiteral("words.txt")));   // (never destroyed, as the program's own is)
+            s->watch();
+            QElapsedTimer clock;
+            clock.start();
+            bool reached = false;
+            while (!reached && clock.elapsed() < 30000) {
+                reached = entered->tryAcquire(1, 10);
+                QCoreApplication::processEvents();
+            }
+            QVERIFY(reached);   // (the thread runs, and is not stopped by anything here: the shutdown steps are not run)
+            jp::SpellingWatch::setThreadHookForTest({});
+            return;
+        }
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString left = dir.filePath(QStringLiteral("threads.txt"));
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert(QStringLiteral("JP_END_CASE"), QStringLiteral("1"));
+        env.insert(QStringLiteral("JP_THREADS_FILE"), left);
+        QProcess child;
+        child.setProcessEnvironment(env);
+        child.setProcessChannelMode(QProcess::MergedChannels);
+        child.start(QCoreApplication::applicationFilePath(), {QStringLiteral("aProgramThatStartedTheWatchAndReturnsFromMainEndsPromptly")});
+        QVERIFY(child.waitForStarted(30000));
+        const bool gone = child.waitForFinished(60000);
+        if (!gone) {
+            child.kill();
+            child.waitForFinished(10000);
+        }
+        QVERIFY2(gone, "the program was not gone a minute after main returned");
+        QCOMPARE(child.exitCode(), 0);
+        QFile f(left);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray text = f.readAll().trimmed();
+        const int before = text.split(' ').value(0).mid(7).toInt(), now = text.split(' ').value(1).mid(5).toInt();
+        QVERIFY2(text.startsWith("before="), text.constData());
+        if (now >= 0) QVERIFY2(now <= before, text.constData());   // (where threads can be counted: the watch's is gone when the application object goes)
     }
 
     void aStepThatLetGoOfAThreadIsRemembered()
