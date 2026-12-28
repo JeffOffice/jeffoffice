@@ -193,6 +193,7 @@ private Q_SLOTS:
 
     // Another app's change arrives by the system's watch. On a Mac whose file-change service is busy it has arrived after nearly three minutes (Dec 24 2026), which no test can wait for: where it has
     // not come in a minute, what is this program's own part is checked (the change is in the file, and the folder is watched), and a person coming to the app has it read. False when it came only so.
+    // So a run on such a Mac does not test that the system's notice is heard: the line it writes says so. On Linux and Windows the notice must come.
     static bool arrives(Speller &b, const QString &path, const QString &word, bool excluded)
     {
         const auto seen = [&] { return excluded ? b.isExcluded(word) : b.check(kEn, word); };
@@ -203,7 +204,7 @@ private Q_SLOTS:
             QTest::qFail(qPrintable(QStringLiteral("%1 was not seen: in the file: %2; watched: %3").arg(word, kept.join(u' '), b.watch()->pathsWatched().join(u' '))), __FILE__, __LINE__);
             return false;
         }
-        qInfo("the system had not told of a change after a minute");
+        qInfo("the system had not told of a change after a minute: its notice is not tested in this run");
         Q_EMIT qApp->applicationStateChanged(Qt::ApplicationActive);
         if (!seen()) QTest::qFail("coming to the app did not read the words", __FILE__, __LINE__);
 #else
@@ -276,7 +277,93 @@ private Q_SLOTS:
         QCOMPARE(told.count(), 1);
         Q_EMIT qApp->applicationStateChanged(Qt::ApplicationActive);
         QCOMPARE(told.count(), 1);   // (nothing new to read: the pages are not checked again)
+        // Files that are as they were are not even opened: a person goes from window to window all day, and a list may be on a slow drive.
+        const int reads = b.reads();
+        for (int i = 0; i < 5; ++i) {
+            Q_EMIT qApp->applicationStateChanged(Qt::ApplicationInactive);
+            Q_EMIT qApp->applicationStateChanged(Qt::ApplicationActive);
+        }
+        QCOMPARE(b.reads(), reads);
+        QVERIFY(a.change({{}, {}, {QStringLiteral("house")}, {}}));
+        Q_EMIT qApp->applicationStateChanged(Qt::ApplicationActive);
+        QCOMPARE(b.reads(), reads + 1);
+        QVERIFY(b.isExcluded(QStringLiteral("house")));
         release->release(100);
+    }
+
+    // A drive that goes away for a moment, or a file another program holds, does not take the words with it: they would all be flagged, and right again a moment later.
+    void aListThatCantBeHadJustNowKeepsItsWords()
+    {
+        QTemporaryDir dir;
+        const QString folder = dir.filePath(QStringLiteral("drive")), away = dir.filePath(QStringLiteral("away"));
+        QVERIFY(QDir().mkpath(folder));
+        const QString path = folder + QStringLiteral("/words.txt");
+        Speller s(path);
+        QVERIFY(s.change({{QStringLiteral("zzkept")}, {}, {QStringLiteral("house")}, {}}));
+        const int revision = s.revision();
+        QVERIFY(QDir().rename(folder, away));
+        QVERIFY(!s.reload());
+        QVERIFY(s.check(kEn, QStringLiteral("zzkept")) && s.isExcluded(QStringLiteral("house")));
+        QVERIFY(QDir().rename(away, folder));
+        QVERIFY(!s.reloadIfTouched());
+        QCOMPARE(s.revision(), revision);
+        // (there, and not to be opened: where the system has such a file)
+        QVERIFY(QFile::setPermissions(path, QFileDevice::WriteOwner));
+        const bool closed = !QFile(path).open(QIODevice::ReadOnly);
+        const bool changed = s.reload();
+        QVERIFY(QFile::setPermissions(path, QFileDevice::ReadOwner | QFileDevice::WriteOwner));
+        if (closed) QVERIFY(!changed);
+        QVERIFY(s.check(kEn, QStringLiteral("zzkept")));
+        // A list that is deleted in a folder that is there is an empty one.
+        QVERIFY(QFile::remove(path));
+        QVERIFY(s.reload());
+        QVERIFY(!s.check(kEn, QStringLiteral("zzkept")));
+        QVERIFY(s.isExcluded(QStringLiteral("house")));
+    }
+
+    // A reader never finds a list gone or empty while it is saved: the new file takes the old one's place in one step.
+    void aReaderNeverFindsNoListWhileItIsSaved()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("words.txt"));
+        QVERIFY(writeWordListFile(path, {QStringLiteral("zzkept")}));
+        std::atomic<bool> done{false};
+        std::atomic<int> saved{0};
+        std::unique_ptr<QThread> writer(QThread::create([&] {
+            for (int i = 0; i < 300; ++i) saved += writeWordListFile(path, {QStringLiteral("zzkept"), QStringLiteral("zz%1").arg(QChar(u'a' + i % 26))});
+            done = true;
+        }));
+        writer->start();
+        int reads = 0, gone = 0;
+        while (!done || reads == 0) {
+            QString reason;
+            const WordList list = readWordListFile(path, &reason);
+            ++reads;
+            gone += reason.isEmpty() && !list.words.contains(QStringLiteral("zzkept"));
+        }
+        writer->wait();
+        QVERIFY(saved > 0);
+        QVERIFY2(gone == 0, qPrintable(QStringLiteral("%1 of %2 reads found no list").arg(gone).arg(reads)));
+    }
+
+    // The folder of a list may be known by a link: it is the same folder, whichever way the system names it, and its watch is started once.
+    void aFolderKnownByALinkIsWatchedOnce()
+    {
+        QTemporaryDir dir;
+        QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("real"))));
+        const QString link = dir.filePath(QStringLiteral("link"));
+        if (!QFile::link(dir.filePath(QStringLiteral("real")), link) || !QFileInfo(link + QStringLiteral("/.")).isDir()) QSKIP("no link to a folder here");
+        const QString path = link + QStringLiteral("/words.txt");
+        Speller a(path), b(path);
+        b.watch();
+        QTRY_COMPARE_WITH_TIMEOUT(b.watch()->folderStarts(), 1, 60000);
+        QVERIFY(a.add(QStringLiteral("zzlinked")));
+        arrives(b, path, QStringLiteral("zzlinked"), false);
+        b.watch()->watchFiles({dir.filePath(QStringLiteral("real/words.txt"))});
+        b.watch()->watchFiles({path});
+        QVERIFY(a.add(QStringLiteral("zzagain")));
+        arrives(b, path, QStringLiteral("zzagain"), false);
+        QCOMPARE(b.watch()->folderStarts(), 1);
     }
 
     // The speller's file watcher has a helper thread. A library's statics are destroyed at the end of ExitProcess on Windows, when every other thread has been ended, and Qt's destructor of the
