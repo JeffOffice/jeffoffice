@@ -304,7 +304,9 @@ jobs:
         # part in one job, its biggest programs in parts side by side, where two jobs built the same libraries twice, 17 to 18 minutes each)
         # (nor for our own Mac: its one machine ran four jobs one after another, each with its own checkout, copy of Qt, and build, about 19 minutes in all
         # and the longest part of a run on November 19, 2026; a part is one job there now. A pull request and a release's run keep the halves.)
-        exclude: ${{ fromJSON(!((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !(github.event_name == 'workflow_dispatch' && (inputs.mac_both && !inputs.cache_refresh))) && '[{"name":"linux","shard":2}]' || vars.JO_WINDOWS_SELF == '1' && '[{"name":"linux","shard":2},{"name":"windows","part":"tests","shard":2},{"name":"macos","shard":2}]' || '[{"name":"linux","shard":2},{"name":"macos","shard":2}]') }}
+        exclude: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) && '[{"name":"linux","shard":2},{"name":"windows","part":"tests"},{"name":"macos","shard":2}]' || !((github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && !(github.event_name == 'workflow_dispatch' && (inputs.mac_both && !inputs.cache_refresh))) && '[{"name":"linux","shard":2}]' || vars.JO_WINDOWS_SELF == '1' && '[{"name":"linux","shard":2},{"name":"windows","part":"tests","shard":2},{"name":"macos","shard":2}]' || '[{"name":"linux","shard":2},{"name":"macos","shard":2}]') }}
+        # (No Windows tests job in a pull request from this repository, whatever JO_WINDOWS_SELF is: they run in the merge queue and on main, and the job
+        # "windows-tests-stand-in" below reports the required check. A pull request from a fork keeps them, on GitHub's machines.)
         # (One app for Apple silicon and Intel Macs (Qt's macOS build is universal), unsigned for now.)
         include: ${{ fromJSON((github.event_name == 'workflow_dispatch' && inputs.cache_refresh) && '[{"name":"windows","os":"windows-2022"}]' || '[{"name":"linux","os":"ubuntu-24.04"},{"name":"windows","os":"windows-2022"},{"name":"macos","os":"macos-15"}]') }}
     # Linux runs on our own machine (labels self-hosted + jo-linux) and macOS on our own Mac (self-hosted + jo-mac), except for pull requests from a copy (fork) of
@@ -1423,6 +1425,19 @@ jobs:
 
   # A quick check of the Windows installer's script (a minute, not an hour): it is built here from stand-in files, by
   # hand-started runs only. The real installer is made by the Windows "checks" job above, from the real programs.
+  # The Windows tests run on one machine of ours, one job at a time, and waiting jobs are picked in no order: a pull request's jobs kept the merge queue's
+  # waiting. So a pull request from this repository does not run them (the matrix of "build" has no such entry there); they run in the merge queue, on
+  # main, and in timed and by-hand runs. The check "build (windows, tests)" is required, so this job reports it for the pull request, as "build" does
+  # elsewhere: the same conditions as "build" (nothing before it failed, and this commit has not been built whole already), and no other event.
+  windows-tests-stand-in:
+    name: build (windows, tests)
+    needs: passed
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.passed.result == 'success' && needs.passed.outputs.run == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "The Windows tests run in the merge queue and on main, not on a pull request."
+
   installer-smoke:
     if: github.event_name == 'workflow_dispatch' && !inputs.cache_refresh
     runs-on: windows-2022
