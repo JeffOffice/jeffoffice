@@ -489,6 +489,7 @@ bool loadWhole(LoadedBook *out, const std::function<bool()> &cancelled, const st
     options.externals = out->externals;
     auto calc = std::make_unique<Calculation>(*out->book, options);
     calc->setFilePath(out->path);
+    calc->setSpillIndexRequired(!inThread);   // (a worker serves it: the window reads the cells beside it, so a spill is never made of store cells)
     calc->setDataTablesAutomatic(out->book->info().calcMode == jp::office::sheet::CalcMode::Auto);   // (a workbook set to leave tables by hand has them as the file stored them until asked)
     calc->setCancel(cancelFlag);
     QElapsedTimer sinceTold;

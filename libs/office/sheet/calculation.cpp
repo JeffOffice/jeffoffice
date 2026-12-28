@@ -1289,7 +1289,7 @@ bool Calculation::load()
     static_assert(sizeof(Node) == 32, "a formula's node is 32 bytes");
     const bool whole = loadAll();
     m_loadedSpills.clear();
-    m_spillIndex = spillIndexDefault();
+    m_spillIndex = m_spillIndexRequired || spillIndexDefault();
     if (m_spillIndex)
         for (Sheet &s : m_sheets) s.cells.enableSpills(&m_guard);   // (each sheet's store has its blocks table from here on)
     struct DeferGraph {
