@@ -554,6 +554,7 @@ private:
     void createNotesMasterActions();   // deckwindow_notesmaster.cpp
     void addNotesMasterParts(struct RibbonParts &parts);
     void refreshNotesMasterActions();
+    int notesMasterLevelBullet() const;   // The Notes Master view's picked level: 1 when it has a bullet, 0 when not, -1 when no level is picked (or another view)
     bool notesMasterIndent(int dir);   // Increase and Decrease List Level in the Notes Master view: the picked level's indent (false: not that view)
     void addMasterParts(struct RibbonParts &parts);
     bool enterMasterView();

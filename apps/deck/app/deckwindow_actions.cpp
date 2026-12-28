@@ -158,7 +158,10 @@ void DeckWindow::createFormatActions()
     // ---------------- Paragraph ----------------
     // The numbers (or bullets) of the item the caret is in, for the keyboard: the same as a click on one of them. Escape lets them go.
     mk("list.selectNumbers", tr("Select Numbers"), "", QKeySequence(Qt::ALT | Qt::SHIFT | Qt::Key_N), [ed] { ed->pickNumbersAtCaret(); });
-    mk("para.bullets", tr("Bullets"), "list", QKeySequence(), [ed] { ed->setList(inList(ed, true) ? 0 : 1); }, true);
+    mk("para.bullets", tr("Bullets"), "list", QKeySequence(), [this, ed] {
+        const int level = notesMasterLevelBullet();   // (in the Notes Master view the picked level's own bullet is what the button switches)
+        ed->setList(level >= 0 ? (level ? 0 : 1) : inList(ed, true) ? 0 : 1);
+    }, true);
     mk("para.numbers", tr("Numbering"), "list-ordered", QKeySequence(), [ed] { ed->setList(inList(ed, false) ? 0 : 2, 1); }, true);
     ed->hasLevelsHook = [ed] {
         const Document *d = ed->doc();

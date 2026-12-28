@@ -120,6 +120,15 @@ void DeckWindow::createNotesMasterActions()
     refreshNotesMasterActions();
 }
 
+int DeckWindow::notesMasterLevelBullet() const
+{
+    const int level = m_view == View::NotesMaster && m_notesPage ? m_notesPage->selectedLevel() : -1;
+    const Document *d = m_ed ? m_ed->doc() : nullptr;
+    if (level < 0 || !d) return -1;
+    const deck::NotesMaster m = deck::notesMasterOf(*d, deck::localePaper());
+    return level < m.levels.size() && !m.levels[level].bullet.isEmpty() ? 1 : 0;
+}
+
 bool DeckWindow::notesMasterIndent(int dir)
 {
     const int level = m_view == View::NotesMaster && m_notesPage ? m_notesPage->selectedLevel() : -1;

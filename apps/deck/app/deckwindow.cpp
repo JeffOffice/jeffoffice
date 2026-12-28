@@ -476,6 +476,10 @@ void DeckWindow::refreshUi()
     QTextList *list = editing ? ed->cursor().block().textList() : nullptr;
     act("para.bullets")->setChecked(list && isBulletList(list->format().style()));
     act("para.numbers")->setChecked(list && !isBulletList(list->format().style()));
+    if (const int lv = notesMasterLevelBullet(); lv >= 0) {   // (the picked level of the Notes Master view: its own bullet, with or without the caret in the text)
+        act("para.bullets")->setEnabled(true);
+        act("para.bullets")->setChecked(lv == 1);
+    }
     act("edit.formatPainter")->setChecked(ed->tool() == Tool::FormatPainter);
     // Text Direction, Align Text, and Columns read the box being typed in or the selected one.
     Item *one = editing ? d->item(ed->textTarget().itemId) : ed->single();
