@@ -787,13 +787,18 @@ void RibbonTab::relayout()
 {
     if (m_inRelayout || m_groups.isEmpty()) return;
     m_inRelayout = true;
-    // The layout keeps the width each group wanted when it last heard of a change. A group that wants more by now (its title row widened with no word to the layout) would be laid out at the old width, under what it wants, and nothing would ever correct it: tell the layout.
-    for (RibbonGroup *g : std::as_const(m_groups)) {
-        const int at = m_layout->indexOf(g);
-        if (at < 0 || g->isHidden()) continue;
-        const int wants = g->sizeHint().width();
-        if (m_layout->itemAt(at)->sizeHint().width() < wants && g->maximumWidth() >= wants) g->updateGeometry();   // (the second time round the layout has it: no loop)
-    }
+    // The layout keeps the width each group or folded button wanted when it last heard of a change. One that wants another width by now (a title row widened, a name measured again with no word to the layout) would be laid out at the old width, under what it wants, and nothing would ever correct it: tell the layout.
+    auto announceChanged = [this] {
+        auto announce = [this](QWidget *w) {
+            const int at = m_layout->indexOf(w);
+            if (at < 0 || w->isHidden()) return;
+            const int wants = std::clamp(w->sizeHint().width(), w->minimumWidth(), w->maximumWidth());
+            if (m_layout->itemAt(at)->sizeHint().width() != wants) w->updateGeometry();   // (the second time round the layout has it: no loop)
+        };
+        for (RibbonGroup *g : std::as_const(m_groups)) announce(g);
+        for (QToolButton *b : std::as_const(m_buttons)) announce(b);
+    };
+    announceChanged();
     const QMargins mg = m_layout->contentsMargins();
     int shown = 0;
     for (const RibbonGroup *g : std::as_const(m_groups)) shown += !g->userHidden();
@@ -819,6 +824,7 @@ void RibbonTab::relayout()
         if (i != m_popped) m_groups[i]->setVisible(!col[i] && !gone);
         m_buttons[i]->setVisible(col[i] && !gone);
     }
+    announceChanged();   // (a button just shown may have kept an older width)
     // Place the buttons now: a button just shown sat at the tab's corner until the next pass of the event loop, so an
     // arrow key pressed in between found no control to the right (seen on Windows, right after switching tabs).
     m_layout->activate();
