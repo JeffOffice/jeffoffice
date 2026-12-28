@@ -8,7 +8,9 @@
 #include <QtTest>
 
 #include <algorithm>
+#include <csignal>
 #include <cstdio>
+#include <exception>
 #include <iterator>
 #include <memory>
 #include <string>
@@ -96,6 +98,38 @@ std::string fileOf(const std::string &value)
     return file == "-" ? std::string() : file;
 }
 
+// What the program says on its way out when something ends it with abort() (a fatal message, an exception nothing caught, a failed assertion): the class and the
+// test function that were running. Windows ends such a program with exit code 3 and nothing else, and what QtTest had printed to the screen can be lost with it.
+const char *runningClass = "";
+
+void sayWhereItEnded(const char *how, const char *what)
+{
+    const char *function = QTest::currentTestFunction();
+    std::fprintf(stderr, "ENDED BY %s%s%s: test class %s, test function %s\n", how, *what ? " " : "", what, *runningClass ? runningClass : "(none yet)",
+                 function ? function : "(none: the class's set-up or clean-up, or between classes)");
+    std::fflush(stderr);
+}
+
+void onAbortSignal(int)
+{
+    sayWhereItEnded("abort()", "");
+    std::signal(SIGABRT, SIG_DFL);   // (abort() goes on to end the program as it always does)
+}
+
+void onTerminate()
+{
+    std::string what;
+    try {
+        if (std::current_exception()) throw;
+    } catch (const std::exception &e) {
+        what = std::string("an uncaught exception: ") + e.what();
+    } catch (...) {
+        what = "an uncaught exception of an unknown kind";
+    }
+    sayWhereItEnded("std::terminate", what.c_str());
+    std::abort();
+}
+
 // Every run of QtTest opens its results file anew, so each class writes a file of its own that is
 // added to the one the command line named as soon as the class is done.
 void append(const std::string &from, const std::string &to)
@@ -171,6 +205,8 @@ int main(int argc, char *argv[])
     // (taken out of the environment, and written, by tests/endguard.h when the run is over: it ends a program that does not end)
     // A test function that runs every command of an app takes minutes, and on a loaded machine (a build running beside it) longer than QtTest's five: a slow run is not a hung one.
     if (!qEnvironmentVariableIsSet("QTEST_FUNCTION_TIMEOUT")) qputenv("QTEST_FUNCTION_TIMEOUT", "1500000");
+    std::set_terminate(onTerminate);
+    std::signal(SIGABRT, onAbortSignal);
     std::vector<Entry> &classes = registry();
     std::sort(classes.begin(), classes.end(), [](const Entry &a, const Entry &b) { return a.name < b.name; });
 
@@ -245,6 +281,7 @@ int main(int argc, char *argv[])
     std::vector<bool> found(functions.size(), functions.empty());
     for (const Entry &c : classes) {
         if (!chosen.empty() && std::find(chosen.begin(), chosen.end(), c.name) == chosen.end()) continue;
+        runningClass = c.name.c_str();
         std::unique_ptr<QObject> object(c.make());
         std::vector<std::string> args{rest[0]};
         args.insert(args.end(), options.begin(), options.end());
@@ -271,6 +308,7 @@ int main(int argc, char *argv[])
         // (JP_CLASS_TIMES: the seconds of each class, which tools/ci_tests.sh prints, for the weights it deals the classes by)
         if (qEnvironmentVariableIsSet("JP_CLASS_TIMES")) std::fprintf(stderr, "CLASSTIME %s %lld\n", c.name.c_str(), static_cast<long long>(classClock.elapsed() / 1000));
         object.reset();
+        runningClass = "";
         for (const std::string &file : results) append(file + ".part", file);
         if (code != 0) {
             failures += code > 0 ? code : 1;
