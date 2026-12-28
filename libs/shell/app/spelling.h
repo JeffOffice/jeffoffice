@@ -6,6 +6,7 @@
 #include "core/export.h"
 
 #include <QByteArray>
+#include <QDateTime>
 #include <QList>
 #include <QObject>
 #include <QPair>
@@ -71,8 +72,11 @@ public:
     // The files are watched: another app's change is read in a moment after it, or at the latest when a person comes to this app, and `changed` says so (the pages are checked again). Made when
     // first asked for, on the thread that asks.
     SpellingWatch *watch();
-    // Reads both files again now; true when a list is not what it was (the revision then counts a change).
+    // Reads both files again now; true when a list is not what it was (the revision then counts a change). A file that is there and can't be opened, or whose folder is gone (a drive that went
+    // away), leaves the words that were read from it before.
     bool reload();
+    // The same where a file is not the one that was read, by its size and time; else nothing is opened.
+    bool reloadIfTouched();
     // Counts the changes to the words that are accepted (Ignore All, Add to Dictionary): an answer kept from before a change is stale.
     int revision() const { return m_revision; }
     // The most a change waits for the lock of the files, in milliseconds: another app saving its words takes a moment, and a window is never held for long.
@@ -81,8 +85,17 @@ public:
     int lockWait() const { return m_lockWaitMs; }
     void setLockWait(int ms) { m_lockWaitMs = ms; }
     int lockTries() const { return m_lockTries; }
+    int reads() const { return m_reads; }   // (how many times the files were read for the checker)
 
 private:
+    // What a file was when it was read.
+    struct FileStamp {
+        QString path;
+        qint64 size = -1;   // (-1: no file)
+        QDateTime modified;
+        static FileStamp of(const QString &path);
+        bool operator==(const FileStamp &o) const { return path == o.path && size == o.size && modified == o.modified; }
+    };
     Speller();
     QString customPath() const;
     QString excludedPath() const;
@@ -94,6 +107,8 @@ private:
     bool m_saveFailed = false;          // the last save failed
     int m_lockWaitMs = kLockWaitMs;
     int m_lockTries = 0;
+    int m_reads = 0;
+    FileStamp m_customStamp, m_excludedStamp;
     SpellingWatch *m_watch = nullptr;
     friend class SpellingWatch;
 };
@@ -119,6 +134,7 @@ private:
     struct Shared;
     void touched();
     void startThread();
+    void look();
     void armed(quint64 generation, int foldersStarted);
     Speller *m_speller;
     std::shared_ptr<Shared> m_shared;

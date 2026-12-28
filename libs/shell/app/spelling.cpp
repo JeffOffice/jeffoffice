@@ -251,15 +251,46 @@ void Speller::setUserDictionaryPath(const QString &path)
 
 bool Speller::reload()
 {
+    ++m_reads;
+    // (a list that can't be had at this moment, held by another program or on a drive that went away, is the one read before: its words are not dropped and found again a moment later)
+    const auto had = [](const QString &path, FileStamp &stamp, WordList &list) {
+        const FileStamp now = FileStamp::of(path);   // (before the read: a save made after it is found by the next look)
+        QString reason;
+        list = readWordListFile(path, &reason);
+        const QFileInfo info(path);
+        const bool away = !reason.isEmpty() ? !info.isDir() : !info.exists() && !info.dir().exists();
+        if (away && stamp.path == path) return false;
+        stamp = now;
+        return true;
+    };
+    WordList customList, excludedList;
     QSet<QString> custom, excluded;
-    for (const QString &w : readWordListFile(customPath()).words) custom.insert(w);
-    for (const QString &w : readWordListFile(excludedPath()).words) excluded.insert(wordKey(w));
+    if (had(customPath(), m_customStamp, customList))
+        for (const QString &w : std::as_const(customList.words)) custom.insert(w);
+    else
+        custom = m_custom;
+    if (had(excludedPath(), m_excludedStamp, excludedList))
+        for (const QString &w : std::as_const(excludedList.words)) excluded.insert(wordKey(w));
+    else
+        excluded = m_excluded;
     if (custom == m_custom && excluded == m_excluded) return false;
     m_custom = custom;
     m_excluded = excluded;
     ++m_revision;
     if (m_watch) Q_EMIT m_watch->changed();
     return true;
+}
+
+Speller::FileStamp Speller::FileStamp::of(const QString &path)
+{
+    const QFileInfo info(path);
+    return info.exists() ? FileStamp{path, info.size(), info.lastModified()} : FileStamp{path, -1, QDateTime()};
+}
+
+bool Speller::reloadIfTouched()
+{
+    if (FileStamp::of(customPath()) == m_customStamp && FileStamp::of(excludedPath()) == m_excludedStamp) return false;
+    return reload();
 }
 
 namespace {
@@ -352,13 +383,20 @@ SpellingWatch::SpellingWatch(Speller *speller) : m_speller(speller), m_shared(st
     connect(m_later, &QTimer::timeout, this, [this] {
         watchFiles(m_paths);   // (a file put in place by a rename is a new file: watched again, and read when it is)
     });
-    // (the system may tell of a change minutes late, or never: a person who added a word in another app and comes back to this one finds it read)
-    if (auto *app = qobject_cast<QGuiApplication *>(QCoreApplication::instance()))
-        connect(app, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
-            if (state == Qt::ApplicationActive) m_speller->reload();
-        });
     // (the thread starts when the event loop first runs: a run that never gets there, one that makes a file and ends, never has the system's watch asked for anything)
-    QTimer::singleShot(0, this, [this] { startThread(); });
+    QTimer::singleShot(0, this, [this] {
+        // (the system may tell of a change minutes late, or never: a person who added a word in another app and comes back to this one finds it read. The application object is there by now.)
+        if (auto *app = qobject_cast<QGuiApplication *>(QCoreApplication::instance()))
+            connect(app, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+                if (state == Qt::ApplicationActive) look();
+            });
+        startThread();
+    });
+}
+
+void SpellingWatch::look()
+{
+    if (m_speller->reloadIfTouched()) m_later->start();   // (a list that was put in place anew is watched again)
 }
 
 void SpellingWatch::startThread()
@@ -407,13 +445,24 @@ void SpellingWatch::startThread()
                 if (hook && hookInside) hook();
                 // A folder that is watched stays watched: on the Mac a watch starts a moment after it is asked for, and a change made in that moment is told to nobody. A list put in place by
                 // a rename shows in its folder. The lists themselves are watched again, for one that is a new file by now.
+                // (compared by the place itself: the system may give a folder's path back in another form, by a link or not)
+                const auto place = [](const QString &p) {
+                    const QString real = QFileInfo(p).canonicalFilePath();
+                    return real.isEmpty() ? QDir::cleanPath(p) : real;
+                };
+                const auto places = [&](const QStringList &list) {
+                    QSet<QString> out;
+                    for (const QString &p : list) out.insert(place(p));
+                    return out;
+                };
                 const QStringList folders = files.directories(), lists = files.files();
+                const QSet<QString> before = places(folders), wanted = places(paths);
                 for (const QString &d : folders)
-                    if (!paths.contains(d)) files.removePath(d);
+                    if (!wanted.contains(place(d))) files.removePath(d);
                 if (!lists.isEmpty()) files.removePaths(lists);
                 for (const QString &p : std::as_const(paths))
-                    if (!folders.contains(p)) files.addPath(p);
-                for (const QString &d : files.directories()) started += !folders.contains(d);
+                    if (!before.contains(place(p))) files.addPath(p);
+                for (const QString &d : files.directories()) started += !before.contains(place(d));
             }
             // (every setting of the watch is told back: what was saved before it was set is seen by nobody else, so the words are read when it is)
             std::lock_guard<std::mutex> hold(shared->lock);
@@ -474,7 +523,7 @@ void SpellingWatch::watchFiles(const QStringList &files)
 void SpellingWatch::armed(quint64 generation, int foldersStarted)
 {
     m_folderStarts += foldersStarted;
-    if (foldersStarted > 0) m_later->start();   // (read once more in a moment, for a change made before the system had started the watch)
+    if (foldersStarted > 0) QTimer::singleShot(200, this, [this] { look(); });   // (looked at once more in a moment, for a change made before the system had started the watch)
     if (generation == m_asked) m_speller->reload();   // (the last ask: a later one is read when it is set; reading does not ask again)
 }
 
