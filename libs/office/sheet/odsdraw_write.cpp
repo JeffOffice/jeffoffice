@@ -122,6 +122,8 @@ public:
                 note(QCoreApplication::translate("Sheet", "hidden drawing objects"));
                 continue;
             }
+            // (the object's Locked mark: a protected sheet keeps a locked one as it is; the standard's own protection of position and size says the same, and "none" says it is free)
+            m_protect = o.locked ? QStringLiteral(" style:protect=\"position size\"") : QStringLiteral(" style:protect=\"none\"");
             if (o.kind == ObjectKind::Chart) {
                 const QString xml = chartFrame(o, z);
                 if (xml.isEmpty()) continue;
@@ -258,6 +260,7 @@ private:
     QHash<QString, QSizeF> m_naturalOfFile;   // and measured once
     std::map<QString, std::unique_ptr<QTextDocument>> m_stories;
     QHash<QString, QString> m_styleOf;    // the XML of a style's properties, by the name it was given
+    QString m_protect;                    // the style:protect of the object being written (a graphic style carries it), or nothing
     QHash<QString, QString> m_textStyleOf;
     QSet<QString> m_pictureNames;
     std::set<QString> m_notes;
@@ -364,6 +367,10 @@ private:
     static QString downWords(bool down) { return down ? QStringLiteral(" style:writing-mode=\"tb-rl\"") : QString(); }
     // `paragraph`: the paragraph properties' own attributes (the other suite turns a shape's words down from these, and not from the graphic properties alone).
     QString graphicStyle(const QString &props, const QString &children = QString(), const QString &paragraph = QString())
+    {
+        return graphicStyleOf(props + m_protect, children, paragraph);
+    }
+    QString graphicStyleOf(const QString &props, const QString &children, const QString &paragraph)
     {
         const QString key = (children.isEmpty() ? props : props + QLatin1Char('\n') + children) + (paragraph.isEmpty() ? QString() : QLatin1Char('\f') + paragraph);
         const auto it = m_styleOf.constFind(key);
@@ -646,8 +653,8 @@ private:
         m_out->objects.push_back({name + QStringLiteral("/content.xml"), content});
         QString titles;
         if (!o.description.isEmpty()) titles += QStringLiteral("<svg:desc>%1</svg:desc>").arg(xmlText(o.description));
-        return QStringLiteral("<draw:frame draw:name=\"%1\" draw:z-index=\"%2\"%3%4><draw:object xlink:href=\"./%5\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>%6</draw:frame>")
-            .arg(xmlText(o.name), QString::number(z), geometry(double(x), double(y), double(std::max<qint64>(cx, 1)), double(std::max<qint64>(cy, 1)), 0), anchoring(&o.anchor), name, titles);
+        return QStringLiteral("<draw:frame draw:style-name=\"%7\" draw:name=\"%1\" draw:z-index=\"%2\"%3%4><draw:object xlink:href=\"./%5\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>%6</draw:frame>")
+            .arg(xmlText(o.name), QString::number(z), geometry(double(x), double(y), double(std::max<qint64>(cx, 1)), double(std::max<qint64>(cy, 1)), 0), anchoring(&o.anchor), name, titles, graphicStyle(QString()));
     }
 
     // ---- the kinds

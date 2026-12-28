@@ -25,6 +25,7 @@
 #include <QRegularExpression>
 #include <QScopeGuard>
 #include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace crunchtest;
@@ -713,6 +714,30 @@ private Q_SLOTS:
         // each is one step of Undo
         e.win.w.undoStack()->undo();
         QVERIFY(!o->lockedOf(0, 1));
+    }
+
+    // The Locked box is kept in an .ods too: a copy exported as .ods and opened again has each object locked or free as it was, and protects the locked one as the standard does.
+    void theLockedBoxIsKeptInAnOds()
+    {
+        QTemporaryDir dir;
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(twoBlocksBook(QStringLiteral("<xdr:clientData/>"), QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>"))) && e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0 && e.win.w.objects()->layer()->count() == 2);
+        const QString ods = dir.filePath(QStringLiteral("copy.ods"));
+        QSignalSpy exported(&e.win.w, &CrunchWindow::copyExported);
+        QVERIFY(e.win.w.exportCopy(ods));
+        QVERIFY(exported.wait(60000) && exported.last().value(1).toBool());
+        QFile f(ods);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll();
+        f.close();
+        EditWindow again;
+        again.win.w.resize(1100, 700);
+        QVERIFY(again.open(bytes, QStringLiteral("again.ods")) && again.settle());
+        QTRY_VERIFY(again.win.w.objects()->shownSheet() == 0 && again.win.w.objects()->layer()->count() == 2);
+        QVERIFY(again.win.w.objects()->lockedOf(0, 0));
+        QVERIFY(!again.win.w.objects()->lockedOf(0, 1));
     }
 
     // On a protected sheet a locked object is not moved, sized, deleted, or given other words; an unlocked one is free.
