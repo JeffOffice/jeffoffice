@@ -2,6 +2,7 @@
 // JeffDeck's small dialogs: Header & Footer, Format Background, and the
 // size of a new table.
 
+#include "core/animation.h"
 #include "core/color.h"
 #include "core/deck.h"
 #include "core/printheaderfooter.h"
@@ -22,6 +23,7 @@ namespace jp {
 
 class ColorButton;
 class LinkTargetPicker;
+class SoundChoice;
 class PrintHeaderFooterPanel;
 
 // What to show on the slides (the date, the slide number, a line of text),
@@ -111,9 +113,19 @@ public:
     void setDisplayShown(const QString &text, bool shown);
     // OK makes the new presentation when that is the kind of link chosen.
     void accept() override;
+    // For an object (not words): the box offers the sound a click on it plays, the one it has now (media id and file name, empty for none); `chooser` picks a file for
+    // Other Sound… and keeps it in the presentation.
+    void offerClickSound(const QString &media, const QString &name, const std::function<bool(deck::Anim *)> &chooser);
+    // The sound chosen (empty for none), and whether it is not the one the box began with.
+    QString clickSoundMedia() const;
+    QString clickSoundName() const;
+    bool clickSoundChanged() const;
 
 private:
     LinkTargetPicker *m_picker;
+    QCheckBox *m_playSound = nullptr;
+    SoundChoice *m_soundList = nullptr;
+    QString m_soundWas;
     QLineEdit *m_display;
     QLabel *m_displayLabel, *m_problem;
     bool m_removed = false;

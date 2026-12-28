@@ -231,15 +231,30 @@ void DeckWindow::showLinkDialog()
     QVector<QPair<int, QString>> shows;
     for (const deck::CustomShow &s : deck::customShowsOf(*ed->doc())) shows.append({int(s.id), s.name});
     LinkDialog dlg(current, int(ed->doc()->pages.size()), shows, this);
+    // An object has a click sound as well as a link (a shape may have the sound and no link); the words of a link have none.
+    if (!editing) {
+        const Item *first = ed->selectedItems().first();
+        dlg.offerClickSound(first->clickSoundMedia, first->clickSoundName, [this](deck::Anim *a) { return chooseEffectSound(a); });
+    }
     const bool bare = editing && !ed->cursor().hasSelection();
     if (bare) dlg.setDisplayShown(QString(), true);
     if (dlg.exec() != QDialog::Accepted) return;
     const QString link = dlg.removed() ? QString() : dlg.link();
-    if (!dlg.removed() && link.isEmpty()) return;
     if (!editing) {
-        ed->forEachSelected(tr("Link"), [&](Item *it) { it->hyperlink = link; });
+        // The link and the sound change in one step; one that is not changed is left as it is.
+        const bool setLink = dlg.removed() || !link.isEmpty(), setSound = dlg.clickSoundChanged();
+        if (!setLink && !setSound) return;
+        const QString media = dlg.clickSoundMedia(), name = dlg.clickSoundName();
+        ed->forEachSelected(tr("Link"), [&](Item *it) {
+            if (setLink) it->hyperlink = link;
+            if (setSound) {
+                it->clickSoundMedia = media;
+                it->clickSoundName = name;
+            }
+        });
         return;
     }
+    if (!dlg.removed() && link.isEmpty()) return;
     // Words with a link look like one at once, as they do when a file is opened: in the theme's link color and underlined. Remove Link takes both away.
     if (link.isEmpty()) {
         ed->editCharFormats([](QTextCharFormat &cf) {

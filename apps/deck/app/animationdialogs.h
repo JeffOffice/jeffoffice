@@ -19,6 +19,7 @@ class QTabWidget;
 
 namespace jp {
 class ColorButton;
+class SoundChoice;
 }
 
 namespace jp {
@@ -42,9 +43,8 @@ private:
     bool m_byParagraph = false;
     QTabWidget *m_tabs = nullptr;
     ColorButton *m_dimColor = nullptr;
-    QComboBox *m_sound = nullptr;
+    SoundChoice *m_sound = nullptr;
     std::function<bool(deck::Anim *)> m_chooser;
-    int m_soundShown = 0;
     QComboBox *m_variant = nullptr, *m_start = nullptr, *m_repeat = nullptr, *m_after = nullptr;
     QDoubleSpinBox *m_amount = nullptr, *m_delay = nullptr, *m_duration = nullptr;
     QCheckBox *m_smoothStart = nullptr, *m_smoothEnd = nullptr, *m_rewind = nullptr;

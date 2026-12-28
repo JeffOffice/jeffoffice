@@ -3,6 +3,8 @@
 #include "app/lossywarning.h"
 #include <QScopeGuard>
 #include "app/effectsounds.h"
+#include "app/deckdialogs.h"
+#include "../withdialog.h"
 #include "app/mediaplayer.h"
 #include "app/slideclipboard.h"
 #include "app/slidesorter.h"
@@ -38,6 +40,15 @@ struct SoundSeam {
         deck::gMostSoundBytes = most;
         deck::gSoundPartsUnpacked = 0;
     }
+};
+
+// A window with one shape selected, at (40, 40), that the link box can be opened on; `file` is the one Other Sound… takes.
+struct SoundBox {
+    DeckWindow w;
+    QString id;
+    QString file;
+    Editor *ed() { return w.editor(); }
+    Item *shape() { return ed()->doc()->item(id); }
 };
 
 class DeckAnimationTests : public QObject {
@@ -3354,6 +3365,213 @@ private Q_SLOTS:
             QCOMPARE(int(third.editor()->doc()->media.size()), 1);
             QCOMPARE(third.editor()->doc()->media.value(itemNamed(*third.editor()->doc(), QStringLiteral("Box 2"))->clickSoundMedia).bytes, wav);
         }
+    }
+
+    // ---- choosing the click sound in the link box (Dec 28 2026) ----
+
+    static void setUpSoundBox(SoundBox &b, const QString &file)
+    {
+        b.w.resize(1200, 800);
+        b.w.show();
+        b.w.setNotifier([](const QString &, const QString &) {});
+        auto shape = std::make_shared<ShapeItem>();
+        shape->rect = QRectF(40, 40, 200, 100);
+        shape->fill = Fill::solid(ColorRef::rgb(QColor(200, 60, 40)));
+        b.ed()->doc()->pages[0]->items.push_back(shape);
+        b.id = shape->id;
+        b.ed()->select(b.id);
+        b.file = file;
+        b.w.setSoundFilePicker([&b] { return b.file; });
+        b.ed()->undoStack()->clear();
+    }
+    static QString writeSoundFile(const QTemporaryDir &dir, const QString &name, const QByteArray &bytes)
+    {
+        QFile f(dir.filePath(name));
+        if (!f.open(QIODevice::WriteOnly)) return QString();
+        f.write(bytes);
+        return f.fileName();
+    }
+    // Opens the link box on the selected shape, runs `fill`, and presses OK.
+    static void linkBox(SoundBox &b, const std::function<void(QDialog *)> &fill)
+    {
+        withDialog([&] { b.w.act(QStringLiteral("insert.link"))->trigger(); }, QStringLiteral("linkDialog"), fill);
+    }
+    static QCheckBox *playBox(QDialog *dlg) { return dlg->findChild<QCheckBox *>(QStringLiteral("linkPlaySound")); }
+    static QComboBox *soundList(QDialog *dlg) { return dlg->findChild<QComboBox *>(QStringLiteral("linkSound")); }
+    static int clicksPlayed(Document *doc, const Item *shape)
+    {
+        LayoutCache cache;
+        SlideShow show(doc, &cache, 0);
+        show.resize(doc->pageSize().toSize());
+        int plays = 0;
+        show.effectSounds()->setOutput([&plays](const EffectSounds::Request &r) { plays += r.kind == EffectSounds::Request::Kind::Play ? 1 : 0; });
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, shape->bounds().center().toPoint());
+        return plays;
+    }
+
+    // The sound picked in the link box is kept on the shape as a sound read from a file is (the same bytes, named by its file, kept once), the shape has no action, and
+    // the show plays it on a click. Fails when off: yes (with the choice not stored, the shape has no sound).
+    void linkBoxChoosesAClickSoundWithNoAction()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        SoundBox b;
+        setUpSoundBox(b, writeSoundFile(dir, QStringLiteral("tone.wav"), soundWav()));
+        const qsizetype before = b.ed()->doc()->media.size();
+        linkBox(b, [&](QDialog *dlg) {
+            QVERIFY(playBox(dlg)->isVisible());
+            QVERIFY(!playBox(dlg)->isChecked());
+            QVERIFY(!soundList(dlg)->isEnabled());
+            playBox(dlg)->click();
+            QVERIFY(playBox(dlg)->isChecked());
+            QVERIFY(soundList(dlg)->isEnabled());
+            QCOMPARE(soundList(dlg)->currentText(), QStringLiteral("tone.wav"));
+        });
+        const Item *shape = b.shape();
+        QCOMPARE(b.ed()->doc()->media.value(shape->clickSoundMedia).bytes, soundWav());
+        QCOMPARE(shape->clickSoundName, QStringLiteral("tone.wav"));
+        QVERIFY(shape->hyperlink.isEmpty());
+        QCOMPARE(b.ed()->doc()->media.size(), before + 1);
+        QCOMPARE(clicksPlayed(b.ed()->doc(), shape), 1);
+    }
+
+    // The sound and an action chosen in the same box are one step of Undo (and of Redo). Fails when off: yes (with the sound set outside the step, one Undo leaves it).
+    void linkBoxSoundAndActionAreOneUndoStep()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        SoundBox b;
+        setUpSoundBox(b, writeSoundFile(dir, QStringLiteral("tone.wav"), soundWav()));
+        linkBox(b, [&](QDialog *dlg) {
+            dlg->findChild<QLineEdit *>(QStringLiteral("linkAddress"))->setText(QStringLiteral("https://example.test/page"));
+            playBox(dlg)->click();
+        });
+        QCOMPARE(b.shape()->hyperlink, QStringLiteral("https://example.test/page"));
+        QVERIFY(!b.shape()->clickSoundMedia.isEmpty());
+        QCOMPARE(b.ed()->undoStack()->count(), 1);
+        b.ed()->undoStack()->undo();
+        QVERIFY(b.shape()->hyperlink.isEmpty());
+        QVERIFY(b.shape()->clickSoundMedia.isEmpty());
+        b.ed()->undoStack()->redo();
+        QCOMPARE(b.shape()->hyperlink, QStringLiteral("https://example.test/page"));
+        QVERIFY(!b.shape()->clickSoundMedia.isEmpty());
+    }
+
+    // Clearing the check box takes the sound away (as one step), and the action stays. Fails when off: yes (with the box ignored, the sound stays).
+    void linkBoxClearingTheBoxRemovesTheClickSound()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        SoundBox b;
+        setUpSoundBox(b, writeSoundFile(dir, QStringLiteral("tone.wav"), soundWav()));
+        b.shape()->hyperlink = QStringLiteral("https://example.test/page");
+        linkBox(b, [&](QDialog *dlg) { playBox(dlg)->click(); });
+        QVERIFY(!b.shape()->clickSoundMedia.isEmpty());
+        b.ed()->undoStack()->clear();
+        linkBox(b, [&](QDialog *dlg) {
+            QVERIFY(playBox(dlg)->isChecked());
+            playBox(dlg)->click();
+            QVERIFY(!playBox(dlg)->isChecked());
+            QVERIFY(!soundList(dlg)->isEnabled());
+        });
+        QVERIFY(b.shape()->clickSoundMedia.isEmpty());
+        QVERIFY(b.shape()->clickSoundName.isEmpty());
+        QCOMPARE(b.shape()->hyperlink, QStringLiteral("https://example.test/page"));
+        QCOMPARE(b.ed()->undoStack()->count(), 1);
+        b.ed()->undoStack()->undo();
+        QVERIFY(!b.shape()->clickSoundMedia.isEmpty());
+    }
+
+    // A sound chosen in the box is saved and read back in both formats, with its action, and plays in the show opened from the file. Fails when off: yes (with the
+    // choice not stored, nothing is saved).
+    void linkBoxClickSoundSurvivesSaveAndOpen()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        for (const char *ext : {"pptx", "odp"}) {
+            SoundBox b;
+            setUpSoundBox(b, writeSoundFile(dir, QStringLiteral("tone.wav"), soundWav()));
+            linkBox(b, [&](QDialog *dlg) {
+                dlg->findChild<QLineEdit *>(QStringLiteral("linkAddress"))->setText(QStringLiteral("https://example.test/page"));
+                playBox(dlg)->click();
+            });
+            const QString path = dir.filePath(QStringLiteral("chosen.") + QLatin1String(ext));
+            QVERIFY2(b.w.saveTo(path), ext);
+            DeckWindow again;
+            QVERIFY2(again.openFile(path), ext);
+            const Item *shape = nullptr;
+            for (const auto &it : again.editor()->doc()->pages[0]->items)
+                if (!it->clickSoundMedia.isEmpty()) shape = it.get();
+            QVERIFY2(shape, ext);
+            QCOMPARE(again.editor()->doc()->media.value(shape->clickSoundMedia).bytes, soundWav());
+            QCOMPARE(shape->clickSoundName, QStringLiteral("tone.wav"));
+            QCOMPARE(shape->hyperlink, QStringLiteral("https://example.test/page"));
+            // Opened again and saved with no action: the sound alone is kept too.
+            b.shape()->hyperlink.clear();
+            const QString alone = dir.filePath(QStringLiteral("alone.") + QLatin1String(ext));
+            QVERIFY2(b.w.saveTo(alone), ext);
+            DeckWindow third;
+            QVERIFY2(third.openFile(alone), ext);
+            shape = nullptr;
+            for (const auto &it : third.editor()->doc()->pages[0]->items)
+                if (!it->clickSoundMedia.isEmpty()) shape = it.get();
+            QVERIFY2(shape, ext);
+            QVERIFY2(shape->hyperlink.isEmpty(), ext);
+            QCOMPARE(clicksPlayed(third.editor()->doc(), shape), 1);
+        }
+    }
+
+    // A file over the most (32 MB) is refused in the box with the message the effects give: the box is left unchecked and nothing is kept. Fails when off: yes (with the
+    // limit off, the file is kept and the box checked).
+    void linkBoxRefusesAClickSoundOverTheLimit()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QByteArray big = soundWav();
+        big.resize(int(deck::kMaxEffectSoundBytes) + 1);
+        SoundBox b;
+        setUpSoundBox(b, writeSoundFile(dir, QStringLiteral("big.wav"), big));
+        const qsizetype before = b.ed()->doc()->media.size();
+        QStringList told;
+        QTimer closer;   // the message boxes, closed as they come
+        closer.setInterval(10);
+        QObject::connect(&closer, &QTimer::timeout, &closer, [&told] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                told << box->text();
+                box->close();
+            }
+        });
+        closer.start();
+        linkBox(b, [&](QDialog *dlg) {
+            playBox(dlg)->click();
+            QVERIFY(!playBox(dlg)->isChecked());
+            QVERIFY(!soundList(dlg)->isEnabled());
+        });
+        QCOMPARE(told.size(), 1);
+        QVERIFY2(told.first().contains(QStringLiteral("too large for the sound of an effect")), qPrintable(told.first()));
+        QVERIFY(b.shape()->clickSoundMedia.isEmpty());
+        QCOMPARE(b.ed()->doc()->media.size(), before);
+        QCOMPARE(b.ed()->undoStack()->count(), 0);
+    }
+
+    // The box opened on a shape that has a click sound shows it chosen, and pressing OK with it unchanged changes nothing (no step of Undo). Fails when off: yes (with
+    // the sound not shown, the box is unchecked).
+    void linkBoxShowsTheClickSoundTheShapeHas()
+    {
+        SoundBox b;
+        setUpSoundBox(b, QString());
+        const QString media = b.ed()->doc()->addMedia(soundWav(), QStringLiteral("audio/wav"), QStringLiteral("wav"));
+        b.shape()->clickSoundMedia = media;
+        b.shape()->clickSoundName = QStringLiteral("chime.wav");
+        b.ed()->undoStack()->clear();
+        linkBox(b, [&](QDialog *dlg) {
+            QVERIFY(playBox(dlg)->isChecked());
+            QVERIFY(soundList(dlg)->isEnabled());
+            QCOMPARE(soundList(dlg)->currentText(), QStringLiteral("chime.wav"));
+        });
+        QCOMPARE(b.shape()->clickSoundMedia, media);
+        QCOMPARE(b.shape()->clickSoundName, QStringLiteral("chime.wav"));
+        QCOMPARE(b.ed()->undoStack()->count(), 0);
     }
 
     // A click sound whose part is missing or larger than the most (32 MB) is read without the sound, the shape and its action kept, and the person told; the large part
