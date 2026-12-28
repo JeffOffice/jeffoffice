@@ -1,3 +1,5 @@
+#include "text/dictionaries.h"
+#include "text/languagecodes.h"
 #include "tst_pub_file.h"
 #include "core/fontfiles.h"
 #include "core/sfnt.h"
@@ -627,6 +629,83 @@ void PubFileTests::pubPreviewAndLanguages()
         QVERIFY(qFromLittleEndian<quint32>(si2.constData() + copy + 4 + 12 + 4) < 160);              // bitmap width
         QCOMPARE(qFromLittleEndian<quint32>(si2.constData() + copy + 4 + 12 + 8), quint32(160));   // and height
     }
+
+
+// The language of each paragraph is kept by a .pub: those with a dictionary, and others. (19 of the first came back as US English, and so did every language past 43.) A language in a country that has no
+// number is kept as the same language in another.
+void PubFileTests::pubKeepsEveryLanguage()
+{
+        QStringList tags;
+        for (const jp::dict::Language &l : jp::dict::languages()) tags << l.code;
+        QVERIFY(tags.size() >= 34 && tags.contains(QStringLiteral("es-VE")) && tags.contains(QStringLiteral("id-ID")));
+        for (const char *more : {"hu-HU", "ca-ES", "cy-GB", "vi-VN", "fa-IR", "sr-RS", "lt-LT", "en-SG", "fr-BE", "ar-EG", "zh-HK"}) tags << QLatin1String(more);
+        tags << QStringLiteral("fr-BJ");
+        QStringList want = tags;
+        want.last() = QStringLiteral("fr-FR");
+        auto doc = jp::Document::blank(QSizeF(612, 792));
+        auto t = std::make_shared<jp::TextItem>();
+        t->rect = QRectF(36, 36, 540, 720);
+        t->storyId = doc->createStory(tags.join(QLatin1Char('\n')));
+        doc->pages[0]->items.push_back(t);
+        for (QTextBlock b = doc->storyDoc(t->storyId)->begin(); b.isValid(); b = b.next()) {
+            QTextCursor c(b);
+            c.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+            QTextCharFormat f;
+            f.setProperty(jp::tp::Language, b.text());
+            c.mergeCharFormat(f);
+        }
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("languages.pub"));
+        QString err;
+        QVERIFY2(jp::exportPublisher(*doc, path, &err), qPrintable(err));
+        const auto back = jp::importPublisherFile(path, &err);
+        QVERIFY2(back, qPrintable(err));
+        QTextDocument *story = nullptr;
+        for (const auto &it : back->pages[0]->items)
+            if (auto tx = std::dynamic_pointer_cast<jp::TextItem>(it)) story = back->storyDoc(tx->storyId);
+        QVERIFY(story);
+        QStringList wrong;
+        int i = 0;
+        for (QTextBlock b = story->begin(); b.isValid() && i < tags.size(); b = b.next(), ++i) {
+            QCOMPARE(b.text(), tags.at(i));
+            QTextCursor c(b);
+            c.movePosition(QTextCursor::NextCharacter);
+            const QString got = c.charFormat().stringProperty(jp::tp::Language);
+            if (got != want.at(i)) wrong << tags.at(i) + QStringLiteral(" came back as ") + (got.isEmpty() ? QStringLiteral("none") : got);
+        }
+        QCOMPARE(i, int(tags.size()));
+        QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(QStringLiteral(", "))));
+}
+
+// The numbers of the languages: a number read is written again as itself or as the one its tag is written with, every tag is one the language box lists, and each language of the box that has a country
+// with a number gets one of the same language.
+void PubFileTests::languageCodesGoBothWays()
+{
+        using namespace jp::dict;
+        QCOMPARE(languageCode(QString()), quint32(0x0409));
+        QCOMPARE(languageCode(QStringLiteral("es-VE")), quint32(0x200A));
+        QCOMPARE(languageCode(QStringLiteral("es_ve")), quint32(0x200A));
+        QCOMPARE(languageCode(QStringLiteral("es-ES")), quint32(0x0C0A));
+        QCOMPARE(languageOfCode(0x040A), QStringLiteral("es-ES"));
+        QCOMPARE(languageOfCode(0x0421), QStringLiteral("id-ID"));
+        QCOMPARE(languageOfCode(0x4809), QStringLiteral("en-SG"));
+        QCOMPARE(languageOfCode(0x0400), QString());
+        QCOMPARE(languageCode(QStringLiteral("pt-AO")), quint32(0x0816));   // (Portugal's, by its dictionary)
+        QCOMPARE(languageCode(QStringLiteral("ar-SD")), languageCode(listedTag(QStringLiteral("ar"))));
+        QCOMPARE(languageCode(QStringLiteral("not a language")), quint32(0));
+        int known = 0;
+        for (quint32 code = 0; code < 0x10000; ++code) {
+            const QString tag = languageOfCode(code);
+            if (tag.isEmpty()) continue;
+            ++known;
+            QVERIFY2(languageOfCode(languageCode(tag)) == tag, qPrintable(tag));
+        }
+        QVERIFY2(known > 200, qPrintable(QString::number(known)));
+        for (const Language &l : allLanguages()) {
+            const quint32 code = languageCode(l.code);
+            if (code) QVERIFY2(languageOfCode(code).section(QLatin1Char('-'), 0, 0) == l.code.section(QLatin1Char('-'), 0, 0), qPrintable(l.code + QStringLiteral(" / ") + languageOfCode(code)));
+        }
+}
 
 
 // A right-to-left paragraph through .pub: written as in a sample made in

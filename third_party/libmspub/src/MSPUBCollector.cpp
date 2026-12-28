@@ -384,29 +384,11 @@ void fillUnderline(librevenge::RVNGPropertyList &props, const Underline underlin
   }
 }
 
-// JeffPub: a small LCID table replaces ICU's uloc_getLocaleForLCID.
+// JeffPub: the language is passed on as the number the file holds (the program has the table, the one its writer uses), in place of ICU's
+// uloc_getLocaleForLCID.
 void fillLocale(librevenge::RVNGPropertyList &props, const unsigned lcid)
 {
-  static const struct { unsigned id; const char *lang; const char *country; } table[] =
-  {
-    {0x0409, "en", "US"}, {0x0809, "en", "GB"}, {0x0c09, "en", "AU"}, {0x1009, "en", "CA"}, {0x1409, "en", "NZ"}, {0x1809, "en", "IE"},
-    {0x040c, "fr", "FR"}, {0x0c0c, "fr", "CA"}, {0x0407, "de", "DE"}, {0x0807, "de", "CH"}, {0x0c07, "de", "AT"},
-    {0x040a, "es", "ES"}, {0x0c0a, "es", "ES"}, {0x080a, "es", "MX"}, {0x0410, "it", "IT"}, {0x0413, "nl", "NL"}, {0x0813, "nl", "BE"},
-    {0x0416, "pt", "BR"}, {0x0816, "pt", "PT"}, {0x0419, "ru", "RU"}, {0x0415, "pl", "PL"}, {0x0405, "cs", "CZ"}, {0x040e, "hu", "HU"},
-    {0x041d, "sv", "SE"}, {0x0406, "da", "DK"}, {0x0414, "nb", "NO"}, {0x040b, "fi", "FI"}, {0x0408, "el", "GR"}, {0x041f, "tr", "TR"},
-    {0x040d, "he", "IL"}, {0x0401, "ar", "SA"}, {0x0411, "ja", "JP"}, {0x0412, "ko", "KR"}, {0x0804, "zh", "CN"}, {0x0404, "zh", "TW"},
-    {0x0422, "uk", "UA"}, {0x0418, "ro", "RO"}, {0x041b, "sk", "SK"}, {0x0424, "sl", "SI"}, {0x041a, "hr", "HR"}, {0x0402, "bg", "BG"},
-    {0x540a, "es", "US"}, {0x1c09, "en", "ZA"}, {0x4009, "en", "IN"},
-  };
-  for (const auto &e : table)
-  {
-    if (e.id == lcid)
-    {
-      props.insert("fo:language", e.lang);
-      props.insert("fo:country", e.country);
-      return;
-    }
-  }
+  props.insert("jp:language-code", int(lcid));
 }
 
 } // anonymous namespace
