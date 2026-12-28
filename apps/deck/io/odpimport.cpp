@@ -267,12 +267,15 @@ void Reader::readNotesLayout(const QDomElement &notes)
         else if (cls == QLatin1String("footer")) read.footer = f, found = true;
         else if (cls == QLatin1String("page-number")) read.number = f, found = true;
     }
-    if (QRectF box; frameBox(kid(notes, "draw:page-thumbnail"), &box)) read.slideImage = sanitizedPlace(asFraction(box, page), read.slideImage);
+    const QDomElement thumbnail = kid(notes, "draw:page-thumbnail");
+    if (QRectF box; frameBox(thumbnail, &box)) read.slideImage = sanitizedPlace(asFraction(box, page), read.slideImage);
+    // (the line round the slide's picture: a style that says there is none)
+    if (const QString line = at(thumbnail, "draw:style-name"); !line.isEmpty() && m_masterSheet->resolve(QStringLiteral("graphic"), line).get(Graphic, "draw:stroke") == QLatin1String("none")) read.frame = false;
     const Bag bg = m_masterSheet->resolve(QStringLiteral("drawing-page"), at(notes, "draw:style-name"));
     const Fill fill = fillOf(bg, *m_masterSheet);
     if (fill.type == Fill::Solid && fill.color.kind() == ColorRef::Rgb) read.background = fill.color.rgbValue(), found = true;
     // (the places a file has without header, footer, date, or number frames are the standard's)
-    if (!found) {
+    if (!found && read.frame) {
         const bool same = nearly(read.slideImage, fileStandard.slideImage, 0.002) && nearly(read.body, fileStandard.body, 0.002);
         if (same) return;
     }
