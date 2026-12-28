@@ -2006,6 +2006,12 @@ class RibbonPopupTests : public QObject {
         }
     };
 
+    // A control whose wanted width the test sets (no font or style in it).
+    struct Wanting : QWidget {
+        int wanted = 100;
+        QSize sizeHint() const override { return QSize(wanted, 20); }
+    };
+
 private Q_SLOTS:
     // A group's wanted width that grows with no resize (a larger font, a text that arrives late) folds the groups that no longer fit, and never leaves one narrower than it wants.
     void aGroupThatGrowsWithoutAResizeIsFoldedNotSqueezed()
@@ -2027,6 +2033,46 @@ private Q_SLOTS:
             if (g->isVisibleTo(h.tab)) QVERIFY2(g->width() >= g->minimumSizeHint().width(), "a group is narrower than it wants");
         for (int i = 0; i < h.tab->groups().size(); ++i)
             if (QToolButton *b = h.tab->collapsedButton(i); b && b->isVisibleTo(h.tab)) QVERIFY2(b->width() >= b->sizeHint().width(), "a collapsed button is narrower than it wants");
+    }
+
+    // A group's launcher widens its title row with no word to the layout (a group is built and its launcher set later). With the window made just wide enough for it, the layout still held the old width of the group and placed it narrower than it wants, for good: no event was ever coming.
+    void aGroupIsNotLaidOutUnderItsHintWhenItsHintGrewSilently()
+    {
+        QWidget host;
+        auto *tab = new RibbonTab(&host);
+        auto *lay = new QVBoxLayout(&host);
+        lay->setContentsMargins(0, 0, 0, 0);
+        lay->addWidget(tab);
+        for (int g = 0; g < 3; ++g) {
+            RibbonGroup *grp = tab->addGroup(g == 0 ? QStringLiteral("A group with a long title") : QStringLiteral("Group %1").arg(g + 1));
+            auto *w = new Wanting;
+            w->wanted = 20;   // (less than the title, so the title is what the group wants)
+            grp->addRow({w});
+        }
+        tab->finish();
+        host.setFixedHeight(130);
+        host.setFixedWidth(900);
+        host.show();
+        QTRY_VERIFY(host.isVisible());
+        QTRY_COMPARE(tab->width(), 900);
+        RibbonGroup *first = tab->groups().first();
+        int need = 0;
+        for (RibbonGroup *g : tab->groups()) need += g->sizeHint().width();
+        const QMargins mg = tab->layout()->contentsMargins();
+        const int extra = mg.left() + mg.right() + tab->layout()->spacing() * int(tab->groups().size() - 1);
+        host.setFixedWidth(need + extra);
+        QTRY_COMPARE(tab->width(), need + extra);
+        QCOMPARE(tab->collapsedCount(), 0);
+        QTest::qWait(0);
+        const int before = first->sizeHint().width();
+        first->setLauncher([] {});
+        const int grew = first->sizeHint().width() - before;
+        QVERIFY(grew > 0);
+        host.setFixedWidth(need + grew + extra);
+        QCOMPARE(tab->width(), need + grew + extra);
+        QCOMPARE(tab->collapsedCount(), 0);
+        for (RibbonGroup *g : tab->groups())
+            QVERIFY2(g->width() >= g->sizeHint().width(), qPrintable(QStringLiteral("a group is %1 wide and wants %2").arg(g->width()).arg(g->sizeHint().width())));
     }
 
     void aPopupOfACollapsedGroupStaysOnTheScreen()

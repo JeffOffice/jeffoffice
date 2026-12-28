@@ -787,6 +787,13 @@ void RibbonTab::relayout()
 {
     if (m_inRelayout || m_groups.isEmpty()) return;
     m_inRelayout = true;
+    // The layout keeps the width each group wanted when it last heard of a change. A group that wants more by now (its title row widened with no word to the layout) would be laid out at the old width, under what it wants, and nothing would ever correct it: tell the layout.
+    for (RibbonGroup *g : std::as_const(m_groups)) {
+        const int at = m_layout->indexOf(g);
+        if (at < 0 || g->isHidden()) continue;
+        const int wants = g->sizeHint().width();
+        if (m_layout->itemAt(at)->sizeHint().width() < wants && g->maximumWidth() >= wants) g->updateGeometry();   // (the second time round the layout has it: no loop)
+    }
     const QMargins mg = m_layout->contentsMargins();
     int shown = 0;
     for (const RibbonGroup *g : std::as_const(m_groups)) shown += !g->userHidden();
