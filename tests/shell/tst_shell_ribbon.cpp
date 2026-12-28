@@ -2075,6 +2075,42 @@ private Q_SLOTS:
             QVERIFY2(g->width() >= g->sizeHint().width(), qPrintable(QStringLiteral("a group is %1 wide and wants %2").arg(g->width()).arg(g->sizeHint().width())));
     }
 
+    // The button of a folded group that wants another width with no word to the layout (a name measured again after a font or style arrives late) is laid out at what it wants now, not at what it wanted when the layout last heard.
+    void aFoldedGroupsButtonIsNotLaidOutUnderItsHintWhenItGrewSilently()
+    {
+        QWidget host;
+        auto *tab = new RibbonTab(&host);
+        auto *lay = new QVBoxLayout(&host);
+        lay->setContentsMargins(0, 0, 0, 0);
+        lay->addWidget(tab);
+        for (int g = 0; g < 3; ++g) {
+            RibbonGroup *grp = tab->addGroup(g == 2 ? QStringLiteral("Supercalifragilisticexpialidocious") : QStringLiteral("Group %1").arg(g + 1));
+            for (int i = 0; i < 4; ++i) {
+                auto *a = new QAction(QStringLiteral("Command number %1").arg(i + 1), &host);
+                QPixmap pix(16, 16);
+                pix.fill(Qt::darkGray);
+                a->setIcon(QIcon(pix));
+                grp->addLarge(a);
+            }
+        }
+        tab->finish();
+        host.setFixedHeight(130);
+        host.setFixedWidth(420);
+        host.show();
+        QTRY_VERIFY(host.isVisible());
+        QTRY_VERIFY(tab->isCollapsed(2));
+        QToolButton *b = tab->collapsedButton(2);
+        QTRY_VERIFY(b->isVisibleTo(tab));
+        const int before = b->sizeHint().width();
+        // (what the button wants is read from this property: the name's own width instead of the capped one)
+        b->setProperty("ribbonCollapsedGroup", false);
+        const int wants = b->sizeHint().width();
+        QVERIFY2(wants > before, "the button wants more now");
+        host.setFixedWidth(421);   // (a resize the tab hears of, with no word from the button)
+        QTRY_COMPARE(tab->width(), 421);
+        QTRY_VERIFY2(b->width() >= b->sizeHint().width(), qPrintable(QStringLiteral("the button is %1 wide and wants %2").arg(b->width()).arg(b->sizeHint().width())));
+    }
+
     void aPopupOfACollapsedGroupStaysOnTheScreen()
     {
         Host h(3, 5, 380);
