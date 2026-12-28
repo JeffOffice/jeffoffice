@@ -1312,8 +1312,12 @@ bool CrunchWindow::eventFilter(QObject *o, QEvent *e)
     if ((o == m_cellEditor || o == m_formulaBar) && m_edit.active) {
         if (e->type() == QEvent::FocusIn) m_point.line = static_cast<QLineEdit *>(o);
         if (e->type() == QEvent::InputMethod && !m_coloring) {
-            if (static_cast<QInputMethodEvent *>(e)->preeditString().isEmpty()) m_composing.remove(static_cast<QLineEdit *>(o));
-            else m_composing.insert(static_cast<QLineEdit *>(o));
+            if (static_cast<QInputMethodEvent *>(e)->preeditString().isEmpty()) {
+                m_composing.remove(static_cast<QLineEdit *>(o));
+                schedulePointViews();   // (the line drops the colors of its text with each such event, and an input method may send an empty one after any key)
+            } else {
+                m_composing.insert(static_cast<QLineEdit *>(o));
+            }
         }
         if (e->type() == QEvent::KeyPress && pointKey(static_cast<QLineEdit *>(o), static_cast<QKeyEvent *>(e))) return true;
     }
