@@ -16,6 +16,7 @@
 #include "grid/gridview.h"
 #include "testrunner.h"
 
+#include <QInputMethodEvent>
 #include <QApplication>
 #include <QImage>
 #include <QSettings>
@@ -657,17 +658,36 @@ private Q_SLOTS:
         QCOMPARE(w.cellEditor()->cursorPosition(), 17);
         // the colors reach the line: the pixels of its text have each reference's color
         QVERIFY(w.cellEditor()->isVisible());
-        const QImage shot = w.cellEditor()->grab().toImage();
-        for (int i = 0; i < 3; ++i) {
-            const QColor c = marks[size_t(i)].color;
-            int near = 0;
-            for (int y = 0; y < shot.height(); ++y)
-                for (int x = 0; x < shot.width(); ++x) {
-                    const QColor p = shot.pixelColor(x, y);
-                    if (std::abs(p.red() - c.red()) + std::abs(p.green() - c.green()) + std::abs(p.blue() - c.blue()) < 90) ++near;
-                }
-            QVERIFY2(near > 3, qPrintable(QStringLiteral("no text in the color of reference %1").arg(i)));
-        }
+        const auto without = [&] {   // the references whose color no text has
+            const QImage shot = w.cellEditor()->grab().toImage();
+            QStringList out;
+            for (int i = 0; i < 3; ++i) {
+                const QColor c = marks[size_t(i)].color;
+                int alike = 0;
+                for (int y = 0; y < shot.height(); ++y)
+                    for (int x = 0; x < shot.width(); ++x) {
+                        const QColor p = shot.pixelColor(x, y);
+                        if (std::abs(p.red() - c.red()) + std::abs(p.green() - c.green()) + std::abs(p.blue() - c.blue()) < 90) ++alike;
+                    }
+                if (alike <= 3) out << QString::number(i);
+            }
+            return out.join(u' ');
+        };
+        QTRY_COMPARE(without(), QString());
+        // An input method may send an event with no text after a key (one on Linux does): the line drops the colors with it, and they come back.
+        QInputMethodEvent nothing;
+        QCoreApplication::sendEvent(w.cellEditor(), &nothing);
+        QTRY_COMPARE(without(), QString());
+        QCOMPARE(w.cellEditor()->text(), QStringLiteral("=A1+SUM(B2:C3)*D4"));
+        QCOMPARE(w.cellEditor()->cursorPosition(), 17);
+        // (a text being composed is left alone, and the colors are there again when it is given up)
+        QInputMethodEvent composing(QStringLiteral("x"), {});
+        QCoreApplication::sendEvent(w.cellEditor(), &composing);
+        QCoreApplication::processEvents();
+        QVERIFY(!without().isEmpty());
+        QInputMethodEvent givenUp;
+        QCoreApplication::sendEvent(w.cellEditor(), &givenUp);
+        QTRY_COMPARE(without(), QString());
         saveShot(&e.win.w, QStringLiteral("point-light"));
         applyUiTheme(2);
         saveShot(&e.win.w, QStringLiteral("point-dark"));
