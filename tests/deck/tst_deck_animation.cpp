@@ -3694,6 +3694,78 @@ private Q_SLOTS:
         QVERIFY(!b.shape()->clickStopsSound);
     }
 
+    // Play sound checked with No Sound chosen is the same as the box unchecked: nothing is stored (no step of Undo), and the box opens unchecked after. With a sound
+    // already on the shape it takes the sound away, as the unchecked box does. Fails when off: yes (with No Sound counted as the file, the sound is kept).
+    void linkBoxCheckedWithNoSoundIsUnchecked()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        SoundBox b;
+        setUpSoundBox(b, writeSoundFile(dir, QStringLiteral("tone.wav"), soundWav()));
+        linkBox(b, [&](QDialog *dlg) {
+            playBox(dlg)->click();
+            QVERIFY(playBox(dlg)->isChecked());
+            soundList(dlg)->setCurrentIndex(soundList(dlg)->findText(QStringLiteral("No Sound")));
+        });
+        QVERIFY(b.shape()->clickSoundMedia.isEmpty());
+        QVERIFY(b.shape()->clickSoundName.isEmpty());
+        QVERIFY(!b.shape()->clickStopsSound);
+        QCOMPARE(b.ed()->undoStack()->count(), 0);
+        linkBox(b, [&](QDialog *dlg) { QVERIFY(!playBox(dlg)->isChecked()); });
+        // A shape that has a sound: checked with No Sound takes it away.
+        const QString media = b.ed()->doc()->addMedia(soundWav(), QStringLiteral("audio/wav"), QStringLiteral("wav"));
+        b.shape()->clickSoundMedia = media;
+        b.shape()->clickSoundName = QStringLiteral("chime.wav");
+        linkBox(b, [&](QDialog *dlg) {
+            QVERIFY(playBox(dlg)->isChecked());
+            soundList(dlg)->setCurrentIndex(soundList(dlg)->findText(QStringLiteral("No Sound")));
+        });
+        QVERIFY(b.shape()->clickSoundMedia.isEmpty());
+        QCOMPARE(b.ed()->undoStack()->count(), 1);
+        linkBox(b, [&](QDialog *dlg) { QVERIFY(!playBox(dlg)->isChecked()); });
+    }
+
+    // Remove Link on a shape with a link and a click sound removes the link and keeps the sound (the box says so: Play sound stays checked), in one step of Undo that brings
+    // the link back. Fails when off: yes (with the sound cleared by Remove Link, the sound is gone).
+    void linkBoxRemoveLinkKeepsTheClickSound()
+    {
+        SoundBox b;
+        setUpSoundBox(b, QString());
+        const QString media = b.ed()->doc()->addMedia(soundWav(), QStringLiteral("audio/wav"), QStringLiteral("wav"));
+        b.shape()->clickSoundMedia = media;
+        b.shape()->clickSoundName = QStringLiteral("chime.wav");
+        b.shape()->hyperlink = QStringLiteral("https://example.test/page");
+        b.ed()->undoStack()->clear();
+        linkBox(b, [&](QDialog *dlg) {
+            QVERIFY(playBox(dlg)->isChecked());
+            QPushButton *remove = nullptr;
+            for (auto *button : dlg->findChildren<QPushButton *>())
+                if (button->text() == QStringLiteral("Remove Link")) remove = button;
+            QVERIFY(remove);
+            remove->click();
+        });
+        QVERIFY(b.shape()->hyperlink.isEmpty());
+        QCOMPARE(b.shape()->clickSoundMedia, media);
+        QCOMPARE(b.shape()->clickSoundName, QStringLiteral("chime.wav"));
+        QCOMPARE(b.ed()->undoStack()->count(), 1);
+        b.ed()->undoStack()->undo();
+        QCOMPARE(b.shape()->hyperlink, QStringLiteral("https://example.test/page"));
+        QCOMPARE(b.shape()->clickSoundMedia, media);
+        // And on a shape with the stopping and a link: the link goes, the stopping stays.
+        b.ed()->undoStack()->clear();
+        b.shape()->clickSoundMedia.clear();
+        b.shape()->clickSoundName.clear();
+        b.shape()->clickStopsSound = true;
+        linkBox(b, [&](QDialog *dlg) {
+            QVERIFY(playBox(dlg)->isChecked());
+            for (auto *button : dlg->findChildren<QPushButton *>())
+                if (button->text() == QStringLiteral("Remove Link")) button->click();
+        });
+        QVERIFY(b.shape()->hyperlink.isEmpty());
+        QVERIFY(b.shape()->clickStopsSound);
+        QCOMPARE(b.ed()->undoStack()->count(), 1);
+    }
+
     // A click sound whose part is missing or larger than the most (32 MB) is read without the sound, the shape and its action kept, and the person told; the large part
     // is not kept among the media. Fails when off: yes (with the limit off, the large sound is kept).
     void clickSoundMissingOrTooLargeIsLeftOut()
