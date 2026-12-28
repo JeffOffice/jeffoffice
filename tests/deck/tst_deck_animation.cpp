@@ -3766,6 +3766,62 @@ private Q_SLOTS:
         QCOMPARE(b.ed()->undoStack()->count(), 1);
     }
 
+    // A click that plays a sound while one is playing stops the first and then plays the new one (never two at once), and leaving the slide or ending the show stops what plays.
+    // Fails when off: yes (without the stop before it, two plays follow each other).
+    void clickSoundStopsTheOneThatPlays()
+    {
+        auto d = showDeck(2);
+        Page &slide = *d->pages[0];
+        slide.items.clear();
+        const QString id = d->addMedia(soundWav(), QStringLiteral("audio/wav"), QStringLiteral("wav"));
+        std::shared_ptr<ShapeItem> boxes[2];
+        for (int i = 0; i < 2; ++i) {
+            boxes[i] = std::make_shared<ShapeItem>();
+            boxes[i]->rect = QRectF(40, 20 + 150 * i, 200, 100);
+            boxes[i]->fill = Fill::solid(ColorRef::rgb(QColor(200, 60, 40)));
+            boxes[i]->clickSoundMedia = id;
+            slide.items.push_back(boxes[i]);
+        }
+        LayoutCache cache;
+        SlideShow show(d.get(), &cache, 0);
+        show.resize(d->pageSize().toSize());
+        QStringList events;
+        show.effectSounds()->setOutput([&events](const EffectSounds::Request &r) { events << (r.kind == EffectSounds::Request::Kind::Play ? QStringLiteral("play") : QStringLiteral("stop")); });
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, boxes[0]->bounds().center().toPoint());
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, boxes[1]->bounds().center().toPoint());
+        QCOMPARE(events.count(QStringLiteral("play")), 2);
+        const qsizetype second = events.lastIndexOf(QStringLiteral("play"));
+        QVERIFY2(second > 0 && events[second - 1] == QLatin1String("stop"), qPrintable(events.join(QLatin1Char(' '))));
+        QCOMPARE(events.last(), QStringLiteral("play"));
+        // The show ends: what plays is stopped.
+        show.close();
+        QCOMPARE(events.last(), QStringLiteral("stop"));
+    }
+
+    // Leaving the slide stops the sound a click started. Fails when off: yes (with nothing stopped at the slide change, the last request is the play).
+    void clickSoundStopsWhenTheSlideIsLeft()
+    {
+        auto d = showDeck(2);
+        Page &slide = *d->pages[0];
+        slide.items.clear();
+        const QString id = d->addMedia(soundWav(), QStringLiteral("audio/wav"), QStringLiteral("wav"));
+        auto box = std::make_shared<ShapeItem>();
+        box->rect = QRectF(40, 40, 200, 100);
+        box->fill = Fill::solid(ColorRef::rgb(QColor(200, 60, 40)));
+        box->clickSoundMedia = id;
+        slide.items.push_back(box);
+        LayoutCache cache;
+        SlideShow show(d.get(), &cache, 0);
+        show.resize(d->pageSize().toSize());
+        QStringList events;
+        show.effectSounds()->setOutput([&events](const EffectSounds::Request &r) { events << (r.kind == EffectSounds::Request::Kind::Play ? QStringLiteral("play") : QStringLiteral("stop")); });
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, box->bounds().center().toPoint());
+        QCOMPARE(events.last(), QStringLiteral("play"));
+        QTest::keyClick(&show, Qt::Key_Right);
+        QTRY_COMPARE(show.currentSlide(), 1);
+        QCOMPARE(events.last(), QStringLiteral("stop"));
+    }
+
     // A click sound whose part is missing or larger than the most (32 MB) is read without the sound, the shape and its action kept, and the person told; the large part
     // is not kept among the media. Fails when off: yes (with the limit off, the large sound is kept).
     void clickSoundMissingOrTooLargeIsLeftOut()
