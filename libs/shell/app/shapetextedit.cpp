@@ -521,6 +521,7 @@ void ShapeTextEdit::refit()
         // (While Undo is going back through the steps, the line heights come back with the step that made them, as one: setting them here would be a step of its own, and
         // Undo would then undo and make it again for ever. The paragraphs wait, and are fitted at the next change.)
         if (m_story->availableRedoSteps() > 0) {
+            m_fitAll = true;   // (the steps undone changed paragraphs that are not marked: the next change fits every one)
             fitLines(availWidth, false, -1, -1);
         } else {
             const bool all = m_fitAll || availWidth != m_fitWidth;
