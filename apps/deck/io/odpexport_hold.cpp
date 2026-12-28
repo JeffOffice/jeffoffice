@@ -78,6 +78,22 @@ bool cutStory(QTextDocument &d, int paragraphs, qint64 letters)
     return cut;
 }
 
+// The draw elements the writer makes of an object, which the reader counts one each (a group's own and its children's; a group with no children, and a table with no cells, are not written).
+// An object the writer leaves out for reasons of its own (a picture that can't be read) is counted, so that this errs toward saying more, never less.
+qint64 elementsOf(const ItemPtr &it, int depth = 0)
+{
+    if (it->type() == ItemType::Table) {
+        const auto &t = static_cast<const TableItem &>(*it);
+        return t.rows > 0 && t.cols > 0 && t.cells.size() == t.rows * t.cols && t.colW.size() >= t.cols && t.rowH.size() >= t.rows ? 1 : 0;
+    }
+    if (it->type() != ItemType::Group) return 1;
+    const auto &g = static_cast<const GroupItem &>(*it);
+    if (g.children.empty() || depth >= 64) return 0;
+    qint64 n = 1;
+    for (const ItemPtr &child : g.children) n += elementsOf(child, depth + 1);
+    return n;
+}
+
 qint64 effectsOf(const AnimSequence &seq)
 {
     qint64 n = seq.effects.size();
@@ -95,8 +111,8 @@ std::unique_ptr<Document> holdToOdpReader(const Document &doc, QStringList *told
     for (const auto &page : doc.pages) {
         if (over) break;
         qint64 objects = 0;
+        for (const ItemPtr &it : page->items) objects += elementsOf(it);
         walkItems(page->items, [&](const ItemPtr &it) {
-            ++objects;
             if (it->type() != ItemType::Table) return;
             const auto &t = static_cast<const TableItem &>(*it);
             over = over || cutOf(t, lim).smaller;
@@ -121,6 +137,7 @@ std::unique_ptr<Document> holdToOdpReader(const Document &doc, QStringList *told
         copy->pages.resize(lim.slides);
         said << QCoreApplication::translate("OdpExport", "This kind of file keeps up to %1 slides, so the slides after slide %2 are left out.").arg(countText(lim.slides), countText(lim.slides));
         said += showsTold(doc, *copy);
+        if (const int links = dropLinksPastSlides(*copy)) said << droppedLinksTold(links);
     }
     qint64 objectsLeft = 0, tablesCut = 0, tablesBare = 0, textsCut = 0, effectsLeft = 0;
     // Objects of a slide, in the order of the slide; a group is kept whole or not at all.
@@ -128,8 +145,7 @@ std::unique_ptr<Document> holdToOdpReader(const Document &doc, QStringList *told
         qint64 total = 0;
         ItemList kept;
         for (const ItemPtr &it : page->items) {
-            qint64 n = 0;
-            walkItems(ItemList{it}, [&](const ItemPtr &) { ++n; });
+            const qint64 n = elementsOf(it);
             if (total + n > lim.shapes) {
                 objectsLeft += n;
                 continue;

@@ -348,6 +348,14 @@ OdpHeld saveHeldAndReopen(const Document &d, const deck::OdpLimits &lim, const Q
     return r;
 }
 
+// The effects of a sequence, the groups a click on an object starts with them.
+int effectCount(const deck::AnimSequence &seq)
+{
+    int n = int(seq.effects.size());
+    for (const deck::TriggerSeq &t : seq.triggers) n += int(t.effects.size());
+    return n;
+}
+
 // The lines of a list that hold `word`.
 QStringList linesWith(const QStringList &list, const QString &word)
 {
@@ -5806,6 +5814,176 @@ private Q_SLOTS:
             if (effects == 3) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
             else QCOMPARE(said, QStringList{QStringLiteral("Some slides hold more animation effects than this kind of file keeps (3 on a slide). Effects left out: 2.")});
         }
+    }
+
+    // A text with exactly the most letters keeps a paragraph after it that has none, as the reader takes it; one with letters in it loses them, and the save says so once.
+    void anOdpSaveKeepsTheParagraphsAfterTheLastLetterItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.letters = 60;
+        const QString full(60, QLatin1Char('a'));
+        for (const QString &after : {QString(), QStringLiteral("b")}) {
+            auto d = deck::newPresentation();
+            d->pages[0]->items.clear();
+            d->pages[0]->items.push_back(textBoxOf(*d, full + QLatin1Char('\n') + after));
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("after.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            const QStringList back = textBoxesOf(*r.back, *r.back->pages[0]);
+            QCOMPARE(int(back.size()), 1);
+            QCOMPARE(back[0], full + QLatin1Char('\n'));
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            QCOMPARE(int(linesWith(r.saved, QStringLiteral("Some text holds more")).size()), after.isEmpty() ? 0 : 1);
+        }
+    }
+
+    // Links to slides that a cut left out are left out of the save, as a .pptx save does it, and the custom shows and sections that name them are told.
+    void anOdpSaveTellsOfLinksShowsAndSectionsOfSlidesItLeavesOut()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.slides = 3;
+        auto d = deck::newPresentation();
+        while (int(d->pages.size()) < 5) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+        d->pages[0]->items.clear();
+        auto kept = std::make_shared<ShapeItem>();
+        kept->rect = QRectF(10, 10, 30, 20);
+        kept->hyperlink = office::slideLink(2);
+        auto gone = std::make_shared<ShapeItem>();
+        gone->rect = QRectF(50, 10, 30, 20);
+        gone->hyperlink = office::slideLink(5);
+        auto words = textBoxOf(*d, QStringLiteral("see slide four"));
+        {
+            QTextCursor c(d->storyDoc(words->storyId));
+            c.select(QTextCursor::Document);
+            QTextCharFormat cf;
+            cf.setAnchor(true);
+            cf.setAnchorHref(office::slideLink(4));
+            c.mergeCharFormat(cf);
+        }
+        d->pages[0]->items = {kept, gone, words};
+        deck::setCustomShows(*d, {{1, QStringLiteral("Some"), {d->pages[0]->id, d->pages[4]->id}}, {2, QStringLiteral("Late"), {d->pages[3]->id, d->pages[4]->id}}});
+        deck::setSections(*d, {{deck::newSectionId(), QStringLiteral("First"), 3}, {deck::newSectionId(), QStringLiteral("Second"), 2}});
+        const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("links.odp")));
+        QVERIFY2(r.back, qPrintable(r.error));
+        QCOMPARE(int(r.back->pages.size()), 3);
+        QCOMPARE(r.back->pages[0]->items[0]->hyperlink, office::slideLink(2));
+        QVERIFY(r.back->pages[0]->items[1]->hyperlink.isEmpty());
+        QCOMPARE(int(linesWith(r.saved, QStringLiteral("Links to a slide that is no longer in the presentation were left out (2).")).size()), 1);
+        QCOMPARE(int(linesWith(r.saved, QStringLiteral("Custom shows left out, as all of their slides were left out: 1.")).size()), 1);
+        QCOMPARE(int(linesWith(r.saved, QStringLiteral("Custom shows saved with fewer slides, as some of their slides were left out: 1.")).size()), 1);
+        QCOMPARE(int(linesWith(r.saved, QStringLiteral("Sections saved with no slides, as all of their slides were left out: 1.")).size()), 1);
+    }
+
+    // A group counts for itself and each object in it, as the reader counts, and one that is kept whole or not at all; a group with nothing in it is not written, so it counts for none.
+    void anOdpSaveCountsAGroupAndWhatItHoldsToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.shapes = 12;   // (a master has some)
+        for (const int extra : {0, 1}) {
+            auto d = deck::newPresentation();
+            Page &slide = *d->pages[0];
+            slide.items.clear();
+            auto group = std::make_shared<GroupItem>();
+            for (int i = 0; i < 3; ++i) {
+                auto sh = std::make_shared<ShapeItem>();
+                sh->rect = QRectF(10 + 40 * i, 10, 30, 20);
+                group->children.push_back(sh);
+            }
+            group->syncRect();
+            slide.items.push_back(group);
+            slide.items.push_back(std::make_shared<GroupItem>());   // nothing in it: not written
+            for (int i = 0; i < 8 + extra; ++i) {
+                auto sh = std::make_shared<ShapeItem>();
+                sh->rect = QRectF(10 + 5 * i, 100 + 5 * i, 30, 20);
+                slide.items.push_back(sh);
+            }
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("group.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            QCOMPARE(int(r.back->pages[0]->items.size()), 9);
+            QCOMPARE(int(static_cast<const GroupItem &>(*r.back->pages[0]->items[0]).children.size()), 3);
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("more objects than"));
+            if (extra == 0) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said, QStringList{QStringLiteral("Some slides hold more objects than this kind of file keeps (12 on a slide). Objects left out: 1.")});
+        }
+    }
+
+    // Effects of the groups a click on an object starts count with the main ones. (A slide's effects are held to the same most when they are made, so past the limit is reachable in a
+    // file only by a lowered limit or by these groups.)
+    void anOdpSaveHoldsTheEffectsOfClickGroupsToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.effects = 4;
+        for (const int inGroup : {2, 4}) {
+            auto d = deck::newPresentation();
+            Page &slide = *d->pages[0];
+            slide.items.clear();
+            auto sh = std::make_shared<ShapeItem>();
+            sh->rect = QRectF(20, 40, 60, 40);
+            slide.items.push_back(sh);
+            const int number = deck::shapeNumber(slide, sh->id);
+            deck::AnimSequence seq;
+            deck::TriggerSeq trigger;
+            trigger.shape = number;
+            for (int i = 0; i < 2; ++i) {
+                deck::Anim an = deck::makeAnim(QStringLiteral("entr.dissolve"), number);
+                an.variant = QStringLiteral("none");
+                seq.add(an);
+            }
+            for (int i = 0; i < inGroup; ++i) {
+                deck::Anim an = deck::makeAnim(QStringLiteral("entr.dissolve"), number);
+                an.variant = QStringLiteral("none");
+                trigger.effects.push_back(an);
+            }
+            seq.triggers.push_back(trigger);
+            deck::setAnimations(*d, slide, seq);
+            QCOMPARE(effectCount(deck::readAnimations(slide, d.get())), 2 + inGroup);
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("click.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            QCOMPARE(effectCount(deck::readAnimations(*r.back->pages[0], r.back.get())), 4);
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("more animation effects than"));
+            if (inGroup == 2) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said, QStringList{QStringLiteral("Some slides hold more animation effects than this kind of file keeps (4 on a slide). Effects left out: 2.")});
+        }
+    }
+
+    // The presentation the person goes on editing is the same after a save that left things out.
+    void aHeldOdpSaveLeavesTheOpenPresentationAsItWas()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.slides = 2;
+        lim.letters = 40;
+        lim.paragraphs = 3;
+        lim.shapes = 12;
+        auto d = deck::newPresentation();
+        while (int(d->pages.size()) < 4) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+        d->pages[0]->items.clear();
+        d->pages[0]->items.push_back(textBoxOf(*d, QString(50, QLatin1Char('a')) + QStringLiteral("\nb\nc\nd\ne")));
+        auto link = std::make_shared<ShapeItem>();
+        link->rect = QRectF(10, 100, 30, 20);
+        link->hyperlink = office::slideLink(4);
+        d->pages[0]->items.push_back(link);
+        const QJsonObject before = d->snapshot().json;
+        const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("whole.odp")));
+        QVERIFY2(r.back, qPrintable(r.error));
+        QVERIFY(!linesWith(r.saved, QStringLiteral("is no longer in the presentation")).isEmpty());
+        QCOMPARE(int(d->pages.size()), 4);
+        QVERIFY(d->snapshot().json == before);
     }
 };
 

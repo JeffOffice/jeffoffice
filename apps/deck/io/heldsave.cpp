@@ -1,10 +1,16 @@
 #include "io/heldsave.h"
 
+#include "core/items.h"
 #include "core/sections.h"
 #include "core/showsettings.h"
 #include "core/syslocale.h"
 
+#include "office/hyperlink.h"
+
 #include <QCoreApplication>
+#include <QTextBlock>
+#include <QTextCursor>
+#include <QTextDocument>
 #include <QHash>
 
 namespace jp::deck {
@@ -16,6 +22,53 @@ std::unique_ptr<Document> heldCopyOf(const Document &doc)
     std::unique_ptr<Document> copy = Document::fromSnapshot(doc.snapshot());
     copy->fieldFilePath = doc.fieldFilePath;
     return copy;
+}
+
+QString droppedLinksTold(int count)
+{
+    return QCoreApplication::translate("PptxExport", "Links to a slide that is no longer in the presentation were left out (%1).").arg(count);
+}
+
+int dropLinksPastSlides(Document &cut)
+{
+    const int saved = int(cut.pages.size());
+    auto gone = [&](const QString &link) {
+        const office::LinkTarget t = office::parseLink(link);
+        return t.kind == office::LinkKind::Slide && t.slide > saved;
+    };
+    int dropped = 0;
+    for (auto &page : cut.pages)
+        walkItems(page->items, [&](const ItemPtr &it) {
+            if (gone(it->hyperlink)) {
+                it->hyperlink.clear();
+                ++dropped;
+            }
+            if (gone(it->hoverLink)) {
+                it->hoverLink.clear();
+                ++dropped;
+            }
+        });
+    for (const QString &id : cut.storiesInUse()) {
+        QTextDocument *d = cut.storyDoc(id);
+        if (!d) continue;
+        QVector<QPair<int, int>> spans;   // (the changes come after the walk, as they split the fragments)
+        for (QTextBlock b = d->begin(); b.isValid(); b = b.next())
+            for (QTextBlock::iterator f = b.begin(); !f.atEnd(); ++f) {
+                const QTextCharFormat cf = f.fragment().charFormat();
+                if (cf.isAnchor() && gone(cf.anchorHref())) spans.push_back({f.fragment().position(), f.fragment().length()});
+            }
+        QTextCharFormat plain;
+        plain.setAnchor(false);
+        plain.setAnchorHref(QString());
+        for (const auto &span : spans) {
+            QTextCursor c(d);
+            c.setPosition(span.first);
+            c.setPosition(span.first + span.second, QTextCursor::KeepAnchor);
+            c.mergeCharFormat(plain);
+            ++dropped;
+        }
+    }
+    return dropped;
 }
 
 // The custom shows and the show's slide range, as a cut that left slides off the end changed them: shows that lost every slide are not saved at all, and a show that lost some
