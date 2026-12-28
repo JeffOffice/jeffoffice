@@ -1646,27 +1646,19 @@ QString SlideShow::linkAt(const QPointF &pos) const
     return area ? area->link : QString();
 }
 
-// A click on an object with a sound of its own plays it (through the same player the effects' sounds use), and does what the click does. A jump to another slide stops the
-// sounds that play, so the sound of the click begins after it.
+// A click on an object with a sound of its own does what the click does and plays the sound once that goes ahead: not for a link that is refused or not agreed to, and not
+// for a program or a macro, which is never run. A jump to another slide stops the sounds that play, so the sound of the click begins after it.
 void SlideShow::followClick(const deck::LinkArea &area)
 {
     // (what is needed is copied first: a jump works the slide's areas out anew)
-    const QString link = area.link, media = area.sound && area.item ? area.item->clickSoundMedia : QString();
-    auto play = [&] {
+    const QString link = area.link;
+    QString media = area.sound && area.item ? area.item->clickSoundMedia : QString();
+    if (area.item && (area.item->keptClick.contains(QLatin1String("ppaction://program")) || area.item->keptClick.contains(QLatin1String("ppaction://macro")))) media.clear();
+    followLink(link, [this, media] {
         if (media.isEmpty()) return;
         m_sounds->beginStep();
         m_sounds->cue({deck::SoundKind::File, media, 0});
-    };
-    switch (office::parseLink(link).kind) {
-    case office::LinkKind::Next: case office::LinkKind::Previous: case office::LinkKind::First: case office::LinkKind::Last: case office::LinkKind::Slide:
-    case office::LinkKind::LastViewed: case office::LinkKind::CustomShow:
-        followLink(link);
-        play();
-        return;
-    default:
-        play();
-        followLink(link);
-    }
+    });
 }
 
 // The mouse-over action of the topmost object under `pos` that has one.
@@ -1755,24 +1747,27 @@ static QString resolvedPresentationPath(const QString &address, const QString &b
     return base + (base.endsWith(QLatin1Char('/')) || base.endsWith(QLatin1Char('\\')) ? QString() : QString(sep)) + path;
 }
 
-void SlideShow::followLink(const QString &link)
+void SlideShow::followLink(const QString &link, const std::function<void()> &went)
 {
+    // (`went` is called once the action goes ahead, after a jump, and not when the link is refused or not agreed to)
+    auto done = [&went] { if (went) went(); };
     // A click on an object that can't play its effects now (a transition, the last run) does nothing.
     if (const int shape = deck::triggerOfLink(link)) {
         fireTrigger(shape);
+        done();
         return;
     }
     const office::LinkTarget t = office::parseLink(link);
     switch (t.kind) {
-    case office::LinkKind::Next: next(); return;
-    case office::LinkKind::Previous: previous(); return;
-    case office::LinkKind::First: goToPosition(0); return;
-    case office::LinkKind::Last: goToPosition(count() - 1); return;
-    case office::LinkKind::Slide: goTo(t.slide - 1); return;
+    case office::LinkKind::Next: next(); done(); return;
+    case office::LinkKind::Previous: previous(); done(); return;
+    case office::LinkKind::First: goToPosition(0); done(); return;
+    case office::LinkKind::Last: goToPosition(count() - 1); done(); return;
+    case office::LinkKind::Slide: goTo(t.slide - 1); done(); return;
     case office::LinkKind::EndShow: close(); return;
-    case office::LinkKind::LastViewed: goToLastViewed(); return;
-    case office::LinkKind::CustomShow: playCustomShow(t.slide, t.back); return;
-    case office::LinkKind::None: return;
+    case office::LinkKind::LastViewed: goToLastViewed(); done(); return;
+    case office::LinkKind::CustomShow: playCustomShow(t.slide, t.back); done(); return;
+    case office::LinkKind::None: done(); return;
     default: break;
     }
     // Another presentation is judged by the path it is at, counted from the folder of this one: "evil.exe" and "sub/a.exe" are as much programs as a whole path is.
@@ -1802,8 +1797,9 @@ void SlideShow::followLink(const QString &link)
     const QString shown = target;
     // What is done when the person says yes.
     const office::LinkKind kind = t.kind;
-    auto open = [this, kind, target, url](bool yes) {
+    auto open = [this, kind, target, url, went](bool yes) {
         if (!yes) return;
+        if (went) went();
         if (kind == office::LinkKind::Deck) openPresentation(target);
         else if (m_linkOpener) m_linkOpener(url);
         else QDesktopServices::openUrl(url);
