@@ -291,8 +291,9 @@ QString keptClickOf(const QDomElement &whole, const DrawingContext &ctx)
     if (whole.isNull() || !ctx.slideNumberOf) return QString();
     const QDomElement click = withoutSound(whole);
     const QString action = attr(click, QStringLiteral("action"));
-    // (a click that does nothing but play a sound has nothing left to keep)
-    bool bare = action == QLatin1String("ppaction://noaction") && click.firstChildElement().isNull();
+    // (a click that does nothing but play a sound has nothing left to keep; a bare one that never had a sound is kept as before)
+    const bool hadSound = whole.childNodes().length() != click.childNodes().length();
+    bool bare = hadSound && action == QLatin1String("ppaction://noaction") && click.firstChildElement().isNull();
     const QDomNamedNodeMap attributes = click.attributes();
     for (int i = 0; i < attributes.length() && bare; ++i) {
         const QString name = attributes.item(i).nodeName();
