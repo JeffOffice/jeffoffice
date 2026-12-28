@@ -13,6 +13,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
+#include <QGuiApplication>
 #include <QLockFile>
 #include <QTimer>
 #include <QMessageBox>
@@ -351,6 +352,11 @@ SpellingWatch::SpellingWatch(Speller *speller) : m_speller(speller), m_shared(st
     connect(m_later, &QTimer::timeout, this, [this] {
         watchFiles(m_paths);   // (a file put in place by a rename is a new file: watched again, and read when it is)
     });
+    // (the system may tell of a change minutes late, or never: a person who added a word in another app and comes back to this one finds it read)
+    if (auto *app = qobject_cast<QGuiApplication *>(QCoreApplication::instance()))
+        connect(app, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+            if (state == Qt::ApplicationActive) m_speller->reload();
+        });
     // (the thread starts when the event loop first runs: a run that never gets there, one that makes a file and ends, never has the system's watch asked for anything)
     QTimer::singleShot(0, this, [this] { startThread(); });
 }
@@ -395,16 +401,23 @@ void SpellingWatch::startThread()
                 hookInside = threadHookInside();
             }
             if (hook && !hookInside) hook();
+            int started = 0;   // (the folders whose watch is started now)
             {
                 Shared::InCall inside(*shared);
                 if (hook && hookInside) hook();
-                if (!files.files().isEmpty()) files.removePaths(files.files());
-                if (!files.directories().isEmpty()) files.removePaths(files.directories());
-                for (const QString &p : paths) files.addPath(p);
+                // A folder that is watched stays watched: on the Mac a watch starts a moment after it is asked for, and a change made in that moment is told to nobody. A list put in place by
+                // a rename shows in its folder. The lists themselves are watched again, for one that is a new file by now.
+                const QStringList folders = files.directories(), lists = files.files();
+                for (const QString &d : folders)
+                    if (!paths.contains(d)) files.removePath(d);
+                if (!lists.isEmpty()) files.removePaths(lists);
+                for (const QString &p : std::as_const(paths))
+                    if (!folders.contains(p)) files.addPath(p);
+                for (const QString &d : files.directories()) started += !folders.contains(d);
             }
             // (every setting of the watch is told back: what was saved before it was set is seen by nobody else, so the words are read when it is)
             std::lock_guard<std::mutex> hold(shared->lock);
-            if (shared->owner) QMetaObject::invokeMethod(shared->owner, [o = shared->owner, generation] { o->armed(generation); }, Qt::QueuedConnection);
+            if (shared->owner) QMetaObject::invokeMethod(shared->owner, [o = shared->owner, generation, started] { o->armed(generation, started); }, Qt::QueuedConnection);
         };
         {
             std::lock_guard<std::mutex> hold(shared->lock);
@@ -458,8 +471,10 @@ void SpellingWatch::watchFiles(const QStringList &files)
     m_shared->post(m_watched, ++m_asked);
 }
 
-void SpellingWatch::armed(quint64 generation)
+void SpellingWatch::armed(quint64 generation, int foldersStarted)
 {
+    m_folderStarts += foldersStarted;
+    if (foldersStarted > 0) m_later->start();   // (read once more in a moment, for a change made before the system had started the watch)
     if (generation == m_asked) m_speller->reload();   // (the last ask: a later one is read when it is set; reading does not ask again)
 }
 
