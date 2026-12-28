@@ -60,6 +60,8 @@ public:
     QString keptClick;
     // A sound a click on the object plays before its action: its id among the presentation's media (empty for none), and the name of its file as the file keeps it.
     QString clickSoundMedia, clickSoundName;
+    // A click on the object stops the sounds that play (before it plays its own sound, when it has one).
+    bool clickStopsSound = false;
     QRectF rect{72, 72, 144, 72};
     double rotation = 0;     // degrees clockwise
     bool flipH = false, flipV = false;

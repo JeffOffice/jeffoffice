@@ -115,9 +115,12 @@ public:
     void accept() override;
     // For an object (not words): the box offers the sound a click on it plays, the one it has now (media id and file name, empty for none); `chooser` picks a file for
     // Other Sound… and keeps it in the presentation.
-    void offerClickSound(const QString &media, const QString &name, const std::function<bool(deck::Anim *)> &chooser);
-    // The sound chosen (empty for none), and whether it is not the one the box began with.
+    // `stops`: the click stops the sounds that play (the list's Stop Previous Sound).
+    void offerClickSound(const QString &media, const QString &name, bool stops, const std::function<bool(deck::Anim *)> &chooser);
+    // The sound chosen (empty for none), whether the click stops the sounds instead, and whether that is not what the box began with. With the box unchecked, or No Sound
+    // chosen, there is no sound and no stopping.
     QString clickSoundMedia() const;
+    bool clickStopsSound() const;
     QString clickSoundName() const;
     bool clickSoundChanged() const;
 
@@ -126,6 +129,7 @@ private:
     QCheckBox *m_playSound = nullptr;
     SoundChoice *m_soundList = nullptr;
     QString m_soundWas;
+    bool m_stopsWas = false;
     QLineEdit *m_display;
     QLabel *m_displayLabel, *m_problem;
     bool m_removed = false;

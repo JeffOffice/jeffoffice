@@ -238,12 +238,18 @@ QString linkOfClick(const QDomElement &click, const DrawingContext &ctx)
 static QDomElement withoutSound(const QDomElement &click)
 {
     QDomElement copy = click.cloneNode(true).toElement();
+    copy.removeAttribute(QStringLiteral("endSnd"));   // (kept as Item::clickStopsSound)
     for (QDomElement k = copy.firstChildElement(); !k.isNull();) {
         const QDomElement next = k.nextSiblingElement();
         if (k.localName() == QLatin1String("snd") && !attrNs(k, ns::R, QStringLiteral("embed")).isEmpty()) copy.removeChild(k);   // (one with no file stays as written)
         k = next;
     }
     return copy;
+}
+
+bool clickStopsSoundOf(const QDomElement &click)
+{
+    return !click.isNull() && parseBool(attr(click, QStringLiteral("endSnd")));
 }
 
 void clickSoundOf(const QDomElement &click, const DrawingContext &ctx, QString *media, QString *name, bool *unread)
@@ -292,7 +298,7 @@ QString keptClickOf(const QDomElement &whole, const DrawingContext &ctx)
     const QDomElement click = withoutSound(whole);
     const QString action = attr(click, QStringLiteral("action"));
     // (a click that does nothing but play a sound has nothing left to keep; a bare one that never had a sound is kept as before)
-    const bool hadSound = whole.childNodes().length() != click.childNodes().length();
+    const bool hadSound = whole.childNodes().length() != click.childNodes().length() || whole.hasAttribute(QStringLiteral("endSnd"));
     bool bare = hadSound && action == QLatin1String("ppaction://noaction") && click.firstChildElement().isNull();
     const QDomNamedNodeMap attributes = click.attributes();
     for (int i = 0; i < attributes.length() && bare; ++i) {

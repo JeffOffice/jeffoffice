@@ -1,5 +1,5 @@
 #pragma once
-// The list a sound is picked from: No Sound, (for an effect) Stop Previous Sound, the sound the shape has, and Other Sound… to pick a file. The effect's dialog and the
+// The list a sound is picked from: No Sound, Stop Previous Sound, the sound the shape has, and Other Sound… to pick a file. The effect's dialog and the
 // link dialog's click sound both use it.
 
 #include "core/animation.h"
@@ -12,7 +12,7 @@ namespace jp {
 class SoundChoice : public QComboBox {
     Q_OBJECT
 public:
-    // `stopPrevious`: the list offers the stopping of the sounds before (an effect has it; a click does not).
+    // `stopPrevious`: the list offers the stopping of the sounds before (an effect has it, and so does a click).
     explicit SoundChoice(bool stopPrevious, QWidget *parent = nullptr);
     // How Other Sound… picks a file: it asks the person, keeps the file in the presentation, and fills in the sound of the effect it is given; false when nothing was picked.
     void setChooser(const std::function<bool(deck::Anim *)> &chooser) { m_chooser = chooser; }

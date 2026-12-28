@@ -3574,6 +3574,126 @@ private Q_SLOTS:
         QCOMPARE(b.ed()->undoStack()->count(), 0);
     }
 
+    // ---- finishing the click sound (Dec 28 2026): stopping the sounds, the box's rough edges, and no sounds piled up ----
+
+    static QStringList requestsOf(Document *doc, const QPoint &at)
+    {
+        LayoutCache cache;
+        SlideShow show(doc, &cache, 0);
+        show.resize(doc->pageSize().toSize());
+        QStringList events;
+        show.effectSounds()->setOutput([&events](const EffectSounds::Request &r) { events << (r.kind == EffectSounds::Request::Kind::Play ? QStringLiteral("play") : QStringLiteral("stop")); });
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, at);
+        return events;
+    }
+
+    // A click that stops the sounds is written as the click's endSnd and read back, alone, with a link, and with a program action the file keeps; it is not written for
+    // a shape that does not stop them. Fails when off: yes (with the flag not written, the file has no endSnd).
+    void clickThatStopsSoundsSurvivesSaveAndOpenInPptx()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        for (int variant = 0; variant < 4; ++variant) {
+            SoundBox b;
+            setUpSoundBox(b, QString());
+            b.shape()->clickStopsSound = variant != 3;
+            if (variant == 1) b.shape()->hyperlink = QStringLiteral("https://example.test/page");
+            if (variant == 2) b.shape()->keptClick = QString(QChar(0x1F)) + QStringLiteral("<a:hlinkClick action=\"ppaction://program\"/>");
+            const QString path = dir.filePath(QStringLiteral("stops%1.pptx").arg(variant));
+            QVERIFY(b.w.saveTo(path));
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QMap<QString, QByteArray> zip;
+            QString err;
+            QVERIFY2(readZip(file.readAll(), zip, &err), qPrintable(err));
+            QCOMPARE(int(QString::fromUtf8(zip.value(QStringLiteral("ppt/slides/slide1.xml"))).count(QStringLiteral("endSnd=\"1\""))), variant == 3 ? 0 : 1);
+            DeckWindow again;
+            QVERIFY(again.openFile(path));
+            const Item *shape = nullptr;
+            for (const auto &it : again.editor()->doc()->pages[0]->items)
+                if (it->type() == ItemType::Shape) shape = it.get();
+            QVERIFY(shape);
+            QCOMPARE(shape->clickStopsSound, variant != 3);
+            QVERIFY(shape->clickSoundMedia.isEmpty());
+            if (variant == 1) QCOMPARE(shape->hyperlink, QStringLiteral("https://example.test/page"));
+            if (variant == 2) {
+                QVERIFY(shape->keptClick.contains(QStringLiteral("ppaction://program")));
+                QVERIFY(!shape->keptClick.contains(QStringLiteral("endSnd")));
+            }
+        }
+    }
+
+    // In the show, a click on a shape that stops the sounds stops them, plays none, and stays on the slide (as a click on a shape with a sound alone does); a click on one
+    // that does not stop them goes on to the next slide. Fails when off: yes (with the click's area not made for it, the click goes on to the next slide).
+    void clickThatStopsSoundsStopsInTheShow()
+    {
+        auto d = showDeck(2);
+        Page &slide = *d->pages[0];
+        slide.items.clear();
+        auto box = std::make_shared<ShapeItem>();
+        box->rect = QRectF(40, 40, 200, 100);
+        box->fill = Fill::solid(ColorRef::rgb(QColor(200, 60, 40)));
+        box->clickStopsSound = true;
+        slide.items.push_back(box);
+        LayoutCache cache;
+        SlideShow show(d.get(), &cache, 0);
+        show.resize(d->pageSize().toSize());
+        QStringList events;
+        show.effectSounds()->setOutput([&events](const EffectSounds::Request &r) { events << (r.kind == EffectSounds::Request::Kind::Play ? QStringLiteral("play") : QStringLiteral("stop")); });
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, box->bounds().center().toPoint());
+        QCOMPARE(events, QStringList{QStringLiteral("stop")});
+        QCOMPARE(show.currentSlide(), 0);
+        box->clickStopsSound = false;
+        SlideShow other(d.get(), &cache, 0);
+        other.resize(d->pageSize().toSize());
+        QTest::mouseClick(&other, Qt::LeftButton, Qt::NoModifier, box->bounds().center().toPoint());
+        QTRY_COMPARE(other.currentSlide(), 1);
+    }
+
+    // Saved as a presentation of the other format, a click that stops the sounds is left off (that format has no way to say it) and the file still opens. Fails when off: no.
+    void clickThatStopsSoundsInOdpIsLeftOffAndFileOpens()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        SoundBox b;
+        setUpSoundBox(b, QString());
+        b.shape()->clickStopsSound = true;
+        const QString path = dir.filePath(QStringLiteral("stops.odp"));
+        QVERIFY(b.w.saveTo(path));
+        DeckWindow again;
+        QVERIFY(again.openFile(path));
+        for (const auto &it : again.editor()->doc()->pages[0]->items) QVERIFY(!it->clickStopsSound);
+    }
+
+    // The list in the link box offers Stop Previous Sound for a click: choosing it stores the stopping with no sound (one step of Undo), the box shows it when opened again, and
+    // choosing No Sound there takes it away. Fails when off: yes (with the choice not stored, the shape stops nothing).
+    void linkBoxChoosesStopPreviousSound()
+    {
+        SoundBox b;
+        setUpSoundBox(b, QString());
+        linkBox(b, [&](QDialog *dlg) {
+            playBox(dlg)->setChecked(true);
+            soundList(dlg)->setEnabled(true);
+            const int stop = soundList(dlg)->findText(QStringLiteral("Stop Previous Sound"));
+            QVERIFY(stop >= 0);
+            soundList(dlg)->setCurrentIndex(stop);
+        });
+        QVERIFY(b.shape()->clickStopsSound);
+        QVERIFY(b.shape()->clickSoundMedia.isEmpty());
+        QCOMPARE(b.ed()->undoStack()->count(), 1);
+        QCOMPARE(requestsOf(b.ed()->doc(), b.shape()->bounds().center().toPoint()), QStringList{QStringLiteral("stop")});
+        linkBox(b, [&](QDialog *dlg) {
+            QVERIFY(playBox(dlg)->isChecked());
+            QCOMPARE(soundList(dlg)->currentText(), QStringLiteral("Stop Previous Sound"));
+            soundList(dlg)->setCurrentIndex(soundList(dlg)->findText(QStringLiteral("No Sound")));
+        });
+        QVERIFY(!b.shape()->clickStopsSound);
+        b.ed()->undoStack()->undo();
+        QVERIFY(b.shape()->clickStopsSound);
+        b.ed()->undoStack()->undo();
+        QVERIFY(!b.shape()->clickStopsSound);
+    }
+
     // A click sound whose part is missing or larger than the most (32 MB) is read without the sound, the shape and its action kept, and the person told; the large part
     // is not kept among the media. Fails when off: yes (with the limit off, the large sound is kept).
     void clickSoundMissingOrTooLargeIsLeftOut()

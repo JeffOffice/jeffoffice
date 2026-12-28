@@ -1544,6 +1544,7 @@ void Editor::regroup()
         g->keptClick = old->keptClick;
         g->clickSoundMedia = old->clickSoundMedia;
         g->clickSoundName = old->clickSoundName;
+        g->clickStopsSound = old->clickStopsSound;
         g->barcode = old->barcode;
         // The number the group's animations aim at, unless something else has it now.
         bool taken = false;

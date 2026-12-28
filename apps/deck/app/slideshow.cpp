@@ -1653,11 +1653,13 @@ void SlideShow::followClick(const deck::LinkArea &area)
     // (what is needed is copied first: a jump works the slide's areas out anew)
     const QString link = area.link;
     QString media = area.sound && area.item ? area.item->clickSoundMedia : QString();
-    if (area.item && (area.item->keptClick.contains(QLatin1String("ppaction://program")) || area.item->keptClick.contains(QLatin1String("ppaction://macro")))) media.clear();
-    followLink(link, [this, media] {
-        if (media.isEmpty()) return;
+    bool stops = area.sound && area.item && area.item->clickStopsSound;
+    if (area.item && (area.item->keptClick.contains(QLatin1String("ppaction://program")) || area.item->keptClick.contains(QLatin1String("ppaction://macro")))) media.clear(), stops = false;
+    followLink(link, [this, media, stops] {
+        if (media.isEmpty() && !stops) return;
         m_sounds->beginStep();
-        m_sounds->cue({deck::SoundKind::File, media, 0});
+        if (stops) m_sounds->cue({deck::SoundKind::StopPrevious, QString(), 0});
+        if (!media.isEmpty()) m_sounds->cue({deck::SoundKind::File, media, 0});
     });
 }
 
