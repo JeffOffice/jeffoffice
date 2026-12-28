@@ -30,6 +30,7 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QScopeGuard>
+#include <QElapsedTimer>
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -2109,6 +2110,51 @@ private Q_SLOTS:
         host.setFixedWidth(421);   // (a resize the tab hears of, with no word from the button)
         QTRY_COMPARE(tab->width(), 421);
         QTRY_VERIFY2(b->width() >= b->sizeHint().width(), qPrintable(QStringLiteral("the button is %1 wide and wants %2").arg(b->width()).arg(b->sizeHint().width())));
+    }
+
+    // However a control is bounded (a fixed width, a maximum under its hint, a hidden group), a ribbon at rest asks for no layout again and again.
+    void aRibbonAtRestAsksForNoLayoutOverAndOver()
+    {
+        struct Count : QObject {
+            int n = 0;
+            bool eventFilter(QObject *, QEvent *e) override
+            {
+                n += e->type() == QEvent::LayoutRequest;
+                return false;
+            }
+        } count;
+        QWidget host;
+        auto *tab = new RibbonTab(&host);
+        auto *lay = new QVBoxLayout(&host);
+        lay->setContentsMargins(0, 0, 0, 0);
+        lay->addWidget(tab);
+        for (int g = 0; g < 5; ++g) {
+            RibbonGroup *grp = tab->addGroup(QStringLiteral("Group number %1").arg(g + 1));
+            for (int i = 0; i < 3; ++i) {
+                auto *a = new QAction(QStringLiteral("Command number %1").arg(i + 1), &host);
+                QPixmap pix(16, 16);
+                pix.fill(Qt::darkGray);
+                a->setIcon(QIcon(pix));
+                grp->addLarge(a);
+            }
+        }
+        tab->finish();
+        tab->groups()[0]->setMaximumWidth(40);   // (under what it wants)
+        tab->collapsedButton(1)->setFixedWidth(90);
+        tab->collapsedButton(2)->setMaximumWidth(30);
+        tab->collapsedButton(3)->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Expanding);
+        tab->groups()[4]->setUserHidden(true);
+        host.setFixedHeight(130);
+        host.setFixedWidth(420);
+        host.show();
+        QTRY_VERIFY(host.isVisible());
+        QTRY_VERIFY(tab->collapsedCount() > 0);
+        QTest::qWait(50);   // (a pause to let what is posted come: nothing is waited on)
+        tab->installEventFilter(&count);
+        QElapsedTimer t;
+        t.start();
+        while (t.elapsed() < 200) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+        QVERIFY2(count.n <= 1, qPrintable(QStringLiteral("%1 layout requests in 200 ms at rest").arg(count.n)));
     }
 
     void aPopupOfACollapsedGroupStaysOnTheScreen()
