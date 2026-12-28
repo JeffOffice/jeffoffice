@@ -38,7 +38,9 @@ Spelling and automatic hyphenation follow the language of the text. Text with no
 
 1. Select the text.
 2. Click **Review > Language > Set Proofing Language…**
-3. Choose a language. Choose **Do not check spelling** for text such as names or codes.
+3. Choose a language, then click **OK**. To find one, type part of its name in **Search by name**. Check **Do not check spelling** for text such as names or codes.
+
+The list has every language, in the order of their names. Those with a dictionary say **checked for spelling**. Text in any other language is not checked, but it keeps its language when you save it as a JeffPub publication.
 
 ## Find a better word
 
