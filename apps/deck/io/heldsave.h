@@ -17,6 +17,11 @@ std::unique_ptr<Document> heldCopyOf(const Document &doc);
 // What a cut that left slides off the end changed in the custom shows, the show's slide range, and the sections, for the save's list.
 QStringList showsTold(const Document &whole, const Document &cut);
 
+// Takes from the copy the links to slides past its last one (on objects, and on words in its text), as the .pptx save leaves them out; how many.
+int dropLinksPastSlides(Document &cut);
+// The line of the save's list for that many.
+QString droppedLinksTold(int count);
+
 // The presentation held to what the reader of an .odp or .otp takes (OdpLimits, io/odpimport.h): a copy with the slides, objects, table sides, cells, and letters, paragraphs, letters, and
 // effects past those limits left out, and in `told` one line for each kind of them that there was (null when nothing is past a limit: the presentation is written as it is).
 std::unique_ptr<Document> holdToOdpReader(const Document &doc, QStringList *told);

@@ -355,7 +355,7 @@ public:
 
     void body(const QDomElement &e, int depth, const QString &listStyle)
     {
-        for (QDomElement c = e.firstChildElement(); !c.isNull() && count < odpLimits().paragraphs && m_chars < odpLimits().letters; c = c.nextSiblingElement()) {
+        for (QDomElement c = e.firstChildElement(); !c.isNull() && count < odpLimits().paragraphs && m_chars <= odpLimits().letters; c = c.nextSiblingElement()) {
             const QString t = tagOf(c);
             if (t == QLatin1String("text:p") || t == QLatin1String("text:h")) {
                 paragraph(c, depth, listStyle);

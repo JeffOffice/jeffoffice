@@ -960,6 +960,7 @@ bool Reader::run(QString *error)
 namespace jp::deck {
 
 namespace {
+// A plain global: only tests set it. A reader moved to a worker thread must take a copy of it first, as it is not safe to read while a test sets it.
 OdpLimits g_odpLimits;
 }
 const OdpLimits &odpLimits() { return g_odpLimits; }

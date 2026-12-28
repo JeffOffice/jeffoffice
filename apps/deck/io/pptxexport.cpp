@@ -2739,7 +2739,7 @@ QByteArray Exporter::run(QString *error)
     if (m_labelClamped)
         note(QCoreApplication::translate("PptxExport", "A bullet or number more than four times as large as its text, or less than a quarter of its size, is saved at that limit in this kind of file."));
     if (m_droppedLinks > 0)
-        note(QCoreApplication::translate("PptxExport", "Links to a slide that is no longer in the presentation were left out (%1).").arg(m_droppedLinks));
+        note(droppedLinksTold(m_droppedLinks));
 
     // (the reader refuses a package with more parts than it takes, a few over for the ones it counts and this does not)
     if (m_pkg.partCount() + 8 > pptxLimits().parts) {
