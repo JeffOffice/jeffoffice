@@ -13,12 +13,13 @@ namespace {
 struct Heard {
     QAccessible::Event type;
     QString name;
+    const QObject *object = nullptr;
 };
 QVector<Heard> g_heard;
 
 void record(QAccessibleEvent *event)
 {
-    Heard h{event->type(), QString()};
+    Heard h{event->type(), QString(), event->type() == QAccessible::ObjectDestroyed ? nullptr : event->object()};
     if (event->type() != QAccessible::ObjectDestroyed)
         if (QAccessibleInterface *i = event->accessibleInterface()) h.name = i->text(QAccessible::Name);
     g_heard << h;
@@ -39,6 +40,22 @@ struct ScreenReader {
         QAccessible::installUpdateHandler(old);
         QAccessible::setActive(wasActive);
         g_heard.clear();
+    }
+    // The page's own reports of its name, in order: not the slide list's, a label's, or any other part's, which are told by their own timers.
+    static QStringList pageNames(const QObject *page)
+    {
+        QStringList names;
+        for (const Heard &h : std::as_const(g_heard))
+            if (h.type == QAccessible::NameChanged && h.object == page) names << h.name;
+        return names;
+    }
+    // Every name report as "class: name", for a failure message.
+    static QString allNames()
+    {
+        QStringList all;
+        for (const Heard &h : std::as_const(g_heard))
+            if (h.type == QAccessible::NameChanged) all << QString::fromLatin1(h.object ? h.object->metaObject()->className() : "?") + QLatin1String(": ") + h.name;
+        return all.join(QLatin1Char('|'));
     }
     static int count(QAccessible::Event type, const QString &name = QString())
     {
@@ -198,7 +215,7 @@ private Q_SLOTS:
                 }
             }
         QTRY_COMPARE(pageOf(w)->text(QAccessible::Name), QStringLiteral("Slide 2 of 2: Two more"));
-        QCOMPARE(ScreenReader::count(QAccessible::NameChanged), 1);
+        QVERIFY2(ScreenReader::pageNames(w.canvas()) == QStringList{QStringLiteral("Slide 2 of 2: Two more")}, qPrintable(ScreenReader::allNames()));
         // A slide the show skips says so.
         ed->doc()->pages[1]->hidden = true;
         Q_EMIT ed->changed();
@@ -210,6 +227,31 @@ private Q_SLOTS:
         ed->doc()->pages[0]->title.clear();
         Q_EMIT ed->changed();
         QTRY_COMPARE(pageOf(w)->text(QAccessible::Name), QStringLiteral("Slide 1 of 2: no title"));
+    }
+
+    // Keys with the page told between them: each report is a new name, and the last is the whole title.
+    void aTitleTypedSlowlyIsToldAsItGrows()
+    {
+        DeckWindow w;
+        w.resize(1280, 800);
+        w.show();
+        ScreenReader reader;
+        fillSlides(w, {"Budget", "Two"});
+        Editor *ed = w.editor();
+        ed->setCurrentPage(1);
+        QTRY_COMPARE(pageOf(w)->text(QAccessible::Name), QStringLiteral("Slide 2 of 2: Two"));
+        g_heard.clear();
+        for (const auto &it : ed->surfaceItems())
+            if (deck::placeholderType(*it) == QLatin1String("title")) {
+                QTextCursor c(ed->doc()->storyDoc(static_cast<TextItem *>(it.get())->storyId));
+                c.movePosition(QTextCursor::End);
+                for (const QChar ch : QStringLiteral("!?")) {
+                    c.insertText(QString(ch));
+                    Q_EMIT ed->changed();
+                    QCoreApplication::processEvents();
+                }
+            }
+        QTRY_VERIFY2(ScreenReader::pageNames(w.canvas()) == (QStringList{QStringLiteral("Slide 2 of 2: Two!"), QStringLiteral("Slide 2 of 2: Two!?")}), qPrintable(ScreenReader::allNames()));
     }
 
     // Each thumbnail says its number and its title, "no title" when it has none, and hidden when the show skips it; a new title is told for its row alone.
