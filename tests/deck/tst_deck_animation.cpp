@@ -25,6 +25,21 @@
 #include <QTimer>
 #include <QUndoStack>
 
+// The sound importers' total is lowered and their unpack count read for one test; both are put back.
+struct SoundSeam {
+    qint64 most = deck::gMostSoundBytes.load();
+    SoundSeam(qint64 total = deck::gMostSoundBytes.load())
+    {
+        deck::gMostSoundBytes = total;
+        deck::gSoundPartsUnpacked = 0;
+    }
+    ~SoundSeam()
+    {
+        deck::gMostSoundBytes = most;
+        deck::gSoundPartsUnpacked = 0;
+    }
+};
+
 class DeckAnimationTests : public QObject {
     Q_OBJECT
 
@@ -3412,6 +3427,274 @@ private Q_SLOTS:
         QTest::keyClick(&show, Qt::Key_Tab);
         QTest::keyClick(&show, Qt::Key_Return);
         QCOMPARE(plays, 3);
+    }
+
+    // The sound of a click that jumps begins after the jump (a jump stops the sounds that play): the last thing the output is asked is to play. Fails when off: yes (with the
+    // sound started before the jump, the jump's stop comes last).
+    void clickSoundBeginsAfterTheJump()
+    {
+        auto d = showDeck(2);
+        Page &slide = *d->pages[0];
+        slide.items.clear();
+        const QString id = d->addMedia(soundWav(), QStringLiteral("audio/wav"), QStringLiteral("wav"));
+        auto box = std::make_shared<ShapeItem>();
+        box->rect = QRectF(40, 40, 200, 100);
+        box->fill = Fill::solid(ColorRef::rgb(QColor(200, 60, 40)));
+        box->hyperlink = QStringLiteral("#next");
+        box->clickSoundMedia = id;
+        slide.items.push_back(box);
+        LayoutCache cache;
+        SlideShow show(d.get(), &cache, 0);
+        show.resize(d->pageSize().toSize());
+        QStringList events;
+        show.effectSounds()->setOutput([&events](const EffectSounds::Request &r) { events << (r.kind == EffectSounds::Request::Kind::Play ? QStringLiteral("play") : QStringLiteral("stop")); });
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, box->bounds().center().toPoint());
+        QTRY_COMPARE(show.currentSlide(), 1);
+        QCOMPARE(events.count(QStringLiteral("play")), 1);
+        QVERIFY2(events.last() == QLatin1String("play"), qPrintable(events.join(QLatin1Char(' '))));
+    }
+
+    // A click sound plays only when the click's action goes ahead: not for a web link the person says no to, and not for a link that is refused (a program); a program or macro
+    // that the file keeps on the shape is never run, and its sound does not play either. Fails when off: yes (with the sound played first, each of the refused clicks plays).
+    void clickSoundPlaysOnlyWhenTheActionGoesAhead()
+    {
+        auto d = showDeck(2);
+        Page &slide = *d->pages[0];
+        slide.items.clear();
+        const QString id = d->addMedia(soundWav(), QStringLiteral("audio/wav"), QStringLiteral("wav"));
+        const QStringList links = {QStringLiteral("https://example.test/page"), QStringLiteral("C:\\tools\\Setup.EXE"), QString(), QString()};
+        QList<const Item *> boxes;
+        for (int i = 0; i < links.size(); ++i) {
+            auto box = std::make_shared<ShapeItem>();
+            box->rect = QRectF(40, 20 + 120 * i, 200, 100);
+            box->fill = Fill::solid(ColorRef::rgb(QColor(200, 60, 40)));
+            box->hyperlink = links[i];
+            box->clickSoundMedia = id;
+            if (i == 2) box->keptClick = QString(QChar(0x1F)) + QStringLiteral("<a:hlinkClick action=\"ppaction://program\"/>");
+            if (i == 3) box->keptClick = QString(QChar(0x1F)) + QStringLiteral("<a:hlinkClick action=\"ppaction://macro?name=Run\"/>");
+            slide.items.push_back(box);
+            boxes << box.get();
+        }
+        LayoutCache cache;
+        SlideShow show(d.get(), &cache, 0);
+        show.resize(d->pageSize().toSize());
+        int plays = 0, opened = 0, notices = 0;
+        bool agree = false;
+        show.effectSounds()->setOutput([&plays](const EffectSounds::Request &r) { plays += r.kind == EffectSounds::Request::Kind::Play ? 1 : 0; });
+        show.setLinkPrompt([&agree](const QString &, bool) { return agree; });
+        show.setLinkOpener([&opened](const QUrl &) { ++opened; });
+        show.setLinkNotice([&notices](const QString &) { ++notices; });
+        const QPoint web = boxes[0]->bounds().center().toPoint();
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, web);
+        QCOMPARE(plays, 0);
+        QCOMPARE(opened, 0);
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, boxes[1]->bounds().center().toPoint());
+        QCOMPARE(notices, 1);
+        QCOMPARE(plays, 0);
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, boxes[2]->bounds().center().toPoint());
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, boxes[3]->bounds().center().toPoint());
+        QCOMPARE(plays, 0);
+        agree = true;
+        QTest::mouseClick(&show, Qt::LeftButton, Qt::NoModifier, web);
+        QCOMPARE(opened, 1);
+        QCOMPARE(plays, 1);
+    }
+
+    // A click sound is the shared sound parts' business: the sound parts are unpacked once however many shapes name a part that can't be used, and the total of all sounds is
+    // bounded (a test lowers it). Fails when off: yes (with the bad part not remembered it is unpacked once for each shape; with the total not kept the second sound is kept).
+    void clickSoundOfAnUnusablePartIsUnpackedOnce()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray wav = soundWav();
+        for (const char *ext : {"pptx", "odp"}) {
+            const QString good = dir.filePath(QStringLiteral("good.") + QLatin1String(ext));
+            const QString bad = dir.filePath(QStringLiteral("bad.") + QLatin1String(ext));
+            QVERIFY2(writeClickSoundFile(good, wav), ext);
+            QVERIFY2(rewriteZipSounds(good, bad, wav, QByteArray(5000, '\0'), false), ext);
+            SoundSeam seam;
+            DeckWindow opened;
+            opened.setNotifier([](const QString &, const QString &) {});
+            QVERIFY2(opened.openFile(bad), ext);
+            // (three shapes name the part; a .pptx takes any binary part for a sound, so only a .odp turns this one down)
+            QCOMPARE(deck::gSoundPartsUnpacked.load(), 1);
+            if (QLatin1String(ext) == QLatin1String("odp")) QVERIFY(opened.editor()->doc()->media.isEmpty());
+        }
+    }
+    void clickSoundsTogetherAreBounded()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray one = soundWav(440), two = soundWav(660);
+        for (const char *ext : {"pptx", "odp"}) {
+            const QString path = dir.filePath(QStringLiteral("two.") + QLatin1String(ext));
+            {
+                DeckWindow w;
+                w.resize(1200, 800);
+                w.show();
+                Editor *ed = w.editor();
+                triggerSlide(ed, QString(), 2);
+                const QStringList ids = {ed->doc()->addMedia(one, QStringLiteral("audio/wav"), QStringLiteral("wav")), ed->doc()->addMedia(two, QStringLiteral("audio/wav"), QStringLiteral("wav"))};
+                for (int i = 0; i < 2; ++i) {
+                    Item *box = const_cast<Item *>(itemNamed(*ed->doc(), QStringLiteral("Box %1").arg(i + 1)));
+                    QVERIFY(box);
+                    box->hyperlink = QStringLiteral("#next");
+                    box->clickSoundMedia = ids[i];
+                }
+                w.setNotifier([](const QString &, const QString &) {});
+                QVERIFY2(w.saveTo(path), ext);
+            }
+            SoundSeam seam(one.size() + one.size() / 2);
+            QStringList told;
+            DeckWindow opened;
+            opened.setNotifier([&told](const QString &, const QString &text) { told << text; });
+            QVERIFY2(opened.openFile(path), ext);
+            Document *d = opened.editor()->doc();
+            QCOMPARE(int(d->media.size()), 1);
+            QCOMPARE(d->media.value(itemNamed(*d, QStringLiteral("Box 1"))->clickSoundMedia).bytes, one);
+            QVERIFY2(itemNamed(*d, QStringLiteral("Box 2"))->clickSoundMedia.isEmpty(), ext);
+            QVERIFY2(itemNamed(*d, QStringLiteral("Box 2"))->hyperlink == QLatin1String("#next"), ext);
+        }
+    }
+
+    // A sound part with nothing in it is left out in both formats, the action kept. Fails when off: yes (with an empty part taken in, the shape has a sound).
+    void clickSoundOfAnEmptyPartIsLeftOut()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray wav = soundWav();
+        for (const char *ext : {"pptx", "odp"}) {
+            const QString good = dir.filePath(QStringLiteral("good.") + QLatin1String(ext));
+            const QString empty = dir.filePath(QStringLiteral("empty.") + QLatin1String(ext));
+            QVERIFY2(writeClickSoundFile(good, wav), ext);
+            QVERIFY2(rewriteZipSounds(good, empty, wav, QByteArray(), false), ext);
+            DeckWindow opened;
+            opened.setNotifier([](const QString &, const QString &) {});
+            QVERIFY2(opened.openFile(empty), ext);
+            Document *d = opened.editor()->doc();
+            QVERIFY2(d->media.isEmpty(), ext);
+            for (int i = 1; i <= 3; ++i) QVERIFY2(itemNamed(*d, QStringLiteral("Box %1").arg(i))->clickSoundMedia.isEmpty(), ext);
+            QCOMPARE(itemNamed(*d, QStringLiteral("Box 1"))->hyperlink, QStringLiteral("#next"));
+        }
+    }
+
+    // A file goes from one format to the other and back, and the sounds stay: one part, each shape's sound and action. Fails when off: yes (with either format's reader or
+    // writer for click sounds off, the shapes lose them).
+    void clickSoundSurvivesTheOtherFormat()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray wav = soundWav();
+        const QStringList chain = {QStringLiteral("pptx"), QStringLiteral("odp"), QStringLiteral("pptx"), QStringLiteral("odp")};
+        QString path = dir.filePath(QStringLiteral("a.pptx"));
+        QVERIFY(writeClickSoundFile(path, wav));
+        const QStringList links = {QStringLiteral("#next"), QString(), QStringLiteral("https://example.test/page")};
+        for (int step = 1; step < chain.size(); ++step) {
+            {
+                DeckWindow w;
+                w.setNotifier([](const QString &, const QString &) {});
+                QVERIFY2(w.openFile(path), qPrintable(path));
+                path = dir.filePath(QStringLiteral("step%1.%2").arg(step).arg(chain[step]));
+                QVERIFY2(w.saveTo(path), qPrintable(path));
+            }
+            QCOMPARE(soundPartsIn(path, wav), 1);
+            DeckWindow again;
+            QVERIFY2(again.openFile(path), qPrintable(path));
+            Document *d = again.editor()->doc();
+            for (int i = 0; i < 3; ++i) {
+                const Item *box = itemNamed(*d, QStringLiteral("Box %1").arg(i + 1));
+                QVERIFY2(box, qPrintable(path));
+                QCOMPARE(d->media.value(box->clickSoundMedia).bytes, wav);
+                QCOMPARE(box->clickSoundName, QStringLiteral("tone.wav"));
+                QCOMPARE(box->hyperlink, links[i]);
+            }
+        }
+    }
+
+    // One sound that a click and an animation effect both play is one part of the saved file, and neither loses it, in both formats. Fails when off: yes (with a second copy
+    // made, the part count is 2; with the shared one dropped from either side, that side has none).
+    void clickSoundSharedWithAnEffectIsStoredOnce()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QByteArray wav = soundWav();
+        for (const char *ext : {"pptx", "odp"}) {
+            const QString path = dir.filePath(QStringLiteral("shared.") + QLatin1String(ext));
+            {
+                DeckWindow w;
+                w.resize(1200, 800);
+                w.show();
+                Editor *ed = w.editor();
+                triggerSlide(ed, animTiming(animSteps({animFadeIn(10, 500), animFadeIn(11, 500), animFadeIn(12, 500)})));
+                Page &page = *ed->doc()->pages[0];
+                const QString id = ed->doc()->addMedia(wav, QStringLiteral("audio/wav"), QStringLiteral("wav"));
+                deck::AnimSequence seq = deck::readAnimations(page, ed->doc());
+                QCOMPARE(int(seq.effects.size()), 3);
+                seq.effects[0].sound = deck::SoundKind::File;
+                seq.effects[0].soundMedia = id;
+                seq.effects[0].soundName = QStringLiteral("tone.wav");
+                deck::setAnimations(*ed->doc(), page, seq);
+                for (const char *name : {"Box 1", "Box 3"}) {
+                    Item *box = const_cast<Item *>(itemNamed(*ed->doc(), QLatin1String(name)));
+                    QVERIFY(box);
+                    box->clickSoundMedia = id;
+                    box->clickSoundName = QStringLiteral("tone.wav");
+                }
+                w.setNotifier([](const QString &, const QString &) {});
+                QVERIFY2(w.saveTo(path), ext);
+            }
+            QCOMPARE(soundPartsIn(path, wav), 1);
+            DeckWindow opened;
+            QVERIFY2(opened.openFile(path), ext);
+            Document *d = opened.editor()->doc();
+            QCOMPARE(copiesOf(*d, wav), 1);
+            QCOMPARE(soundsOfSlide(*d, 0), QList<QByteArray>({wav, QByteArray(), QByteArray()}));
+            QCOMPARE(d->media.value(itemNamed(*d, QStringLiteral("Box 1"))->clickSoundMedia).bytes, wav);
+            QCOMPARE(d->media.value(itemNamed(*d, QStringLiteral("Box 3"))->clickSoundMedia).bytes, wav);
+            QVERIFY2(itemNamed(*d, QStringLiteral("Box 2"))->clickSoundMedia.isEmpty(), ext);
+        }
+    }
+
+    // A shape pasted into another presentation does not keep a sound it cannot have (the file is not there): it acts as a shape with no sound. Pasted into the presentation it came
+    // from, it keeps the sound. (A movie's file on a picture is not brought either.) Fails when off: yes (with the id kept, the pasted shape names a sound that is not there).
+    void pasteIntoAnotherPresentationLeavesTheClickSoundOut()
+    {
+        struct Clip {
+            QMimeData *kept = new QMimeData;
+            Clip()
+            {
+                if (const QMimeData *now = QGuiApplication::clipboard()->mimeData())
+                    for (const QString &f : now->formats()) kept->setData(f, now->data(f));
+            }
+            ~Clip() { QGuiApplication::clipboard()->setMimeData(kept); }
+        } clip;
+        DeckWindow from;
+        from.resize(1200, 800);
+        from.show();
+        Editor *source = from.editor();
+        triggerSlide(source, QString(), 1);
+        const QString id = source->doc()->addMedia(soundWav(), QStringLiteral("audio/wav"), QStringLiteral("wav"));
+        Item *box = const_cast<Item *>(itemNamed(*source->doc(), QStringLiteral("Box 1")));
+        QVERIFY(box);
+        box->clickSoundMedia = id;
+        box->clickSoundName = QStringLiteral("tone.wav");
+        const QString boxId = box->id;
+        QGuiApplication::clipboard()->clear();
+        source->select(boxId);
+        source->copy();
+        const int before = int(source->doc()->pages[0]->items.size());
+        source->paste();
+        QCOMPARE(int(source->doc()->pages[0]->items.size()), before + 1);
+        QCOMPARE(source->doc()->pages[0]->items.back()->clickSoundMedia, id);
+        DeckWindow other;
+        other.resize(1200, 800);
+        other.show();
+        const int there = int(other.editor()->doc()->pages[0]->items.size());
+        other.editor()->paste();
+        QCOMPARE(int(other.editor()->doc()->pages[0]->items.size()), there + 1);
+        const Item &pasted = *other.editor()->doc()->pages[0]->items.back();
+        QVERIFY(pasted.clickSoundMedia.isEmpty());
+        QVERIFY(pasted.clickSoundName.isEmpty());
     }
 
     // ---- sounds of effects: brought with a slide, capped per step, dropped when they fail (Nov 25 2026) ----
