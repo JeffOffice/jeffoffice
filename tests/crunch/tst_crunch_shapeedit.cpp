@@ -75,10 +75,18 @@ QByteArray linesShapeBook(const QString &bodyAttributes, int count, int size, bo
 }
 
 // A shape that says "resize shape to fit text", with no words yet, `width` by 30 points, of the preset (a rounded rectangle gives its words less room than the rectangle does).
-QByteArray growShapeBook(const QString &preset = QStringLiteral("rect"), int width = 3048000, const QString &anchor = QString(), int topPoints = 30)
+// `paragraphs`: that many paragraphs of words instead of none. `frame` and `bodyMore` are more attributes of the shape's frame (a turn, a flip) and of its body (the direction of the words).
+QByteArray growShapeBook(const QString &preset = QStringLiteral("rect"), int width = 3048000, const QString &anchor = QString(), int topPoints = 30, const QString &frame = QString(), const QString &bodyMore = QString(), bool grows = true, int paragraphs = 0)
 {
-    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"%2\" cy=\"381000\"/></a:xfrm>"
-                                      "<a:prstGeom prst=\"%1\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr%3><a:spAutoFit/></a:bodyPr><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\" sz=\"1600\"/></a:p></xdr:txBody></xdr:sp>").arg(preset).arg(width).arg(anchor.isEmpty() ? QString() : QStringLiteral(" anchor=\"%1\"").arg(anchor));
+    QString text = QStringLiteral("<a:p><a:endParaRPr lang=\"en-US\" sz=\"1600\"/></a:p>");
+    if (paragraphs > 0) {
+        text.clear();
+        for (int i = 0; i < paragraphs; ++i) text += QStringLiteral("<a:p><a:r><a:rPr lang=\"en-US\" sz=\"1600\"/><a:t>Mark</a:t></a:r></a:p>");
+    }
+    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm%4><a:off x=\"0\" y=\"0\"/><a:ext cx=\"%2\" cy=\"381000\"/></a:xfrm>"
+                                      "<a:prstGeom prst=\"%1\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr%3>%5</a:bodyPr><a:lstStyle/>%6</xdr:txBody></xdr:sp>")
+                              .arg(preset).arg(width).arg((anchor.isEmpty() ? QString() : QStringLiteral(" anchor=\"%1\"").arg(anchor)) + (bodyMore.isEmpty() ? QString() : QLatin1Char(' ') + bodyMore))
+                              .arg(frame.isEmpty() ? QString() : QLatin1Char(' ') + frame).arg(grows ? QStringLiteral("<a:spAutoFit/>") : QString()).arg(text);
     const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
     return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, topPoints * 12700, width, 381000, sp)), {});
 }
@@ -1031,6 +1039,138 @@ private Q_SLOTS:
         QTest::keyClick(edit, Qt::Key_Escape);
         QVERIFY(e.settle());
         QVERIFY(layer->boxNow(liveId(e)).y >= -0.01);
+    }
+
+    // A shape that is turned, flipped down, or set with turned words grows as it did before the anchor rule: its top stays where it was put, whatever its words are anchored to.
+    void aShapeThatIsTurnedFlippedOrVerticalKeepsItsTopWhenWordsAreTyped_data()
+    {
+        QTest::addColumn<QString>("frame");
+        QTest::addColumn<QString>("body");
+        QTest::newRow("turned a quarter") << QStringLiteral("rot=\"5400000\"") << QString();
+        QTest::newRow("turned a little") << QStringLiteral("rot=\"600000\"") << QString();
+        QTest::newRow("flipped down") << QStringLiteral("flipV=\"1\"") << QString();
+        QTest::newRow("words turned") << QString() << QStringLiteral("vert=\"vert\"");
+    }
+    void aShapeThatIsTurnedFlippedOrVerticalKeepsItsTopWhenWordsAreTyped()
+    {
+        QFETCH(QString, frame);
+        QFETCH(QString, body);
+        for (const QString &anchor : {QStringLiteral("b"), QStringLiteral("ctr")}) {
+            EditWindow e;
+            e.win.w.resize(1100, 700);
+            QVERIFY(e.open(growShapeBook(QStringLiteral("rect"), 3048000, anchor, 200, frame, body)) && e.settle());
+            grid::ObjectLayer *layer = e.win.w.objects()->layer();
+            layer->select(liveId(e));
+            QVERIFY(e.settle());
+            QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+            ShapeTextEdit *edit = e.win.w.shapeEditor();
+            QVERIFY(edit);
+            const int id = liveId(e);
+            const grid::ObjectBox first = layer->boxNow(id);
+            QTest::keyClicks(edit, QStringLiteral("abc"));
+            for (int line = 0; line < 5; ++line) {
+                QTest::keyClick(edit, Qt::Key_Return);
+                QTest::keyClicks(edit, QStringLiteral("abc"));
+            }
+            const grid::ObjectBox tall = layer->boxNow(id);
+            QVERIFY2(std::abs(tall.h - first.h) > 0.5 || std::abs(tall.w - first.w) > 0.5, "the shape was not sized to its words");
+            QVERIFY2(std::abs(tall.y - first.y) <= 0.5, qPrintable(QStringLiteral("the top moved to %1 from %2 (anchor %3)").arg(tall.y).arg(first.y).arg(anchor)));
+            QTest::keyClick(edit, Qt::Key_Escape);
+            QVERIFY(e.settle());
+            QVERIFY2(std::abs(layer->boxNow(liveId(e)).y - first.y) <= 0.5, "the top moved when the edit ended");
+        }
+    }
+
+    // A fit that is not typing (the choice to fit the text is made on a shape that has its words) keeps the top the person put, whatever the words are anchored to.
+    void aShapeMadeToFitItsTextKeepsItsTopWhateverItsAnchor_data()
+    {
+        QTest::addColumn<QString>("anchor");
+        QTest::newRow("middle") << QStringLiteral("ctr");
+        QTest::newRow("bottom") << QStringLiteral("b");
+    }
+    void aShapeMadeToFitItsTextKeepsItsTopWhateverItsAnchor()
+    {
+        QFETCH(QString, anchor);
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(growShapeBook(QStringLiteral("rect"), 3048000, anchor, 200, QString(), QString(), false, 6)) && e.settle());
+        grid::ObjectLayer *layer = e.win.w.objects()->layer();
+        const int id = liveId(e);
+        layer->select(id);
+        QVERIFY(e.settle());
+        const grid::ObjectBox first = layer->boxNow(id);
+        jp::office::TextBodyOptions options;
+        QVERIFY(e.win.w.pickedTextOptions(&options));
+        options.fit = jp::office::TextBodyOptions::Fit::Grow;
+        QVERIFY(e.win.w.setTextOptions(options));
+        QVERIFY(e.settle());
+        const grid::ObjectBox now = layer->boxNow(liveId(e));
+        QVERIFY2(now.h > first.h + 20, qPrintable(QStringLiteral("the shape did not grow: %1 from %2").arg(now.h).arg(first.h)));
+        QVERIFY2(std::abs(now.y - first.y) <= 0.5, qPrintable(QStringLiteral("the top moved to %1 from %2").arg(now.y).arg(first.y)));
+    }
+
+    // A file opened with shapes that fit their text, whose saved size is not what the words need here, shows each where the file puts it: opening moves nothing.
+    void openingAFileWithFittedShapesAnchoredAtTheMiddleAndBottomMovesNothing_data()
+    {
+        QTest::addColumn<QString>("anchor");
+        QTest::newRow("top") << QStringLiteral("t");
+        QTest::newRow("middle") << QStringLiteral("ctr");
+        QTest::newRow("bottom") << QStringLiteral("b");
+    }
+    void openingAFileWithFittedShapesAnchoredAtTheMiddleAndBottomMovesNothing()
+    {
+        QFETCH(QString, anchor);
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        // (30 points tall in the file at 200 points down, with six lines of words that need more)
+        QVERIFY(e.open(growShapeBook(QStringLiteral("rect"), 3048000, anchor, 200, QString(), QString(), true, 6)) && e.settle());
+        const grid::ObjectLayer *layer = e.win.w.objects()->layer();
+        const grid::ObjectBox box = layer->boxNow(liveId(e));
+        QVERIFY2(std::abs(box.y - 200 / 0.75) <= 0.5 && std::abs(box.h - 30 / 0.75) <= 0.5, qPrintable(QStringLiteral("the shape is %1 high at %2").arg(box.h).arg(box.y)));
+    }
+
+    // After Undo in the middle of an edit, the lines of the paragraphs are those a fresh editor sets for the same words (the paragraphs the steps undone changed are fitted at the next key).
+    void theLinesAfterUndoInTheMiddleOfAnEditAreThoseOfAFreshEditor()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(growShapeBook(QStringLiteral("rect"), 3048000, QStringLiteral("b"), 200)) && e.settle());
+        e.win.w.objects()->layer()->select(liveId(e));
+        QVERIFY(e.settle());
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        for (const QString &word : {QStringLiteral("one"), QStringLiteral("two"), QStringLiteral("three")}) {
+            if (word != QLatin1String("one")) QTest::keyClick(edit, Qt::Key_Return);
+            QTest::keyClicks(edit, word);
+        }
+        // (the first paragraph made larger, then the lines after it typed: the shape grows at each)
+        QTextCursor first(edit->document()->begin());
+        first.select(QTextCursor::BlockUnderCursor);
+        edit->setTextCursor(first);
+        edit->setFontSizePt(40);
+        QTextCursor end(edit->document());
+        end.movePosition(QTextCursor::End);
+        edit->setTextCursor(end);
+        for (int i = 0; i < 3; ++i) {
+            QTest::keyClick(edit, Qt::Key_Return);
+            QTest::keyClicks(edit, QStringLiteral("more"));
+        }
+        for (int i = 0; i < 4; ++i) QTest::keyClick(edit, 'z', Qt::ControlModifier);
+        end.movePosition(QTextCursor::End);
+        edit->setTextCursor(end);
+        QTest::keyClick(edit, Qt::Key_Return);
+        QTest::keyClicks(edit, QStringLiteral("last"));
+        const QVector<double> live = linesOf(edit);
+        const QString text = edit->document()->toPlainText();
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+        edit = editorOn(e);
+        QVERIFY(edit);
+        QCOMPARE(edit->document()->toPlainText(), text);
+        QCOMPARE(linesOf(edit), live);
+        QTest::keyClick(edit, Qt::Key_Escape);
+        e.settle();
     }
 
     // Two hundred lines typed one after the other into one shape that fits its text end as one step (the time it took is told, not judged).

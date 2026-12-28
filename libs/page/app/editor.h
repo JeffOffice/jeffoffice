@@ -443,13 +443,14 @@ public:
     // A table's size typed in: the columns scale to a width and the rows to a
     // height, in proportion (0 or less leaves that size), as one change.
     void resizeTable(TableItem *t, double width, double height);
-    void autoGrowText(TextItem *t);
+    // `typing`: the fit is for words being typed, so the box grows away from its text anchor; otherwise its top stays where it was put.
+    void autoGrowText(TextItem *t, bool typing = false);
     // How a text box's or a shape's text fits it: 0 not at all, 1 shrinking on overflow, 2 the box growing with the text (-1: not for this item).
     // Setting it is for a change already begun. A text box's best fit (text sized up or down to fill it) is 3 where asked for with `bestFit`, and
     // shows as 1 where not; a shape has none, and takes no 3.
     static int textFitOf(const Item &it, bool bestFit = false);
     void setTextFit(Item &it, int how);
-    void autoGrowShape(ShapeItem *s);   // a shape that grows with its text (growsBox): its height is set to the text's
+    void autoGrowShape(ShapeItem *s, bool typing = false);   // a shape that grows with its text (growsBox): its height is set to the text's
 
     // ---- clipboard ----
     void copy();

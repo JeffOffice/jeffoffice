@@ -1120,7 +1120,7 @@ TextDirection directionOfBody(const QDomElement &sp)
     return textDirectionFromVert(props.attribute(QStringLiteral("vert"))).value_or(TextDirection::Horizontal);
 }
 
-bool fitShapeToWords(crunch::SheetObjects *objects, QDomElement &sp, grid::ObjectBox *box);
+bool fitShapeToWords(crunch::SheetObjects *objects, QDomElement &sp, grid::ObjectBox *box, bool typing = false);
 
 } // namespace
 
@@ -1191,7 +1191,7 @@ void putShapeSize(QDomElement &sp, const grid::ObjectBox &box)
 
 // A shape that says "resize shape to fit text" is made as tall as its words need (as wide, for words that run turned), by the one measure every app sets a shape's words by. Its drawn size
 // is put in the shape too, so the words are not stretched into the new box. Nothing changes for a shape that does not say it, or whose size is already right.
-bool fitShapeToWords(crunch::SheetObjects *objects, QDomElement &sp, grid::ObjectBox *box)
+bool fitShapeToWords(crunch::SheetObjects *objects, QDomElement &sp, grid::ObjectBox *box, bool typing)
 {
     if (!objects || !box || !takesTextOptions(sp)) return false;
     const QDomElement props = childNamed(childNamed(sp, QStringLiteral("txBody")), QStringLiteral("bodyPr"));
@@ -1204,9 +1204,10 @@ bool fitShapeToWords(crunch::SheetObjects *objects, QDomElement &sp, grid::Objec
     double &side = turned ? box->w : box->h;
     const double fitted = std::clamp(need, 4.0, 20000.0);
     if (std::abs(fitted - side) <= 0.5) return false;
-    // (The shape grows away from where its words are anchored; a turned shape keeps its top, since the turn is about its center.)
+    // (Typed words: the shape grows away from where its words are anchored; a turned or flipped shape keeps its top, since the turn is about its center. Any other fit keeps the top.)
     const QDomElement xfrm = childNamed(childNamed(sp, QStringLiteral("spPr")), QStringLiteral("xfrm"));
-    if (!turned && xfrm.attribute(QStringLiteral("rot")).toLongLong() == 0) box->y = jp::office::topAfterFit(box->y, box->h, fitted, options.anchor, 0);
+    const bool flipped = xfrm.attribute(QStringLiteral("flipV")) == QLatin1String("1") || xfrm.attribute(QStringLiteral("flipV")) == QLatin1String("true");
+    if (typing && !turned && !flipped && xfrm.attribute(QStringLiteral("rot")).toLongLong() == 0) box->y = jp::office::topAfterFit(box->y, box->h, fitted, options.anchor, 0);
     side = fitted;
     putShapeSize(sp, *box);
     return true;
@@ -1419,7 +1420,7 @@ void CrunchWindow::endShapeTextEdit(bool keep)
                 putShapeSize(el, shown);
                 *box = shown;
             } else {
-                fitShapeToWords(m_objects.get(), el, box);
+                fitShapeToWords(m_objects.get(), el, box, true);
             }
             return true;
         }, false, id);
@@ -1451,7 +1452,7 @@ void CrunchWindow::growShapeWithWords(bool force)
     if (!words || !setTextStory(sp, words.get(), m_objects->theme())) return;   // (no words: the editor is being taken down)
     m_growingShape = true;
     grid::ObjectBox box = m_objects->layer()->boxNow(id);
-    if (fitShapeToWords(m_objects.get(), sp, &box)) {
+    if (fitShapeToWords(m_objects.get(), sp, &box, true)) {
         const DrawingAnchor was = m_objects->anchorOf(m_sheet, id);
         DrawingAnchor anchor = was;
         if (m_objects->layer()->anchorAtBox(box, was.kind, &anchor)) {

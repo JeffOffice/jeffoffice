@@ -1573,6 +1573,65 @@ private Q_SLOTS:
         QVERIFY2(timer.elapsed() < 600000, "typing took ten minutes");
     }
 
+    // A box that is turned or flipped down, or has turned words, grows as it did before the anchor rule: its top stays where it was put, whatever its words are anchored to.
+    void aBoxThatIsTurnedFlippedOrVerticalKeepsItsTopWhenWordsAreTyped_data()
+    {
+        QTest::addColumn<bool>("shape");
+        QTest::addColumn<double>("turn");
+        QTest::addColumn<bool>("flipV");
+        QTest::addColumn<bool>("vertical");
+        QTest::newRow("text box, turned") << false << 25.0 << false << false;
+        QTest::newRow("text box, flipped down") << false << 0.0 << true << false;
+        QTest::newRow("text box, turned words") << false << 0.0 << false << true;
+        QTest::newRow("shape, turned") << true << 25.0 << false << false;
+        QTest::newRow("shape, flipped down") << true << 0.0 << true << false;
+        QTest::newRow("shape, turned words") << true << 0.0 << false << true;
+    }
+    void aBoxThatIsTurnedFlippedOrVerticalKeepsItsTopWhenWordsAreTyped()
+    {
+        QFETCH(bool, shape);
+        QFETCH(double, turn);
+        QFETCH(bool, flipV);
+        QFETCH(bool, vertical);
+        Rig r(1);
+        Editor *ed = &r.ed;
+        QString id;
+        if (shape) {
+            r.shape(0)->rect = QRectF(40, 300, 150, 24);
+            r.shape(0)->growsBox = true;
+            r.shape(0)->valign = VAlign::Bottom;
+            r.shape(0)->rotation = turn;
+            r.shape(0)->flipV = flipV;
+            r.shape(0)->vertical = vertical;
+            r.shape(0)->storyId = ed->doc()->createStory(QString());
+            id = r.shape(0)->id;
+        } else {
+            auto t = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(40, 300, 150, 24), QString()));
+            t->autofit = TextItem::GrowBox;
+            t->valign = VAlign::Bottom;
+            t->rotation = turn;
+            t->flipV = flipV;
+            t->vertical = vertical;
+            ed->addItem(t, false);
+            id = t->id;
+        }
+        ed->select(id);
+        const auto press = [&](int key, const QString &text = QString()) {
+            QKeyEvent e(QEvent::KeyPress, key, Qt::NoModifier, text);
+            if (!ed->handleEditKey(&e)) ed->insertText(text);
+        };
+        ed->beginTextEdit(id, 0);
+        for (int line = 0; line < 6; ++line) {
+            if (line) press(Qt::Key_Return);
+            for (const QChar c : QStringLiteral("abc")) press(c.unicode(), QString(c));
+        }
+        const QRectF grown = ed->doc()->item(id)->rect;
+        QVERIFY2(vertical || grown.height() > 24.5, "the box did not grow");
+        QVERIFY2(std::abs(grown.top() - 300) < 0.01, qPrintable(QStringLiteral("the top moved to %1").arg(grown.top())));
+        ed->endTextEdit();
+        QVERIFY(std::abs(ed->doc()->item(id)->rect.top() - 300) < 0.01);
+    }
+
     // A box that fits its text grows away from where its words are anchored: the top stays for words at the top, the middle for words in the middle, the bottom for words at the bottom; the
     // lines deleted give the first size back, and a box that would grow off the top of the page stays on it and grows downward.
     void aBoxGrowsAwayFromItsAnchorAndShrinksBackWhenLinesAreDeleted_data()

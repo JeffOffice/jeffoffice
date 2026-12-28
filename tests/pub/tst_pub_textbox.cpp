@@ -345,6 +345,117 @@ private Q_SLOTS:
         QVERIFY2(timer.elapsed() < 600000, "typing took ten minutes");
     }
 
+    // A box that is turned or flipped down, or has turned words, grows as it did before the anchor rule: its top stays where it was put, whatever its words are anchored to.
+    void aBoxThatIsTurnedFlippedOrVerticalKeepsItsTopWhenWordsAreTyped_data()
+    {
+        QTest::addColumn<bool>("shape");
+        QTest::addColumn<double>("turn");
+        QTest::addColumn<bool>("flipV");
+        QTest::addColumn<bool>("vertical");
+        for (const bool shape : {false, true}) {
+            const char *kind = shape ? "shape, " : "text box, ";
+            QTest::newRow(shape ? "shape, turned" : "text box, turned") << shape << 25.0 << false << false;
+            QTest::newRow(qPrintable(QString::fromLatin1(kind) + QStringLiteral("flipped down"))) << shape << 0.0 << true << false;
+            QTest::newRow(qPrintable(QString::fromLatin1(kind) + QStringLiteral("turned words"))) << shape << 0.0 << false << true;
+        }
+    }
+    void aBoxThatIsTurnedFlippedOrVerticalKeepsItsTopWhenWordsAreTyped()
+    {
+        QFETCH(bool, shape);
+        QFETCH(double, turn);
+        QFETCH(bool, flipV);
+        QFETCH(bool, vertical);
+        MainWindow w;
+        w.resize(1200, 800);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        ed->setDocument(Document::blank(QSizeF(612, 792)));
+        QString id;
+        if (shape) {
+            auto s = std::make_shared<ShapeItem>();
+            s->rect = QRectF(72, 300, 150, 24);
+            s->growsBox = true;
+            s->valign = VAlign::Bottom;
+            s->rotation = turn;
+            s->flipV = flipV;
+            s->vertical = vertical;
+            s->storyId = ed->doc()->createStory(QString());
+            ed->addItem(s, false);
+            id = s->id;
+        } else {
+            auto t = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(72, 300, 150, 24), QString()));
+            t->autofit = TextItem::GrowBox;
+            t->valign = VAlign::Bottom;
+            t->rotation = turn;
+            t->flipV = flipV;
+            t->vertical = vertical;
+            ed->addItem(t, false);
+            id = t->id;
+        }
+        ed->select(id);
+        const auto press = [&](int key, const QString &text = QString()) {
+            QKeyEvent e(QEvent::KeyPress, key, Qt::NoModifier, text);
+            if (!ed->handleEditKey(&e)) ed->insertText(text);
+        };
+        ed->beginTextEdit(id, 0);
+        for (int line = 0; line < 6; ++line) {
+            if (line) press(Qt::Key_Return);
+            for (const QChar c : QStringLiteral("abc")) press(c.unicode(), QString(c));
+        }
+        const QRectF grown = ed->doc()->item(id)->rect;
+        QVERIFY2(vertical || grown.height() > 24.5, "the box did not grow");
+        QVERIFY2(std::abs(grown.top() - 300) < 0.01, qPrintable(QStringLiteral("the top moved to %1").arg(grown.top())));
+        ed->endTextEdit();
+        QVERIFY(std::abs(ed->doc()->item(id)->rect.top() - 300) < 0.01);
+    }
+
+    // A fit that is not typing keeps the top the person put: a bottom-anchored box after a drag of its handle, and after being placed from the extra content.
+    void aBottomAnchoredBoxKeepsItsTopAfterAResizeDragAndWhenPlaced()
+    {
+        MainWindow w;
+        w.resize(1200, 800);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        ed->setDocument(Document::blank(QSizeF(612, 792)));
+        const auto makeBox = [&]() {
+            auto t = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(72, 300, 150, 24), QStringLiteral("abc")));
+            t->autofit = TextItem::GrowBox;
+            t->valign = VAlign::Bottom;
+            return t;
+        };
+        {
+            auto t = makeBox();
+            ed->addItem(t, false);
+            ed->select(t->id);
+            ed->autoGrowText(t.get());   // (the words as the box fits them: the top stays)
+            const QRectF fitted = t->rect;
+            QVERIFY2(std::abs(fitted.top() - 300) < 0.01, "a fit that is not typing moved the top");
+            jp::Canvas *canvas = w.canvas();
+            // (the middle handle of the bottom edge)
+            const QPointF bottom = canvas->pageToView(QPointF(fitted.center().x(), fitted.bottom()));
+            const QPoint from = bottom.toPoint();
+            QTest::mousePress(canvas->viewport(), Qt::LeftButton, Qt::NoModifier, from);
+            QTest::mouseMove(canvas->viewport(), from + QPoint(0, 15));
+            QTest::mouseMove(canvas->viewport(), from + QPoint(0, 45));
+            QTest::mouseRelease(canvas->viewport(), Qt::LeftButton, Qt::NoModifier, from + QPoint(0, 45));
+            QVERIFY2(ed->doc()->item(t->id) != nullptr, "the box is gone");
+            QVERIFY2(std::abs(ed->doc()->item(t->id)->rect.top() - fitted.top()) < 0.01, qPrintable(QStringLiteral("the top moved to %1 after the drag").arg(ed->doc()->item(t->id)->rect.top())));
+            QVERIFY2(std::abs(ed->doc()->item(t->id)->rect.height() - fitted.height()) < 0.01, "the box is not as tall as its words after the drag");
+            ed->deleteItems({t->id});
+        }
+        {
+            auto t = makeBox();
+            t->rect.setHeight(120);   // (the file's height is not the one the words need)
+            ed->doc()->extra.push_back(t);
+            const QString id = ed->placeExtra(t->id, QPointF(100, 400));
+            QVERIFY(!id.isEmpty());
+            QVERIFY2(std::abs(ed->doc()->item(id)->rect.top() - 400) < 0.01, qPrintable(QStringLiteral("the top moved to %1 when it was placed").arg(ed->doc()->item(id)->rect.top())));
+            QVERIFY(ed->doc()->item(id)->rect.height() < 100);
+        }
+    }
+
     void aDragDrawsATextBoxOfTheDraggedSizeInOneStep()
     {
         MainWindow w;

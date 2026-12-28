@@ -31,6 +31,8 @@ office::TextBodyOptions textBoxOptions(const WriteDoc &doc, int position);
 bool setTextBoxOptions(WriteDoc &doc, int position, const office::TextBodyOptions &options);
 // Where the box's choice is "make the shape fit the text": sets its height (turned words: its width) to what its words need, as the page sets them, in the step of the edit that
 // called it. False when nothing is changed (the choice is not made, the words are already that size, or the box is a chain or has a table).
-bool fitTextBoxToWords(WriteDoc &doc, int position);
+// `typing`: the fit is for words being typed (or the end of that edit), so an unturned, unflipped shape grows away from where its words are anchored, and never rises above the top of its
+// page; otherwise (a look or a direction changed) the top stays where it was put.
+bool fitTextBoxToWords(WriteDoc &doc, int position, bool typing = false);
 
 } // namespace jp::write

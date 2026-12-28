@@ -1820,7 +1820,7 @@ bool PageView::endShapeTextEdit(bool keep)
         const WriteDoc::StepName stepName(*m_doc, tr("Typing"));
         quint64 none = 0;
         const WriteDoc::StepGroup session(*m_doc, m_shapeGrows ? m_shapeSession : none);
-        if (setTextBoxStory(*m_doc, position, story.get(), &refused)) {
+        if (setTextBoxStory(*m_doc, position, story.get(), &refused, nullptr, nullptr, true)) {
             selectPicture(position);
             Q_EMIT contentChanged();
         } else if (refused) {
@@ -1855,7 +1855,7 @@ bool PageView::commitShapeText(bool close)
     const WriteDoc::StepName stepName(*m_doc, tr("Typing"));
     quint64 none = 0;
     const WriteDoc::StepGroup session(*m_doc, m_shapeGrows ? m_shapeSession : none);
-    if (setTextBoxStory(*m_doc, m_shapeEditorAt, story.get(), &refused)) {
+    if (setTextBoxStory(*m_doc, m_shapeEditorAt, story.get(), &refused, nullptr, nullptr, true)) {
         Q_EMIT contentChanged();
     } else if (refused) {
         // (A size made as the words are typed is told at the end of the edit, as it was: not at each new line)
