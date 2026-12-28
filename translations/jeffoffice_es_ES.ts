@@ -501,6 +501,50 @@ Download it from %2 now? (%3, once.)</source>
         <source>Inner shadows can't be saved in this kind of file.</source>
         <translation type="unfinished">Las sombras interiores no se pueden guardar en este tipo de fichero.</translation>
     </message>
+    <message>
+        <source>This kind of file keeps up to %1 slides, so the slides after slide %2 are left out.</source>
+        <translation type="unfinished">Este tipo de fichero admite hasta %1 diapositivas, así que se omiten las diapositivas posteriores a la diapositiva %2.</translation>
+    </message>
+    <message>
+        <source>Some slides stood on a master page or layout that this kind of file can't keep, so they were moved to another one. Slides moved: %1.</source>
+        <translation type="unfinished">Algunas diapositivas estaban en una página maestra o un diseño que este tipo de fichero no puede conservar, así que se trasladaron a otro. Diapositivas trasladadas: %1.</translation>
+    </message>
+    <message>
+        <source>Some slides use more layouts than this kind of file keeps (%1). Slides moved to a layout already in use on the same master page: %2.</source>
+        <translation type="unfinished">Algunas diapositivas usan más diseños de los que conserva este tipo de fichero (%1). Diapositivas trasladadas a un diseño ya en uso en la misma página maestra: %2.</translation>
+    </message>
+    <message>
+        <source>Some slides hold more comments and replies than this kind of file keeps (%1 on a slide). Comments and replies left out: %2.</source>
+        <translation type="unfinished">Algunas diapositivas tienen más comentarios y respuestas de los que conserva este tipo de fichero (%1 por diapositiva). Comentarios y respuestas omitidos: %2.</translation>
+    </message>
+    <message>
+        <source>This kind of file keeps up to %1 master pages, and a layout with a page of its own is one. Master pages and layouts left out: %2.</source>
+        <translation type="unfinished">Este tipo de fichero admite hasta %1 páginas maestras, y un diseño con página propia es una de ellas. Páginas maestras y diseños omitidos: %2.</translation>
+    </message>
+    <message>
+        <source>Some master pages and layouts hold more objects than this kind of file keeps (%1 on a page). Objects left out: %2.</source>
+        <translation type="unfinished">Algunas páginas maestras y diseños contienen más objetos de los que conserva este tipo de fichero (%1 por página). Objetos omitidos: %2.</translation>
+    </message>
+    <message>
+        <source>Some slides hold more objects than this kind of file keeps (%1 on a slide). Objects left out: %2.</source>
+        <translation type="unfinished">Algunas diapositivas contienen más objetos de los que conserva este tipo de fichero (%1 por diapositiva). Objetos omitidos: %2.</translation>
+    </message>
+    <message>
+        <source>Some tables are larger than this kind of file keeps (%1 rows or columns, and %2 cells). Tables saved smaller: %3.</source>
+        <translation type="unfinished">Algunas tablas son más grandes de lo que conserva este tipo de fichero (%1 filas o columnas, y %2 celdas). Tablas guardadas más pequeñas: %3.</translation>
+    </message>
+    <message>
+        <source>Some tables hold more text than this kind of file keeps (%1 letters in a table). Tables saved without the text of their last cells: %2.</source>
+        <translation type="unfinished">Algunas tablas contienen más texto del que conserva este tipo de fichero (%1 letras en una tabla). Tablas guardadas sin el texto de sus últimas celdas: %2.</translation>
+    </message>
+    <message>
+        <source>Some text holds more than this kind of file keeps in one place (%1 paragraphs and %2 letters). Pieces of text cut short: %3.</source>
+        <translation type="unfinished">Algún texto contiene más de lo que conserva este tipo de fichero en un solo lugar (%1 párrafos y %2 letras). Fragmentos de texto acortados: %3.</translation>
+    </message>
+    <message>
+        <source>Some slides hold more animation effects than this kind of file keeps (%1 on a slide). Effects left out: %2.</source>
+        <translation type="unfinished">Algunas diapositivas contienen más efectos de animación de los que conserva este tipo de fichero (%1 por diapositiva). Efectos omitidos: %2.</translation>
+    </message>
 </context>
 <context>
     <name>OdpImport</name>
@@ -4403,6 +4447,10 @@ No se pudo aplicar la contraseña al fichero.</translation>
     <message>
         <source>notes whose words could not be found in the file</source>
         <translation type="unfinished">notas cuyas palabras no se encontraron en el fichero</translation>
+    </message>
+    <message>
+        <source>comments whose words could not be found in the file</source>
+        <translation type="unfinished">comentarios cuyas palabras no se encontraron en el fichero</translation>
     </message>
 </context>
 </TS>
