@@ -1529,6 +1529,50 @@ private Q_SLOTS:
         QCOMPARE(height(), was);
     }
 
+    // Two hundred lines typed into one box that fits its text, alone on its page and among two hundred other such boxes: the time per key early and late is told (not judged; the bound is generous).
+    void keysInLongTextAndOnAPageOfFittedBoxesAreTold_data()
+    {
+        QTest::addColumn<int>("boxes");
+        QTest::newRow("one box") << 1;
+        QTest::newRow("200 boxes") << 200;
+    }
+    void keysInLongTextAndOnAPageOfFittedBoxesAreTold()
+    {
+        QFETCH(int, boxes);
+        Rig r(0);
+        Editor *ed = &r.ed;
+        QString id;
+        for (int i = 0; i < boxes; ++i) {
+            auto s = std::make_shared<ShapeItem>();
+            s->rect = QRectF(20 + (i % 5) * 110, 20 + (i / 5) * 3, 100, 24);
+            s->growsBox = true;
+            s->storyId = ed->doc()->createStory(QString());
+            ed->addItem(s, false);
+            if (i == 0) id = s->id;
+        }
+        ed->select(id);
+        const double was = ed->doc()->item(id)->rect.height();
+        ed->beginTextEdit(id, 0);
+        QElapsedTimer timer;
+        timer.start();
+        qint64 firstKeys = 0, lastKeys = 0;
+        for (int line = 0; line < 200; ++line) {
+            const qint64 from = timer.elapsed();
+            for (const QChar c : QStringLiteral("abc")) {
+                QKeyEvent e(QEvent::KeyPress, c.unicode(), Qt::NoModifier, QString(c));
+                if (!ed->handleEditKey(&e)) ed->insertText(QString(c));
+            }
+            QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, QString());
+            if (!ed->handleEditKey(&enter)) ed->insertText(QStringLiteral("\n"));
+            if (line < 20) firstKeys += timer.elapsed() - from;
+            if (line >= 180) lastKeys += timer.elapsed() - from;
+        }
+        qInfo("200 lines in one of %d boxes that fit their text: %lld ms; per key %.2f ms in the first 20 lines, %.2f ms in the last 20", boxes, timer.elapsed(), firstKeys / 80.0, lastKeys / 80.0);
+        ed->endTextEdit();
+        QVERIFY(ed->doc()->item(id)->rect.height() > was + 100);
+        QVERIFY2(timer.elapsed() < 600000, "typing took ten minutes");
+    }
+
     // A box that fits its text grows away from where its words are anchored: the top stays for words at the top, the middle for words in the middle, the bottom for words at the bottom; the
     // lines deleted give the first size back, and a box that would grow off the top of the page stays on it and grows downward.
     void aBoxGrowsAwayFromItsAnchorAndShrinksBackWhenLinesAreDeleted_data()

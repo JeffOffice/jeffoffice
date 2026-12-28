@@ -885,11 +885,15 @@ private Q_SLOTS:
         ShapeTextEdit *edit = w.view()->shapeEditor();
         QElapsedTimer timer;
         timer.start();
+        qint64 firstKeys = 0, lastKeys = 0;   // (the time of the first 20 lines and of the last 20: a key costs more in long text only if the work grows with the text)
         for (int line = 0; line < 200; ++line) {
+            const qint64 from = timer.elapsed();
             QTest::keyClicks(edit, QStringLiteral("abc"));
             QTest::keyClick(edit, Qt::Key_Return);
+            if (line < 20) firstKeys += timer.elapsed() - from;
+            if (line >= 180) lastKeys += timer.elapsed() - from;
         }
-        qInfo("200 lines typed in a shape that fits its text: %lld ms", timer.elapsed());
+        qInfo("200 lines typed in a shape that fits its text: %lld ms; per key %.2f ms in the first 20 lines, %.2f ms in the last 20", timer.elapsed(), firstKeys / 80.0, lastKeys / 80.0);
         QVERIFY(w.view()->endShapeTextEdit(true));
         QVERIFY(pictureAt(*doc, doc->story(), 0).height > start + 100);
         QCOMPARE(int(doc->undoNames(1000).size()), undoable + 1);
