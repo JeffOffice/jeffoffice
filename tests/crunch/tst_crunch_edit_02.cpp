@@ -1741,11 +1741,25 @@ void CrunchEditTests::aSpillOfAWindowAsItComesIsNoCellsOfTheStoreTheWorkerChange
     QCOMPARE(own, 1);   // (the formula's own cell; A2 and A3 are in the block, not cells of the store)
 }
 
-// The same with the index off, which the checked build finds the nightly finding in (the worker's inserts of member cells move the store's blocks under the reader): run only with JO_SPILL_OFF_CHECK set,
-// since an ordinary run cannot tell and the worker's change is what the index removes.
+// With the index asked off (the environment setting, or a test's switch), a calculation that a worker serves has it on all the same: with it off the worker would insert and erase member cells of a block
+// while the window reads the store (the nightly finding of Nov 26, issue 482). The window asks for the same reads as above and finds a store that holds no member cell. Fails when the worker's calculation
+// takes the switch (it then has the member cells, and the check of the store finds them).
 void CrunchEditTests::aWindowReadingABlockWhileTheWorkerMakesCellsOfItIsFoundByTheCheckedBuild()
 {
-    if (qEnvironmentVariableIsEmpty("JO_SPILL_OFF_CHECK")) QSKIP("the memory-checked build runs this one with JO_SPILL_OFF_CHECK=1: it is the known race the index removes");
+    SpillIndexSwitch off(false);
+    EditWindow e;
+    QVERIFY(e.openBlank());
+    EditSession *s = e.win.w.session();
+    e.select(QStringLiteral("A1"));
+    e.enter(QStringLiteral("4"));
+    e.select(QStringLiteral("B1"));
+    e.enter(QStringLiteral("=SEQUENCE(A1)"));
+    QVERIFY(e.settle());
+    const Calculation *calc = s->calculation();
+    QVERIFY(calc->spillIndexOn());
+    int own = 0;
+    calc->sheet(0).cells.forEachReal([&](quint32, quint32, const jp::office::sheet::Cell &) { ++own; });
+    QCOMPARE(own, 2);   // (A1 and the formula's own cell: B2 to B4 are in the block, not cells the worker made)
     QVERIFY(readsABlockWhileItGrowsAndShrinks(false));
 }
 
