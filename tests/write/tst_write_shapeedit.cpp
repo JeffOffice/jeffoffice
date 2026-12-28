@@ -854,6 +854,10 @@ private Q_SLOTS:
         w.view()->selectPicture(0);
         const std::optional<double> start = pictureTopOnPage(*doc, 0);
         QVERIFY(start && *start > 0.5);
+        // (the file's own offset is looked at too, and not only where the page lays the shape: the page may keep a shape on itself that the file puts above it)
+        PicturePosition place;
+        QVERIFY(picturePositionAt(*doc, doc->story(), 0, &place));
+        const double base = *start - place.vOffset;
         QVERIFY(w.view()->beginShapeTextEdit());
         ShapeTextEdit *edit = w.view()->shapeEditor();
         QTest::keyClicks(edit, QStringLiteral("abc"));
@@ -864,13 +868,16 @@ private Q_SLOTS:
             QTest::keyClicks(edit, QStringLiteral("abc"));
             const std::optional<double> now = pictureTopOnPage(*doc, 0);
             QVERIFY(now);
-            lowest = std::min(lowest, *now);
+            QVERIFY(picturePositionAt(*doc, doc->story(), 0, &place));
+            lowest = std::min({lowest, *now, base + place.vOffset});
         }
         const PictureInfo tall = pictureAt(*doc, doc->story(), 0);
         const double grown = tall.height - first.height;
         QVERIFY2(grown > *start + 20, qPrintable(QStringLiteral("it grew %1, from %2 down the page").arg(grown).arg(*start)));
         QVERIFY2(lowest >= -0.01, qPrintable(QStringLiteral("the shape rose to %1 points on its page").arg(lowest)));
         QVERIFY2(std::abs(*pictureTopOnPage(*doc, 0)) < 0.5, "the shape did not come to the top of the page");
+        QVERIFY(picturePositionAt(*doc, doc->story(), 0, &place));
+        QVERIFY2(std::abs(base + place.vOffset) < 0.5, qPrintable(QStringLiteral("the file says the shape is %1 points down its page").arg(base + place.vOffset)));
         QVERIFY(w.view()->endShapeTextEdit(true));
         const std::optional<double> done = pictureTopOnPage(*doc, 0);
         QVERIFY(done && *done >= -0.01);
