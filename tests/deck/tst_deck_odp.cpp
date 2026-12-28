@@ -5959,6 +5959,132 @@ private Q_SLOTS:
         }
     }
 
+    // Master pages: a slide master is one, and so is a layout that has a page of its own. Past the limit the first of them are kept, and a slide that stood on one that is left out stands on one that is kept.
+    void anOdpSaveHoldsTheMasterPagesToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.masters = 3;
+        for (const int masters : {3, 5}) {
+            auto d = deck::newPresentation();
+            while (int(deck::layouts(*d).size()) < 9 * masters) QVERIFY(deck::addSlideMaster(*d));
+            QVector<QString> ids;
+            for (const auto &m : d->masters)
+                if (deck::isSlideMaster(*m)) ids << m->id;
+            QCOMPARE(int(ids.size()), masters);
+            for (const QString &id : ids) deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank"), id));
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("masters.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            int kept = 0;
+            for (const auto &m : r.back->masters) kept += deck::isSlideMaster(*m);
+            QCOMPARE(kept, 3);
+            QCOMPARE(int(r.back->pages.size()), int(d->pages.size()));
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("master pages, and a layout"));
+            if (masters == 3) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said, QStringList{QStringLiteral("This kind of file keeps up to 3 master pages, and a layout with a page of its own is one. Master pages and layouts left out: 2.")});
+        }
+    }
+
+    void anOdpSaveCountsTheLayoutsWithAPageOfTheirOwnAmongTheMasterPages()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.masters = 3;
+        for (const int own : {2, 4}) {
+            auto d = deck::newPresentation();
+            const QString base = d->masters.first()->id;
+            for (int i = 0; i < own; ++i) {
+                MasterPage *layout = deck::addLayout(*d, base);
+                QVERIFY(layout);
+                auto sh = std::make_shared<ShapeItem>();
+                sh->rect = QRectF(10, 10 + 5 * i, 30, 20);
+                layout->items.push_back(sh);
+                deck::addSlide(*d, *layout);
+            }
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("layoutpages.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            int kept = 0;
+            for (const auto &m : r.back->masters) kept += deck::isSlideMaster(*m);
+            QCOMPARE(kept, 3);
+            QCOMPARE(int(r.back->pages.size()), int(d->pages.size()));
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("master pages, and a layout"));
+            if (own == 2) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said, QStringList{QStringLiteral("This kind of file keeps up to 3 master pages, and a layout with a page of its own is one. Master pages and layouts left out: 2.")});
+        }
+    }
+
+    // The objects of a master page: no more of them than the reader takes of one, the placeholders kept before the other objects.
+    void anOdpSaveHoldsTheObjectsOfAMasterPageToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.shapes = 9;
+        for (const int extra : {0, 3}) {
+            auto d = deck::newPresentation();
+            MasterPage *master = d->masters.first().get();
+            const int holders = int(master->items.size());
+            while (int(master->items.size()) < 9 + extra) {
+                auto sh = std::make_shared<ShapeItem>();
+                sh->rect = QRectF(10 + 5 * int(master->items.size()), 10, 30, 20);
+                master->items.push_back(sh);
+            }
+            QVERIFY(holders < 9);
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("masterobjects.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            const MasterPage *back = nullptr;
+            for (const auto &m : r.back->masters)
+                if (deck::isSlideMaster(*m)) back = m.get();
+            QVERIFY(back);
+            QCOMPARE(int(back->items.size()), 9);
+            int holdersBack = 0;
+            for (const ItemPtr &it : back->items) holdersBack += it->role.startsWith(QLatin1String("ph:"));
+            QCOMPARE(holdersBack, holders);
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("master pages and layouts hold more objects"));
+            if (extra == 0) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said, QStringList{QStringLiteral("Some master pages and layouts hold more objects than this kind of file keeps (9 on a page). Objects left out: 3.")});
+        }
+    }
+
+    void anOdpSaveHoldsTheObjectsOfALayoutToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.shapes = 9;
+        for (const int extra : {0, 3}) {
+            auto d = deck::newPresentation();
+            const int decor = int(d->masters.first()->items.size());
+            MasterPage *layout = deck::addLayout(*d, d->masters.first()->id);
+            QVERIFY(layout);
+            const int own = int(layout->items.size());
+            // (the master's own objects stand under the layout's: nine in all fit a page)
+            int added = 0;
+            while (decor + own - 5 + added < 9 + extra) {
+                auto sh = std::make_shared<ShapeItem>();
+                sh->rect = QRectF(10 + 5 * added, 10, 30, 20);
+                layout->items.push_back(sh);
+                ++added;
+            }
+            deck::addSlide(*d, *layout);
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("layoutobjects.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("master pages and layouts hold more objects"));
+            if (extra == 0) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QVERIFY2(said.size() == 1, qPrintable(r.saved.join(QLatin1Char('|'))));
+        }
+    }
+
     // The presentation the person goes on editing is the same after a save that left things out.
     void aHeldOdpSaveLeavesTheOpenPresentationAsItWas()
     {

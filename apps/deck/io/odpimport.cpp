@@ -35,7 +35,7 @@ namespace jp::deck::odp {
 
 namespace {
 
-constexpr int kMaxMasters = 1000, kMaxLayouts = 1000, kMaxNotes = 20;
+constexpr int kMaxLayouts = 1000, kMaxNotes = 20;
 // A slide may be 56 inches across at most, and is a point at least.
 constexpr double kMinSlide = 1, kMaxSlide = 4032;
 
@@ -380,7 +380,7 @@ void Reader::readMasters()
     const QDomElement masterStyles = kid(m_styles, "office:master-styles");
     int number = 0;
     for (const QDomElement &e : kids(masterStyles, "style:master-page")) {
-        if (int(m_masters.size()) >= kMaxMasters) {
+        if (int(m_masters.size()) >= odpLimits().masters) {
             note(QCoreApplication::translate("OdpImport", "Only the first 1,000 master pages are read."));
             break;
         }
