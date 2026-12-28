@@ -2091,22 +2091,20 @@ private Q_SLOTS:
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const QByteArray book = sessiontest::smallBook();
-        QFile f(dir.path() + QStringLiteral("/win.xlsx"));
-        QVERIFY(f.open(QIODevice::WriteOnly) && f.write(book) == book.size());
-        f.close();
-        Window win;
-        QVERIFY(win.open(f.fileName()));
-        crunch::EditSession *s = win.w.session();
+        EditWindow e;
+        QVERIFY(e.open(book));
+        crunch::EditSession *s = e.win.w.session();
         QVERIFY(s);
         QVERIFY(s->type(0, 0, 0, QStringLiteral("100")).ok);
         QVERIFY(s->type(0, 20, 0, QStringLiteral("=A1+1")).ok);
         QVERIFY(s->type(0, 0, 1, QStringLiteral("5")).ok);
         s->undoStack()->undo();
-        QTRY_COMPARE(s->valueAt(0, 0, 2).number(), 102.0);   // (C1 = A1 + B1 is worked out in the background; the save holds the results)
-        QTRY_COMPARE(s->valueAt(0, 20, 0).number(), 101.0);
+        QVERIFY(e.settle());   // (the save holds the results. C1 = A1 + B1 is 102 after the first edit too, so its value does not tell that the Undo is worked out)
+        QCOMPARE(s->valueAt(0, 0, 2).number(), 102.0);
+        QCOMPARE(s->valueAt(0, 20, 0).number(), 101.0);
         QByteArray fromWindow;
         QString why;
-        QVERIFY2(win.w.snapshotBytesForTest(&fromWindow, &why), qPrintable(why));
+        QVERIFY2(e.win.w.snapshotBytesForTest(&fromWindow, &why), qPrintable(why));
         sessiontest::Host host;
         QVERIFY2(host.open(book, dir.path(), QStringLiteral("host.xlsx")), qPrintable(host.error));
         QVERIFY(host.session->type(0, 0, 0, QStringLiteral("100")).ok);
