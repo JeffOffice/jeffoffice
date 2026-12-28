@@ -199,8 +199,8 @@ public:
     void setManualAllowed(bool allowed) { m_manualAllowed = allowed && !m_inThread; }
 
     // ---- changing the cells, on the window's thread
-    // The calculation and the cells are the worker's while it works the formulas out. The window reads cells and Calculation::content directly beside it, which is a KNOWN DATA RACE (the worker's
-    // spill writes change the store's structure; thread-check families R1 and R2), tolerated until the buffered-spill work removes it: new window code takes hold() before it reads spill
+    // The calculation and the cells are the worker's while it works the formulas out. The window reads cells and Calculation::content directly beside it, which is tolerated because the worker
+    // makes no cell for a spill (a calculation that a worker serves always has the spill index on, whatever JO_SPILL_INDEX says: see Calculation::setSpillIndexRequired): new window code takes hold() before it reads spill
     // results or node content where correctness matters. A change to them is always made with the worker held back (strict mode enforces it): it leaves the formula it is on (the evaluator looks at a flag as it takes its steps, so that is
     // a few microseconds, or the one search for the readers of a cell, which is a millisecond or so for a cell that two hundred thousand formulas read) and waits until the hold is
     // let go. The hold is for the change only; the work it makes (finding what reads the cells, working it out) is the worker's, and its results come back in batches like any.

@@ -159,6 +159,8 @@ public:
     qint64 strayChecks() const { return m_strayChecks; }   // (what a test counts: the work of telling a waiting cell from one that is in the way)
     // Whether this calculation keeps the cells a formula spills into as blocks of an index (set from spillIndexDefault() when the workbook is loaded) and not as cells of the store.
     bool spillIndexOn() const { return m_spillIndex; }
+    // Before load(): a worker thread will serve this calculation, so the index is on whatever spillIndexDefault() says (with it off the worker would change the store's cells while the window reads them).
+    void setSpillIndexRequired(bool on) { m_spillIndexRequired = on; }
     void setWorkerThread(quintptr thread)
     {
         for (Sheet &s : m_sheets) s.cells.guardWith(&m_guard);
@@ -1119,6 +1121,7 @@ private:
     const std::atomic<bool> *m_cancel = nullptr;
     MutationGuard m_guard;
     bool m_spillIndex = false;   // (see spillIndexOn)
+    bool m_spillIndexRequired = false;   // (see setSpillIndexRequired)
     ResultSink m_sink;
     struct RuleIndex;
     mutable std::vector<std::shared_ptr<RuleIndex>> m_ruleIndex;   // by sheet: where the rules of validation are (made when first asked, and again after the rules change); the window's thread only
