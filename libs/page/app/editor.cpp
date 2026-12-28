@@ -2540,6 +2540,9 @@ QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label
             it->id = newId();
             idMap[was] = it->id;
             if (!it->fill.imageId.isEmpty()) it->fill.imageId = imageMap.value(it->fill.imageId, it->fill.imageId);
+            // (a click sound is a file of the presentation it was copied from; into another one it is not brought, and the shape acts as one with no sound. Movies and sounds
+            // of pictures have the same gap.)
+            if (!it->clickSoundMedia.isEmpty() && !m_doc->media.contains(it->clickSoundMedia)) it->clickSoundMedia.clear(), it->clickSoundName.clear();
             switch (it->type()) {
             case ItemType::Text: mapStory(static_cast<TextItem *>(it)->storyId); static_cast<TextItem *>(it)->nextId.clear(); break;
             case ItemType::Shape: mapStory(static_cast<ShapeItem *>(it)->storyId); break;
