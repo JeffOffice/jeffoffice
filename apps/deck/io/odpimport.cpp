@@ -35,7 +35,7 @@ namespace jp::deck::odp {
 
 namespace {
 
-constexpr int kMaxLayouts = 1000, kMaxNotes = 20;
+constexpr int kMaxNotes = 20;
 // A slide may be 56 inches across at most, and is a point at least.
 constexpr double kMinSlide = 1, kMaxSlide = 4032;
 
@@ -485,7 +485,7 @@ std::shared_ptr<MasterPage> Reader::standardLayout(MasterInfo &m, const QString 
     wanted.type = type;
     for (const QString &key : m.layoutOrder)
         if (layoutType(*m.layouts.value(key)) == type) return m.layouts.value(key);
-    if (m_layoutCount >= kMaxLayouts) return nullptr;
+    if (m_layoutCount >= odpLimits().layouts) return nullptr;
     auto page = std::make_shared<MasterPage>();
     page->id = QStringLiteral("L%1").arg(++m_layoutCount);
     page->abbr = QString::number(m_layoutCount);
@@ -549,7 +549,7 @@ std::shared_ptr<MasterPage> Reader::layoutFor(MasterInfo &m, const ItemList &ite
     if (shape.type != QLatin1String("cust"))
         for (const QString &k : m.layoutOrder)
             if (k.startsWith(QLatin1String("standard:")) && layoutType(*m.layouts.value(k)) == shape.type) return m.layouts.value(k);
-    if (m_layoutCount >= kMaxLayouts) {
+    if (m_layoutCount >= odpLimits().layouts) {
         if (!m_said.contains(QStringLiteral("layouts"))) note(QCoreApplication::translate("OdpImport", "Only the first 1,000 layouts are made."));
         m_said.insert(QStringLiteral("layouts"));
         return m.layouts.isEmpty() ? nullptr : m.layouts.value(m.layoutOrder.first());

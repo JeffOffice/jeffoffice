@@ -27,7 +27,7 @@ namespace jp::deck::odp {
 namespace {
 
 // What a file may hold of each kind, past which the rest is left out (real slides have a few dozen effects and a few nodes for each).
-constexpr int kMaxNodes = 50000, kMaxNodeDepth = 12, kMaxAnnotations = 4000, kMaxPageNames = 16;
+constexpr int kMaxNodes = 50000, kMaxNodeDepth = 12, kMaxPageNames = 16;
 // What an effect of a kind with no standard form may hold, and what the slide's such effects may come to together (real ones have a few parts, each with up to a few keyframes, and
 // a few hundred bytes each), past which the effect is left out and counted.
 constexpr int kMaxCustomParts = 64, kMaxKeyframes = 64, kMaxFormulaChars = 200;
@@ -896,8 +896,8 @@ void Reader::readComments(const QDomElement &pageElement, Page &page)
         const QString tag = tagOf(e);
         if (tag != QLatin1String("officeooo:annotation") && tag != QLatin1String("office:annotation")) continue;
         // (the threads and the replies of a thread are held to their limits once, by comments::limitComments, which counts what it cuts; here only the work is bounded)
-        if (++seen > kMaxAnnotations) {
-            if (!m_said.contains(QStringLiteral("comments-slide"))) note(QCoreApplication::translate("OdpImport", "Only the first %1 comments and replies of a slide are read.").arg(kMaxAnnotations));
+        if (++seen > odpLimits().annotations) {
+            if (!m_said.contains(QStringLiteral("comments-slide"))) note(QCoreApplication::translate("OdpImport", "Only the first %1 comments and replies of a slide are read.").arg(odpLimits().annotations));
             m_said.insert(QStringLiteral("comments-slide"));
             break;
         }
