@@ -410,6 +410,36 @@ private Q_SLOTS:
         QCOMPARE(movieOf(*odd)->mediaTrimEnd, 86400000);
     }
 
+    // A movie or sound on a slide that also has a click sound keeps it when saved (the sound's file is one part, named in the click), and a click sound with no bytes is
+    // said to be left out. Fails when off: yes (with the sound not written for a picture, no a:snd; with the note off, nothing is said).
+    void mediaPictureKeepsAClickSoundOrSaysItIsLeftOut()
+    {
+        auto d = deck::newPresentation();
+        Page &slide = *d->pages[0];
+        auto audio = deck::newMediaPicture(*d, slide, QByteArray(900, 's'), QStringLiteral("Tune.wav"), QImage(), 5000);
+        QVERIFY(audio);
+        const QByteArray click(700, 'c');
+        audio->clickSoundMedia = d->addMedia(click, QStringLiteral("audio/wav"), QStringLiteral("wav"));
+        audio->clickSoundName = QStringLiteral("click.wav");
+        slide.items.push_back(audio);
+        QString err;
+        QStringList skipped;
+        Exported e;
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err, &skipped), &e, &err), qPrintable(err));
+        QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join('\n')));
+        const QString xml = part(e, QStringLiteral("/ppt/slides/slide1.xml"));
+        QVERIFY2(xml.contains(QStringLiteral("action=\"ppaction://media\"><a:snd r:embed=\"rId")), qPrintable(xml));
+        int copies = 0;
+        for (const office::Relationship &r : e.pkg.relationships(QStringLiteral("/ppt/slides/slide1.xml")))
+            if (r.type.endsWith(QLatin1String("/relationships/audio")) && e.pkg.part(r.target) == click) ++copies;
+        QCOMPARE(copies, 1);
+        // A click sound that has no bytes is told.
+        audio->clickSoundMedia = QStringLiteral("gone");
+        QStringList told;
+        QVERIFY2(!deck::exportPresentation(*d, &err, &told).isEmpty(), qPrintable(err));
+        QVERIFY2(told.join(QLatin1Char('\n')).contains(QStringLiteral("sound that a click plays")), qPrintable(told.join('\n')));
+    }
+
     // A movie or sound put on a slide is saved as the presentation program saves one it inserted: the picture with its file
     // (a:videoFile or a:audioFile with the link, and the p14:media copy), the media part, the poster, and the timing that plays it.
     void insertedMediaIsSavedWithItsParts()

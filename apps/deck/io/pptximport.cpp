@@ -808,7 +808,6 @@ bool Importer::keepXml(const QDomElement &e, QString *out)
 // come to, is not read at all; its effect stays as the file wrote it, with no sound of its own.
 void Importer::keepEffectSounds(const QDomElement &timing, const QString &part)
 {
-    constexpr qint64 kMostSoundsBytes = qint64(128) << 20;
     QVector<QDomElement> pending{timing};
     qint64 looked = 0;
     while (!pending.isEmpty() && ++looked <= kMaxKeptNodes) {
@@ -832,17 +831,17 @@ void Importer::keepEffectSounds(const QDomElement &timing, const QString &part)
 // all (said at the end).
 QString Importer::keepSoundPart(const QString &target, int *pastLimit)
 {
-    constexpr qint64 kMostSoundsBytes = qint64(128) << 20;
     if (!m_pkg.hasPart(target)) return QString();
     const QString key = QStringLiteral("media:") + target.toLower();
     if (const QString known = m_images.value(key); !known.isEmpty()) return known;
     if (m_unusableSounds.contains(key)) return QString();
     QString id;
     const qint64 size = m_pkg.partSize(target);
-    if (size <= 0 || size > deck::kMaxEffectSoundBytes || m_effectSoundBytes + size > kMostSoundsBytes) {
+    if (size <= 0 || size > deck::kMaxEffectSoundBytes || m_effectSoundBytes + size > deck::gMostSoundBytes.load()) {
         ++*pastLimit;
     } else {
         const QByteArray bytes = m_pkg.part(target);
+        ++deck::gSoundPartsUnpacked;
         const qsizetype dot = target.lastIndexOf(QLatin1Char('.'));
         const QString extension = dot > target.lastIndexOf(QLatin1Char('/')) ? target.mid(dot + 1).toLower() : QString();
         if (!bytes.isEmpty() && deck::looksLikeMediaFile(bytes)) id = m_doc.addMedia(bytes, m_pkg.contentType(target), extension);

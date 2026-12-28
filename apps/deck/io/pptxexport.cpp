@@ -610,6 +610,7 @@ private:
     QString titleOf(const Page &slide, int number) const;
     QByteArray thumbnail() const;
     void note(const QString &text) { m_skipped << text; }
+    bool m_clickSoundLost = false;   // a click's sound had no bytes and was left out
     bool m_labelClamped = false;   // a bullet or number was written at the file's size limit
     int m_droppedLinks = 0;   // links to slides that are gone (see DrawingWriteContext::droppedLinks)
 
@@ -845,6 +846,7 @@ office::DrawingWriteContext Exporter::context(const QString &part)
     };
     ctx.droppedLinks = &m_droppedLinks;
     ctx.labelClamped = &m_labelClamped;
+    ctx.clickSoundLost = &m_clickSoundLost;
     ctx.mediaBytes = [this](const QString &mediaId, QString *contentType, QString *extension) {
         const auto it = m_doc.media.constFind(mediaId);
         if (it == m_doc.media.cend()) return QByteArray();
@@ -2738,6 +2740,8 @@ QByteArray Exporter::run(QString *error)
     if (m_macros) office::writeMacroProject(&m_pkg, kPresentationPart, presentationMacros(m_doc), QStringLiteral("/ppt/"));
     if (m_labelClamped)
         note(QCoreApplication::translate("PptxExport", "A bullet or number more than four times as large as its text, or less than a quarter of its size, is saved at that limit in this kind of file."));
+    if (m_clickSoundLost)
+        note(QCoreApplication::translate("PptxExport", "A sound that a click plays could not be read, so that click is saved without it."));
     if (m_droppedLinks > 0)
         note(droppedLinksTold(m_droppedLinks));
 
