@@ -105,8 +105,8 @@ void DeckWindow::createNotesMasterActions()
         const deck::NotesMaster m = deck::notesMasterOf(*d, deck::localePaper());
         deck::NotesLevel st = level < m.levels.size() ? m.levels[level] : deck::NotesLevel();
         const deck::NotesLevel was = st;
-        if (!look) st.bullet.clear();
-        else if (const QString ch = deck::bulletCharOf(*look); !ch.isEmpty() && look->property(tp::BulletPicture).toByteArray().isEmpty()) st.bullet = ch;
+        if (!look) st.bullet.clear(), st.bulletFont.clear();
+        else if (const QString ch = deck::bulletCharOf(*look); !ch.isEmpty() && look->property(tp::BulletPicture).toByteArray().isEmpty()) st.bullet = ch, st.bulletFont = look->stringProperty(tp::BulletFont).left(255);
         if (st != was && !m_ed->readOnly()) m_notesPage->setNotesLevelStyle(level, st);
         return true;
     };

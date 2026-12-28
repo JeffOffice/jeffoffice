@@ -114,7 +114,7 @@ QString bulletCharOf(const QTextListFormat &lf)
 
 bool NotesLevel::operator==(const NotesLevel &o) const
 {
-    return std::abs(size - o.size) < 0.005 && family == o.family && sameColor(color, o.color) && std::abs(indent - o.indent) < 0.005 && bullet == o.bullet;
+    return std::abs(size - o.size) < 0.005 && family == o.family && sameColor(color, o.color) && std::abs(indent - o.indent) < 0.005 && bullet == o.bullet && bulletFont == o.bulletFont;
 }
 
 bool NotesMaster::operator==(const NotesMaster &o) const
@@ -188,6 +188,7 @@ QJsonObject notesMasterJson(const NotesMaster &m)
         if (l.color.isValid()) lo[QStringLiteral("color")] = l.color.name();
         if (l.indent >= 0) lo[QStringLiteral("indent")] = l.indent;
         if (!l.bullet.isEmpty()) lo[QStringLiteral("bullet")] = l.bullet;
+        if (!l.bullet.isEmpty() && !l.bulletFont.isEmpty()) lo[QStringLiteral("bulletFont")] = l.bulletFont;
         levels.append(lo);
     }
     if (!levels.isEmpty()) o[QStringLiteral("levels")] = levels;
@@ -218,6 +219,7 @@ NotesMaster notesMasterFromJson(const QJsonObject &o, const NotesMaster &fallbac
         if (c.isValid()) l.color = c;
         l.indent = std::isfinite(indent) && indent >= 0 && indent <= 2000 ? indent : -1;
         l.bullet = lo.value(QStringLiteral("bullet")).toString().left(kNotesBulletLength);
+        if (!l.bullet.isEmpty()) l.bulletFont = lo.value(QStringLiteral("bulletFont")).toString().left(255);
         m.levels.append(l);
     }
     return m;
@@ -384,18 +386,19 @@ QString bulletOf(const QTextBlock &b, bool *numbered)
     return ch;
 }
 
-QTextListFormat bulletList(const QString &ch, int level)
+QTextListFormat bulletList(const QString &ch, const QString &font, int level)
 {
     QTextListFormat lf;
     lf.setStyle(QTextListFormat::ListDisc);
     lf.setProperty(tp::BulletChar, ch);
+    if (!font.isEmpty()) lf.setProperty(tp::BulletFont, font);
     lf.setProperty(tp::ListLevel, level);
     lf.setIndent(0);
     return lf;
 }
 
 // A paragraph takes the bullet `ch` ("" for none).
-void giveBullet(const QTextBlock &b, const QString &ch, int level)
+void giveBullet(const QTextBlock &b, const QString &ch, const QString &font, int level)
 {
     if (QTextList *old = b.textList()) old->remove(b);
     QTextBlockFormat bf = b.blockFormat();   // (after the list is left: the format names the list it was in)
@@ -408,7 +411,7 @@ void giveBullet(const QTextBlock &b, const QString &ch, int level)
     bf.setTextIndent(-18);
     QTextCursor c(b);
     c.setBlockFormat(bf);
-    c.createList(bulletList(ch, level));
+    c.createList(bulletList(ch, font, level));
 }
 } // namespace
 
@@ -454,8 +457,8 @@ bool carryNotesStyles(Document &d, const NotesMaster &was, const NotesMaster &no
             }
             // (the bullet last: it moves the margin the indent above looks at; a numbered paragraph stays, and so does a bullet set by hand)
             bool numbered = false;
-            if (was1.bullet != now1.bullet && bulletOf(b, &numbered) == was1.bullet && !numbered) {
-                giveBullet(b, now1.bullet, level);
+            if ((was1.bullet != now1.bullet || was1.bulletFont != now1.bulletFont) && bulletOf(b, &numbered) == was1.bullet && !numbered) {
+                giveBullet(b, now1.bullet, now1.bulletFont, level);
                 changed = true;
             }
         }
@@ -470,7 +473,7 @@ void giveNotesTypedLook(const Document &d, QTextCursor &c)
     if (!style.isSet()) return;
     c.mergeCharFormat(lookOf(style));
     bool numbered = false;
-    if (!style.bullet.isEmpty() && bulletOf(c.block(), &numbered).isEmpty() && !numbered) giveBullet(c.block(), style.bullet, noteLevelOf(c.block()));
+    if (!style.bullet.isEmpty() && bulletOf(c.block(), &numbered).isEmpty() && !numbered) giveBullet(c.block(), style.bullet, style.bulletFont, noteLevelOf(c.block()));
     if (style.indent >= 0) {
         QTextBlockFormat bf;
         bf.setLeftMargin(style.indent);

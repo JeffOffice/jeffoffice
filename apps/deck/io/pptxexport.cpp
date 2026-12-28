@@ -2057,7 +2057,7 @@ public:
             if (now1.indent != was1.indent) set(lvl, "marL", QString::number(now1.indent >= 0 ? office::pointsToEmu(now1.indent) : qint64(457200) * i));
             if (now1.family != was1.family)
                 set(ensure(run, "latin", {"ea", "cs", "sym", "hlinkClick", "hlinkMouseOver", "rtl", "extLst"}), "typeface", now1.family.isEmpty() ? QStringLiteral("+mn-lt") : now1.family);
-            if (now1.bullet != was1.bullet) {
+            if (now1.bullet != was1.bullet || now1.bulletFont != was1.bulletFont) {
                 // (the bullet's own elements: all that name one go, and the new one stands where the schema puts it, after the bullet's font)
                 for (const char *n : {"buNone", "buAutoNum", "buChar", "buBlip"})
                     if (const QDomElement old = office::child(lvl, kA, QLatin1String(n)); !old.isNull()) lvl.removeChild(old);
@@ -2066,7 +2066,11 @@ public:
                     set(mark, "char", now1.bullet);
                     QDomElement font = ensure(lvl, "buFont", {"buNone", "buAutoNum", "buChar", "buBlip", "tabLst", "defRPr", "extLst"});
                     for (const char *a : {"panose", "pitchFamily", "charset"}) font.removeAttribute(QLatin1String(a));   // (those of a symbol font)
-                    set(font, "typeface", QStringLiteral("Arial"));
+                    set(font, "typeface", now1.bulletFont.isEmpty() ? QStringLiteral("Arial") : now1.bulletFont);
+                    if (isSymbolFont(now1.bulletFont)) {
+                        set(font, "pitchFamily", QStringLiteral("2"));
+                        set(font, "charset", QStringLiteral("2"));
+                    }
                 }
                 QDomElement before;
                 for (const char *n : {"tabLst", "defRPr", "extLst"})
@@ -2421,7 +2425,10 @@ void Exporter::writeNotesMaster()
         xml += QStringLiteral("<a:lvl%1pPr marL=\"%2\" algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"0\" hangingPunct=\"1\"><a:defRPr sz=\"%3\" kern=\"1200\">"
                               "<a:solidFill>%4</a:solidFill><a:latin typeface=\"%5\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl%1pPr>")
                    .arg(i + 1).arg(level.indent >= 0 ? office::pointsToEmu(level.indent) : qint64(457200) * i).arg(level.size > 0 ? qRound(level.size * 100) : 1200).arg(color, face);
-        if (!level.bullet.isEmpty()) xml.insert(xml.lastIndexOf(QLatin1String("<a:defRPr")), QStringLiteral("<a:buFont typeface=\"Arial\"/><a:buChar char=\"%1\"/>").arg(esc(level.bullet)));
+        if (!level.bullet.isEmpty()) {
+            const QString font = level.bulletFont.isEmpty() ? QStringLiteral("Arial") : esc(level.bulletFont);
+            xml.insert(xml.lastIndexOf(QLatin1String("<a:defRPr")), QStringLiteral("<a:buFont typeface=\"%1\"%2/><a:buChar char=\"%3\"/>").arg(font, isSymbolFont(level.bulletFont) ? QStringLiteral(" pitchFamily=\"2\" charset=\"2\"") : QString(), esc(level.bullet)));
+        }
     }
     xml += QStringLiteral("</p:notesStyle></p:notesMaster>");
     // The master the file had is written back as it was, with only what changed since changed in it.
