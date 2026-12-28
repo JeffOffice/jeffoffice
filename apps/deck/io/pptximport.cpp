@@ -1043,9 +1043,9 @@ QVector<NotesLevel> readNotesLevels(const QDomElement &root)
         if (const double marL = office::emuToPoints(office::parseInt(office::attr(lvl, QStringLiteral("marL")))); lvl.hasAttribute(QStringLiteral("marL")) && std::abs(std::clamp(marL, 0.0, 2000.0) - 36.0 * i) > 0.005)
             l.indent = std::clamp(marL, 0.0, 2000.0);
         // (the character and its font: a symbol font's character is not the one it looks like; a picture is not a character)
-        if (const QString ch = office::attr(aChild(lvl, "buChar"), QStringLiteral("char")); !ch.isEmpty() && aChild(lvl, "buNone").isNull()) {
+        if (const QString ch = cleanBullet(office::attr(aChild(lvl, "buChar"), QStringLiteral("char"))); !ch.isEmpty() && aChild(lvl, "buNone").isNull()) {
             const QString font = office::attr(aChild(lvl, "buFont"), QStringLiteral("typeface"));
-            l.bullet = ch.left(kNotesBulletLength);
+            l.bullet = ch;
             if (!font.isEmpty() && font != QLatin1String("Arial") && !font.startsWith(QLatin1Char('+'))) l.bulletFont = font.left(255);   // (Arial is what a level has with no font of its own)
         }
         out.append(l);
