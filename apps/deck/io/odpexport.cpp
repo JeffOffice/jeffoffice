@@ -727,6 +727,7 @@ void Exporter::writeMasterPage(X &x, const MasterOut &m, QString *presentationSt
     const double imageW = 432 * sx, imageH = m_size.width() > 0 ? imageW * m_size.height() / m_size.width() : 243 * sy;
     const QRectF image = own ? geo.slideImage : QRectF(54 * sx, 90 * sy, imageW, imageH), notes = own ? geo.body : QRectF(54 * sx, 346.5 * sy, 432 * sx, 283.5 * sy);
     x.open("draw:page-thumbnail").attr("presentation:style-name", m.prefix + QStringLiteral("title")).attr("draw:layer", "backgroundobjects");
+    if (own && !layout.frame) x.attr("draw:style-name", m_masterStyles.style(QStringLiteral("graphic"), QStringLiteral("Mgr"), QString(), QStringLiteral("<style:graphic-properties draw:stroke=\"none\"/>")));
     x.len("svg:width", image.width()).len("svg:height", image.height()).len("svg:x", image.x()).len("svg:y", image.y()).attr("presentation:class", "page").close();
     x.open("draw:frame").attr("presentation:style-name", m.prefix + QStringLiteral("notes")).attr("draw:layer", "backgroundobjects");
     x.len("svg:width", notes.width()).len("svg:height", notes.height()).len("svg:x", notes.x()).len("svg:y", notes.y());
