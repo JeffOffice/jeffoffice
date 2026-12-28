@@ -6,6 +6,7 @@
 #include "render/renderer.h"
 #include "io/pubshapes.h"
 #include "render/shapes.h"
+#include "text/languagecodes.h"
 #include "text/textprops.h"
 
 #include <QCoreApplication>
@@ -741,8 +742,10 @@ public:
             cf.setFontLetterSpacing(toPt(p["fo:letter-spacing"]));
         }
         if (p["jp:tracking"]) cf.setProperty(tp::Tracking, p["jp:tracking"]->getDouble());
-        const QString lang = str(p["fo:language"]), country = str(p["fo:country"]);
-        if (!lang.isEmpty()) cf.setProperty(tp::Language, country.isEmpty() ? lang : lang + '-' + country);
+        if (p["jp:language-code"]) {
+            const QString language = dict::languageOfCode(quint32(p["jp:language-code"]->getInt()));
+            if (!language.isEmpty()) cf.setProperty(tp::Language, language);
+        }
         m_span = cf;
         m_spanColorDefault = p["jp:color-default"] != nullptr;
         // A field: the page number Publisher shows in place of the run's "#",

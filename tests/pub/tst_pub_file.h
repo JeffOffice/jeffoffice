@@ -154,6 +154,8 @@ private Q_SLOTS:
     void pubTextScaleRead();
     void pubWriterSpotAndScaling();
     void pubPreviewAndLanguages();
+    void pubKeepsEveryLanguage();
+    void languageCodesGoBothWays();
     void pubRightToLeft();
     void pubDashStylesRoundTrip();
     void pubPreviewThumbnail();

@@ -19,6 +19,7 @@
 #include "io/pubshapes.h"
 #include "render/renderer.h"
 #include "render/shapes.h"
+#include "text/languagecodes.h"
 #include "text/textprops.h"
 #include "text/textengine.h"
 
@@ -923,25 +924,6 @@ private:
     QHash<int, int> m_chainLength;   // text id -> boxes in its chain
 };
 
-// The Windows language code (LCID) for a run's language, as Publisher keeps
-// it on every run (properties 0x12 and 0x3E, US English 1033 in every file
-// it saved here); the same table libmspub reads back.
-quint32 languageCode(const QString &tag)
-{
-    static const QHash<QString, quint32> codes{
-        {"en-US", 0x0409}, {"en-GB", 0x0809}, {"en-AU", 0x0c09}, {"en-CA", 0x1009}, {"en-NZ", 0x1409}, {"en-IE", 0x1809},
-        {"en-ZA", 0x1c09}, {"en-IN", 0x4009}, {"fr-FR", 0x040c}, {"fr-CA", 0x0c0c}, {"de-DE", 0x0407}, {"de-CH", 0x0807},
-        {"de-AT", 0x0c07}, {"es-ES", 0x0c0a}, {"es-MX", 0x080a}, {"es-US", 0x540a}, {"it-IT", 0x0410}, {"nl-NL", 0x0413},
-        {"nl-BE", 0x0813}, {"pt-BR", 0x0416}, {"pt-PT", 0x0816}, {"ru-RU", 0x0419}, {"pl-PL", 0x0415}, {"cs-CZ", 0x0405},
-        {"hu-HU", 0x040e}, {"sv-SE", 0x041d}, {"da-DK", 0x0406}, {"nb-NO", 0x0414}, {"fi-FI", 0x040b}, {"el-GR", 0x0408},
-        {"tr-TR", 0x041f}, {"he-IL", 0x040d}, {"ar-SA", 0x0401}, {"ja-JP", 0x0411}, {"ko-KR", 0x0412}, {"zh-CN", 0x0804},
-        {"zh-TW", 0x0404}, {"uk-UA", 0x0422}, {"ro-RO", 0x0418}, {"sk-SK", 0x041b}, {"sl-SI", 0x0424}, {"hr-HR", 0x041a},
-        {"bg-BG", 0x0402}};
-    const QStringList parts = QString(tag).replace('_', '-').split('-', Qt::SkipEmptyParts);
-    const QString key = parts.value(0).toLower() + '-' + parts.value(1).toUpper();
-    return codes.value(key, 0x0409);
-}
-
 QVector<B> PubWriter::charBlocks(const QTextCharFormat &f, const QTextCharFormat &style)
 {
     QVector<B> p;
@@ -951,7 +933,9 @@ QVector<B> PubWriter::charBlocks(const QTextCharFormat &f, const QTextCharFormat
     if (italic) p << flag(0x03, 0x0a);
     double size = f.hasProperty(QTextFormat::FontPointSize) ? f.fontPointSize() : 0;
     if (size > 0) p << u32(0x0c, quint32(emu(size)), 0x22);
-    const quint32 language = languageCode(f.hasProperty(tp::Language) ? f.stringProperty(tp::Language) : style.stringProperty(tp::Language));
+    // Every run keeps the number of its language, here and as property 0x3E (US English in each file with none set). A language with no number, and none near it, has US English's: the run can't do without one.
+    const quint32 known = dict::languageCode(f.hasProperty(tp::Language) ? f.stringProperty(tp::Language) : style.stringProperty(tp::Language));
+    const quint32 language = known ? known : dict::languageCode(QString());
     p << u32(0x12, language, 0x22);
     QString family;
     const QStringList fams = f.fontFamilies().toStringList();
