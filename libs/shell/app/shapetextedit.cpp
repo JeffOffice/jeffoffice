@@ -259,10 +259,13 @@ void ShapeTextEdit::placeRoom()
 void ShapeTextEdit::setFrame(const QRect &frame, const QRectF &exact)
 {
     if (!m_story || m_done || (frame == m_frame && exact == m_look.exactFrame)) return;
+    const QRect was = m_frame;
+    const QRectF roomWas = m_room;
     m_frame = frame;
     m_look.exactFrame = exact;
     placeRoom();
-    m_fitAll = true;   // (the width may have changed, and the room a preset gives the words with the size)
+    // (Only a change of the width, or of where the room a preset gives the words is across, can change the lines: a shape that grew taller leaves them as they are, so a long text is not set again at each new line.)
+    if (frame.width() != was.width() || m_room.left() != roomWas.left() || m_room.width() != roomWas.width()) m_fitAll = true;
     placeOver();
     refit();
     viewport()->update();
