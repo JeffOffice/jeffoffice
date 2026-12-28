@@ -178,6 +178,8 @@ private Q_SLOTS:
     void pubShadowFromLineColor();
     void pubEffectsKeptOrTold_data();
     void pubEffectsKeptOrTold();
+    void pubEffectNamedWhereverItIs_data();
+    void pubEffectNamedWhereverItIs();
     void pubLineCornersRoundTrip();
     void pubCompoundLinesRoundTrip();
     void compoundLinesAreDrawnInBands();
