@@ -11,6 +11,7 @@
 #include "office/hyperlink.h"
 #include "core/version.h"
 #include "core/notesmaster.h"
+#include "io/heldsave.h"
 #include "ole/odfobject.h"
 #include <QJsonObject>
 #include "office/mathobject.h"
@@ -346,6 +347,49 @@ OdpHeld saveHeldAndReopen(const Document &d, const deck::OdpLimits &lim, const Q
     if (!f.open(QIODevice::ReadOnly)) return r;
     r.back = deck::importOdp(f.readAll(), &r.error, &r.opened);
     return r;
+}
+
+// The total of the sound files that the readers keep, lowered for one test and put back, even when the test fails.
+struct SoundTotal {
+    qint64 most = deck::gMostSoundBytes.load();
+    explicit SoundTotal(qint64 total) { deck::gMostSoundBytes = total; }
+    ~SoundTotal() { deck::gMostSoundBytes = most; }
+};
+
+// A sound file of `size` bytes that is not like another of the same `tag`.
+QByteArray soundFileOf(int size, char tag)
+{
+    QByteArray b("RIFF\0\0\0\0WAVE", 12);
+    return b + QByteArray(size - 12, tag);
+}
+
+std::shared_ptr<TextItem> textBoxOf(Document &d, const QString &text);
+
+// The limits of the reader lowered for a test that asks for the held copy itself, and put back.
+struct LowerLimits {
+    explicit LowerLimits(const deck::OdpLimits &lim) { deck::setOdpLimits(lim); }
+    ~LowerLimits() { deck::resetOdpLimits(); }
+};
+
+// A slide with a text object for each of the placeholder types.
+void addHolderSlide(Document &d, const QStringList &types)
+{
+    deck::addSlide(d, *deck::layoutOfType(d, QStringLiteral("blank")));
+    Page &page = *d.pages.last();
+    page.items.clear();
+    int content = 0;
+    for (const QString &type : types) {
+        auto t = textBoxOf(d, type);
+        t->role = deck::placeholderRole(type, type == QLatin1String("obj") ? ++content : 0);
+        page.items.push_back(t);
+    }
+}
+
+int holdersOnPage(const Page &page)
+{
+    int n = 0;
+    for (const ItemPtr &it : page.items) n += it->role.startsWith(QLatin1String("ph:"));
+    return n;
 }
 
 // The effects of a sequence, the groups a click on an object starts with them.
@@ -6137,6 +6181,266 @@ private Q_SLOTS:
         QVERIFY(!linesWith(r.saved, QStringLiteral("is no longer in the presentation")).isEmpty());
         QCOMPARE(int(d->pages.size()), 4);
         QVERIFY(d->snapshot().json == before);
+    }
+
+    // The sound files of clicks and effects: the reader keeps them up to a total (a file two actions share counts once); the save leaves out the last ones that would pass it, and says so.
+    void anOdpSaveHoldsTheSoundsToTheTotalItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const int size = 64;
+        for (const int sounds : {3, 4}) {
+            auto d = deck::newPresentation();
+            Page &slide = *d->pages[0];
+            slide.items.clear();
+            auto sh = std::make_shared<ShapeItem>();
+            sh->rect = QRectF(20, 40, 60, 40);
+            slide.items.push_back(sh);
+            QStringList ids;
+            for (int i = 0; i < sounds; ++i) ids << d->addMedia(soundFileOf(size, char('a' + i)), QStringLiteral("audio/wav"), QStringLiteral("wav"));
+            sh->clickSoundMedia = ids[0];
+            const int number = deck::shapeNumber(slide, sh->id);
+            deck::AnimSequence seq;
+            // (the click's sound again, then the others: three files in all, or four)
+            for (const QString &id : QStringList{ids[1], ids[0]} + ids.mid(2)) {
+                deck::Anim an = deck::makeAnim(QStringLiteral("entr.dissolve"), number);
+                an.variant = QStringLiteral("none");
+                an.sound = deck::SoundKind::File;
+                an.soundMedia = id;
+                seq.add(an);
+            }
+            deck::setAnimations(*d, slide, seq);
+            SoundTotal total(3 * size);
+            const OdpHeld r = saveHeldAndReopen(*d, deck::OdpLimits(), dir.filePath(QStringLiteral("sounds.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            QCOMPARE(int(r.back->media.size()), 3);
+            QVERIFY(!r.back->pages[0]->items.empty() && !r.back->pages[0]->items[0]->clickSoundMedia.isEmpty());
+            const deck::AnimSequence back = deck::readAnimations(*r.back->pages[0], r.back.get());
+            QCOMPARE(int(back.effects.size()), sounds);
+            int withSound = 0;
+            for (const deck::Anim &a : back.effects) withSound += a.sound == deck::SoundKind::File && !a.soundMedia.isEmpty();
+            QCOMPARE(withSound, 3);
+            const QStringList said = linesWith(r.saved, QStringLiteral("a sound that an effect plays could not be read"));
+            if (sounds == 3) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said.size(), 1);
+        }
+    }
+
+    // The layouts the reader makes (one for each master page and set of placeholders its slides have): past its limit the save moves the slides past it to a layout the master page has.
+    void anOdpSaveHoldsTheLayoutsToWhatItsReaderMakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.layouts = 4;
+        const QVector<QStringList> sets = {{"title"}, {"title", "obj"}, {"title", "obj", "obj"}, {"obj"}, {"obj", "obj"}};
+        for (const int kinds : {4, 5}) {
+            auto d = deck::newPresentation();
+            d->pages.clear();
+            for (int i = 0; i < kinds; ++i) addHolderSlide(*d, sets[i]);
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("layouts.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            QCOMPARE(int(r.back->pages.size()), kinds);
+            const QStringList said = linesWith(r.saved, QStringLiteral("more layouts than"));
+            if (kinds == 4) {
+                QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+                QCOMPARE(holdersOnPage(*r.back->pages[3]), 1);
+            } else {
+                QCOMPARE(said, QStringList{QStringLiteral("Some slides use more layouts than this kind of file keeps (4). Slides moved to a layout already in use on the same master page: 1.")});
+                // (the slide with two content places takes the layout with one: its second is an object like any other)
+                QCOMPARE(holdersOnPage(*r.back->pages[4]), 1);
+                QCOMPARE(int(r.back->pages[4]->items.size()), 2);
+            }
+        }
+    }
+
+    // A slide on a master page or layout that is left out stands on, in this order: the layout of its kind on its own master page, that master page, the layout of its kind on the first master page kept, that master page.
+    void anOdpSaveMovesSlidesOfLeftOutMastersToTheClosestOne()
+    {
+        PinnedLocale us;
+        deck::OdpLimits lim;
+        lim.masters = 3;
+        auto d = deck::newPresentation();
+        while (int(deck::layouts(*d).size()) < 9 * 5) QVERIFY(deck::addSlideMaster(*d));
+        QVector<QString> ids;
+        for (const auto &m : d->masters)
+            if (deck::isSlideMaster(*m)) ids << m->id;
+        QCOMPARE(int(ids.size()), 5);
+        auto ownPage = [&](const QString &base, const QString &type) {
+            MasterPage *layout = deck::addLayout(*d, base);
+            layout->props[QStringLiteral("type")] = type;
+            auto sh = std::make_shared<ShapeItem>();
+            sh->rect = QRectF(10, 10, 30, 20);
+            layout->items.push_back(sh);
+            return layout;
+        };
+        d->pages.clear();
+        auto slideOn = [&](const QString &masterId) {
+            deck::addSlide(*d, *deck::layoutOfType(*d, QStringLiteral("blank")));
+            d->pages.last()->masterId = masterId;
+        };
+        slideOn(deck::layoutOfType(*d, QStringLiteral("obj"), ids[4])->id);        // layout of a master page left out
+        slideOn(deck::layoutOfType(*d, QStringLiteral("titleOnly"), ids[3])->id);  // another
+        slideOn(ids[4]);                                                           // a master page left out
+        slideOn(ownPage(ids[1], QStringLiteral("titleOnly"))->id);                 // own page left out: its kind is on its master page
+        slideOn(ownPage(ids[2], QStringLiteral("cust"))->id);                      // own page left out, no other of its kind: its master page
+        QStringList told;
+        LowerLimits lowered(lim);
+        const std::unique_ptr<Document> held = deck::holdToOdpReader(*d, &told);
+        QVERIFY(held);
+        QCOMPARE(held->pages[0]->masterId, deck::layoutOfType(*d, QStringLiteral("obj"), ids[0])->id);
+        QCOMPARE(held->pages[1]->masterId, deck::layoutOfType(*d, QStringLiteral("titleOnly"), ids[0])->id);
+        QCOMPARE(held->pages[2]->masterId, ids[0]);
+        QCOMPARE(held->pages[3]->masterId, deck::layoutOfType(*d, QStringLiteral("titleOnly"), ids[1])->id);
+        QCOMPARE(held->pages[4]->masterId, ids[2]);
+        QVERIFY(held->master(held->pages[3]->masterId));
+        const QStringList said = linesWith(told, QStringLiteral("were moved to another one"));
+        QCOMPARE(said, QStringList{QStringLiteral("Some slides stood on a master page or layout that this kind of file can't keep, so they were moved to another one. Slides moved: 5.")});
+    }
+
+    // A layout whose base is not a slide master is written under the first one: the objects it gets from there count, so the page stays within the limit.
+    void anOdpSaveCountsTheMasterObjectsUnderALayoutWithNoBase()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.shapes = 12;
+        auto d = deck::newPresentation();
+        MasterPage *master = d->masters.first().get();
+        for (int i = 0; i < 4; ++i) {
+            auto sh = std::make_shared<ShapeItem>();
+            sh->rect = QRectF(10 + 5 * i, 10, 30, 20);
+            master->items.push_back(sh);
+        }
+        MasterPage *layout = deck::addLayout(*d, master->id);
+        QVERIFY(layout);
+        layout->baseId = QStringLiteral("no-such-master");
+        for (int i = 0; layout->items.size() < 11; ++i) {
+            auto sh = std::make_shared<ShapeItem>();
+            sh->rect = QRectF(10 + 5 * i, 50, 30, 20);
+            layout->items.push_back(sh);
+        }
+        deck::addSlide(*d, *layout);
+        const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("nobase.odp")));
+        QVERIFY2(r.back, qPrintable(r.error));
+        QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+        for (const auto &m : r.back->masters)
+            if (deck::isSlideMaster(*m)) QVERIFY(m->items.size() <= 12);
+        QCOMPARE(linesWith(r.saved, QStringLiteral("master pages and layouts hold more objects")).size(), 1);
+    }
+
+    // When the objects of a master page leave no room for the placeholders of a layout, the layout keeps its placeholders first, and as many of the master page's objects as fit.
+    void anOdpSaveKeepsThePlaceholdersOfALayoutBeforeTheObjectsOfItsMaster()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.shapes = 9;
+        auto d = deck::newPresentation();
+        MasterPage *master = d->masters.first().get();
+        master->items.clear();
+        for (int i = 0; i < 12; ++i) {
+            auto sh = std::make_shared<ShapeItem>();
+            sh->rect = QRectF(10 + 5 * i, 10, 30, 20);
+            master->items.push_back(sh);
+        }
+        MasterPage *layout = deck::addLayout(*d, master->id);
+        QVERIFY(layout);
+        int holders = 0;
+        for (const ItemPtr &it : layout->items) holders += it->role.startsWith(QLatin1String("ph:"));
+        QVERIFY(holders > 0 && holders < 8);
+        auto own = std::make_shared<ShapeItem>();   // (an object of its own gives the layout a page of its own)
+        own->rect = QRectF(10, 100, 30, 20);
+        layout->items.push_back(own);
+        deck::addSlide(*d, *layout);
+        LowerLimits lowered(lim);
+        const std::unique_ptr<Document> held = deck::holdToOdpReader(*d, nullptr);
+        QVERIFY(held);
+        const MasterPage *kept = held->master(layout->id);
+        QVERIFY(kept);
+        int holdersKept = 0;
+        for (const ItemPtr &it : kept->items) holdersKept += it->role.startsWith(QLatin1String("ph:"));
+        QCOMPARE(holdersKept, holders);
+        QVERIFY(!kept->showMasterItems);
+        QCOMPARE(int(kept->items.size()), 9);
+        const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("holders.odp")));
+        QVERIFY2(r.back, qPrintable(r.error));
+        QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+    }
+
+    // The comments of a slide: a thread and each reply is one, and the reader takes up to a limit of them.
+    void anOdpSaveHoldsTheCommentsOfASlideToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.annotations = 6;
+        for (const int replies : {1, 2}) {
+            auto d = deck::newPresentation();
+            QVector<comments::Comment> list;
+            for (int i = 0; i < 3; ++i) {
+                comments::Comment c;
+                c.id = QStringLiteral("c%1").arg(i);
+                c.author = QStringLiteral("Pat");
+                c.text = QStringLiteral("thread %1").arg(i);
+                for (int k = 0; k < replies; ++k) c.replies.append(comments::CommentReply{QStringLiteral("r%1_%2").arg(i).arg(k), QStringLiteral("Pat"), QString(), QDateTime(), QStringLiteral("reply")});
+                list.append(c);
+            }
+            comments::setComments(*d->pages[0], list);
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("comments.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QVector<comments::Comment> back = comments::commentsOf(*r.back->pages[0]);
+            qint64 total = 0;
+            for (const comments::Comment &c : back) total += 1 + c.replies.size();
+            QCOMPARE(total, qint64(6));
+            const QStringList said = linesWith(r.saved, QStringLiteral("more comments and replies"));
+            if (replies == 1) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said, QStringList{QStringLiteral("Some slides hold more comments and replies than this kind of file keeps (6 on a slide). Comments and replies left out: 3.")});
+        }
+    }
+
+    // A save that cut master pages leaves the open presentation's masters, layouts, and the pages' links to them as they were.
+    void aHeldOdpSaveLeavesTheOpenMastersAsTheyWere()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.masters = 2;
+        lim.shapes = 9;
+        auto d = deck::newPresentation();
+        while (int(deck::layouts(*d).size()) < 9 * 4) QVERIFY(deck::addSlideMaster(*d));
+        for (const auto &m : d->masters)
+            if (deck::isSlideMaster(*m))
+                for (int i = 0; i < 12; ++i) {
+                    auto sh = std::make_shared<ShapeItem>();
+                    sh->rect = QRectF(10 + 5 * i, 10, 30, 20);
+                    m->items.push_back(sh);
+                }
+        d->pages.clear();
+        for (const auto &m : d->masters)
+            if (deck::isLayout(*m)) deck::addSlide(*d, *m);
+        auto describe = [&] {
+            QStringList out;
+            for (const auto &m : d->masters) out << QStringLiteral("%1/%2/%3/%4").arg(m->id, m->baseId).arg(m->items.size()).arg(m->showMasterItems);
+            for (const auto &p : d->pages) out << p->masterId;
+            return out;
+        };
+        const QStringList before = describe();
+        const QJsonObject json = d->snapshot().json;
+        const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("openmasters.odp")));
+        QVERIFY2(r.back, qPrintable(r.error));
+        QVERIFY(!linesWith(r.saved, QStringLiteral("master pages")).isEmpty());
+        QCOMPARE(describe(), before);
+        QVERIFY(d->snapshot().json == json);
     }
 };
 
