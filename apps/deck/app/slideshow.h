@@ -203,7 +203,7 @@ public:
     // The address the tip over the link under a point of the window shows (empty for none, and for a jump inside the presentation).
     QString tipAt(const QPointF &pos) const;
     // What a click on `link` does (see office/hyperlink.h).
-    void followLink(const QString &link);
+    void followLink(const QString &link, const std::function<void()> &went = {});
     // A click (or Enter) on the object `shape`, which has effects that wait for it: they play now, after the steps played. Returns whether they did.
     bool fireTrigger(int shape);
     // How many times triggers started effects on the slide being shown, since it was shown.
