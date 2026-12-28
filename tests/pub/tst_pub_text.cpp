@@ -24,6 +24,7 @@
 #include <QCheckBox>
 #include <QScopeGuard>
 #include "../withdialog.h"
+#include "../languageboxcheck.h"
 #include "../optionschecks.h"
 #include "app/theme.h"
 #include "../timing.h"
@@ -4750,6 +4751,56 @@ private Q_SLOTS:
         auto box = std::static_pointer_cast<jp::TextItem>(ed->newTextBox(QRectF(72, 72, 400, 200), QStringLiteral("x")));
         ed->addItem(box);
         runchecks::check(ed, box->id, box->storyId, runchecks::cases()[which], paragraphs, runs);
+    }
+
+    // Review > Set Proofing Language is the box the other apps have: every language a file can keep, by name, opened on the text's own. The choice marks the selected words only, is one step to undo, and
+    // "Do not check spelling" is a mark beside the language, which stays.
+    void setProofingLanguageOffersEveryLanguage()
+    {
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        auto box = std::static_pointer_cast<jp::TextItem>(ed->newTextBox(QRectF(72, 72, 400, 200), QStringLiteral("Szia and more words")));
+        ed->addItem(box);
+        ed->beginTextEdit(box->id);
+        QTextCursor word(ed->editDoc());
+        word.setPosition(4, QTextCursor::KeepAnchor);
+        ed->setCursor(word);
+        auto formatAt = [&](int pos) {
+            QTextCursor c(ed->isEditingText() ? ed->editDoc() : ed->doc()->storyDoc(box->storyId));   // (Undo ends the editing)
+            c.setPosition(pos + 1);
+            return c.charFormat();
+        };
+        const QString before = formatAt(0).stringProperty(jp::tp::Language), after = formatAt(8).stringProperty(jp::tp::Language);
+        QAction *language = w.act(QStringLiteral("rev.language"));
+        QVERIFY(language);
+        withDialog([&] { language->trigger(); }, QStringLiteral("languageDialog"), [&](QDialog *d) {
+            QCOMPARE(d->findChild<QListWidget *>(QStringLiteral("languages"))->currentItem()->data(Qt::UserRole).toString(), QStringLiteral("en-US"));
+            checkLanguageBox(d);
+            chooseInLanguageBox(d, QStringLiteral("hu-HU"));
+        });
+        QCOMPARE(formatAt(0).stringProperty(jp::tp::Language), QStringLiteral("hu-HU"));
+        QVERIFY(!formatAt(0).boolProperty(jp::tp::NoProof));
+        QCOMPARE(formatAt(8).stringProperty(jp::tp::Language), after);
+        // opened again it is on the text's language, and the check box keeps it
+        withDialog([&] { language->trigger(); }, QStringLiteral("languageDialog"), [&](QDialog *d) {
+            QCOMPARE(d->findChild<QListWidget *>(QStringLiteral("languages"))->currentItem()->data(Qt::UserRole).toString(), QStringLiteral("hu-HU"));
+            d->findChild<QCheckBox *>(QStringLiteral("doNotCheck"))->setChecked(true);
+        });
+        QCOMPARE(formatAt(0).stringProperty(jp::tp::Language), QStringLiteral("hu-HU"));
+        QVERIFY(formatAt(0).boolProperty(jp::tp::NoProof));
+        // Cancel changes nothing
+        const int steps = ed->undoStack()->index();
+        withDialog([&] { language->trigger(); }, QStringLiteral("languageDialog"), [&](QDialog *d) {
+            QVERIFY(d->findChild<QCheckBox *>(QStringLiteral("doNotCheck"))->isChecked());
+            chooseInLanguageBox(d, QStringLiteral("pl-PL"));
+        }, false);
+        QCOMPARE(ed->undoStack()->index(), steps);
+        QCOMPARE(formatAt(0).stringProperty(jp::tp::Language), QStringLiteral("hu-HU"));
+        ed->undo();
+        QVERIFY(!formatAt(0).boolProperty(jp::tp::NoProof));
+        QCOMPARE(formatAt(0).stringProperty(jp::tp::Language), QStringLiteral("hu-HU"));
+        ed->undo();
+        QCOMPARE(formatAt(0).stringProperty(jp::tp::Language), before);
     }
 
 };

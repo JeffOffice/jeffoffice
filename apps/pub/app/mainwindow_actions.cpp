@@ -29,6 +29,7 @@
 #include "app/replacefonts.h"
 #include "core/svg.h"
 #include "app/toc.h"
+#include "app/translate.h"
 
 #include "app/dialogs.h"
 #include "app/textoptions.h"
@@ -52,7 +53,6 @@
 #include "render/shapes.h"
 #include "render/textart.h"
 #include "templates/templates.h"
-#include "text/dictionaries.h"
 #include "text/opentype.h"
 #include "text/textprops.h"
 
@@ -933,26 +933,15 @@ void MainWindow::createActions()
         QDesktopServices::openUrl(url);
     });
     mk("rev.language", tr("Set Proofing Language…"), "globe", QKeySequence(), [this] {
-        // The languages with dictionaries, by name, starting at the text's own.
-        const QVector<dict::Language> &langs = dict::languages();
-        QStringList names;
-        for (const dict::Language &l : langs) names << l.name;
-        names << tr("Do not check spelling");
+        // (text with no language of its own is US English)
         const QTextCharFormat now = m_ed->currentCharFormat();
-        int current = 0;
-        for (int i = 0; i < langs.size(); ++i)
-            if (langs[i].code == dict::match(now.stringProperty(tp::Language))) current = i;
-        if (now.boolProperty(tp::NoProof)) current = int(names.size()) - 1;
-        bool ok = false;
-        const QString pick = QInputDialog::getItem(this, tr("Language"), tr("Mark selected text as:"), names, current, false, &ok);
-        if (!ok) return;
-        const int i = int(names.indexOf(pick));
+        const QString own = now.stringProperty(tp::Language);
+        QString tag;
+        bool noProof = false;
+        if (!jp::languageDialog(this, own.isEmpty() ? QStringLiteral("en-US") : own, now.boolProperty(tp::NoProof), &tag, &noProof)) return;
         QTextCharFormat f;
-        if (i >= langs.size()) f.setProperty(tp::NoProof, true);
-        else {
-            f.setProperty(tp::Language, langs[i].code);
-            f.setProperty(tp::NoProof, false);
-        }
+        f.setProperty(tp::Language, tag);
+        f.setProperty(tp::NoProof, noProof);
         m_ed->mergeCharFormat(f, tr("Language"));
     });
     mk("rev.designChecker", tr("Run Design Checker"), "shield-check", QKeySequence(), [this] { showTaskPane("designchecker"); });
