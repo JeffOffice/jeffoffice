@@ -1658,7 +1658,8 @@ void SlideShow::followClick(const deck::LinkArea &area)
     followLink(link, [this, media, stops] {
         if (media.isEmpty() && !stops) return;
         m_sounds->beginStep();
-        if (stops) m_sounds->cue({deck::SoundKind::StopPrevious, QString(), 0});
+        // A sound that plays stops the one before it, so that clicks never pile sounds up.
+        m_sounds->cue({deck::SoundKind::StopPrevious, QString(), 0});
         if (!media.isEmpty()) m_sounds->cue({deck::SoundKind::File, media, 0});
     });
 }
