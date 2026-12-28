@@ -1246,21 +1246,38 @@ static double sidePictureScale(const WriteDoc &doc, double width, double height)
     return std::min({1.0, sec.pageSize().width() / width, (sec.pageSize().height() - sec.margins.top() - sec.margins.bottom()) * kHeaderPictureHeightShare / height});
 }
 
-// The vertical place of a floating object, with its top edge `raise` points higher (a negative number: lower), kept on the page.
-// Empty when the place is a word (top, center, bottom) or is not an offset: it is then left as it is.
-static QByteArray raisedPosV(const QByteArray &posV, double raise, double topMargin)
+// The vertical place of a floating object, with its top edge `raise` points higher (a negative number: lower). Empty when the place is a word (top, center, bottom) or is not an offset: it
+// is then left as it is. (How high it may go is for the caller: it knows where the object is on its page.)
+static QByteArray raisedPosV(const QByteArray &posV, double raise)
 {
-    static const QRegularExpression from(QStringLiteral("relativeFrom=\"([^\"]*)\"")), offset(QStringLiteral("(<(?:[A-Za-z0-9_.-]+:)?posOffset>\\s*)(-?[0-9]{1,12})(\\s*<)"));
+    static const QRegularExpression offset(QStringLiteral("(<(?:[A-Za-z0-9_.-]+:)?posOffset>\\s*)(-?[0-9]{1,12})(\\s*<)"));
     const QString text = QString::fromUtf8(posV);
     const auto o = offset.match(text);
     if (!o.hasMatch()) return QByteArray();
-    const auto f = from.match(text);
-    const QString frame = f.hasMatch() ? f.captured(1) : QStringLiteral("paragraph");
     const double now = o.captured(2).toDouble() / kEmuPerPoint;
-    // (Off the top of the page: a place from the page itself or its margin is kept on it; one from a paragraph or a line has no top the page is known by here.)
-    const double floor = frame == QLatin1String("page") ? 0 : frame == QLatin1String("margin") ? -topMargin : -kMostPictureOffset;
-    const double next = std::max(now - raise, std::min(floor, now));
+    const double next = std::clamp(now - raise, -kMostPictureOffset, kMostPictureOffset);
     return text.left(o.capturedStart(2)).toUtf8() + QByteArray::number(qint64(std::llround(next * kEmuPerPoint))) + text.mid(o.capturedEnd(2)).toUtf8();
+}
+
+std::optional<double> pictureTopOnPage(WriteDoc &doc, int position)
+{
+    const QTextDocument *story = doc.story();
+    if (!story || doc.pictureStory() != story || position < 0 || position >= story->characterCount() - 1) return std::nullopt;
+    const int id = charFormatAt(story, position).intProperty(flow::fp::AnchorId);
+    if (id <= 0) return std::nullopt;
+    flow::Paginator &pager = doc.pager();
+    const int page = pager.pageOfPosition(position);
+    for (const int candidate : {page, page - 1, page + 1}) {
+        if (candidate < 0) continue;
+        pager.paginate(candidate);
+        if (candidate >= pager.pagesKnown()) continue;
+        const std::unique_ptr<flow::MaterializedPage> made = pager.materialize(candidate);
+        if (!made || !made->doc || made->doc->pages.isEmpty()) continue;
+        const QString prefix = QStringLiteral("flow-object-%1-%2-").arg(made->doc->pages[0]->id).arg(id);
+        for (const auto &it : made->doc->pages[0]->items)
+            if (it->id.startsWith(prefix)) return it->rect.top();
+    }
+    return std::nullopt;
 }
 
 bool setPictureBox(WriteDoc &doc, int position, double width, double height, const std::optional<QPointF> &pageTopLeft, bool keepGlue, double raiseTop)
@@ -1301,8 +1318,7 @@ bool setPictureBox(WriteDoc &doc, int position, double width, double height, con
             m.posV = posV;
         }
         if (raiseTop != 0 && m.floating && !pageTopLeft) {
-            const flow::Section &sec = doc.flow().section(doc.sectionAt(position));
-            const QByteArray raised = raisedPosV(m.posV, raiseTop, sec.margins.top());
+            const QByteArray raised = raisedPosV(m.posV, raiseTop);
             if (!raised.isEmpty() && raised != m.posV) {
                 m.posV = raised;
                 changed = true;
@@ -2968,7 +2984,7 @@ QVector<QByteArray> boxChildrenRaw(const QByteArray &inner)
 
 } // namespace
 
-bool setTextBoxStory(WriteDoc &doc, int position, QTextDocument *story, bool *refused, const QVector<bool> *changed, QTextDocument *in)
+bool setTextBoxStory(WriteDoc &doc, int position, QTextDocument *story, bool *refused, const QVector<bool> *changed, QTextDocument *in, bool typing)
 {
     if (refused) *refused = false;
     if (!story) return false;
@@ -3008,7 +3024,7 @@ bool setTextBoxStory(WriteDoc &doc, int position, QTextDocument *story, bool *re
         return true;
     }, false, in);
     if (!done && refused && !doc.pictureNotice.isEmpty()) *refused = true;
-    if (done && !in) fitTextBoxToWords(doc, position);
+    if (done && !in) fitTextBoxToWords(doc, position, typing);
     return done;
 }
 

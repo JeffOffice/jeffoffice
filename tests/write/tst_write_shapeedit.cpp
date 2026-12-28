@@ -819,6 +819,163 @@ private Q_SLOTS:
         QVERIFY(pictureAt(*doc, doc->story(), 0).top >= -0.01);
     }
 
+    // Where the shape is set from: its offset down from the page, the margin, the top margin, the paragraph, or the line.
+    static bool setShapeFrom(WriteDoc *doc, const QString &from, double offset)
+    {
+        PicturePosition place;
+        if (!picturePositionAt(*doc, doc->story(), 0, &place)) return false;
+        place.vFrom = from;
+        place.vAlign.clear();
+        place.vOffset = offset;
+        place.vAsInFile = false;
+        return setPicturePosition(*doc, 0, place);
+    }
+
+    // A shape set to fit its text never rises above the top of its page while words are typed, whatever its place is measured from; what does not fit above it grows downward.
+    void aShapeNeverRisesAboveTheTopOfItsPageWhateverItIsPlacedFrom_data()
+    {
+        QTest::addColumn<QString>("from");
+        QTest::addColumn<double>("offset");
+        QTest::newRow("page") << QStringLiteral("page") << 20.0;
+        QTest::newRow("margin") << QStringLiteral("margin") << 5.0;
+        QTest::newRow("top margin") << QStringLiteral("topMargin") << 20.0;
+        QTest::newRow("paragraph") << QStringLiteral("paragraph") << 5.0;
+        QTest::newRow("line") << QStringLiteral("line") << 5.0;
+    }
+    void aShapeNeverRisesAboveTheTopOfItsPageWhateverItIsPlacedFrom()
+    {
+        QFETCH(QString, from);
+        QFETCH(double, offset);
+        WriteWindow w;
+        WriteDoc *doc = growShape(w, 20, 2, 300);
+        QVERIFY(doc);
+        QVERIFY(setShapeFrom(doc, from, offset));
+        w.view()->refresh();
+        w.view()->selectPicture(0);
+        const std::optional<double> start = pictureTopOnPage(*doc, 0);
+        QVERIFY(start && *start > 0.5);
+        QVERIFY(w.view()->beginShapeTextEdit());
+        ShapeTextEdit *edit = w.view()->shapeEditor();
+        QTest::keyClicks(edit, QStringLiteral("abc"));
+        const PictureInfo first = pictureAt(*doc, doc->story(), 0);
+        double lowest = 1e9;
+        for (int line = 0; line < 14; ++line) {
+            QTest::keyClick(edit, Qt::Key_Return);
+            QTest::keyClicks(edit, QStringLiteral("abc"));
+            const std::optional<double> now = pictureTopOnPage(*doc, 0);
+            QVERIFY(now);
+            lowest = std::min(lowest, *now);
+        }
+        const PictureInfo tall = pictureAt(*doc, doc->story(), 0);
+        const double grown = tall.height - first.height;
+        QVERIFY2(grown > *start + 20, qPrintable(QStringLiteral("it grew %1, from %2 down the page").arg(grown).arg(*start)));
+        QVERIFY2(lowest >= -0.01, qPrintable(QStringLiteral("the shape rose to %1 points on its page").arg(lowest)));
+        QVERIFY2(std::abs(*pictureTopOnPage(*doc, 0)) < 0.5, "the shape did not come to the top of the page");
+        QVERIFY(w.view()->endShapeTextEdit(true));
+        const std::optional<double> done = pictureTopOnPage(*doc, 0);
+        QVERIFY(done && *done >= -0.01);
+    }
+
+    // A shape that is turned, flipped down, or has turned words grows as it did before the anchor rule: its top stays where it was put, whatever its words are anchored to.
+    void aShapeThatIsTurnedFlippedOrVerticalKeepsItsTopWhenWordsAreTyped_data()
+    {
+        QTest::addColumn<int>("how");
+        QTest::newRow("turned") << 0;
+        QTest::newRow("flipped down") << 1;
+        QTest::newRow("turned words") << 2;
+    }
+    void aShapeThatIsTurnedFlippedOrVerticalKeepsItsTopWhenWordsAreTyped()
+    {
+        QFETCH(int, how);
+        WriteWindow w;
+        WriteDoc *doc = growShape(w, 20, 2, 300);
+        QVERIFY(doc);
+        if (how == 0) QVERIFY(setShapeRotation(*doc, 0, 25));
+        if (how == 1) QVERIFY(flipObject(*doc, 0, false));
+        if (how == 2) QVERIFY(setTextBoxDirection(*doc, 0, TextDirection::Rotate90));
+        w.view()->refresh();
+        w.view()->selectPicture(0);
+        const PictureInfo first = pictureAt(*doc, doc->story(), 0);
+        QVERIFY(w.view()->beginShapeTextEdit());
+        ShapeTextEdit *edit = w.view()->shapeEditor();
+        for (int line = 0; line < 6; ++line) {
+            if (line) QTest::keyClick(edit, Qt::Key_Return);
+            QTest::keyClicks(edit, QStringLiteral("abc"));
+        }
+        const PictureInfo tall = pictureAt(*doc, doc->story(), 0);
+        QVERIFY2(how == 2 || tall.height > first.height + 5, "the shape did not grow");
+        QVERIFY2(std::abs(tall.top - first.top) < 0.01, qPrintable(QStringLiteral("the top moved to %1 from %2").arg(tall.top).arg(first.top)));
+        QVERIFY(w.view()->endShapeTextEdit(true));
+        QVERIFY2(std::abs(pictureAt(*doc, doc->story(), 0).top - first.top) < 0.01, "the top moved when the edit ended");
+    }
+
+    // A fit that is not typing (the choice to fit is made on a shape that has its words) keeps the top the person put, whatever the words are anchored to.
+    void aShapeMadeToFitItsTextKeepsItsTopWhateverItsAnchor_data()
+    {
+        QTest::addColumn<int>("anchor");
+        QTest::newRow("middle") << 1;
+        QTest::newRow("bottom") << 2;
+    }
+    void aShapeMadeToFitItsTextKeepsItsTopWhateverItsAnchor()
+    {
+        QFETCH(int, anchor);
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        QString err;
+        w.setDocument(WriteDoc::fromDocx(makeDocx(), &err), QString());
+        WriteDoc *doc = w.document();
+        QTextCursor at(doc->story());
+        at.setPosition(0);
+        QVERIFY(insertShapeAt(*doc, at, QStringLiteral("rect"), QPointF(100, 300), QPointF(340, 320)) == PictureResult::Ok);
+        QVERIFY(setTextBoxText(*doc, 0, {QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c"), QStringLiteral("d"), QStringLiteral("e"), QStringLiteral("f")}));
+        const PictureInfo first = pictureAt(*doc, doc->story(), 0);
+        office::TextBodyOptions options = textBoxOptions(*doc, 0);
+        options.anchor = anchor;
+        options.fit = office::TextBodyOptions::Fit::Grow;
+        QVERIFY(setTextBoxOptions(*doc, 0, options));
+        const PictureInfo now = pictureAt(*doc, doc->story(), 0);
+        QVERIFY2(now.height > first.height + 20, qPrintable(QStringLiteral("it did not grow: %1 from %2").arg(now.height).arg(first.height)));
+        QVERIFY2(std::abs(now.top - first.top) < 0.01, qPrintable(QStringLiteral("the top moved to %1 from %2").arg(now.top).arg(first.top)));
+    }
+
+    // A file opened with a shape that fits its text, anchored at the middle or the bottom, whose saved size is not what its words need here, shows it where the file puts it.
+    void openingAFileWithFittedShapesAnchoredAtTheMiddleAndBottomMovesNothing_data()
+    {
+        QTest::addColumn<int>("anchor");
+        QTest::newRow("top") << 0;
+        QTest::newRow("middle") << 1;
+        QTest::newRow("bottom") << 2;
+    }
+    void openingAFileWithFittedShapesAnchoredAtTheMiddleAndBottomMovesNothing()
+    {
+        QFETCH(int, anchor);
+        QByteArray file;
+        PictureInfo saved;
+        {
+            WriteWindow w;
+            WriteDoc *doc = growShape(w, 20, anchor, 300);
+            QVERIFY(doc);
+            QVERIFY(setTextBoxText(*doc, 0, {QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c"), QStringLiteral("d"), QStringLiteral("e"), QStringLiteral("f")}));
+            QVERIFY(setPictureBox(*doc, 0, 240, 30, std::nullopt));   // (the saved height is not what the words need)
+            saved = pictureAt(*doc, doc->story(), 0);
+            file = doc->toDocx();
+        }
+        WriteWindow second;
+        second.setNotifier([](const QString &, const QString &) {});
+        second.resize(1100, 800);
+        second.show();
+        QString err;
+        second.setDocument(WriteDoc::fromDocx(file, &err), QString());
+        QVERIFY2(second.document(), qPrintable(err));
+        second.view()->refresh();
+        const PictureInfo opened = pictureAt(*second.document(), second.document()->story(), 0);
+        QVERIFY(opened.valid);
+        QVERIFY2(std::abs(opened.top - saved.top) < 0.01 && std::abs(opened.height - saved.height) < 0.01, qPrintable(QStringLiteral("opened at %1 with %2, saved at %3 with %4").arg(opened.top).arg(opened.height).arg(saved.top).arg(saved.height)));
+        QCOMPARE(second.document()->toDocx(), file);
+    }
+
     // A take-back of the editor's own typing, and a step another command made, in the middle of the edit: the typing before and after the take-back is still one step of Undo, and a new edit starts a new one.
     void aShapeTypedInOneSessionIsOneStepOfUndoWhateverHappensInTheEdit()
     {

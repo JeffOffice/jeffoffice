@@ -160,6 +160,8 @@ bool setPictureSize(WriteDoc &doc, int position, double width, double height);
 // The size and the place (the picture's top left corner on the page) in one step; with no place, only the size; with no size (0), only the place. `raiseTop` (points, with no place given): a
 // floating object set by an offset has its top edge that much higher (lower, if negative) as the size changes, kept on the page.
 bool setPictureBox(WriteDoc &doc, int position, double width, double height, const std::optional<QPointF> &pageTopLeft, bool keepGlue = false, double raiseTop = 0);
+// Where the top edge of a floating object of the body text is on its page, in points from the page's top (none when the object is not set at a place on a page).
+std::optional<double> pictureTopOnPage(WriteDoc &doc, int position);
 bool setPictureWrap(WriteDoc &doc, int position, PictureWrap wrap);
 // Where the text goes beside a square or tight wrap (a picture in line, behind, or in front of the text has no side: false). One step; false when it makes no difference.
 bool setPictureWrapSide(WriteDoc &doc, int position, PictureWrapSide side);
@@ -419,7 +421,8 @@ std::unique_ptr<QTextDocument> textBoxStory(WriteDoc &doc, int position, bool *t
 // `changed`, if given, says for each paragraph of the story whether its words were changed: the paragraphs that were not stay as the file wrote them (their bookmarks, revision marks, and content
 // controls), when the box has as many paragraphs as the story.
 // `in`: the story the box's object is in, when it is not the text (a header or a footer).
-bool setTextBoxStory(WriteDoc &doc, int position, QTextDocument *story, bool *refused = nullptr, const QVector<bool> *changed = nullptr, QTextDocument *in = nullptr);
+// `typing`: the words are being typed (or the edit ends), so a shape that fits its words grows away from where they are anchored (see fitTextBoxToWords).
+bool setTextBoxStory(WriteDoc &doc, int position, QTextDocument *story, bool *refused = nullptr, const QVector<bool> *changed = nullptr, QTextDocument *in = nullptr, bool typing = false);
 // How the object sets its words: where they sit up and down ("t", "ctr", or "b"), whether the lines break at its width, whether they shrink to fit, and the room kept round them, in points.
 struct TextBoxLook {
     QString anchor = QStringLiteral("t");

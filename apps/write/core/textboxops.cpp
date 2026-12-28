@@ -305,7 +305,7 @@ bool setTextBoxOptions(WriteDoc &doc, int position, const office::TextBodyOption
     return true;
 }
 
-bool fitTextBoxToWords(WriteDoc &doc, int position)
+bool fitTextBoxToWords(WriteDoc &doc, int position, bool typing)
 {
     QTextDocument *story = doc.story();
     Inline atom;
@@ -320,12 +320,17 @@ bool fitTextBoxToWords(WriteDoc &doc, int position)
     // (Turned words run along the shape's height, so what they need is its width.)
     const bool turned = textBoxDirection(doc, position) != TextDirection::Horizontal;
     if (std::abs(need - (turned ? info.width : info.height)) <= 0.5) return false;
-    // (A shape grows away from where its words are anchored; one that is turned keeps its top, since the turn is about its center.)
+    // (Typed words: a shape grows away from where its words are anchored; one that is turned or flipped keeps its top, since the turn is about its center.)
     double raise = 0;
-    if (!turned && info.rotation == 0 && info.floating) {
+    if (typing && !turned && info.rotation == 0 && !info.flipV && info.floating) {
         const QString anchor = textBoxLook(doc, position).anchor;
         const int where = anchor == QLatin1String("b") ? 2 : anchor == QLatin1String("ctr") ? 1 : 0;
         raise = -(office::topAfterFit(0, info.height, need, where, -1e9));
+        // (Never above the top of the page, whatever the place is measured from: where the shape is on its page says how far it can rise; where that is not known, it does not rise.)
+        if (raise > 0) {
+            const std::optional<double> onPage = pictureTopOnPage(doc, position);
+            raise = onPage ? std::min(raise, std::max(*onPage, 0.0)) : 0;
+        }
     }
     return setPictureBox(doc, position, turned ? need : info.width, turned ? info.height : need, std::nullopt, false, raise);
 }
