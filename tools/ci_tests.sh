@@ -204,6 +204,9 @@ while read -r ID N SHARD ARGS; do
     # (the seconds of each test class, to deal the classes by: WEIGHTS below)
     grep -a '^CLASSTIME ' "$ID.log" 2>/dev/null | tr -d '\r' | sort -k3 -n -r | head -12 | sed "s/^/$ID /"
     if [ "$ncode" -ne 0 ]; then echo "--- $ID.log (the end)"; tail -60 "$ID.log"; fi
+    # (a program that ended in the middle of a test class: QtTest writes the class's results to <part>-results.txt.part, and tests/testrunner.cpp adds that file to the results only when the class has
+    # ended, so the end of it says which test function was running. It is there only after such an end.)
+    if [ "$ncode" -ne 0 ] && [ -s "$ID-results.txt.part" ]; then echo "--- $ID-results.txt.part (the end: the class that was running when the program ended)"; tail -40 "$ID-results.txt.part"; fi
     # (the program was given up on: its name on a line of its own, for whoever reads the job's summary)
     if grep -aq '^TIMED OUT: ' "$ID.log" 2>/dev/null; then echo "TIMED OUT: $N (part $ID)"; fi
     # (macOS test job only, JO_RETRY_ONCE=1: a program that failed runs ONE more time; passing the second time lists its first failures as RETRIED-PASSED
