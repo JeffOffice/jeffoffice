@@ -1167,7 +1167,7 @@ private Q_SLOTS:
         QVERIFY2(!same.isEmpty(), qPrintable(err));
         const QStringList now = savedNotesMaster(plain, [](deck::NotesMaster *x) { x->frame = false; }, &err);
         QVERIFY2(!now.isEmpty(), qPrintable(err));
-        QVERIFY(same.join(QLatin1Char('\n')).contains(QLatin1String("/ln@w=12700")) && !now.join(QLatin1Char('\n')).contains(QLatin1String("/ln@w=12700")));
+        QVERIFY(same.join(QLatin1Char('\n')).contains(QLatin1String("/ln@w=12700")) && now.join(QLatin1Char('\n')).contains(QLatin1String("/ln@w=12700")));   // (off: the width stays, the fill is none)
         QVERIFY(now.join(QLatin1Char('\n')).contains(QLatin1String("/noFill@")));
         for (const QString &line : now)
             if (!same.contains(line)) QVERIFY2(line.contains(QLatin1String("/ln")) || line.contains(QLatin1String("/ln[")), qPrintable(line));
