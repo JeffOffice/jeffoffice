@@ -47,10 +47,13 @@ concurrency:
 
 jobs:
   # A commit is built and tested whole once. A landing runs this workflow by hand on a ci/ branch at the very commit it then pushes to main; until
-  # November 19, 2026, the push built and tested that commit a second time on every system, 25 minutes or more that the next landing waited for. This job
-  # looks for a run that ended in success at this commit (for a push: one started by hand; for a timed run: an earlier timed one) and, when there is one,
-  # the jobs below are skipped and the run ends green in a minute. Anything else (a pull request, a run started by hand, a commit no run has passed, a
-  # failed look-up) builds and tests as before.
+  # November 19, 2026, the push built and tested that commit a second time on every system, 25 minutes or more that the next landing waited for. Since
+  # December 28, 2026, main is fed only by the merge queue, and the commit the queue tests is the very commit that lands (the same sha), so the push built
+  # and tested it a second time again, and took the one Windows test machine from the queue. This job looks for a run that ended in success at this
+  # commit (for a push: first one of the merge queue, then one started by hand; for a timed run: an earlier timed one) and, when there is one, the jobs
+  # below are skipped and the run ends green in a minute. A merge queue run counts only when it built and tested itself: one of its build jobs ended in
+  # success (a merge queue run always does, because the look-up below gives it "" and builds; that must stay so). Anything else (a pull request, a run
+  # started by hand, a commit no run has passed, a failed look-up) builds and tests as before.
   passed:
     name: already passed?
     runs-on: ubuntu-24.04
@@ -65,36 +68,53 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           case "${{ github.event_name }}" in
-            push) kind=workflow_dispatch ;;
-            schedule) kind=schedule ;;
-            # (the merge queue's commit is new: always built and tested)
-            merge_group) kind="" ;;
-            *) kind="" ;;
+            push) kinds="merge_group workflow_dispatch" ;;
+            schedule) kinds=schedule ;;
+            # (the merge queue's commit is new: always built and tested. A push counts a merge queue run as whole only because of this line: keep it)
+            merge_group) kinds="" ;;
+            *) kinds="" ;;
           esac
           run=""
-          if [ -n "$kind" ]; then
+          kind=""
+          failed=""
+          for k in $kinds; do
             # (only a plain run id counts as an answer: an error body, an HTML page, or several lines is "no answer", tried again a few times, and then
             # means "no whole run found", so that the commit is built and tested; text must never reach the output file)
             ok=""
             for try in 1 2 3; do
-              ans=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?head_sha=${{ github.sha }}&event=$kind&status=success&per_page=20" \
+              ans=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?head_sha=${{ github.sha }}&event=$k&status=success&per_page=20" \
                       --jq '[.workflow_runs[] | select(.id != ${{ github.run_id }} and ((.display_title // "") | startswith("cache refresh ") | not))][0].id // empty' 2>/dev/null) && st=0 || st=$?
               if [ "$st" = 0 ]; then
                 if [ -z "$ans" ]; then ok=1; break; fi
                 case "$ans" in
                   *[!0-9]*) ;;
-                  *) run=$ans; ok=1; break ;;
+                  *)
+                    ok=1
+                    if [ "$k" = merge_group ]; then
+                      # (a merge queue run that itself skipped its jobs built nothing: one build job must have ended in success; no answer, or an
+                      # answer that is not a plain number, counts as "not whole")
+                      n=$(gh api "repos/${{ github.repository }}/actions/runs/$ans/jobs?filter=latest&per_page=100" \
+                            --jq '[.jobs[] | select((.name | startswith("build (")) and .conclusion == "success")] | length' 2>/dev/null) || n=""
+                      case "$n" in ""|*[!0-9]*|0) ;; *) run=$ans ;; esac
+                    else
+                      run=$ans
+                    fi
+                    break ;;
                 esac
               fi
               if [ "$try" != 3 ]; then sleep 5; fi
             done
-            if [ -z "$ok" ]; then echo "::notice::The look-up for an earlier whole run failed three times: this commit is built and tested."; fi
-          fi
+            if [ -z "$ok" ]; then failed=1; fi
+            if [ -n "$run" ]; then kind=$k; break; fi
+          done
+          if [ -n "$failed" ] && [ -z "$run" ]; then echo "::notice::The look-up for an earlier whole run failed three times: this commit is built and tested."; fi
+          what=$kind
+          if [ "$kind" = merge_group ]; then what="merge queue"; fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           if [ -n "$run" ]; then
             # (S96: the skip is said where people and tools read it: the fixed line, the summary's first line, and the notice; lead/ciskips.sh)
-            echo "TESTS-SKIPPED already-passed run-$run whole $kind run $run of this commit (same runners and systems), not built or tested again here"
-            { echo "TESTS-SKIPPED already-passed run-$run whole $kind run $run of this commit (same runners and systems), not built or tested again here"; echo; } >> "$GITHUB_STEP_SUMMARY"
+            echo "TESTS-SKIPPED already-passed run-$run whole $what run $run of this commit (same runners and systems), not built or tested again here"
+            { echo "TESTS-SKIPPED already-passed run-$run whole $what run $run of this commit (same runners and systems), not built or tested again here"; echo; } >> "$GITHUB_STEP_SUMMARY"
             echo "::notice::TESTS-SKIPPED: run $run built and tested this commit whole: it is not built again."
           else
             echo "No whole run of this commit yet: building and testing."
