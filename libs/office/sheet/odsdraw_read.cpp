@@ -50,6 +50,7 @@ struct Placed {
     bool inCell = false;
     quint32 row = 0, col = 0;
     bool hasEnd = false, cellAnchored = false;
+    bool unlocked = false;                 // its style says style:protect="none" (a protected sheet lets it be changed); a style that says nothing, or protects, leaves it locked
     quint32 endCol = 0, endRow = 0;
     qint64 endX = 0, endY = 0;
 };
@@ -980,6 +981,7 @@ private:
                 }
             }
             p->cellAnchored = n->attrs.value(QStringLiteral("draw:anchor-type")) == QLatin1String("cell");
+            p->unlocked = style(QStringLiteral("graphic"), n->attrs.value(QStringLiteral("draw:style-name"))).value(QStringLiteral("graphic:style:protect")).trimmed() == QLatin1String("none");
         }
         return true;
     }
@@ -1042,14 +1044,15 @@ private:
                + "</xdr:row><xdr:rowOff>" + QByteArray::number(p.rowOff) + "</xdr:rowOff></xdr:" + tag + ">";
     }
 
-    static QByteArray anchorXml(const DrawingAnchor &a, const QByteArray &element)
+    static QByteArray anchorXml(const DrawingAnchor &a, const QByteArray &element, bool unlocked = false)
     {
+        const QByteArray client = unlocked ? "<xdr:clientData fLocksWithSheet=\"0\"/>" : "<xdr:clientData/>";
         const QByteArray spaces = " xmlns:xdr=\"http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
                                   "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
-        if (a.kind == AnchorKind::TwoCell) return "<xdr:twoCellAnchor" + spaces + ">" + pointXml("from", a.from) + pointXml("to", a.to) + element + "<xdr:clientData/></xdr:twoCellAnchor>";
+        if (a.kind == AnchorKind::TwoCell) return "<xdr:twoCellAnchor" + spaces + ">" + pointXml("from", a.from) + pointXml("to", a.to) + element + client + "</xdr:twoCellAnchor>";
         const QByteArray ext = "<xdr:ext cx=\"" + QByteArray::number(a.cx) + "\" cy=\"" + QByteArray::number(a.cy) + "\"/>";
-        if (a.kind == AnchorKind::OneCell) return "<xdr:oneCellAnchor" + spaces + ">" + pointXml("from", a.from) + ext + element + "<xdr:clientData/></xdr:oneCellAnchor>";
-        return "<xdr:absoluteAnchor" + spaces + "><xdr:pos x=\"" + QByteArray::number(a.x) + "\" y=\"" + QByteArray::number(a.y) + "\"/>" + ext + element + "<xdr:clientData/></xdr:absoluteAnchor>";
+        if (a.kind == AnchorKind::OneCell) return "<xdr:oneCellAnchor" + spaces + ">" + pointXml("from", a.from) + ext + element + client + "</xdr:oneCellAnchor>";
+        return "<xdr:absoluteAnchor" + spaces + "><xdr:pos x=\"" + QByteArray::number(a.x) + "\" y=\"" + QByteArray::number(a.y) + "\"/>" + ext + element + client + "</xdr:absoluteAnchor>";
     }
 
     void write(const std::vector<Placed> &placed)
@@ -1094,7 +1097,7 @@ private:
                                          + "\" descr=\"" + xmlText(p.description).toUtf8() + "\" title=\"" + xmlText(p.title).toUtf8()
                                          + "\"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"0\" cy=\"0\"/></xdr:xfrm><a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">"
                                            "<c:chart xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\" r:id=\"" + id.toUtf8() + "\"/></a:graphicData></a:graphic></xdr:graphicFrame>";
-                m_out->anchors.push_back(anchorXml(anchorOf(p), frame));
+                m_out->anchors.push_back(anchorXml(anchorOf(p), frame, p.unlocked));
                 m_out->rels.push_back({id, -1, p.chart});
                 ++chartNumber;
                 continue;
@@ -1112,7 +1115,7 @@ private:
             }
             element.replace("<p:", "<xdr:").replace("</p:", "</xdr:");
             element.replace("<xdr:nvPr/>", "");
-            QByteArray anchor = anchorXml(anchorOf(p), element);
+            QByteArray anchor = anchorXml(anchorOf(p), element, p.unlocked);
             if (p.object >= 0) {
                 // (the object this picture stands for: named in the picture's extension list, through a relationship of the drawing)
                 const QByteArray id = "rIdO" + QByteArray::number(p.object + 1);

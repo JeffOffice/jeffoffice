@@ -236,6 +236,31 @@ private Q_SLOTS:
         QCOMPARE(r.sheet.importedDrawing.media[0].bytes, png);
     }
 
+    // The Locked mark of an object (a protected sheet keeps a locked one as it is) goes into an .ods as the object's protection and comes back: a locked picture, an unlocked shape, a locked text box,
+    // and an unlocked text box, each as it was.
+    void theLockedMarkOfAnObjectSurvivesAnOds()
+    {
+        const QByteArray png = pngBytes(8, 4, QColor(200, 30, 30));
+        const QString off = QStringLiteral("<xdr:clientData fLocksWithSheet=\"0\"/>");
+        const QString on = QStringLiteral("<xdr:clientData/>");
+        QString picture = twoCell(1, 2, 4, 6, pictureXml(2, QStringLiteral("rId1"), QStringLiteral("Logo"), QStringLiteral("a red logo")));
+        QString shape = twoCell(0, 0, 3, 3, shapeElement(3, QStringLiteral("Free")));
+        QString box = oneCell(5, 5, 1828800, 457200, textBoxXml(4, QStringLiteral("Kept"), QStringLiteral("words")));
+        QString freeBox = oneCell(8, 8, 1828800, 457200, textBoxXml(5, QStringLiteral("Loose"), QStringLiteral("more words")));
+        shape.replace(on, off);
+        freeBox.replace(on, off);
+        Saved s;
+        QString why;
+        QVERIFY2(saveAsOds(xlsxWith(picture + shape + box + freeBox, {imageTarget(QStringLiteral("rId1"), 1, png)}), &s, &why), qPrintable(why));
+        const QByteArray content = s.parts.value(QStringLiteral("content.xml"));
+        QCOMPARE(content.count("style:protect=\"none\""), 2);
+        QVERIFY(content.contains("style:protect=\"position size\""));
+        Read r;
+        QVERIFY2(readOds(s.ods, &r, &why), qPrintable(why));
+        QCOMPARE(r.drawing.objects.size(), 4);
+        for (const DrawingObject &o : std::as_const(r.drawing.objects)) QCOMPARE(o.locked, o.name == QStringLiteral("Logo") || o.name == QStringLiteral("Kept"));
+    }
+
     // A shape with a fill, an outline, and words; a text box; and the order they are drawn in (the first is at the back).
     void shapesAndTextBoxesKeepTheirLookAndOrder()
     {
