@@ -2,9 +2,12 @@
 
 #include "core/animation.h"
 #include "core/items.h"
+#include "io/odpexport_p.h"
 #include "io/odpimport.h"
 
 #include <QCoreApplication>
+#include <QHash>
+#include <QSet>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -101,6 +104,82 @@ qint64 effectsOf(const AnimSequence &seq)
     return n;
 }
 
+bool isHolderItem(const ItemPtr &it) { return it->role.startsWith(QLatin1String("ph:")); }
+
+qint64 elementsOfList(const ItemList &items)
+{
+    qint64 n = 0;
+    for (const ItemPtr &it : items) n += elementsOf(it);
+    return n;
+}
+
+// The draw elements the writer puts on a master page: a slide master's objects, or a layout's own with the slide master's other than placeholders under them (as the writer does).
+qint64 pageElements(const MasterPage *master, const MasterPage *layout)
+{
+    qint64 n = 0;
+    if (master && (!layout || layout->showMasterItems))
+        for (const ItemPtr &it : master->items)
+            if (!isHolderItem(it) || !layout) n += elementsOf(it);
+    if (layout) n += elementsOfList(layout->items);
+    return n;
+}
+
+// The master pages the writer makes: the slide masters (one when there are none), then the layouts that have a page of their own.
+struct WrittenPages {
+    QVector<const MasterPage *> masters, layouts;
+    qint64 count() const { return std::max<qsizetype>(1, masters.size()) + layouts.size(); }
+};
+
+WrittenPages writtenPagesOf(const Document &doc)
+{
+    WrittenPages w;
+    for (const auto &m : doc.masters)
+        if (isSlideMaster(*m)) w.masters << m.get();
+    for (const auto &l : doc.masters)
+        if (isLayout(*l) && odpw::layoutHasOwnPage(*l)) w.layouts << l.get();
+    return w;
+}
+
+const MasterPage *masterOfLayout(const WrittenPages &w, const MasterPage &layout)
+{
+    for (const MasterPage *m : w.masters)
+        if (m->id == layout.baseId) return m;
+    return w.masters.isEmpty() ? nullptr : w.masters.first();
+}
+
+bool masterObjectsOver(const Document &doc, const OdpLimits &lim)
+{
+    const WrittenPages w = writtenPagesOf(doc);
+    if (w.count() > lim.masters) return true;
+    for (const MasterPage *m : w.masters)
+        if (pageElements(m, nullptr) > lim.shapes) return true;
+    for (const MasterPage *l : w.layouts)
+        if (pageElements(masterOfLayout(w, *l), l) > lim.shapes) return true;
+    return false;
+}
+
+// Keeps of a master page's objects what fits in `room` elements: the placeholders first, then the others, in their order; how many elements it left out.
+qint64 cutToRoom(ItemList &items, qint64 room)
+{
+    QVector<bool> keep(items.size(), false);
+    qint64 used = 0, left = 0;
+    for (const bool holders : {true, false})
+        for (qsizetype i = 0; i < items.size(); ++i) {
+            if (isHolderItem(items[i]) != holders) continue;
+            const qint64 n = elementsOf(items[i]);
+            if (used + n > room) continue;
+            used += n;
+            keep[i] = true;
+        }
+    ItemList kept;
+    for (qsizetype i = 0; i < items.size(); ++i) {
+        if (keep[i]) kept.push_back(items[i]);
+        else left += elementsOf(items[i]);
+    }
+    items = kept;
+    return left;
+}
+
 } // namespace
 
 std::unique_ptr<Document> holdToOdpReader(const Document &doc, QStringList *told)
@@ -123,6 +202,7 @@ std::unique_ptr<Document> holdToOdpReader(const Document &doc, QStringList *told
         });
         over = over || objects > lim.shapes || effectsOf(readAnimations(*page, &doc)) > lim.effects;
     }
+    over = over || masterObjectsOver(doc, lim);
     if (!over)
         for (const QString &id : doc.storiesInUse()) {
             const QTextDocument *d = doc.storyDoc(id);
@@ -138,6 +218,51 @@ std::unique_ptr<Document> holdToOdpReader(const Document &doc, QStringList *told
         said << QCoreApplication::translate("OdpExport", "This kind of file keeps up to %1 slides, so the slides after slide %2 are left out.").arg(countText(lim.slides), countText(lim.slides));
         said += showsTold(doc, *copy);
         if (const int links = dropLinksPastSlides(*copy)) said << droppedLinksTold(links);
+    }
+    // Master pages: the first of them (a layout with a page of its own is one), and no more objects on each than the reader takes. A slide on one that is left out stands on one that is kept.
+    qint64 pagesLeft = 0, masterObjectsLeft = 0;
+    {
+        const WrittenPages w = writtenPagesOf(*copy);
+        QHash<QString, QString> fallback;
+        QSet<const MasterPage *> gone;
+        QVector<const MasterPage *> keptMasters = w.masters.mid(0, lim.masters), keptLayouts;
+        const QString first = keptMasters.isEmpty() ? QString() : keptMasters.first()->id;
+        QSet<QString> keptIds;
+        for (const MasterPage *m : keptMasters) keptIds.insert(m->id);
+        for (const MasterPage *m : w.masters)
+            if (!keptIds.contains(m->id)) gone.insert(m), fallback.insert(m->id, first), ++pagesLeft;
+        qint64 room = lim.masters - std::max<qsizetype>(1, keptMasters.size());
+        for (const MasterPage *l : w.layouts) {
+            const MasterPage *base = masterOfLayout(w, *l);
+            const bool baseKept = !base || !gone.contains(base);
+            if (baseKept && room > 0) {
+                keptLayouts << l;
+                --room;
+                continue;
+            }
+            gone.insert(l);
+            fallback.insert(l->id, baseKept ? l->baseId : first);
+            ++pagesLeft;
+        }
+        // (layouts of a slide master that is left out, with no page of their own, go with it)
+        for (const auto &m : copy->masters)
+            if (isLayout(*m) && !gone.contains(m.get()) && gone.contains(masterOfLayout(w, *m))) gone.insert(m.get()), fallback.insert(m->id, first);
+        if (!gone.isEmpty()) {
+            copy->masters.erase(std::remove_if(copy->masters.begin(), copy->masters.end(), [&](const std::shared_ptr<MasterPage> &m) { return gone.contains(m.get()); }), copy->masters.end());
+            for (auto &page : copy->pages)
+                if (fallback.contains(page->masterId)) page->masterId = fallback.value(page->masterId);
+        }
+        for (const auto &m : copy->masters)
+            if (isSlideMaster(*m) && keptIds.contains(m->id)) masterObjectsLeft += cutToRoom(m->items, lim.shapes);
+        for (const auto &m : copy->masters) {
+            if (!isLayout(*m) || !keptLayouts.contains(m.get())) continue;
+            qint64 decor = 0;
+            if (m->showMasterItems)
+                for (const auto &base : copy->masters)
+                    if (isSlideMaster(*base) && base->id == m->baseId)
+                        for (const ItemPtr &it : base->items) decor += isHolderItem(it) ? 0 : elementsOf(it);
+            masterObjectsLeft += cutToRoom(m->items, std::max<qint64>(0, lim.shapes - decor));
+        }
     }
     qint64 objectsLeft = 0, tablesCut = 0, tablesBare = 0, textsCut = 0, effectsLeft = 0;
     // Objects of a slide, in the order of the slide; a group is kept whole or not at all.
@@ -198,6 +323,10 @@ std::unique_ptr<Document> holdToOdpReader(const Document &doc, QStringList *told
         effectsLeft += count - lim.effects;
         setAnimations(*copy, *page, seq);
     }
+    if (pagesLeft > 0)
+        said << QCoreApplication::translate("OdpExport", "This kind of file keeps up to %1 master pages, and a layout with a page of its own is one. Master pages and layouts left out: %2.").arg(countText(lim.masters), countText(pagesLeft));
+    if (masterObjectsLeft > 0)
+        said << QCoreApplication::translate("OdpExport", "Some master pages and layouts hold more objects than this kind of file keeps (%1 on a page). Objects left out: %2.").arg(countText(lim.shapes), countText(masterObjectsLeft));
     if (objectsLeft > 0)
         said << QCoreApplication::translate("OdpExport", "Some slides hold more objects than this kind of file keeps (%1 on a slide). Objects left out: %2.").arg(countText(lim.shapes), countText(objectsLeft));
     if (tablesCut > 0)

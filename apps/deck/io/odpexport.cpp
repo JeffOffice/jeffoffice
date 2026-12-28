@@ -434,6 +434,8 @@ bool needsOwnPage(const MasterPage &layout)
 
 } // namespace
 
+bool layoutHasOwnPage(const MasterPage &layout) { return needsOwnPage(layout); }
+
 void Exporter::plan()
 {
     QVector<const MasterPage *> masters;

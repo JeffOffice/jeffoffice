@@ -30,6 +30,9 @@
 
 namespace jp::deck::odpw {
 
+// Whether a layout is written as a master page of its own (else its slides' placeholders say where they stand, and it is not written).
+bool layoutHasOwnPage(const MasterPage &layout);
+
 // ---- numbers and text for XML
 
 // Text or an attribute's value with markup escaped, and what XML 1.0 can't hold (control characters, lone surrogates) left out.
