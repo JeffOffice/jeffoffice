@@ -108,7 +108,56 @@ void append(const std::string &from, const std::string &to)
     in.remove();
 }
 
+struct Weights {
+    std::string name;
+    std::vector<jptest::FunctionWeight> table;
+    int defaultMs;
+};
+
+std::vector<Weights> &weightTables()
+{
+    static std::vector<Weights> tables;
+    return tables;
+}
+
+// The functions of part k of n: every n-th one in declared order, or, for a class with a weight table, dealt heaviest first to the part with the least so far
+// (the lower part number on a tie; every part computes the same deal from the same list, so the parts together run each function once).
+std::vector<std::string> partOf(const std::string &className, const std::vector<std::string> &all, int k, int n)
+{
+    std::vector<std::string> out;
+    const Weights *w = nullptr;
+    for (const Weights &t : weightTables()) if (t.name == className) w = &t;
+    if (!w) {
+        for (size_t f = 0; f < all.size(); ++f)
+            if (int(f % size_t(n)) == k - 1) out.push_back(all[f]);
+        return out;
+    }
+    std::vector<long long> weight(all.size());
+    for (size_t f = 0; f < all.size(); ++f) {
+        weight[f] = w->defaultMs;
+        for (const jptest::FunctionWeight &fw : w->table) if (all[f] == fw.name) weight[f] = fw.ms;
+    }
+    std::vector<size_t> order(all.size());
+    for (size_t f = 0; f < order.size(); ++f) order[f] = f;
+    std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) { return weight[a] > weight[b]; });
+    std::vector<long long> sum(size_t(n), 0);
+    std::vector<bool> mine(all.size(), false);
+    for (size_t f : order) {
+        size_t p = 0;
+        for (size_t q = 1; q < sum.size(); ++q) if (sum[q] < sum[p]) p = q;
+        sum[p] += weight[f];
+        if (int(p) == k - 1) mine[f] = true;
+    }
+    for (size_t f = 0; f < all.size(); ++f) if (mine[f]) out.push_back(all[f]);   // (declared order within the part)
+    return out;
+}
+
 } // namespace
+
+jptest::WeightsRegistrar::WeightsRegistrar(const char *className, const FunctionWeight *weights, int count, int defaultMs)
+{
+    weightTables().push_back({className, std::vector<FunctionWeight>(weights, weights + count), defaultMs});
+}
 
 jptest::Registrar::Registrar(const char *name, Factory make)
 {
@@ -210,8 +259,7 @@ int main(int argc, char *argv[])
         if (partN > 1 && functions.empty()) {
             const std::vector<std::string> all = testFunctions(*object);
             const size_t before = args.size();
-            for (size_t f = 0; f < all.size(); ++f)
-                if (int(f % size_t(partN)) == partK - 1) args.push_back(all[f]);
+            for (const std::string &name : partOf(c.name, all, partK, partN)) args.push_back(name);
             if (args.size() == before) continue;   // (nothing of this class is in this part)
         }
         std::vector<char *> cargv;

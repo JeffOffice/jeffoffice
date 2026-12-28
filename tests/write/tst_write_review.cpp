@@ -4,6 +4,7 @@
 #include <QScopeGuard>
 #include <QSpinBox>
 #include "../isolatesettings.h"
+#include "../testrunner.h"
 #include "../withdialog.h"
 #include "../pub/threadscript.h"
 #include "core/blockmove.h"
@@ -15327,5 +15328,8 @@ private Q_SLOTS:
     }
 };
 
-QTEST_MAIN(ReviewTests)
+// (the shared runner, not QTEST_MAIN: it runs part k of n of the test functions for --part k/n, dealt by the weights below, so CI runs this one big class in two parts side by side)
+#include "review_weights.inc"
+JP_TEST_WEIGHTS(ReviewTests, reviewWeights, 101)
+JP_TEST_CLASS(ReviewTests)
 #include "tst_write_review.moc"
