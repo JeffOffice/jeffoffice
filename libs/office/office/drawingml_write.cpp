@@ -561,6 +561,7 @@ void writeIdentity(QXmlStreamWriter &w, const Item &it, int id, const QString &f
     const bool linked = !it.hyperlink.isEmpty() && linkClickParts(ctx, it.hyperlink, &rId, &linkAction);
     // The sound a click plays (a presentation's only: no other program's slides have clicks).
     const QString soundId = ctx.slideCount > 0 ? relateSound(ctx, it.clickSoundMedia) : QString();
+    if (soundId.isEmpty() && ctx.slideCount > 0 && !it.clickSoundMedia.isEmpty() && ctx.clickSoundLost) *ctx.clickSoundLost = true;
     const std::function<void()> sound = soundId.isEmpty() ? std::function<void()>() : std::function<void()>([&] {
         begin(w, "a:snd");
         attribute(w, "r:embed", soundId);
@@ -579,6 +580,7 @@ void writeIdentity(QXmlStreamWriter &w, const Item &it, int id, const QString &f
         begin(w, "a:hlinkClick");
         attribute(w, "r:id", QString());
         attribute(w, "action", QStringLiteral("ppaction://media"));
+        if (sound) sound();
         w.writeEndElement();
     } else if (sound) {
         begin(w, "a:hlinkClick");

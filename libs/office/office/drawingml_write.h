@@ -56,6 +56,8 @@ struct DrawingWriteContext {
     int *droppedLinks = nullptr;
     // Set when a bullet or number was written at the file's size limit (a quarter to four times its text's), so the caller can say so.
     bool *labelClamped = nullptr;
+    // Set when a click's sound had no bytes and was left out, so the caller can say so.
+    bool *clickSoundLost = nullptr;
     // Pictures already written into the package, by image id, so each is
     // stored once (the part name, "/ppt/media/image3.png"); movies and sounds
     // by "media:" and their media id.

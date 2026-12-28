@@ -337,6 +337,7 @@ private:
     int m_transitionsLost = 0, m_effectsLost = 0, m_commentsRead = 0, m_effectSoundsLeftOut = 0, m_clickSoundsLeftOut = 0;
     qint64 m_effectSoundBytes = 0;   // what the sounds of effects come to in all
     qint64 m_customEffectBytes = 0;   // what the effects of no standard kind come to in all
+    QSet<QString> m_unusableSounds;   // the parts found missing, too large, or no sound (not looked at again)
     QHash<QString, QString> m_effectSoundIds;   // the part -> its id among the media, for a file more than one effect plays
     QHash<QString, QPair<QString, int>> m_paragraphOf;   // the slide's paragraphs that have an id: the story, and the paragraph's place in it
     QHash<QString, int> m_pageByName;   // the name of each slide read -> its place in the presentation

@@ -936,7 +936,6 @@ void Reader::readComments(const QDomElement &pageElement, Page &page)
 
 QString Reader::keepEffectSound(const QString &href, bool *unread)
 {
-    constexpr qint64 kMostSoundsBytes = qint64(128) << 20;   // (as for a .pptx)
     *unread = true;
     QString path = href.trimmed();
     static const QString prefix = QStringLiteral("vnd.sun.star.Package:");
@@ -953,15 +952,26 @@ QString Reader::keepEffectSound(const QString &href, bool *unread)
         *unread = false;
         return known.value();
     }
+    if (m_unusableSounds.contains(key)) return QString();   // (a part found unusable is not unpacked again for each shape that names it)
     // (the size is looked at before the file is inflated)
     const qint64 size = m_pkg.partSize(part);
-    if (size <= 0 || size > deck::kMaxEffectSoundBytes || m_effectSoundBytes + size > kMostSoundsBytes) return QString();
+    if (size <= 0 || size > deck::kMaxEffectSoundBytes || m_effectSoundBytes + size > deck::gMostSoundBytes.load()) {
+        m_unusableSounds.insert(key);
+        return QString();
+    }
     const QByteArray bytes = m_pkg.part(part);
-    if (bytes.isEmpty() || !deck::looksLikeSoundFile(bytes)) return QString();
+    ++deck::gSoundPartsUnpacked;
+    if (bytes.isEmpty() || !deck::looksLikeSoundFile(bytes)) {
+        m_unusableSounds.insert(key);
+        return QString();
+    }
     const qsizetype dot = path.lastIndexOf(QLatin1Char('.'));
     const QString extension = dot > path.lastIndexOf(QLatin1Char('/')) ? deck::mediaExtensionFor(path.mid(dot + 1)) : QString();
     const QString id = m_doc.addMedia(bytes, m_pkg.contentType(part), extension);
-    if (id.isEmpty()) return QString();
+    if (id.isEmpty()) {
+        m_unusableSounds.insert(key);
+        return QString();
+    }
     m_effectSoundBytes += bytes.size();
     m_effectSoundIds.insert(key, id);
     *unread = false;
