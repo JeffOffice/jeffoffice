@@ -396,6 +396,30 @@ private Q_SLOTS:
         QCOMPARE(firstBullet(), QString::fromUtf8("\u2713"));
     }
 
+    // The Bullets button of the Notes Master view is a switch on the picked level's own bullet: pressed with the level bulleted it takes the bullet off, whether or not the text's caret is in a list.
+    void theBulletsButtonTakesTheBulletOffThePickedLevelOfTheNotesMaster()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.resize(1440, 900);
+        w.newSlide();
+        ed->setCurrentPage(0);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.act(QStringLiteral("view.notesMaster"))->trigger();
+        NotesPageView *v = w.notesPageView();
+        QTRY_VERIFY(v->isVisible() && v->viewport()->width() > 300);
+        auto levels = [&] { return deck::notesMasterOf(*ed->doc(), QSizeF(540, 720)).levels; };
+        QTest::mouseClick(v->viewport(), Qt::LeftButton, Qt::NoModifier, v->levelRect(0).center().toPoint());
+        QCOMPARE(v->selectedLevel(), 0);
+        w.act(QStringLiteral("para.bullets"))->trigger();
+        QCOMPARE(levels().value(0).bullet, QString::fromUtf8("\u2022"));
+        w.act(QStringLiteral("para.bullets"))->trigger();
+        QVERIFY(levels().isEmpty() || levels().value(0).bullet.isEmpty());
+        w.act(QStringLiteral("para.bullets"))->trigger();
+        QCOMPARE(levels().value(0).bullet, QString::fromUtf8("\u2022"));
+    }
+
     // The Slide Image Frame choice of the Notes Master view turns the line round the slide picture of the notes page off and on, as one Undo step, and the printed page follows.
     void theSlideImageFrameChoiceTurnsTheLineOfTheNotesPageOffAndOn()
     {
