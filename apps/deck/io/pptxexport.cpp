@@ -1911,6 +1911,8 @@ static QString backgroundXml(const QColor &color)
 
 // The namespace and extension of the handout master's own settings: whether the handouts lie across, and where their slides go (the standard has no place for either).
 static const QString kDeckNs = QStringLiteral("http://jeffoffice.com/ns/deck"), kHandoutExtUri = QStringLiteral("{7B0F4F1E-5E7A-4C55-9D3B-2F6E1A9C0D11}");
+// The extension in the notes master's slide picture line that keeps the fill the line had while the frame is off.
+static const QString kFrameLineExtUri = QStringLiteral("{3D5A1C7E-9B24-4E6F-8A10-5C2E7B9D4F63}");
 
 static QString handoutExtensionXml(const HandoutMaster &m, const HandoutMaster &standard)
 {
@@ -1985,25 +1987,71 @@ public:
     // Whether a place is in a group (it then stands where the group has it, which is not read).
     bool isGrouped(const char *type) { return m_ok && !groupsOf(placeOf(m_dom, type, false)).isEmpty(); }
 
-    // The line round the slide's picture, on or off: only that line changes (the one made is the standard's, which is what a frame is when turned on again).
+    // The line round the slide's picture, on or off: only that line changes, and only its fill: its width, dash, and the like stay. Turned off, the fill it had is kept in the line's own extension
+    // list (which other programs pass over), so that turned on again it is the same line; with none kept, the standard's black one.
     void setSlideFrame(bool on)
     {
         if (!m_ok) return;
         QDomElement props = office::child(placeOf(m_dom, "sldImg", true), kP, QStringLiteral("spPr"));
         if (props.isNull()) return;
         m_changed = true;
-        QDomDocument piece;
-        piece.setContent(QStringLiteral("<r xmlns:a=\"%1\">%2</r>").arg(kA, slideLineXml(on)), QDomDocument::ParseOption::UseNamespaceProcessing);
-        const QDomNode made = m_dom.importNode(piece.documentElement().firstChildElement(), true);
-        if (const QDomElement old = office::child(props, kA, QStringLiteral("ln")); !old.isNull()) {
-            props.replaceChild(made, old);
+        QDomElement line = office::child(props, kA, QStringLiteral("ln"));
+        if (line.isNull()) {
+            QDomDocument piece;
+            piece.setContent(QStringLiteral("<r xmlns:a=\"%1\">%2</r>").arg(kA, slideLineXml(on)), QDomDocument::ParseOption::UseNamespaceProcessing);
+            const QDomNode made = m_dom.importNode(piece.documentElement().firstChildElement(), true);
+            QDomElement before;
+            for (const char *n : {"effectLst", "effectDag", "scene3d", "sp3d", "extLst"})
+                if (before.isNull()) before = office::child(props, kA, QLatin1String(n));
+            if (before.isNull()) props.appendChild(made);
+            else props.insertBefore(made, before);
             return;
         }
-        QDomElement before;
-        for (const char *n : {"effectLst", "effectDag", "scene3d", "sp3d", "extLst"})
-            if (before.isNull()) before = office::child(props, kA, QLatin1String(n));
-        if (before.isNull()) props.appendChild(made);
-        else props.insertBefore(made, before);
+        static const char *const fills[] = {"noFill", "solidFill", "gradFill", "pattFill"};
+        QDomElement fill;
+        for (const char *f : fills)
+            if (fill.isNull()) fill = office::child(line, kA, QLatin1String(f));
+        QDomElement list = office::child(line, kA, QStringLiteral("extLst")), kept;
+        for (QDomElement e = list.firstChildElement(); !e.isNull() && kept.isNull(); e = e.nextSiblingElement())
+            if (e.localName() == QLatin1String("ext") && e.attribute(QStringLiteral("uri")) == kFrameLineExtUri) kept = e;
+        if (!on) {
+            if (!fill.isNull() && fill.localName() == QLatin1String("noFill")) return;
+            if (!fill.isNull() && kept.isNull()) {
+                if (list.isNull()) {
+                    list = m_dom.createElementNS(kA, QStringLiteral("a:extLst"));
+                    line.appendChild(list);
+                }
+                kept = m_dom.createElementNS(kA, QStringLiteral("a:ext"));
+                set(kept, "uri", kFrameLineExtUri);
+                QDomElement holder = m_dom.createElementNS(kDeckNs, QStringLiteral("jo:fill"));
+                holder.appendChild(fill.cloneNode(true));
+                kept.appendChild(holder);
+                list.appendChild(kept);
+            }
+            QDomElement none = m_dom.createElementNS(kA, QStringLiteral("a:noFill"));
+            if (fill.isNull()) line.insertBefore(none, line.firstChild());
+            else line.replaceChild(none, fill);
+            return;
+        }
+        if (!fill.isNull() && fill.localName() != QLatin1String("noFill")) return;
+        QDomElement back;
+        if (!kept.isNull()) {
+            const QDomElement holder = office::child(kept, kDeckNs, QStringLiteral("fill"));
+            for (QDomElement e = holder.firstChildElement(); !e.isNull() && back.isNull(); e = e.nextSiblingElement())
+                for (const char *f : fills)
+                    if (e.localName() == QLatin1String(f) && e.localName() != QLatin1String("noFill")) back = e;
+            if (!back.isNull()) back = back.cloneNode(true).toElement();
+            list.removeChild(kept);
+            if (!list.hasChildNodes()) line.removeChild(list);
+        }
+        if (back.isNull()) {
+            QDomDocument piece;
+            piece.setContent(QStringLiteral("<r xmlns:a=\"%1\"><a:solidFill><a:prstClr val=\"black\"/></a:solidFill></r>").arg(kA), QDomDocument::ParseOption::UseNamespaceProcessing);
+            back = m_dom.importNode(piece.documentElement().firstChildElement(), true).toElement();
+            if (!line.hasAttribute(QStringLiteral("w"))) set(line, "w", QStringLiteral("12700"));
+        }
+        if (fill.isNull()) line.insertBefore(back, line.firstChild());
+        else line.replaceChild(back, fill);
     }
 
     void setBackground(const QColor &color)
@@ -2059,8 +2107,11 @@ public:
                 set(ensure(run, "latin", {"ea", "cs", "sym", "hlinkClick", "hlinkMouseOver", "rtl", "extLst"}), "typeface", now1.family.isEmpty() ? QStringLiteral("+mn-lt") : now1.family);
             if (now1.bullet != was1.bullet || now1.bulletFont != was1.bulletFont) {
                 // (the bullet's own elements: all that name one go, and the new one stands where the schema puts it, after the bullet's font)
-                for (const char *n : {"buNone", "buAutoNum", "buChar", "buBlip"})
-                    if (const QDomElement old = office::child(lvl, kA, QLatin1String(n)); !old.isNull()) lvl.removeChild(old);
+                // (the font follows the text, or is a font of its own: one of the two; a bullet with a character is given its own font)
+                for (const char *n : {"buNone", "buAutoNum", "buChar", "buBlip", "buFontTx"}) {
+                    if (!now1.bullet.isEmpty() || QLatin1String(n) != QLatin1String("buFontTx"))
+                        for (QDomElement old = office::child(lvl, kA, QLatin1String(n)); !old.isNull(); old = office::child(lvl, kA, QLatin1String(n))) lvl.removeChild(old);
+                }
                 QDomElement mark = m_dom.createElementNS(kA, now1.bullet.isEmpty() ? QStringLiteral("a:buNone") : QStringLiteral("a:buChar"));
                 if (!now1.bullet.isEmpty()) {
                     set(mark, "char", now1.bullet);

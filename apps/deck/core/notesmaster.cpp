@@ -101,9 +101,28 @@ bool nearly(const QRectF &a, const QRectF &b, double tolerance)
     return std::abs(a.x() - b.x()) <= tolerance && std::abs(a.y() - b.y()) <= tolerance && std::abs(a.width() - b.width()) <= tolerance && std::abs(a.height() - b.height()) <= tolerance;
 }
 
+QString cleanBullet(const QString &text)
+{
+    QString out;
+    for (int i = 0; i < text.size() && out.size() < kNotesBulletLength; ++i) {
+        const QChar c = text[i];
+        const ushort u = c.unicode();
+        if (c.isHighSurrogate() && i + 1 < text.size() && text[i + 1].isLowSurrogate()) {
+            if (out.size() + 2 > kNotesBulletLength) break;
+            out += c;
+            out += text[++i];
+        } else if ((u < 0x20 && u != '\t' && u != '\n' && u != '\r') || (u >= 0xD800 && u <= 0xDFFF) || u == 0xFFFE || u == 0xFFFF) {
+            continue;
+        } else {
+            out += c;
+        }
+    }
+    return out;
+}
+
 QString bulletCharOf(const QTextListFormat &lf)
 {
-    if (lf.hasProperty(tp::BulletChar) && !lf.stringProperty(tp::BulletChar).isEmpty()) return lf.stringProperty(tp::BulletChar).left(kNotesBulletLength);
+    if (lf.hasProperty(tp::BulletChar) && !lf.stringProperty(tp::BulletChar).isEmpty()) return cleanBullet(lf.stringProperty(tp::BulletChar));
     switch (lf.style()) {
     case QTextListFormat::ListDisc: return QStringLiteral("\u2022");
     case QTextListFormat::ListCircle: return QStringLiteral("\u25E6");
@@ -218,7 +237,7 @@ NotesMaster notesMasterFromJson(const QJsonObject &o, const NotesMaster &fallbac
         const QColor c(lo.value(QStringLiteral("color")).toString());
         if (c.isValid()) l.color = c;
         l.indent = std::isfinite(indent) && indent >= 0 && indent <= 2000 ? indent : -1;
-        l.bullet = lo.value(QStringLiteral("bullet")).toString().left(kNotesBulletLength);
+        l.bullet = cleanBullet(lo.value(QStringLiteral("bullet")).toString());
         if (!l.bullet.isEmpty()) l.bulletFont = lo.value(QStringLiteral("bulletFont")).toString().left(255);
         m.levels.append(l);
     }

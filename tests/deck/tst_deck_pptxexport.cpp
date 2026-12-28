@@ -1066,6 +1066,82 @@ private Q_SLOTS:
         QCOMPARE(got.bulletFont, QStringLiteral("Wingdings"));
     }
 
+    // A level that has its bullet font follow the text (or has no bullet, or a numbered one) and is given a symbol bullet is saved with one bullet font and one bullet, in the schema's order, and
+    // reads back the same.
+    void aSymbolBulletOnALevelWithABulletFontFollowingTheTextIsSavedWithOneOfEach_data()
+    {
+        QTest::addColumn<QByteArray>("mark");
+        QTest::newRow("a character") << QByteArray("<a:buChar char=\"-\"/>");
+        QTest::newRow("no bullet") << QByteArray("<a:buNone/>");
+        QTest::newRow("numbers") << QByteArray("<a:buAutoNum type=\"arabicPeriod\"/>");
+    }
+    void aSymbolBulletOnALevelWithABulletFontFollowingTheTextIsSavedWithOneOfEach()
+    {
+        QFETCH(QByteArray, mark);
+        QString err;
+        QByteArray style = "<p:notesStyle>";
+        for (int i = 0; i < 9; ++i) {
+            const QByteArray n = QByteArray::number(i + 1);
+            style += "<a:lvl" + n + "pPr marL=\"" + QByteArray::number(100000 * i) + "\">" + (i == 1 ? "<a:buClr><a:srgbClr val=\"112233\"/></a:buClr><a:buFontTx/>" + mark : QByteArray()) + "<a:defRPr sz=\"1200\"/></a:lvl" + n + "pPr>";
+        }
+        const QByteArray file = fileWithNotesStyle(style + "</p:notesStyle>", &err);
+        auto d = deck::importPresentation(file, &err);
+        QVERIFY2(d, qPrintable(err));
+        const QString star = QString(QChar(0x00FC));
+        deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        while (m.levels.size() < 2) m.levels.append(deck::NotesLevel());
+        m.levels[1].bullet = star;
+        m.levels[1].bulletFont = QStringLiteral("Wingdings");
+        deck::setNotesMaster(*d, m);
+        const QByteArray saved = deck::exportPresentation(*d, &err);
+        Exported e;
+        QString why;
+        QVERIFY2(unpack(saved, &e, &why), qPrintable(why));
+        QDomDocument dom;
+        office::parseXml(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")), &dom, &why);
+        QStringList names;
+        const QDomNodeList levels = dom.documentElement().elementsByTagNameNS(QStringLiteral("http://schemas.openxmlformats.org/drawingml/2006/main"), QStringLiteral("lvl2pPr"));
+        QCOMPARE(levels.size(), 1);
+        for (QDomElement c = levels.at(0).toElement().firstChildElement(); !c.isNull(); c = c.nextSiblingElement()) names << c.localName();
+        QCOMPARE(names, (QStringList{QStringLiteral("buClr"), QStringLiteral("buFont"), QStringLiteral("buChar"), QStringLiteral("defRPr")}));
+        auto back = deck::importPresentation(saved, &err);
+        QVERIFY2(back, qPrintable(err));
+        const deck::NotesLevel got = deck::notesMasterOf(*back, QSizeF(540, 720)).levels.value(1);
+        QCOMPARE(got.bullet, star);
+        QCOMPARE(got.bulletFont, QStringLiteral("Wingdings"));
+    }
+
+    // A level's bullet is cut between whole characters (one past the basic plane takes two UTF-16 units), and has none of what a file's text cannot hold; a line feed or tab is kept as a slide's bullet
+    // keeps it.
+    void aLevelsBulletIsCutBetweenWholeCharactersAndKeepsWhatAFileHolds()
+    {
+        const QString face = QString::fromUtf8("\U0001F600");
+        QCOMPARE(deck::cleanBullet(QString(4, QChar('a')) + face + face), QString(4, QChar('a')) + face + face);   // (4 + 2 + 2 fits)
+        QCOMPARE(deck::cleanBullet(QString(5, QChar('a')) + face + face), QString(5, QChar('a')) + face);   // (the second pair would be cut: it is left off)
+        QCOMPARE(deck::cleanBullet(QString(7, QChar('a')) + face), QString(7, QChar('a')));                   // (the pair would be cut: it is left off, not halved)
+        QCOMPARE(deck::cleanBullet(face + face + face + face + face), face + face + face + face);
+        QCOMPARE(deck::cleanBullet(QString(QChar(0xD83D)) + QChar('x')), QString(QChar('x')));               // (a lone half of a pair)
+        QCOMPARE(deck::cleanBullet(QString(QChar(0x01)) + QString::fromUtf8("\u2022") + QChar(0x1F)), QString::fromUtf8("\u2022"));
+        QVERIFY(deck::cleanBullet(QString(QChar(0x01))).isEmpty());
+        QCOMPARE(deck::cleanBullet(QStringLiteral("\t")), QStringLiteral("\t"));
+        QString err;
+        // from a file: a bullet of 7 letters and a character past the basic plane, and a line feed
+        for (const QString &c : {QString(7, QChar('a')) + face, QStringLiteral("&#10;")}) {
+            QByteArray style = "<p:notesStyle>";
+            for (int i = 0; i < 9; ++i) {
+                const QByteArray n = QByteArray::number(i + 1);
+                style += "<a:lvl" + n + "pPr>" + (i == 2 ? "<a:buChar char=\"" + c.toUtf8() + "\"/>" : QByteArray()) + "<a:defRPr sz=\"1200\"/></a:lvl" + n + "pPr>";
+            }
+            auto d = deck::importPresentation(fileWithNotesStyle(style + "</p:notesStyle>", &err), &err);
+            QVERIFY2(d, qPrintable(err));
+            const QString got = deck::notesMasterOf(*d, QSizeF(540, 720)).levels.value(2).bullet;
+            QCOMPARE(got, c.startsWith(QLatin1Char('&')) ? QStringLiteral("\n") : QString(7, QChar('a')));
+            auto back = deck::importPresentation(deck::exportPresentation(*d, &err), &err);
+            QVERIFY2(back, qPrintable(err));
+            QCOMPARE(deck::notesMasterOf(*back, QSizeF(540, 720)).levels.value(2).bullet, got);
+        }
+    }
+
     // The line round the slide's picture on the notes master is on or off: saved, read back, and changed in place in a file's own master (only that line changes).
     void theFrameOfTheNotesMastersSlideImageIsSavedAndChangedInPlace()
     {
@@ -1105,37 +1181,69 @@ private Q_SLOTS:
         QVERIFY(!deck::notesMasterOf(*third, QSizeF(540, 720)).frame);
     }
 
-    // The slide picture's frame turned off and on again comes back with the line the file had before, and both states are saved and read again.
+    // The slide picture's frame turned off keeps its line's width and dash (only the fill becomes none) and the color too, in the line's own extension; a file saved with it off, opened, and turned on
+    // again has them back. A line another program wrote with no fill and no kept color comes on as the standard's black with the width and dash it has.
+    void theSlideImageFrameTurnedOnAgainComesBackWithItsEarlierLine_data()
+    {
+        QTest::addColumn<bool>("savedOff");   // false: off and on in one session; true: saved off, opened, then on
+        QTest::addColumn<bool>("noFillFile"); // the file's own line has no fill
+        QTest::newRow("same session") << false << false;
+        QTest::newRow("saved off, opened, on") << true << false;
+        QTest::newRow("a file's line with no fill") << true << true;
+    }
     void theSlideImageFrameTurnedOnAgainComesBackWithItsEarlierLine()
     {
+        QFETCH(bool, savedOff);
+        QFETCH(bool, noFillFile);
         QString err;
         const QByteArray plain = deck::exportPresentation(*deck::newPresentation(), &err);
-        const QByteArray file = withPart(plain, QStringLiteral("ppt/notesMasters/notesMaster1.xml"), [](const QByteArray &xml) {
+        const QByteArray file = withPart(plain, QStringLiteral("ppt/notesMasters/notesMaster1.xml"), [&](const QByteArray &xml) {
             QByteArray out = xml;
             const QByteArray standard = "<a:ln w=\"12700\"><a:solidFill><a:prstClr val=\"black\"/></a:solidFill></a:ln>";
             if (out.count(standard) != 1) return QByteArray();
-            return out.replace(standard, "<a:ln w=\"25400\"><a:solidFill><a:srgbClr val=\"AA0000\"/></a:solidFill></a:ln>");
+            return out.replace(standard, noFillFile ? QByteArray("<a:ln w=\"25400\"><a:noFill/><a:prstDash val=\"dash\"/></a:ln>")
+                                                    : QByteArray("<a:ln w=\"25400\"><a:solidFill><a:srgbClr val=\"AA0000\"/></a:solidFill><a:prstDash val=\"dash\"/></a:ln>"));
         });
         QVERIFY2(!file.isEmpty(), "the standard's line is not in the notes master as the test expects");
         auto d = deck::importPresentation(file, &err);
         QVERIFY2(d, qPrintable(err));
-        deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
-        QVERIFY(m.frame);
         auto savedMaster = [&](jp::Document &doc) {
             Exported e;
             QString why;
             return unpack(deck::exportPresentation(doc, &err), &e, &why) ? e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")) : QByteArray();
         };
+        // (the picture's line as written: from its start tag to its end)
+        auto lineOf = [](const QByteArray &xml) { const int from = int(xml.indexOf("<a:ln")); return from < 0 ? QByteArray() : xml.mid(from, int(xml.indexOf("</a:ln>", from)) + 7 - from); };
+        auto fillFirst = [](const QByteArray &line, const char *name) { const int open = int(line.indexOf('>')); return open > 0 && line.mid(open + 1).startsWith(name); };
+        deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        QCOMPARE(m.frame, !noFillFile);
+        if (!noFillFile) {
+            m.custom = true;
+            m.frame = false;
+            deck::setNotesMaster(*d, m);
+            const QByteArray off = savedMaster(*d);
+            const QByteArray line = lineOf(off);
+            QVERIFY2(fillFirst(line, "<a:noFill"), line.constData());   // (the line's own fill is none)
+            QVERIFY2(line.contains("w=\"25400\"") && line.contains("<a:prstDash val=\"dash\"/>"), line.constData());
+            QVERIFY2(line.contains("AA0000") && line.contains("extLst"), line.constData());   // (the color is kept where other programs pass over it)
+            auto reopened = deck::importPresentation(deck::exportPresentation(*d, &err), &err);
+            QVERIFY2(reopened, qPrintable(err));
+            QVERIFY(!deck::notesMasterOf(*reopened, QSizeF(540, 720)).frame);
+            if (savedOff) {
+                d = deck::importPresentation(deck::exportPresentation(*d, &err), &err);
+                QVERIFY2(d, qPrintable(err));
+            }
+        }
+        m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        QVERIFY(!m.frame || !savedOff);
         m.custom = true;
-        m.frame = false;
-        deck::setNotesMaster(*d, m);
-        const QByteArray off = savedMaster(*d);
-        QVERIFY(!off.isEmpty() && !off.contains("AA0000") && off.contains("<a:noFill/>"));
-        QVERIFY(!deck::notesMasterOf(*deck::importPresentation(deck::exportPresentation(*d, &err), &err), QSizeF(540, 720)).frame);
         m.frame = true;
         deck::setNotesMaster(*d, m);
         const QByteArray on = savedMaster(*d);
-        QVERIFY2(on.contains("AA0000") && on.contains("25400"), "the line the file had is not back");
+        const QByteArray line = lineOf(on);
+        QVERIFY2(line.contains("w=\"25400\"") && line.contains("<a:prstDash val=\"dash\"/>"), line.constData());
+        QVERIFY2(!line.contains("noFill") && !line.contains("extLst"), line.constData());
+        QVERIFY2(fillFirst(line, noFillFile ? "<a:solidFill><a:prstClr val=\"black\"" : "<a:solidFill><a:srgbClr val=\"AA0000\""), line.constData());
         auto back = deck::importPresentation(deck::exportPresentation(*d, &err), &err);
         QVERIFY2(back, qPrintable(err));
         QVERIFY(deck::notesMasterOf(*back, QSizeF(540, 720)).frame);
@@ -1252,6 +1360,11 @@ private Q_SLOTS:
             const QTextCharFormat cf = d.storyDoc(d.pages[page]->notesStoryId)->begin().begin().fragment().charFormat();
             return cf.hasProperty(QTextFormat::ForegroundBrush) ? cf.foreground().color() : QColor();
         };
+        // (the automatic color: the text has no color of its own, neither a brush nor a color reference, so it is drawn in the color the page gives text)
+        auto automatic = [](jp::Document &d, int page) {
+            const QTextCharFormat cf = d.storyDoc(d.pages[page]->notesStoryId)->begin().begin().fragment().charFormat();
+            return !cf.hasProperty(QTextFormat::ForegroundBrush) && !cf.hasProperty(jp::tp::ColorRefP);
+        };
         const deck::NotesMaster was = deck::notesMasterOf(*made, QSizeF(540, 720));
         if (!fromFile) {
             for (int i = 0; i < 3; ++i) {
@@ -1268,11 +1381,28 @@ private Q_SLOTS:
         now.levels[0].color = QColor();
         QVERIFY(deck::carryNotesStyles(*made, was, now));
         deck::setNotesMaster(*made, now);
-        for (int i = 0; i < 3; ++i) QVERIFY2(colorOf(*made, i) != QColor(0x11, 0x22, 0x33), qPrintable(QStringLiteral("page %1 keeps the old color").arg(i)));
+        for (int i = 0; i < 3; ++i) QVERIFY2(automatic(*made, i), qPrintable(QStringLiteral("page %1 keeps a color of its own").arg(i)));
         auto back = deck::importPresentation(deck::exportPresentation(*made, &err), &err);
         QVERIFY2(back, qPrintable(err));
         QVERIFY(!deck::notesMasterOf(*back, QSizeF(540, 720)).levels.value(0).color.isValid());
-        for (int i = 0; i < 3; ++i) QVERIFY2(colorOf(*back, i) != QColor(0x11, 0x22, 0x33), qPrintable(QStringLiteral("page %1 comes back with the old color").arg(i)));
+        // (a note read from a file is given the color its file's text has: the same as that of a presentation in which no level ever had a color)
+        auto plainMade = deck::newPresentation();
+        plainMade->addPage();
+        plainMade->addPage();
+        for (int i = 0; i < 3; ++i) {
+            plainMade->pages[i]->notesStoryId = plainMade->createStory();
+            QTextCursor(plainMade->storyDoc(plainMade->pages[i]->notesStoryId)).insertText(QStringLiteral("note %1").arg(i));
+        }
+        auto plain = deck::importPresentation(deck::exportPresentation(*plainMade, &err), &err);
+        QVERIFY2(plain, qPrintable(err));
+        auto lookOf = [](jp::Document &d, int page) {
+            const QTextCharFormat cf = d.storyDoc(d.pages[page]->notesStoryId)->begin().begin().fragment().charFormat();
+            return QStringList{QString::number(cf.hasProperty(QTextFormat::ForegroundBrush)), cf.hasProperty(QTextFormat::ForegroundBrush) ? cf.foreground().color().name() : QString(), cf.stringProperty(jp::tp::ColorRefP)};
+        };
+        for (int i = 0; i < 3; ++i) {
+            QVERIFY2(lookOf(*back, i) == lookOf(*plain, i), qPrintable(QStringLiteral("page %1 comes back as %2, not as a note whose level never had a color (%3)").arg(i).arg(lookOf(*back, i).join(QLatin1Char('|')), lookOf(*plain, i).join(QLatin1Char('|')))));
+            QVERIFY(colorOf(*back, i) != QColor(0x11, 0x22, 0x33));
+        }
     }
 
     // A change of the notes master's styles reaches the notes by level, and what a note set by hand stays.

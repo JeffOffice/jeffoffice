@@ -36,6 +36,10 @@ constexpr int kNotesLevels = 9;
 // A level's bullet is one character (a file's can be longer: what is past this is left off).
 constexpr int kNotesBulletLength = 8;
 
+// A bullet as a level holds it: no more than kNotesBulletLength UTF-16 units, cut between whole characters (a character past the basic plane takes two), and without what a file's text
+// cannot hold (a control character other than tab, line feed, or carriage return, or a lone half of a pair). All else a file has there stays, as it does for a slide's bullet.
+QString cleanBullet(const QString &text);
+
 // The character a bullet list format has (a numbered list: empty).
 QString bulletCharOf(const QTextListFormat &lf);
 
