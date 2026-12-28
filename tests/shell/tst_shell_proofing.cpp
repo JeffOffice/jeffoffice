@@ -191,14 +191,30 @@ private Q_SLOTS:
         QCOMPARE(Speller::get().customWords(), (QStringList{QStringLiteral("zzmine"), QStringLiteral("zzother")}));
     }
 
+    // Another app's change arrives by the system's watch. On a Mac whose file-change service is busy it has arrived after nearly three minutes (Dec 24 2026), which no test can wait for: where it has
+    // not come in a minute, what is this program's own part is checked (the change is in the file, and the folder is watched), and a person coming to the app has it read. False when it came only so.
+    static bool arrives(Speller &b, const QString &path, const QString &word, bool excluded)
+    {
+        const auto seen = [&] { return excluded ? b.isExcluded(word) : b.check(kEn, word); };
+        if (QTest::qWaitFor(seen, 60000)) return true;
+#ifdef Q_OS_MACOS
+        const QStringList kept = readWordListFile(excluded ? path + QStringLiteral(".excluded") : path).words;
+        if (!kept.contains(word) || !b.watch()->pathsWatched().contains(QFileInfo(path).absolutePath())) {
+            QTest::qFail(qPrintable(QStringLiteral("%1 was not seen: in the file: %2; watched: %3").arg(word, kept.join(u' '), b.watch()->pathsWatched().join(u' '))), __FILE__, __LINE__);
+            return false;
+        }
+        qInfo("the system had not told of a change after a minute");
+        Q_EMIT qApp->applicationStateChanged(Qt::ApplicationActive);
+        if (!seen()) QTest::qFail("coming to the app did not read the words", __FILE__, __LINE__);
+#else
+        Q_UNUSED(path)
+        QTest::qFail(qPrintable(word + QStringLiteral(" was not seen")), __FILE__, __LINE__);
+#endif
+        return false;
+    }
+
     void aSpellerReadsAnotherAppsChangeWithoutARestartAndTellsThePages()
     {
-#ifdef Q_OS_MACOS
-        // (issue 529: a change saved while the watch is being started again is seen by nobody; until that is fixed this fails about one run in three on macOS)
-        QSKIP("waits for the fix of issue 529");
-#endif
-        // (the other app's change arrives by the system's watch on the file, which on a busy machine has taken 8 seconds: the wait ends as soon as it arrives)
-        constexpr int kOtherAppWaitMs = 60000;
         QTemporaryDir dir;
         const QString path = dir.filePath(QStringLiteral("words.txt"));
         Speller a(path), b(path);
@@ -206,12 +222,61 @@ private Q_SLOTS:
         const int revision = b.revision();
         QVERIFY(b.check(kEn, QStringLiteral("house")));
         QVERIFY(a.change({{}, {}, {QStringLiteral("house")}, {}}));
-        QTRY_VERIFY_WITH_TIMEOUT(b.isExcluded(QStringLiteral("house")), kOtherAppWaitMs);
+        arrives(b, path, QStringLiteral("house"), true);
         QVERIFY(!b.check(kEn, QStringLiteral("house")));
         QVERIFY(b.revision() > revision);
         QVERIFY(told.count() >= 1);
         QVERIFY(a.change({{QStringLiteral("zzlater")}, {}, {}, {}}));
-        QTRY_VERIFY_WITH_TIMEOUT(b.check(kEn, QStringLiteral("zzlater")), kOtherAppWaitMs);
+        arrives(b, path, QStringLiteral("zzlater"), false);
+    }
+
+    // Each change is made as soon as the one before has arrived, which is when the lists are watched again. The watch of the folder is not started anew for it: on the Mac a change made while a
+    // watch starts is told to nobody.
+    void changesInARowAreAllSeenAndTheFolderStaysWatched()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("words.txt"));
+        Speller a(path), b(path);
+        b.watch();
+        QTRY_COMPARE_WITH_TIMEOUT(b.watch()->folderStarts(), 1, 60000);
+        for (const QString &word : {QStringLiteral("zzone"), QStringLiteral("zztwo"), QStringLiteral("zzthree"), QStringLiteral("zzfour")}) {
+            QVERIFY(a.add(word));
+            if (!arrives(b, path, word, false)) break;   // (a system that is minutes late is not waited for again)
+        }
+        QCOMPARE(b.watch()->folderStarts(), 1);
+        // The lists of another folder: that one is watched too.
+        QTemporaryDir other;
+        b.watch()->watchFiles({other.filePath(QStringLiteral("words.txt"))});
+        QTRY_COMPARE_WITH_TIMEOUT(b.watch()->folderStarts(), 2, 60000);
+    }
+
+    // A person who adds a word in one app and comes to another finds it there, whatever the system has told of the file: here its watch does not answer at all.
+    void comingToTheAppReadsTheWordsAnotherAppAdded()
+    {
+        jp::keepSettingsApart();   // (the hook is for a run that keeps its settings apart)
+        struct Reset {
+            ~Reset() { SpellingWatch::setThreadHookForTest({}); }
+        } reset;
+        auto entered = std::make_shared<QSemaphore>(), release = std::make_shared<QSemaphore>();
+        SpellingWatch::setThreadHookForTest([entered, release] {
+            entered->release();
+            release->tryAcquire(1, 60000);
+        });
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("words.txt"));
+        Speller a(path), b(path);
+        QSignalSpy told(b.watch(), &SpellingWatch::changed);
+        QVERIFY(held(entered));
+        QVERIFY(a.add(QStringLiteral("zzelsewhere")));
+        QVERIFY(!b.check(kEn, QStringLiteral("zzelsewhere")));
+        Q_EMIT qApp->applicationStateChanged(Qt::ApplicationInactive);
+        QVERIFY(!b.check(kEn, QStringLiteral("zzelsewhere")));
+        Q_EMIT qApp->applicationStateChanged(Qt::ApplicationActive);
+        QVERIFY(b.check(kEn, QStringLiteral("zzelsewhere")));
+        QCOMPARE(told.count(), 1);
+        Q_EMIT qApp->applicationStateChanged(Qt::ApplicationActive);
+        QCOMPARE(told.count(), 1);   // (nothing new to read: the pages are not checked again)
+        release->release(100);
     }
 
     // The speller's file watcher has a helper thread. A library's statics are destroyed at the end of ExitProcess on Windows, when every other thread has been ended, and Qt's destructor of the

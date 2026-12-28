@@ -68,7 +68,8 @@ public:
     bool isExcluded(const QString &w) const;
     // What the checker compares excluded and ignored words by: the word in lowercase, with the typographic apostrophe as the plain one.
     static QString wordKey(const QString &w);
-    // The files are watched: another app's change is read in a moment after it, and `changed` says so (the pages are checked again). Made when first asked for, on the thread that asks.
+    // The files are watched: another app's change is read in a moment after it, or at the latest when a person comes to this app, and `changed` says so (the pages are checked again). Made when
+    // first asked for, on the thread that asks.
     SpellingWatch *watch();
     // Reads both files again now; true when a list is not what it was (the revision then counts a change).
     bool reload();
@@ -109,6 +110,7 @@ public:
     // while it is inside a call of the system's watch (which runs none of our code) is counted by noteWatchLetGo() instead, and returns 0.
     int stop(int budgetMs);
     QStringList pathsWatched() const { return m_watched; }   // (what the thread is asked to watch)
+    int folderStarts() const { return m_folderStarts; }      // (how often the watch of a folder was started)
     // For tests: `hook` is called on the thread when it sets the watch: inside the call of the system's watch, or just before it (empty: none).
     static void setThreadHookForTest(const std::function<void()> &hook, bool insideSystemCall = true);
 Q_SIGNALS:
@@ -117,12 +119,13 @@ private:
     struct Shared;
     void touched();
     void startThread();
-    void armed(quint64 generation);
+    void armed(quint64 generation, int foldersStarted);
     Speller *m_speller;
     std::shared_ptr<Shared> m_shared;
     QTimer *m_later;
     QStringList m_paths, m_watched;
     quint64 m_asked = 0;
+    int m_folderStarts = 0;
     friend class Speller;
 };
 
