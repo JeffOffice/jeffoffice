@@ -67,7 +67,7 @@ wait_slot() { while [ "$(jobs -rp | wc -l)" -ge "$PAR" ]; do sleep 1; done; }
 SPLIT=${JO_GATE_SPLIT:-4}
 # Suites that run their test classes in JO_GATE_SPLIT parts (--class, round robin over the sorted list), and suites of one big class that run their test functions in parts.
 CLASS_SPLIT="crunchtests sheettests jdtests jptests"
-FUNC_SPLIT="writetests flowtests"
+FUNC_SPLIT="writetests flowtests writereviewtests"
 # A part's items come from tools/gate_plan.py. If it fails, or its parts together do not hold every item once, the gate stops: tests are never skipped without a word.
 planfail() { echo "GATE PLAN FAILED: $*" | tee -a "$L" >&2; wait; echo DONE >> "$L"; exit 1; }
 plan_parts() {  # plan_parts <suite> <kind> <items...>: sets PARTS_ARGS_1..n (the items of each part, one per line); fails loudly

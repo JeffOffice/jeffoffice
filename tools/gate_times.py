@@ -48,7 +48,7 @@ def main():
         print("%8.1f s  %s %s::%s (%s)" % (ms / 1000, suite, name, fn, os.path.basename(path)))
     if "--write" in sys.argv:
         # (only what the plan reads: the classes of the suites split by class, the functions of those split by function)
-        by_class, by_function = ("crunchtests", "sheettests", "jdtests", "jptests"), ("writetests", "flowtests")
+        by_class, by_function = ("crunchtests", "sheettests", "jdtests", "jptests"), ("writetests", "flowtests", "writereviewtests")
         # (and only what took 200 ms or more: the rest is placed as the gate did before, and weighs nothing)
         classes = {k: {n: ms for n, ms in v.items() if ms >= 200} for k, v in classes.items() if k in by_class}
         functions = {k: {n: ms for n, ms in v.items() if ms >= 200} for k, v in functions.items() if k in by_function}
