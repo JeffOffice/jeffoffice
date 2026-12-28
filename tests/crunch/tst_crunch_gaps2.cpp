@@ -262,6 +262,25 @@ QByteArray usualBook(const QByteArray &styles = usualStyles())
     return buildXlsx({worksheet(rows)}, QByteArray(), QString(), QString(), styles);
 }
 
+// A styles part with the fonts Calibri 11 and Calibri 11 bold, and the formats and names given.
+QByteArray stylesWith(const QByteArray &styleXfs, const QByteArray &cellXfs, const QByteArray &names, const QByteArray &beforeFonts = QByteArray())
+{
+    return "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><fonts>" + beforeFonts
+           + "<font><sz val=\"11\"/><name val=\"Calibri\"/></font><font><b/><sz val=\"11\"/><name val=\"Calibri\"/></font></fonts><fills><fill><patternFill patternType=\"none\"/></fill>"
+             "<fill><patternFill patternType=\"gray125\"/></fill></fills><borders><border/></borders><cellStyleXfs>" + styleXfs + "</cellStyleXfs><cellXfs>" + cellXfs + "</cellXfs><cellStyles>" + names
+           + "</cellStyles></styleSheet>";
+}
+
+// Cells A1 to F1, each with the cell format of its place in the row (A1 the first), and the column H and row 7 with the second format.
+QByteArray bookOfFormats(const QByteArray &styles, int formats)
+{
+    QString cells;
+    for (int i = 0; i < formats; ++i) cells += QStringLiteral("<c r=\"%1\" s=\"%2\"><v>%3</v></c>").arg(cellName(0, quint32(i))).arg(i).arg(i + 1);
+    return buildXlsx({worksheet(QStringLiteral("<row r=\"1\">%1</row><row r=\"7\" s=\"1\" customFormat=\"1\"/>").arg(cells), QString(),
+                                QStringLiteral("<cols><col min=\"8\" max=\"8\" width=\"9\" style=\"1\"/></cols>"))},
+                     QByteArray(), QString(), QString(), styles);
+}
+
 QMap<QString, QByteArray> partsOf(const QString &path)
 {
     QMap<QString, QByteArray> parts;
@@ -1145,6 +1164,125 @@ private Q_SLOTS:
         QCOMPARE(again->w.session()->sheetFormat(made).defaultRowHeight, 11.25);
     }
 
+    // A style of the person's own has the font it was made with, though the file gives it the same font as Normal's: its cells, columns, and rows keep it when Normal's changes. A style that
+    // gives a cell no font (as Percent, or one the file says it of) follows Normal.
+    void aStyleWithAFontOfItsOwnKeepsItWhenNormalChanges()
+    {
+        const QByteArray plain = "numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"", percent = "numFmtId=\"9\" fontId=\"0\" fillId=\"0\" borderId=\"0\"";
+        const QByteArray bold = "numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\"";
+        const QByteArray styles = stylesWith("<xf " + plain + "/><xf " + plain + "/><xf " + percent + "/><xf " + plain + " applyFont=\"0\"/>",
+                                             "<xf " + plain + " xfId=\"0\"/><xf " + plain + " xfId=\"1\"/><xf " + percent + " xfId=\"2\"/><xf " + bold + " xfId=\"1\"/><xf " + plain + " xfId=\"3\"/>",
+                                             "<cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/><cellStyle name=\"Normal 2\" xfId=\"1\"/><cellStyle name=\"Percent\" xfId=\"2\" builtinId=\"5\"/>"
+                                             "<cellStyle name=\"No font\" xfId=\"3\"/>");
+        EditWindow e;
+        QVERIFY(e.open(bookOfFormats(styles, 5)));
+        QVERIFY(e.settle());
+        CrunchWindow &w = e.win.w;
+        auto fonts = [](Window &win) {
+            QStringList out;
+            for (const char *ref : {"A1", "B1", "C1", "D1", "E1", "H9", "C7", "F20"}) out << fontAt(win, QLatin1String(ref));
+            auto hold = win.w.workbookLoader().hold();
+            const jp::office::sheet::Styles &st = win.w.loaded()->book->styles();
+            for (const auto &n : st.cellStyles)
+                if (n.name == QLatin1String("Normal 2")) out << fontText(st, st.font(st.styleXfs[int(n.xfId)].font));
+            return out;
+        };
+        const QString had = QStringLiteral("Calibri 11"), now = QStringLiteral("Arial 8"), heavy = QStringLiteral("Calibri 11 bold");
+        const QStringList before{had, had, had, heavy, had, had, had, had, had}, after{now, had, now, heavy, now, had, had, now, had};
+        QCOMPARE(fonts(e.win), before);
+        FormatChange c;
+        c.fontName = QStringLiteral("Arial");
+        c.fontSize = 8;
+        const int steps = w.undoStack()->count();
+        QVERIFY(w.session()->modifyCellStyle(QStringLiteral("Normal"), c).ok);
+        QVERIFY(e.settle());
+        QCOMPARE(w.undoStack()->count(), steps + 1);
+        QCOMPARE(fonts(e.win), after);
+        w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QCOMPARE(fonts(e.win), before);
+        w.undoStack()->redo();
+        QVERIFY(e.settle());
+        QCOMPARE(fonts(e.win), after);
+        QVERIFY(w.session()->applyStyleNamed(0, rangeOf(QStringLiteral("F20")), QStringLiteral("Normal 2"), QStringLiteral("Style")).ok);
+        QVERIFY(e.settle());
+        QCOMPARE(fontAt(e.win, QStringLiteral("F20")), had);
+        w.undoStack()->undo();
+        QSignalSpy saved(&w, &CrunchWindow::saved);
+        QVERIFY(w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        auto again = reopen(e.copyOfFile());
+        QVERIFY(again);
+        QCOMPARE(fonts(*again), after);
+    }
+
+    // Files whose Normal is not where it usually is: not the first style, with no number, with a font that is not the first, and not the style of the first cell format.
+    void theFirstCellFormatSaysWhatNormalChanges_data()
+    {
+        QTest::addColumn<QByteArray>("styles");
+        QTest::addColumn<QStringList>("after");   // A1, B1, an empty cell, and the first font
+        const QByteArray plain = "numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"", bold = "numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\"";
+        const QString had = QStringLiteral("Calibri 11"), now = QStringLiteral("Arial 8");
+        const QByteArray two = "<xf " + plain + "/><xf " + plain + "/>", other = "<cellStyle name=\"Mine\" xfId=\"0\"/>", second = "<cellStyle name=\"Normal\" xfId=\"1\" builtinId=\"0\"/>";
+        QTest::newRow("not the first style") << stylesWith(two, "<xf " + plain + " xfId=\"1\"/><xf " + plain + " xfId=\"0\"/>", other + second) << QStringList{now, had, now, now};
+        QTest::newRow("no number") << stylesWith(two, "<xf " + plain + " xfId=\"0\"/><xf " + plain + " xfId=\"1\"/>", "<cellStyle name=\"Normal\" xfId=\"0\"/><cellStyle name=\"Mine\" xfId=\"1\"/>")
+                                   << QStringList{now, had, now, now};
+        QTest::newRow("not the first font") << stylesWith("<xf " + bold + "/><xf " + plain + "/>", "<xf " + bold + " xfId=\"0\"/><xf " + plain + " xfId=\"1\"/>",
+                                                          "<cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/><cellStyle name=\"Mine\" xfId=\"1\"/>")
+                                            << QStringList{now + QStringLiteral(" bold"), had, now + QStringLiteral(" bold"), had};
+        QTest::newRow("not the first cell format's") << stylesWith(two, "<xf " + plain + " xfId=\"0\"/><xf " + plain + " xfId=\"1\"/>", other + second) << QStringList{had, now, had, had};
+    }
+    void theFirstCellFormatSaysWhatNormalChanges()
+    {
+        QFETCH(QByteArray, styles);
+        QFETCH(QStringList, after);
+        EditWindow e;
+        QVERIFY(e.open(bookOfFormats(styles, 2)));
+        QVERIFY(e.settle());
+        CrunchWindow &w = e.win.w;
+        auto fonts = [](Window &win) { return QStringList{fontAt(win, QStringLiteral("A1")), fontAt(win, QStringLiteral("B1")), fontAt(win, QStringLiteral("F20")), baseFont(win)}; };
+        const QStringList before = fonts(e.win);
+        FormatChange c;
+        c.fontName = QStringLiteral("Arial");
+        c.fontSize = 8;
+        QVERIFY(w.session()->modifyCellStyle(QStringLiteral("Normal"), c).ok);
+        QVERIFY(e.settle());
+        QCOMPARE(fonts(e.win), after);
+        w.undoStack()->undo();
+        QVERIFY(e.settle());
+        QCOMPARE(fonts(e.win), before);
+        w.undoStack()->redo();
+        QVERIFY(e.settle());
+        QSignalSpy saved(&w, &CrunchWindow::saved);
+        QVERIFY(w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        auto again = reopen(e.copyOfFile());
+        QVERIFY(again);
+        QCOMPARE(fonts(*again), after);
+    }
+
+    // The first font of the file is the first one of the list itself, not one inside another element that stands before it.
+    void theFirstFontIsTheListsOwn()
+    {
+        const QByteArray plain = "numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"", inner = "<x:kept xmlns:x=\"urn:test\"><font><sz val=\"7\"/><name val=\"Georgia\"/></font></x:kept>";
+        EditWindow e;
+        QVERIFY(e.open(bookOfFormats(stylesWith("<xf " + plain + "/>", "<xf " + plain + " xfId=\"0\"/>", "<cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/>", inner), 1)));
+        QVERIFY(e.settle());
+        QCOMPARE(baseFont(e.win), QStringLiteral("Calibri 11"));
+        FormatChange c;
+        c.fontSize = 9;
+        QVERIFY(e.win.w.session()->modifyCellStyle(QStringLiteral("Normal"), c).ok);
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        const QByteArray styles = partsOf(e.path).value(QStringLiteral("xl/styles.xml"));
+        QVERIFY2(styles.contains(inner), styles.constData());
+        auto again = reopen(e.copyOfFile());
+        QVERIFY(again);
+        QCOMPARE(baseFont(*again), QStringLiteral("Calibri 9"));
+        QCOMPARE(fontAt(*again, QStringLiteral("A1")), QStringLiteral("Calibri 9"));
+    }
+
     // What the file says of the first font and the first cell format that this program does not hold stays in the file when Normal changes.
     void modifyingNormalKeepsWhatElseTheFileSaysOfItsFont()
     {
@@ -1246,6 +1384,49 @@ private Q_SLOTS:
         QVERIFY(!o.ok && !o.problem.isEmpty());
         QCOMPARE(baseFont(e.win), QStringLiteral("Calibri 11"));
         QCOMPARE(e.win.w.undoStack()->count(), steps);
+    }
+
+    // Cancel in Modify Cell Style leaves a workbook read from a file of another form as it was: nothing to undo, nothing to save, and the copies of it are the same.
+    void modifyCellStyleCanceledChangesNothingInAWorkbookOfAnotherForm()
+    {
+        QMap<QString, QMap<QString, QByteArray>> copies[2];
+        for (const bool canceled : {false, true}) {
+            EditWindow e;
+            QVERIFY(e.open(QByteArray("1,2\n3,4\n"), QStringLiteral("plain.csv")));
+            QVERIFY(e.settle());
+            CrunchWindow &w = e.win.w;
+            if (canceled) {
+                int asked = 0;
+                w.setStyleNameAsker([&asked](QString *n) {
+                    *n = QStringLiteral("Normal");
+                    return ++asked > 1;   // (the first time the name is canceled, the second time the look)
+                });
+                w.setFormatAsker([&asked](const FormatCellsDialog::Input &, FormatCellsDialog::Result *) {
+                    ++asked;
+                    return false;
+                });
+                w.act(QStringLiteral("style.modify"))->trigger();
+                w.act(QStringLiteral("style.modify"))->trigger();
+                QCOMPARE(asked, 3);
+                QVERIFY(e.settle());
+                QCOMPARE(w.undoStack()->count(), 0);
+                QVERIFY(!w.isWindowModified());
+            }
+            for (const QString &kind : {QStringLiteral("xlsx"), QStringLiteral("ods")}) {
+                const QString copy = e.folder.dir.filePath(QStringLiteral("copy.") + kind);
+                QSignalSpy exported(&w, &CrunchWindow::copyExported);
+                QVERIFY(w.saveAs(copy, true));
+                QVERIFY2(exported.count() > 0 || exported.wait(20000), qPrintable(kind));
+                QMap<QString, QByteArray> parts = partsOf(copy);
+                for (const char *dated : {"docProps/core.xml", "meta.xml"}) parts.remove(QLatin1String(dated));
+                QVERIFY2(parts.size() > 3, qPrintable(kind));
+                copies[canceled ? 1 : 0][kind] = parts;
+            }
+        }
+        for (const QString &kind : copies[0].keys()) {
+            QCOMPARE(copies[1][kind].keys(), copies[0][kind].keys());
+            for (const QString &part : copies[0][kind].keys()) QVERIFY2(copies[1][kind][part] == copies[0][kind][part], qPrintable(kind + QLatin1Char(' ') + part));
+        }
     }
 
     // A workbook read from a file of another form has a Normal style to change too, and a copy in the older binary form or as an OpenDocument file has the change.

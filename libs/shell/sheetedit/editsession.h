@@ -1784,6 +1784,7 @@ private:
         jp::office::sheet::CellFormat before;
         jp::office::sheet::FormatChange change;
         bool defaultFont = false, defaultFormat = false;   // (Normal: the first font, and the first cell format, are changed where they stand, so what uses them follows with no change of its own)
+        bool keepsFont = false;                            // (another style whose font is the first one, which Normal is changing: what uses that font by this style is given the look it had, `change`)
     };
     struct FollowPlan;
     bool followersOf(const std::vector<StyleChange> &styles, FollowPlan *plan, QString *why) const;

@@ -16,6 +16,7 @@
 #include <cmath>
 #include <map>
 #include <set>
+#include <unordered_map>
 #include <QUndoCommand>
 
 namespace jp::crunch {
@@ -1324,6 +1325,23 @@ static int linePixels(const Styles &styles, const jp::office::sheet::FontSpec &s
     return std::max(1, int(std::ceil(QFontMetricsF(f).lineSpacing() / 32 - 0.01)));
 }
 
+// The font part of a change alone.
+static FormatChange onlyFont(const FormatChange &c)
+{
+    FormatChange out;
+    out.fontName = c.fontName;
+    out.fontSize = c.fontSize;
+    out.bold = c.bold;
+    out.italic = c.italic;
+    out.strike = c.strike;
+    out.underline = c.underline;
+    out.vertAlign = c.vertAlign;
+    out.fontColor = c.fontColor;
+    out.fontFamily = c.fontFamily;
+    out.fontScheme = c.fontScheme;
+    return out;
+}
+
 // A change without its font part.
 static void clearFont(FormatChange *c)
 {
@@ -1339,6 +1357,22 @@ static void clearFont(FormatChange *c)
     c->fontScheme.reset();
 }
 
+// Whether this is the style named Normal, the base of a workbook: by its number, or by its name in a file that gives it none.
+static bool isNormalStyle(const CellStyleName &n) { return n.builtin == 0 || (n.builtin < 0 && n.name.compare(QLatin1String("Normal"), Qt::CaseInsensitive) == 0); }
+
+// The places of the other styles that give a cell the workbook's first font as their own: Normal's new font is not theirs. The number styles (Comma, Currency, and Percent, numbers 3 to 7) and
+// the styles of an outline's levels (1 and 2) have no font to give, whatever the file says, and what has them follows Normal.
+static std::vector<quint32> stylesWithTheFirstFont(const Styles &styles, quint32 normal)
+{
+    std::set<quint32> out;
+    for (const CellStyleName &n : styles.cellStyles) {
+        if (n.xfId == normal || n.xfId >= quint32(styles.styleXfs.size()) || (n.builtin >= 1 && n.builtin <= 7)) continue;
+        const CellFormat &f = styles.styleXfs[int(n.xfId)];
+        if (f.font == 0 && (f.applies & CellFormat::kApplyFont)) out.insert(n.xfId);
+    }
+    return {out.begin(), out.end()};
+}
+
 // The cells, columns, and rows that follow the styles, each with what it takes of the change: the fields of the change in which it has what the style had (a field it has another value in is
 // its own, and stays). False, with the reason, for a sheet that cannot be formatted, or more cells than are changed at once.
 bool EditSession::followersOf(const std::vector<StyleChange> &styles, FollowPlan *plan, QString *why) const
@@ -1346,20 +1380,21 @@ bool EditSession::followersOf(const std::vector<StyleChange> &styles, FollowPlan
     const Styles &st = m_book->book->styles();
     std::map<quint32, size_t> byPlace;
     for (size_t i = 0; i < styles.size(); ++i) byPlace[styles[i].place] = i;
-    std::map<std::pair<size_t, quint32>, std::shared_ptr<const FormatChange>> made;
+    std::unordered_map<quint32, std::shared_ptr<const FormatChange>> made;   // by cell format
     auto changeFor = [&](quint32 format) -> std::shared_ptr<const FormatChange> {
         const CellFormat &f = st.format(format);
         const auto found = byPlace.find(f.xfId);
         if (found == byPlace.end()) return nullptr;
-        const auto key = std::make_pair(found->second, format);
-        const auto seen = made.find(key);
+        const auto seen = made.find(format);
         if (seen != made.end()) return seen->second;
         const StyleChange &style = styles[found->second];
-        FormatChange c = inheritedFields(st, f, style.before, style.change);
+        FormatChange c;
+        if (!style.keepsFont) c = inheritedFields(st, f, style.before, style.change);
+        else if (f.font == 0) c = style.change;
         if (style.defaultFormat && format == 0) c = FormatChange();
         if (style.defaultFont && f.font == 0) clearFont(&c);
         std::shared_ptr<const FormatChange> out = formatIsEmpty(c) ? nullptr : std::make_shared<const FormatChange>(c);
-        made[key] = out;
+        made[format] = out;
         if (out) plan->owned.push_back(out);
         return out;
     };
@@ -1484,6 +1519,8 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
     DefaultLookChanged::Look baseBefore, baseAfter;
     bool baseChanges = false;
     int lineBefore = 0, lineAfter = 0;   // (the height of a line of the workbook's usual font)
+    std::vector<StyleChange> keepers;    // (the other styles that have the first font, and their looks with a font of their own)
+    std::vector<CellFormat> kept;
     FollowPlan plan;
     {
         // (everything that can be refused is looked at before anything is changed)
@@ -1507,8 +1544,9 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
         before = styles.styleXfs[int(place)];
         // (Normal is the base of the workbook: the cells with no format of their own have the first cell format, and the first font is what the widths of columns are measured in. The two are
         // changed where they stand, not cell by cell)
-        const bool normal = have && have->builtin == 0 && !styles.formats.isEmpty() && !styles.fonts.isEmpty();
-        const bool ownFont = normal && before.font == 0 && change.touchesFont(), ownFormat = normal && styles.formats[0].xfId == place;
+        // (only where the first cell format is Normal's: in a file whose first format follows another style, Normal is a style like the others, and its cells are changed one by one)
+        const bool normal = have && isNormalStyle(*have) && !styles.formats.isEmpty() && !styles.fonts.isEmpty() && styles.formats[0].xfId == place;
+        const bool ownFont = normal && before.font == 0 && change.touchesFont(), ownFormat = normal;
         FormatChange rest = change;
         if (normal) baseBefore = baseAfter = {styles.fonts[0], styles.formats[0]};
         if (ownFont) {
@@ -1529,8 +1567,23 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
         } else if (!made) {
             Styles changed = styles;   // (as they will be: the lists are shared until the font is put in)
             if (ownFont) changed.fonts[0] = baseAfter.font;
-            const std::vector<StyleChange> styleChanges{{place, before, changedFields(styles, fullFormatChange(styles, before), fullFormatChange(changed, after)), ownFont, ownFormat}};
-            if (normal) refused = !normalAllowed(styleChanges.front().change, &notAllowed);
+            std::vector<StyleChange> styleChanges{{place, before, changedFields(styles, fullFormatChange(styles, before), fullFormatChange(changed, after)), ownFont, ownFormat, false}};
+            if (ownFont && baseAfter.font != baseBefore.font) {
+                for (const quint32 other : stylesWithTheFirstFont(styles, place)) {
+                    StyleChange keeps;
+                    keeps.place = other;
+                    keeps.before = styles.styleXfs[int(other)];
+                    keeps.change = onlyFont(fullFormatChange(styles, keeps.before));
+                    keeps.keepsFont = true;
+                    keepers.push_back(keeps);
+                    styleChanges.push_back(keeps);
+                }
+                if (!keepers.empty() && !m_book->book->formatRoomFor(1)) {
+                    notAllowed = tr("This workbook can't take more formats.");
+                    refused = true;
+                }
+            }
+            if (normal) refused = refused || !normalAllowed(styleChanges.front().change, &notAllowed);
             refused = refused || !followersOf(styleChanges, &plan, &notAllowed);
             if (!refused && ownFormat) {
                 FormatChange own = inheritedFields(styles, styles.formats[0], before, styleChanges.front().change);
@@ -1544,6 +1597,7 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
             }
         }
         if (refused) {
+            keepers.clear();
             if (made) m_book->book->removeAddedStyle(trimmed);
             return refuse(notAllowed);
         }
@@ -1555,12 +1609,17 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
             lineAfter = linePixels(styles, baseAfter.font);
         }
         if (baseChanges) m_book->book->setDefaultLook(baseAfter.font, baseAfter.format);
+        for (const StyleChange &k : keepers) {   // (with the first font changed, the font they had is another one)
+            kept.push_back(m_book->book->changedFormat(k.before, k.change));
+            m_book->book->setStyleLook(k.place, kept.back());
+        }
     }
     const int steps = m_undo.count();
     m_undo.beginMacro(tr("Modify Cell Style"));
     if (made) pushStyleMade(trimmed, 0);
     m_undo.push(new StyleLookChanged(this, place, before, after, tr("Modify Cell Style")));
     if (baseChanges) m_undo.push(new DefaultLookChanged(this, baseBefore, baseAfter, tr("Modify Cell Style")));
+    for (size_t i = 0; i < keepers.size(); ++i) m_undo.push(new StyleLookChanged(this, keepers[i].place, keepers[i].before, kept[i], tr("Modify Cell Style")));
     pushDefaultHeights(lineBefore, lineAfter, tr("Modify Cell Style"));
     out = restyleFollowers(plan, tr("Modify Cell Style"));
     m_undo.endMacro();

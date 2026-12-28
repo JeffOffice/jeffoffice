@@ -267,9 +267,10 @@ EditSession::Outcome EditSession::insertSheetOfKind(int before, const QString &n
     if (format) e.formatAfter = *format;
     else if (!chartSheet) {
         // (the rows of a new sheet are as high as those of the sheets the workbook has, whose height follows the workbook's usual font; a height a person gave a sheet is that sheet's own)
+        const auto &sheets = m_book->book->info().sheets;
         for (const int other : sheetOrder()) {
             const jp::office::sheet::SheetFormat f = m_book->calc->sheetFormatOf(other);
-            if (f.customHeight || m_book->book->info().sheets[other].kind == jp::office::sheet::SheetKind::Chartsheet) continue;
+            if (f.customHeight || (other < int(sheets.size()) && sheets[other].kind == jp::office::sheet::SheetKind::Chartsheet)) continue;
             jp::office::sheet::SheetFormat same;
             if (std::abs(f.defaultRowHeight - same.defaultRowHeight) > 0.01) {
                 same.defaultRowHeight = f.defaultRowHeight;
