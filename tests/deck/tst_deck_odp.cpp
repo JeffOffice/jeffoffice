@@ -5636,6 +5636,50 @@ private Q_SLOTS:
         QVERIFY2(skipped.contains(QStringLiteral("The text styles of the notes master can't be saved in this kind of file.")), qPrintable(skipped.join(QLatin1Char('|'))));
     }
 
+    // A level's bullet (a symbol font's character too) is one of those text styles: the person is told, and the file reads back with none of it, not a half.
+    void aNotesMasterSymbolBulletIsNamedAsLeftOutOfAnOdpFile()
+    {
+        auto d = deck::newPresentation();
+        deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        deck::NotesLevel level;
+        level.bullet = QString(QChar(0x00FC));
+        level.bulletFont = QStringLiteral("Wingdings");
+        m.levels = {level};
+        deck::setNotesMaster(*d, m);
+        QString err;
+        QStringList skipped;
+        const QByteArray file = deck::exportOdp(*d, false, &err, &skipped);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        QVERIFY2(skipped.contains(QStringLiteral("The text styles of the notes master can't be saved in this kind of file.")), qPrintable(skipped.join(QLatin1Char('|'))));
+        auto back = deck::importOdp(file, &err);
+        QVERIFY2(back, qPrintable(err));
+        QVERIFY(deck::notesMasterOf(*back, QSizeF(540, 720)).levels.isEmpty());
+    }
+
+    // The line round the slide's picture on the notes master, off and on, is saved in an .odp file and read again.
+    void theNotesMastersSlideImageFrameIsSavedInAnOdpFileInBothStates()
+    {
+        for (const bool frame : {false, true}) {
+            auto d = deck::newPresentation();
+            deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+            m.custom = true;
+            m.frame = frame;
+            deck::setNotesMaster(*d, m);
+            QString err;
+            QStringList skipped;
+            const QByteArray file = deck::exportOdp(*d, false, &err, &skipped);
+            QVERIFY2(!file.isEmpty(), qPrintable(err));
+            QVERIFY2(skipped.isEmpty(), qPrintable(skipped.join(QLatin1Char('|'))));
+            auto back = deck::importOdp(file, &err);
+            QVERIFY2(back, qPrintable(err));
+            QCOMPARE(deck::notesMasterOf(*back, QSizeF(540, 720)).frame, frame);
+            // and once more from what was read
+            auto third = deck::importOdp(deck::exportOdp(*back, false, &err), &err);
+            QVERIFY2(third, qPrintable(err));
+            QCOMPARE(deck::notesMasterOf(*third, QSizeF(540, 720)).frame, frame);
+        }
+    }
+
     void aPlainPresentationIsValidAgainstTheSchema()
     {
         auto d = lettered(3);

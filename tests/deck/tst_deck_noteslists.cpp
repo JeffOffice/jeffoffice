@@ -8,10 +8,13 @@
 #include "app/notespageview.h"
 #include "app/notespane.h"
 #include "core/notesmaster.h"
+#include "app/theme.h"
 #include "io/deckoutput.h"
 #include "io/pptxexport.h"
 #include "io/pptximport.h"
 
+#include <QCheckBox>
+#include <QDir>
 #include <QPainter>
 #include <QScrollBar>
 #include <QTextBlock>
@@ -440,6 +443,29 @@ private Q_SLOTS:
         frame->trigger();   // (off, then on again: the step undone was replaced by the first, and a second was made)
         QVERIFY(deck::notesMasterOf(*ed->doc(), v->paper()).frame);
         QCOMPARE(ed->undoStack()->count(), 2);
+    }
+
+    // A picture of the Notes Master tab with the Slide Image group showing, for a person to look at (JD_SHOT_DIR names the folder; nothing is made without it).
+    void shotNotesMasterTab()
+    {
+        const QString dir = qEnvironmentVariable("JD_SHOT_DIR");
+        if (dir.isEmpty()) QSKIP("JD_SHOT_DIR is not set");
+        jp::applyUiTheme(1);
+        DeckWindow w;
+        w.resize(1100, 700);
+        w.newSlide();
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.act(QStringLiteral("view.notesMaster"))->trigger();
+        QTRY_VERIFY(w.notesPageView()->isVisible());
+        auto frameBox = [&]() -> QCheckBox * {
+            for (QCheckBox *c : w.findChildren<QCheckBox *>())
+                if (c->text().remove(QLatin1Char('&')) == QLatin1String("Slide Image Frame")) return c;
+            return nullptr;
+        };
+        QTRY_VERIFY(frameBox() && frameBox()->isVisible());
+        QDir().mkpath(dir);
+        QVERIFY(w.ribbon()->grab().save(dir + QStringLiteral("/notes-master-tab.png")));
     }
 
     // Words typed after a style is set, into an empty note, take the style of their level; shown, saved, and read again they are the same.
