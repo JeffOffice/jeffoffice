@@ -54,7 +54,7 @@ def gate_suites() -> set:
     return set(m.group(1).split())
 
 
-def ci_programs(system: str) -> set:
+def ci_programs(system: str, parts: dict = None) -> set:
     found = set()
     for shard, _ in SYSTEMS[system]:
         for part in ("tests", "checks"):
@@ -64,15 +64,29 @@ def ci_programs(system: str) -> set:
             if out.returncode != 0:
                 sys.exit("check_suite_lists: ci_targets.sh failed: " + " ".join(args[2:]) + ": " + out.stderr.strip())
             found.update(w.split(":")[0] for w in out.stdout.split())
+            if parts is not None:
+                for w in out.stdout.split():
+                    if ":" in w:
+                        k, n = w.split(":")[1].split("/")
+                        parts.setdefault(w.split(":")[0], {}).setdefault(int(n), []).append(int(k))
     return found
 
 
 def main() -> int:
     programs = cmake_programs()
     where = {"gate": gate_suites()}
+    split_parts = {}
     for system in SYSTEMS:
-        where[system] = ci_programs(system)
+        split_parts[system] = {}
+        where[system] = ci_programs(system, split_parts[system])
     problems = []
+    # A program that runs in parts (crunchtests:1/2, writereviewtests:2/2, and the like) must have every part of each n it names, once, on every system:
+    # a part left out of a list leaves its classes or functions unrun there.
+    for system, programs_parts in split_parts.items():
+        for prog, by_n in programs_parts.items():
+            for n, ks in by_n.items():
+                if sorted(ks) != list(range(1, n + 1)):
+                    problems.append(f"{prog}: its parts of {n} on {system} are {sorted(ks)}, not 1 to {n} once each (tools/ci_targets.sh)")
     for prog in programs:
         for place, have in where.items():
             if prog not in have and (prog, place) not in EXCEPTIONS:
