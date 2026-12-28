@@ -19,6 +19,7 @@
 #include "core/chartobject.h"
 #include "core/presets.h"
 #include "ole/embedobj.h"
+#include "office/bodyoptions.h"
 #include "text/storyio.h"
 #include "core/comments.h"
 #include "text/textprops.h"
@@ -1931,6 +1932,14 @@ void Editor::breakLink(const QString &from)
     endChange();
 }
 
+// A frame that fits its words is made `height` tall; it grows away from where its words are anchored (a turned frame keeps its top: the turn is about its center, so a move of the top is not the move on the page).
+static void growAwayFromAnchor(QRectF &rect, double height, int anchor, double rotation)
+{
+    const double top = rotation == 0 ? office::topAfterFit(rect.top(), rect.height(), height, anchor) : rect.top();
+    rect.setTop(top);
+    rect.setHeight(height);
+}
+
 void Editor::autoGrowText(TextItem *t)
 {
     if (!t || t->autofit != TextItem::GrowBox) return;
@@ -1944,7 +1953,7 @@ void Editor::autoGrowText(TextItem *t)
     // (Turned words are laid out on their side: what they need is the box's width.)
     if (t->vertical) {
         if (std::abs(need - t->rect.width()) > 0.5) t->rect.setWidth(need);
-    } else if (std::abs(need - t->rect.height()) > 0.5) t->rect.setHeight(need);
+    } else if (std::abs(need - t->rect.height()) > 0.5) growAwayFromAnchor(t->rect, need, int(t->valign), t->rotation);
 }
 
 int Editor::textFitOf(const Item &it, bool bestFit)
@@ -1994,7 +2003,7 @@ void Editor::autoGrowShape(ShapeItem *s)
     // (Turned words: the shape grows in width.)
     if (s->vertical) {
         if (std::abs(need - s->rect.width()) > 0.5) s->rect.setWidth(need);
-    } else if (std::abs(need - s->rect.height()) > 0.5) s->rect.setHeight(need);
+    } else if (std::abs(need - s->rect.height()) > 0.5) growAwayFromAnchor(s->rect, need, int(s->valign), s->rotation);
 }
 
 void Editor::fitTableRows(TableItem *t)

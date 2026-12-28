@@ -675,7 +675,7 @@ private Q_SLOTS:
     }
 
     // A rectangle that says "resize shape to fit text", `height` points tall, in the window's first paragraph (the shape's size before any words).
-    static WriteDoc *growShape(WriteWindow &w, double height)
+    static WriteDoc *growShape(WriteWindow &w, double height, int anchor = -1, double top = 100)
     {
         w.setNotifier([](const QString &, const QString &) {});
         w.resize(1100, 800);
@@ -685,8 +685,9 @@ private Q_SLOTS:
         WriteDoc *doc = w.document();
         QTextCursor at(doc->story());
         at.setPosition(0);
-        if (insertShapeAt(*doc, at, QStringLiteral("rect"), QPointF(100, 100), QPointF(340, 100 + height)) != PictureResult::Ok) return nullptr;
+        if (insertShapeAt(*doc, at, QStringLiteral("rect"), QPointF(100, top), QPointF(340, top + height)) != PictureResult::Ok) return nullptr;
         office::TextBodyOptions options = textBoxOptions(*doc, 0);
+        if (anchor >= 0) options.anchor = anchor;
         options.fit = office::TextBodyOptions::Fit::Grow;
         if (!setTextBoxOptions(*doc, 0, options)) return nullptr;
         w.view()->refresh();
@@ -750,6 +751,72 @@ private Q_SLOTS:
         QCOMPARE(int(doc->undoNames(1000).size()), undoable);
         QVERIFY(std::abs(pictureAt(*doc, doc->story(), 0).height - start) < 0.1);
         QCOMPARE(doc->toDocx(), before);
+    }
+
+    // A shape that fits its text grows away from where its words are anchored: the top stays for words at the top, the middle for words in the middle, the bottom for words at the bottom.
+    void aShapeGrowsAwayFromItsAnchorAndShrinksBackWhenLinesAreDeleted_data()
+    {
+        QTest::addColumn<int>("anchor");
+        QTest::newRow("top") << 0;
+        QTest::newRow("middle") << 1;
+        QTest::newRow("bottom") << 2;
+    }
+    void aShapeGrowsAwayFromItsAnchorAndShrinksBackWhenLinesAreDeleted()
+    {
+        QFETCH(int, anchor);
+        WriteWindow w;
+        WriteDoc *doc = growShape(w, 20, anchor, 300);
+        QVERIFY(doc);
+        QVERIFY(w.view()->beginShapeTextEdit());
+        ShapeTextEdit *edit = w.view()->shapeEditor();
+        QTest::keyClicks(edit, QStringLiteral("abc"));
+        const PictureInfo first = pictureAt(*doc, doc->story(), 0);
+        const double lineHeight = edit->cursorRect().height() * 72.0 / (96.0 * w.view()->zoom());
+        // (the part of the shape's top, middle, and bottom that must stay where they are)
+        const auto kept = [&](const PictureInfo &i) { return anchor == 0 ? i.top : anchor == 1 ? i.top + i.height / 2 : i.top + i.height; };
+        for (int line = 0; line < 4; ++line) {
+            QTest::keyClick(edit, Qt::Key_Return);
+            QTest::keyClicks(edit, QStringLiteral("abc"));
+            const PictureInfo now = pictureAt(*doc, doc->story(), 0);
+            const double words = (edit->document()->size().height() * 72.0 / (96.0 * w.view()->zoom())) + 7.2;
+            QVERIFY2(std::abs(now.height - words) <= 1.5 + 0.5 * edit->document()->blockCount(), qPrintable(QString::number(now.height) + QStringLiteral(" against words ") + QString::number(words)));
+            QVERIFY2(std::abs(kept(now) - kept(first)) < 0.1, qPrintable(QStringLiteral("the kept edge moved to %1 from %2").arg(kept(now)).arg(kept(first))));
+        }
+        const PictureInfo tall = pictureAt(*doc, doc->story(), 0);
+        QVERIFY2(tall.height > first.height + 3 * lineHeight, qPrintable(QString::number(tall.height)));
+        // (the top edge moved up by the whole growth for a bottom anchor, by half of it for a middle anchor, and not at all for a top anchor)
+        const double grown = tall.height - first.height;
+        QVERIFY2(std::abs((first.top - tall.top) - (anchor == 2 ? grown : anchor == 1 ? grown / 2 : 0)) < 0.1, qPrintable(QString::number(first.top - tall.top)));
+        // (the lines deleted: the shape is as it was)
+        for (int i = 0; i < 4 * 4; ++i) QTest::keyClick(edit, Qt::Key_Backspace);
+        const PictureInfo back = pictureAt(*doc, doc->story(), 0);
+        QVERIFY2(std::abs(back.height - first.height) < 0.1 && std::abs(back.top - first.top) < 0.1, qPrintable(QStringLiteral("back to %1 high at %2, from %3 at %4").arg(back.height).arg(back.top).arg(first.height).arg(first.top)));
+        QVERIFY(w.view()->endShapeTextEdit(true));
+        const PictureInfo done = pictureAt(*doc, doc->story(), 0);
+        QVERIFY(std::abs(done.height - first.height) < 0.1 && std::abs(done.top - first.top) < 0.1);
+    }
+
+    // A bottom-anchored shape near the top of the page stays on the page: what does not fit above it grows downward.
+    void aShapeThatWouldGrowOffTheTopOfThePageStaysOnItAndGrowsDownward()
+    {
+        WriteWindow w;
+        WriteDoc *doc = growShape(w, 20, 2, 20);
+        QVERIFY(doc);
+        QVERIFY(w.view()->beginShapeTextEdit());
+        ShapeTextEdit *edit = w.view()->shapeEditor();
+        QTest::keyClicks(edit, QStringLiteral("abc"));
+        const PictureInfo first = pictureAt(*doc, doc->story(), 0);
+        for (int line = 0; line < 8; ++line) {
+            QTest::keyClick(edit, Qt::Key_Return);
+            QTest::keyClicks(edit, QStringLiteral("abc"));
+            QVERIFY2(pictureAt(*doc, doc->story(), 0).top >= -0.01, "the shape went off the top of the page");
+        }
+        const PictureInfo tall = pictureAt(*doc, doc->story(), 0);
+        QVERIFY(tall.height > first.height + 40);
+        QVERIFY2(std::abs(tall.top) < 0.1, qPrintable(QString::number(tall.top)));
+        QVERIFY2(tall.top + tall.height > first.top + first.height + 20, "the part that does not fit above did not grow downward");
+        QVERIFY(w.view()->endShapeTextEdit(true));
+        QVERIFY(pictureAt(*doc, doc->story(), 0).top >= -0.01);
     }
 
     // A take-back of the editor's own typing, and a step another command made, in the middle of the edit: the typing before and after the take-back is still one step of Undo, and a new edit starts a new one.
