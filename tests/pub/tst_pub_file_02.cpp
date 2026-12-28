@@ -1786,6 +1786,103 @@ void PubFileTests::pubEffectsKeptOrTold()
 }
 
 
+// A shape effect is named wherever its object is: on a page, a master (shown on many pages), in a group, on a picture, a text box, a table,
+// or off the page; once however many objects have it. A turn in space with perspective alone draws nothing, so there is nothing to name.
+void PubFileTests::pubEffectNamedWhereverItIs_data()
+{
+    QTest::addColumn<int>("place");
+    QTest::addColumn<int>("named");
+    QTest::newRow("page shape") << 0 << 1;
+    QTest::newRow("master shape") << 1 << 1;
+    QTest::newRow("master shape on three pages") << 2 << 1;
+    QTest::newRow("in a group") << 3 << 1;
+    QTest::newRow("in a group in a group") << 4 << 1;
+    QTest::newRow("picture") << 5 << 1;
+    QTest::newRow("text box") << 6 << 1;
+    QTest::newRow("table") << 7 << 1;
+    QTest::newRow("off the page") << 8 << 1;
+    QTest::newRow("perspective alone") << 9 << 0;
+}
+
+void PubFileTests::pubEffectNamedWhereverItIs()
+{
+    QFETCH(int, place);
+    QFETCH(int, named);
+    auto doc = Document::blank(QSizeF(612, 792));
+    auto effect = [&](Item &it) {
+        if (place == 9) it.fx.rot3d.perspective = 40;
+        else it.fx.glow.on = true;
+    };
+    auto shape = [&] {
+        auto s = std::make_shared<ShapeItem>();
+        s->shape = QStringLiteral("rect");
+        s->rect = QRectF(72, 72, 200, 100);
+        s->fill = Fill::solid(ColorRef::rgb(Qt::white));
+        effect(*s);
+        return s;
+    };
+    switch (place) {
+    case 1: doc->masters[0]->items.push_back(shape()); break;
+    case 2:
+        doc->masters[0]->items.push_back(shape());
+        doc->addPage();
+        doc->addPage();
+        break;
+    case 3:
+    case 4: {
+        auto g = std::make_shared<GroupItem>();
+        auto inner = shape();
+        inner->fx = Effects();
+        auto plain = shape();
+        plain->fx = Effects();
+        if (place == 4) {
+            auto g2 = std::make_shared<GroupItem>();
+            g2->children.push_back(shape());
+            g2->children.push_back(plain);
+            g->children.push_back(g2);
+            g->children.push_back(inner);
+        } else {
+            g->children.push_back(shape());
+            g->children.push_back(plain);
+        }
+        g->syncRect();
+        doc->pages[0]->items.push_back(g);
+        break;
+    }
+    case 5: {
+        auto pic = std::make_shared<PictureItem>();
+        pic->rect = QRectF(72, 72, 100, 100);
+        effect(*pic);
+        doc->pages[0]->items.push_back(pic);
+        break;
+    }
+    case 6: {
+        auto t = std::make_shared<TextItem>();
+        t->rect = QRectF(72, 72, 200, 100);
+        effect(*t);
+        doc->pages[0]->items.push_back(t);
+        break;
+    }
+    case 7: {
+        auto t = std::make_shared<TableItem>();
+        t->rect = QRectF(72, 72, 200, 100);
+        effect(*t);
+        doc->pages[0]->items.push_back(t);
+        break;
+    }
+    case 8: doc->scratch.push_back(shape()); break;
+    default:
+        doc->pages[0]->items.push_back(shape());
+        doc->pages[0]->items.push_back(shape());
+        break;
+    }
+    int count = 0;
+    for (const QString &l : publisherLosses(*doc))
+        if (l.contains(QLatin1String("glow"), Qt::CaseInsensitive) || l.contains(QLatin1String("3-D"), Qt::CaseInsensitive)) ++count;
+    QCOMPARE(count, named);
+}
+
+
 // A line's corners go through a .pub: Publisher's designs store round
 // corners (0x01D6 = 2) and JeffPub drew them mitered.
 void PubFileTests::pubLineCornersRoundTrip()
