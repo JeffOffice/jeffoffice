@@ -6085,6 +6085,33 @@ private Q_SLOTS:
         }
     }
 
+    // The notes of a slide are text like any other: past the paragraphs the reader takes of one, the save cuts them and says so.
+    void anOdpSaveHoldsTheTextOfNotesToWhatItsReaderTakes()
+    {
+        PinnedLocale us;
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        deck::OdpLimits lim;
+        lim.paragraphs = 8;   // (the prompts of a master have a few)
+        for (const int paragraphs : {8, 11}) {
+            auto d = deck::newPresentation();
+            QStringList lines;
+            for (int i = 0; i < paragraphs; ++i) lines << QStringLiteral("note %1").arg(i);
+            QTextDocument *notes = d->storyDoc(d->pages[0]->notesStoryId);
+            QVERIFY(notes);
+            notes->setPlainText(lines.join(QLatin1Char('\n')));
+            const OdpHeld r = saveHeldAndReopen(*d, lim, dir.filePath(QStringLiteral("notes.odp")));
+            QVERIFY2(r.back, qPrintable(r.error));
+            const QTextDocument *back = r.back->storyDoc(r.back->pages[0]->notesStoryId);
+            QVERIFY(back);
+            QCOMPARE(back->blockCount(), 8);
+            QVERIFY2(r.opened.isEmpty(), qPrintable(r.opened.join(QLatin1Char('|'))));
+            const QStringList said = linesWith(r.saved, QStringLiteral("Pieces of text cut short"));
+            if (paragraphs == 8) QVERIFY2(said.isEmpty(), qPrintable(r.saved.join(QLatin1Char('|'))));
+            else QCOMPARE(said.size(), 1);
+        }
+    }
+
     // The presentation the person goes on editing is the same after a save that left things out.
     void aHeldOdpSaveLeavesTheOpenPresentationAsItWas()
     {
