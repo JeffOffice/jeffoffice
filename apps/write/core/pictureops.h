@@ -157,8 +157,9 @@ PictureResult insertPictureImage(WriteDoc &doc, QTextCursor &c, const QImage &im
 // Changes to the picture at `position` of the body text; each is one step, and false (nothing done) when the character is no picture that can be changed or the change would
 // make no difference. Sizes are in points and held to the least and most above.
 bool setPictureSize(WriteDoc &doc, int position, double width, double height);
-// The size and the place (the picture's top left corner on the page) in one step; with no place, only the size; with no size (0), only the place.
-bool setPictureBox(WriteDoc &doc, int position, double width, double height, const std::optional<QPointF> &pageTopLeft, bool keepGlue = false);
+// The size and the place (the picture's top left corner on the page) in one step; with no place, only the size; with no size (0), only the place. `raiseTop` (points, with no place given): a
+// floating object set by an offset has its top edge that much higher (lower, if negative) as the size changes, kept on the page.
+bool setPictureBox(WriteDoc &doc, int position, double width, double height, const std::optional<QPointF> &pageTopLeft, bool keepGlue = false, double raiseTop = 0);
 bool setPictureWrap(WriteDoc &doc, int position, PictureWrap wrap);
 // Where the text goes beside a square or tight wrap (a picture in line, behind, or in front of the text has no side: false). One step; false when it makes no difference.
 bool setPictureWrapSide(WriteDoc &doc, int position, PictureWrapSide side);

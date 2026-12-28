@@ -1195,13 +1195,18 @@ bool fitShapeToWords(crunch::SheetObjects *objects, QDomElement &sp, grid::Objec
 {
     if (!objects || !box || !takesTextOptions(sp)) return false;
     const QDomElement props = childNamed(childNamed(sp, QStringLiteral("txBody")), QStringLiteral("bodyPr"));
-    if (props.isNull() || jp::office::readTextBodyOptions(props).fit != jp::office::TextBodyOptions::Fit::Grow) return false;
+    if (props.isNull()) return false;
+    const jp::office::TextBodyOptions options = jp::office::readTextBodyOptions(props);
+    if (options.fit != jp::office::TextBodyOptions::Fit::Grow) return false;
     const double need = objects->wordsNeed(sp, box->w, box->h) / 0.75;   // (the grid's unit is three quarters of a point)
     if (!(need > 0)) return false;
     const bool turned = directionOfBody(sp) != TextDirection::Horizontal;
     double &side = turned ? box->w : box->h;
     const double fitted = std::clamp(need, 4.0, 20000.0);
     if (std::abs(fitted - side) <= 0.5) return false;
+    // (The shape grows away from where its words are anchored; a turned shape keeps its top, since the turn is about its center.)
+    const QDomElement xfrm = childNamed(childNamed(sp, QStringLiteral("spPr")), QStringLiteral("xfrm"));
+    if (!turned && xfrm.attribute(QStringLiteral("rot")).toLongLong() == 0) box->y = jp::office::topAfterFit(box->y, box->h, fitted, options.anchor, 0);
     side = fitted;
     putShapeSize(sp, *box);
     return true;

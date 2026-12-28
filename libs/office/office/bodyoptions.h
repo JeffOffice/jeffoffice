@@ -46,4 +46,15 @@ TextBodyOptions readTextBodyOptionsFromXml(const QByteArray &element);
 // `autofitPrefix` is the prefix the drawing's main namespace has there ("a").
 QByteArray applyTextBodyOptionsToXml(const QByteArray &element, const TextBodyOptions &want, const QByteArray &autofitPrefix = "a");
 
+// Where the top edge of a box that fits its words goes when its height changes from `oldHeight` to `newHeight`: the box grows away from where its words are anchored (`anchor` as in
+// TextBodyOptions: 0 top, so the top stays; 1 middle, so each edge moves by half; 2 bottom, so the bottom stays and the top moves). A box is kept from growing off the top of its page or
+// sheet: it never goes above `floor` (or where it already was, if that is higher), and the part that does not fit grows downward.
+inline double topAfterFit(double top, double oldHeight, double newHeight, int anchor, double floor = 0)
+{
+    const double grew = newHeight - oldHeight;
+    const double moved = top - (anchor >= 2 ? grew : anchor == 1 ? grew / 2 : 0.0);
+    const double least = floor < top ? floor : top;
+    return moved < least ? least : moved;
+}
+
 } // namespace jp::office

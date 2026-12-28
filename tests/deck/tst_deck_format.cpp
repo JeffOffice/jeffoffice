@@ -1529,6 +1529,86 @@ private Q_SLOTS:
         QCOMPARE(height(), was);
     }
 
+    // A box that fits its text grows away from where its words are anchored: the top stays for words at the top, the middle for words in the middle, the bottom for words at the bottom; the
+    // lines deleted give the first size back, and a box that would grow off the top of the page stays on it and grows downward.
+    void aBoxGrowsAwayFromItsAnchorAndShrinksBackWhenLinesAreDeleted_data()
+    {
+        QTest::addColumn<bool>("shape");
+        QTest::newRow("text box") << false;
+        QTest::newRow("shape") << true;
+    }
+    void aBoxGrowsAwayFromItsAnchorAndShrinksBackWhenLinesAreDeleted()
+    {
+        QFETCH(bool, shape);
+        struct Run {
+            QRectF first, tall, back;
+            double highest = 1e9;
+            bool undone = false;
+        };
+        const auto run = [&](VAlign where, double top) {
+            Run out;
+            Rig r(1);
+            Editor *ed = &r.ed;
+            QString id;
+            if (shape) {
+                r.shape(0)->rect = QRectF(40, top, 150, 24);
+                r.shape(0)->growsBox = true;
+                r.shape(0)->valign = where;
+                r.shape(0)->storyId = ed->doc()->createStory(QString());
+                id = r.shape(0)->id;
+            } else {
+                auto t = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(40, top, 150, 24), QString()));
+                t->autofit = TextItem::GrowBox;
+                t->valign = where;
+                ed->addItem(t, false);
+                id = t->id;
+            }
+            ed->select(id);
+            const auto itemRect = [&] { return ed->doc()->item(id)->rect; };
+            const QRectF was = itemRect();
+            const auto press = [&](int key, const QString &text = QString()) {
+                QKeyEvent e(QEvent::KeyPress, key, Qt::NoModifier, text);
+                if (!ed->handleEditKey(&e)) ed->insertText(text);
+            };
+            ed->beginTextEdit(id, 0);
+            for (const QChar c : QStringLiteral("abc")) press(c.unicode(), QString(c));
+            out.first = itemRect();
+            for (int line = 0; line < 4; ++line) {
+                press(Qt::Key_Return);
+                for (const QChar c : QStringLiteral("abc")) press(c.unicode(), QString(c));
+                out.highest = std::min(out.highest, itemRect().top());
+            }
+            out.tall = itemRect();
+            for (int i = 0; i < 16; ++i) press(Qt::Key_Backspace);
+            out.back = itemRect();
+            for (int line = 0; line < 4; ++line) {
+                press(Qt::Key_Return);
+                for (const QChar c : QStringLiteral("abc")) press(c.unicode(), QString(c));
+            }
+            ed->endTextEdit();
+            ed->undo();
+            out.undone = itemRect() == was;
+            return out;
+        };
+        const Run top = run(VAlign::Top, 300), middle = run(VAlign::Middle, 300), bottom = run(VAlign::Bottom, 300);
+        // (the same words are as tall as the same words, wherever they are anchored)
+        const double grown = top.tall.height() - top.first.height();
+        QVERIFY2(grown > 20, qPrintable(QString::number(grown)));
+        for (const Run *r : {&top, &middle, &bottom}) {
+            QVERIFY2(std::abs((r->tall.height() - r->first.height()) - grown) < 0.01, "another anchor made the same words another height");
+            QVERIFY2(std::abs(r->back.height() - r->first.height()) < 0.01 && std::abs(r->back.top() - r->first.top()) < 0.01, "the lines deleted did not give the first size back");
+            QVERIFY2(r->undone, "one Undo did not give back the shape as it was");
+        }
+        QVERIFY2(std::abs(top.tall.top() - top.first.top()) < 0.01, "a top anchor moved the top");
+        QVERIFY2(std::abs(middle.first.top() - middle.tall.top() - grown / 2) < 0.01 && std::abs(middle.tall.center().y() - middle.first.center().y()) < 0.01, "a middle anchor did not keep the middle");
+        QVERIFY2(std::abs(bottom.first.top() - bottom.tall.top() - grown) < 0.01 && std::abs(bottom.tall.bottom() - bottom.first.bottom()) < 0.01, "a bottom anchor did not keep the bottom");
+        // Near the top of the page: kept on it, the rest grows downward.
+        const Run near = run(VAlign::Bottom, 10);
+        QVERIFY2(near.highest >= -0.01, "the box went off the top of the page");
+        QVERIFY2(std::abs(near.tall.top()) < 0.01 && near.tall.bottom() > near.first.bottom() + 1, "the part that does not fit above did not grow downward");
+    }
+
+
     // Typing in a shape: F2, Enter, and a typed key start it on a selected shape, Esc ends it and leaves the shape selected, the keys and the ribbon's commands give the words their look, Undo and
     // Redo take it back and bring it again, and a saved .pptx and .odp bring every look back. (The same checks run in every JeffOffice app: tests/shell/shapetexttest.h.)
     void typingInAShapeKeepsItsLookThroughUndoSaveAndReopenInBothFileKinds()

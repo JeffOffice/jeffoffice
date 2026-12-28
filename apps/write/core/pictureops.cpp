@@ -1246,7 +1246,24 @@ static double sidePictureScale(const WriteDoc &doc, double width, double height)
     return std::min({1.0, sec.pageSize().width() / width, (sec.pageSize().height() - sec.margins.top() - sec.margins.bottom()) * kHeaderPictureHeightShare / height});
 }
 
-bool setPictureBox(WriteDoc &doc, int position, double width, double height, const std::optional<QPointF> &pageTopLeft, bool keepGlue)
+// The vertical place of a floating object, with its top edge `raise` points higher (a negative number: lower), kept on the page.
+// Empty when the place is a word (top, center, bottom) or is not an offset: it is then left as it is.
+static QByteArray raisedPosV(const QByteArray &posV, double raise, double topMargin)
+{
+    static const QRegularExpression from(QStringLiteral("relativeFrom=\"([^\"]*)\"")), offset(QStringLiteral("(<(?:[A-Za-z0-9_.-]+:)?posOffset>\\s*)(-?[0-9]{1,12})(\\s*<)"));
+    const QString text = QString::fromUtf8(posV);
+    const auto o = offset.match(text);
+    if (!o.hasMatch()) return QByteArray();
+    const auto f = from.match(text);
+    const QString frame = f.hasMatch() ? f.captured(1) : QStringLiteral("paragraph");
+    const double now = o.captured(2).toDouble() / kEmuPerPoint;
+    // (Off the top of the page: a place from the page itself or its margin is kept on it; one from a paragraph or a line has no top the page is known by here.)
+    const double floor = frame == QLatin1String("page") ? 0 : frame == QLatin1String("margin") ? -topMargin : -kMostPictureOffset;
+    const double next = std::max(now - raise, std::min(floor, now));
+    return text.left(o.capturedStart(2)).toUtf8() + QByteArray::number(qint64(std::llround(next * kEmuPerPoint))) + text.mid(o.capturedEnd(2)).toUtf8();
+}
+
+bool setPictureBox(WriteDoc &doc, int position, double width, double height, const std::optional<QPointF> &pageTopLeft, bool keepGlue, double raiseTop)
 {
     if (!std::isfinite(width) || !std::isfinite(height)) return false;
     if (pageTopLeft && (!std::isfinite(pageTopLeft->x()) || !std::isfinite(pageTopLeft->y()))) return false;
@@ -1282,6 +1299,14 @@ bool setPictureBox(WriteDoc &doc, int position, double width, double height, con
             if (m.posH != posH || m.posV != posV) changed = true;
             m.posH = posH;
             m.posV = posV;
+        }
+        if (raiseTop != 0 && m.floating && !pageTopLeft) {
+            const flow::Section &sec = doc.flow().section(doc.sectionAt(position));
+            const QByteArray raised = raisedPosV(m.posV, raiseTop, sec.margins.top());
+            if (!raised.isEmpty() && raised != m.posV) {
+                m.posV = raised;
+                changed = true;
+            }
         }
         // (A connector moved or sized by hand lets go of the shapes it was joined to.)
         if (changed && !keepGlue) m.graphic = withoutGlue(m.graphic);

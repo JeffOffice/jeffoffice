@@ -75,12 +75,12 @@ QByteArray linesShapeBook(const QString &bodyAttributes, int count, int size, bo
 }
 
 // A shape that says "resize shape to fit text", with no words yet, `width` by 30 points, of the preset (a rounded rectangle gives its words less room than the rectangle does).
-QByteArray growShapeBook(const QString &preset = QStringLiteral("rect"), int width = 3048000)
+QByteArray growShapeBook(const QString &preset = QStringLiteral("rect"), int width = 3048000, const QString &anchor = QString(), int topPoints = 30)
 {
     const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"%2\" cy=\"381000\"/></a:xfrm>"
-                                      "<a:prstGeom prst=\"%1\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr><a:spAutoFit/></a:bodyPr><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\" sz=\"1600\"/></a:p></xdr:txBody></xdr:sp>").arg(preset).arg(width);
+                                      "<a:prstGeom prst=\"%1\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr%3><a:spAutoFit/></a:bodyPr><a:lstStyle/><a:p><a:endParaRPr lang=\"en-US\" sz=\"1600\"/></a:p></xdr:txBody></xdr:sp>").arg(preset).arg(width).arg(anchor.isEmpty() ? QString() : QStringLiteral(" anchor=\"%1\"").arg(anchor));
     const QString rows = QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>");
-    return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, 30 * 12700, width, 381000, sp)), {});
+    return bookWithDrawing({worksheet(rows)}, drawingPart(absolute(40 * 12700, topPoints * 12700, width, 381000, sp)), {});
 }
 
 // A shape with two paragraphs whose settings are written out: the first a share of the line with room before and after, hung in from the left and centered, the second a line of fixed points and right aligned.
@@ -938,6 +938,99 @@ private Q_SLOTS:
         for (int i = 0; i < again->count(); ++i)
             if (!again->isDeleted(again->object(i).id)) reopened = again->boxNow(again->object(i).id).h;
         QVERIFY2(std::abs(reopened - shown) <= 0.5, qPrintable(QString::number(reopened) + QStringLiteral(" of ") + QString::number(shown)));
+    }
+
+    // A shape that fits its text grows away from where its words are anchored (the bottom stays for words at the bottom, the middle for words in the middle, the top for words at the top), the
+    // size and place it showed are the ones saved and read back, and the lines deleted give the first size back.
+    void aShapeGrowsAwayFromItsAnchorAndShrinksBackWhenLinesAreDeleted_data()
+    {
+        QTest::addColumn<QString>("anchor");
+        QTest::newRow("top") << QStringLiteral("t");
+        QTest::newRow("middle") << QStringLiteral("ctr");
+        QTest::newRow("bottom") << QStringLiteral("b");
+    }
+    void aShapeGrowsAwayFromItsAnchorAndShrinksBackWhenLinesAreDeleted()
+    {
+        QFETCH(QString, anchor);
+        const int where = anchor == QLatin1String("b") ? 2 : anchor == QLatin1String("ctr") ? 1 : 0;
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(growShapeBook(QStringLiteral("rect"), 3048000, anchor, 200)) && e.settle());
+        grid::ObjectLayer *layer = e.win.w.objects()->layer();
+        layer->select(liveId(e));
+        QVERIFY(e.settle());
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        const int id = liveId(e);
+        QTest::keyClicks(edit, QStringLiteral("abc"));
+        const grid::ObjectBox first = layer->boxNow(id);
+        const auto kept = [&](const grid::ObjectBox &b) { return where == 0 ? b.y : where == 1 ? b.y + b.h / 2 : b.y + b.h; };
+        for (int line = 0; line < 4; ++line) {
+            QTest::keyClick(edit, Qt::Key_Return);
+            QTest::keyClicks(edit, QStringLiteral("abc"));
+            const grid::ObjectBox now = layer->boxNow(id);
+            const double zoom = e.view()->zoom();
+            const double words = edit->document()->size().height() + 2 * 3.6 * 96.0 / 72.0 * zoom;
+            QVERIFY2(std::abs(now.h * zoom - words) <= 1 + 0.5 * edit->document()->blockCount(), qPrintable(QStringLiteral("the shape is %1 pixels, its words and room %2").arg(now.h * zoom).arg(words)));
+            QVERIFY2(std::abs(kept(now) - kept(first)) <= 0.5, qPrintable(QStringLiteral("the kept edge moved to %1 from %2").arg(kept(now)).arg(kept(first))));
+        }
+        const grid::ObjectBox tall = layer->boxNow(id);
+        QVERIFY2(tall.h > first.h + 20, qPrintable(QString::number(tall.h)));
+        QVERIFY2(std::abs((first.y - tall.y) - (where == 2 ? tall.h - first.h : where == 1 ? (tall.h - first.h) / 2 : 0)) <= 0.5, qPrintable(QString::number(first.y - tall.y)));
+        QVERIFY2(std::abs(edit->geometry().top() - layer->deviceRect(id, grid::Pane::Body).top()) <= 2, "the editor is not where the shape is");
+        for (int i = 0; i < 4 * 4; ++i) QTest::keyClick(edit, Qt::Key_Backspace);
+        const grid::ObjectBox back = layer->boxNow(id);
+        QVERIFY2(std::abs(back.h - first.h) <= 0.5 && std::abs(back.y - first.y) <= 0.5, qPrintable(QStringLiteral("back to %1 high at %2, from %3 at %4").arg(back.h).arg(back.y).arg(first.h).arg(first.y)));
+        for (int line = 0; line < 3; ++line) {
+            QTest::keyClick(edit, Qt::Key_Return);
+            QTest::keyClicks(edit, QStringLiteral("abc"));
+        }
+        const grid::ObjectBox shown = layer->boxNow(id);
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+        const grid::ObjectBox ended = layer->boxNow(liveId(e));
+        QVERIFY2(std::abs(ended.h - shown.h) <= 0.5 && std::abs(ended.y - shown.y) <= 0.5, qPrintable(QStringLiteral("the edit ended with %1 at %2, it showed %3 at %4").arg(ended.h).arg(ended.y).arg(shown.h).arg(shown.y)));
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY2(savedOk(saved), "the save failed");
+        EditWindow second;
+        second.win.w.resize(1100, 700);
+        QVERIFY(second.win.open(e.copyOfFile()) && second.settle());
+        const grid::ObjectLayer *again = second.win.w.objects()->layer();
+        grid::ObjectBox reopened;
+        for (int i = 0; i < again->count(); ++i)
+            if (!again->isDeleted(again->object(i).id)) reopened = again->boxNow(again->object(i).id);
+        QVERIFY2(std::abs(reopened.h - shown.h) <= 0.5 && std::abs(reopened.y - shown.y) <= 0.5, qPrintable(QStringLiteral("reopened %1 at %2, shown %3 at %4").arg(reopened.h).arg(reopened.y).arg(shown.h).arg(shown.y)));
+    }
+
+    // A bottom-anchored shape near the top of the sheet stays on it: what does not fit above grows downward.
+    void aShapeThatWouldGrowOffTheTopOfTheSheetStaysOnItAndGrowsDownward()
+    {
+        EditWindow e;
+        e.win.w.resize(1100, 700);
+        QVERIFY(e.open(growShapeBook(QStringLiteral("rect"), 3048000, QStringLiteral("b"), 5)) && e.settle());
+        grid::ObjectLayer *layer = e.win.w.objects()->layer();
+        layer->select(liveId(e));
+        QVERIFY(e.settle());
+        QTest::keyClick(e.view()->viewport(), Qt::Key_F2);
+        ShapeTextEdit *edit = e.win.w.shapeEditor();
+        QVERIFY(edit);
+        const int id = liveId(e);
+        QTest::keyClicks(edit, QStringLiteral("abc"));
+        const grid::ObjectBox first = layer->boxNow(id);
+        for (int line = 0; line < 8; ++line) {
+            QTest::keyClick(edit, Qt::Key_Return);
+            QTest::keyClicks(edit, QStringLiteral("abc"));
+            QVERIFY2(layer->boxNow(id).y >= -0.01, "the shape went off the top of the sheet");
+        }
+        const grid::ObjectBox tall = layer->boxNow(id);
+        QVERIFY(tall.h > first.h + 40);
+        QVERIFY2(std::abs(tall.y) <= 0.5, qPrintable(QString::number(tall.y)));
+        QVERIFY2(tall.y + tall.h > first.y + first.h + 20, "the part that does not fit above did not grow downward");
+        QTest::keyClick(edit, Qt::Key_Escape);
+        QVERIFY(e.settle());
+        QVERIFY(layer->boxNow(liveId(e)).y >= -0.01);
     }
 
     // Two hundred lines typed one after the other into one shape that fits its text end as one step (the time it took is told, not judged).
