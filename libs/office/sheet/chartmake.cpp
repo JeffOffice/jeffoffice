@@ -3,6 +3,7 @@
 
 #include <QCoreApplication>
 #include <QRegularExpression>
+#include <QSet>
 
 #include <algorithm>
 
@@ -657,6 +658,8 @@ Chart chartFromSeries(const QVector<ChartSeries> &series, const QVector<SeriesKi
         c.style = like->style;
         c.blanksAs = like->blanksAs;
         c.plotVisibleOnly = like->plotVisibleOnly;
+        // (the lines the old chart had: what it left unsaid of their look stays so)
+        QSet<qint64> keptGridlines, keptLines;
         if (!noAxes && !like->axes.isEmpty()) {
             // the first pair of axes: the titles, gridlines, scale, and numbers the old first pair had (the horizontal one is the one along the bottom or, for bars, the vertical one is the categories')
             const ChartPlot &lp = like->plots.isEmpty() ? ChartPlot() : like->plots.first();
@@ -678,10 +681,12 @@ Chart chartFromSeries(const QVector<ChartSeries> &series, const QVector<SeriesKi
                     a.majorGridlines = source->majorGridlines;
                     a.minorGridlines = source->minorGridlines;
                     a.gridline = source->gridline;
+                    keptGridlines.insert(a.id);
                 }
                 a.deleted = source->deleted;
                 a.font = source->font;
                 a.line = source->line;
+                if (lp.type != ChartType::Radar) keptLines.insert(a.id);   // (a radar draws no line for its axes)
                 // (the scale of the prices is not the volume's: a chart changed to or from a volume form takes the new kind's own)
                 const bool likeVolume = stockLike && like->plots.size() > 1;
                 if (isVal && source->kind == ChartAxis::Value && a.kind == ChartAxis::Value && !likeVolume && !newVolume) {
@@ -696,6 +701,12 @@ Chart chartFromSeries(const QVector<ChartSeries> &series, const QVector<SeriesKi
                     }
                 }
             }
+        }
+        // the lines this kind has and the old one had not are new
+        for (ChartAxis &a : c.axes) {
+            if (a.majorGridlines && !keptGridlines.contains(a.id)) jp::office::lookForNewGridlines(c, &a);
+            const bool second = a.id == kCat2Id || a.id == kVal2Id;
+            if (!a.deleted && !keptLines.contains(a.id) && !(second && like->axes.size() > 2)) jp::office::lookForNewAxisLine(c, &a);
         }
     }
     return c;

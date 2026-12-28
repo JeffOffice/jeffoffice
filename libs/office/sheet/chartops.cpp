@@ -396,6 +396,7 @@ bool chartSetAxis(Chart &chart, ChartAxisKind which, bool shown)
 {
     ChartAxis *a = chartAxisOf(chart, which);
     if (!a || a->deleted == !shown) return false;
+    if (shown) jp::office::lookForNewAxisLine(chart, a);
     a->deleted = !shown;
     return true;
 }
@@ -404,6 +405,7 @@ bool chartSetGridlines(Chart &chart, ChartAxisKind which, bool major, bool minor
 {
     ChartAxis *a = chartAxisOf(chart, which);
     if (!a || (a->majorGridlines == major && a->minorGridlines == minor)) return false;
+    if (major && !a->majorGridlines) jp::office::lookForNewGridlines(chart, a);
     a->majorGridlines = major;
     a->minorGridlines = minor;
     return true;

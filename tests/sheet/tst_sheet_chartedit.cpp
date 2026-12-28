@@ -336,6 +336,66 @@ private Q_SLOTS:
         QVERIFY(roundTrip(pie).plots[0].series[0].labels.percent);
     }
 
+    // Lines a person turns on in a chart that was read from a file are saved with the gray and the width they are drawn with, as those of a new chart are. The other lines of the chart, which its file
+    // left with no look, stay as they were.
+    void linesTurnedOnInAChartFromAFileAreSavedWithTheirLook()
+    {
+        const auto fromFile = [](const Chart &made) {   // (as another program writes it: the lines with no look)
+            Chart r;
+            QString why;
+            if (!readChart(writeChartPart(made, false), defaultTheme(), ColorMap(), &r, &why)) qFatal("%s", qPrintable(why));
+            return r;
+        };
+        const QColor gray = chartLineColor(columns());
+        const auto gridHasLook = [&](const Chart &c, bool horizontal) {
+            const ChartLine l = primaryAxis(roundTrip(c), horizontal)->gridline;
+            return l.set && !l.none && l.color == gray && l.width == kChartLineWidth;
+        };
+        const auto lineHasLook = [&](const Chart &c, bool horizontal) {
+            const ChartLine l = primaryAxis(roundTrip(c), horizontal)->line;
+            return l.set && !l.none && l.color == gray && l.width == kChartLineWidth;
+        };
+        Chart c = fromFile(columns());
+        QVERIFY(!c.madeHere && primaryAxis(c, false)->majorGridlines);
+        QVERIFY(!gridHasLook(c, false) && !lineHasLook(c, true));
+        setGridlines(&c, false, false, true);
+        QVERIFY(gridHasLook(c, true));
+        QVERIFY(!primaryAxis(roundTrip(c), false)->gridline.set);   // (the ones of the file)
+        setGridlines(&c, true, false, true);                        // (on already: nothing is turned on)
+        QVERIFY(!primaryAxis(c, false)->gridline.set);
+        // the same by the call the word processor makes
+        Chart word = fromFile(columns());
+        QVERIFY(chartSetGridlines(word, ChartAxisKind::Category, true, false));
+        QVERIFY(gridHasLook(word, true));
+        QVERIFY(!primaryAxis(word, false)->gridline.set);
+        // an axis taken away and shown again
+        setAxisShown(&c, true, false);
+        c = fromFile(c);
+        QVERIFY(!primaryAxis(c, true)->line.set);
+        setAxisShown(&c, true, true);
+        QVERIFY(lineHasLook(c, true) && !primaryAxis(c, false)->line.set);
+        QVERIFY(chartSetAxis(word, ChartAxisKind::Value, false));
+        word = fromFile(word);
+        QVERIFY(chartSetAxis(word, ChartAxisKind::Value, true));
+        QVERIFY(lineHasLook(word, false) && !primaryAxis(word, true)->line.set);
+        // a look the file gives is kept when the lines are turned off and on
+        Chart red = fromFile(columns());
+        primaryAxis(&red, false)->gridline.set = true;
+        primaryAxis(&red, false)->gridline.color = QColor(Qt::red);
+        primaryAxis(&red, false)->gridline.width = 2;
+        setGridlines(&red, true, false, false);
+        setGridlines(&red, true, false, true);
+        QCOMPARE(primaryAxis(roundTrip(red), false)->gridline.color, QColor(Qt::red));
+        QCOMPARE(primaryAxis(roundTrip(red), false)->gridline.width, 2.0);
+        // a pie from a file made a column chart: its axes and gridlines are new; a column chart made a line chart has the ones it had
+        Chart pie = fromFile(columns(ChartKind::Pie));
+        QVERIFY(chartSetForm(pie, ChartForm::Column, defaultTheme()));
+        QVERIFY(!pie.madeHere && gridHasLook(pie, false) && lineHasLook(pie, true) && lineHasLook(pie, false));
+        Chart lines = fromFile(columns());
+        QVERIFY(chartSetForm(lines, ChartForm::Line, defaultTheme()));
+        QVERIFY(primaryAxis(lines, false)->majorGridlines && !primaryAxis(lines, false)->gridline.set && !primaryAxis(lines, true)->line.set);
+    }
+
     // What a data label holds (the value, the category's name, the series' name, the percentage), what stands between them, and the number format: set for every series, kept by a save and a read.
     void dataLabelsHoldWhatIsChosen()
     {

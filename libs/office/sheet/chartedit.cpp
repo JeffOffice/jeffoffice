@@ -172,7 +172,10 @@ void setAxisTitleText(Chart *chart, bool horizontal, const QString &text, const 
 
 void setAxisShown(Chart *chart, bool horizontal, bool shown, bool secondary)
 {
-    if (ChartAxis *a = secondary ? secondaryAxis(chart, horizontal) : primaryAxis(chart, horizontal)) a->deleted = !shown;
+    ChartAxis *a = secondary ? secondaryAxis(chart, horizontal) : primaryAxis(chart, horizontal);
+    if (!a) return;
+    if (shown && a->deleted) jp::office::lookForNewAxisLine(*chart, a);
+    a->deleted = !shown;
 }
 
 void setAxisTitle(Chart *chart, bool horizontal, bool shown, bool secondary)
@@ -194,6 +197,7 @@ void setGridlines(Chart *chart, bool horizontal, bool minor, bool shown)
     // the lines across the chart are those of the axis that runs up it
     ChartAxis *a = primaryAxis(chart, !horizontal);
     if (!a) return;
+    if (shown && !minor && !a->majorGridlines) jp::office::lookForNewGridlines(*chart, a);
     (minor ? a->minorGridlines : a->majorGridlines) = shown;
 }
 

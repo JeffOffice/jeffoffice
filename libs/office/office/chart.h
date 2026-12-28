@@ -404,6 +404,10 @@ QColor chartLineColor(const Chart &chart);
 // A chart made here (madeHere), with that look written into what it leaves unsaid of its major gridlines and its axis lines: drawn the same, and saying so to a program that draws them its own way.
 // (A line said to be none stays none; a radar's or a pie's axes, which draw no line unless they say so, are left as they are. Titles are left as they are.)
 Chart chartWithDrawnLooks(const Chart &chart);
+// That look for the major gridlines, or the line, of an axis that a person turns on in a chart read from a file: nothing says later that these were made here, so they are given it then. A line with
+// a look of its own keeps it, and a chart made here is left to chartWithDrawnLooks.
+void lookForNewGridlines(const Chart &chart, ChartAxis *axis);
+void lookForNewAxisLine(const Chart &chart, ChartAxis *axis);
 
 // How many times chartSvg has drawn a chart on this thread since the program began: a count for tests of cost (a chart used by many frames is drawn once).
 qint64 chartSvgsMadeForTest();

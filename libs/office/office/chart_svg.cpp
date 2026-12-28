@@ -3126,23 +3126,45 @@ QColor chartLineColor(const Chart &chart)
     return QColor(mix(text.red(), back.red()), mix(text.green(), back.green()), mix(text.blue(), back.blue()));
 }
 
+namespace {
+
+// (as ChartPainter's penFor reads a line: its own color and width, else the gray and the usual width)
+void giveDrawnLook(ChartLine *l, const QColor &gray)
+{
+    if (l->none) return;
+    l->set = true;
+    if (!l->color.isValid()) l->color = gray;
+    if (!(l->width > 0)) l->width = kChartLineWidth;
+}
+
+// Whether the chart draws the line of an axis that says nothing of its line (a radar and a pie draw none).
+bool drawsAxisLines(const Chart &chart)
+{
+    const ChartType first = chart.plots.isEmpty() ? ChartType::Bar : chart.plots.first().type;
+    return first != ChartType::Radar && first != ChartType::Pie && first != ChartType::Doughnut;
+}
+
+} // namespace
+
+void lookForNewGridlines(const Chart &chart, ChartAxis *axis)
+{
+    if (!chart.madeHere && !axis->gridline.set) giveDrawnLook(&axis->gridline, chartLineColor(chart));
+}
+
+void lookForNewAxisLine(const Chart &chart, ChartAxis *axis)
+{
+    if (!chart.madeHere && !axis->line.set && axis->kind != ChartAxis::Series && drawsAxisLines(chart)) giveDrawnLook(&axis->line, chartLineColor(chart));
+}
+
 Chart chartWithDrawnLooks(const Chart &chart)
 {
     if (!chart.madeHere) return chart;   // (another program's chart: what it left unsaid stays so)
     Chart c = chart;
     const QColor gray = chartLineColor(chart);
-    // (as ChartPainter's penFor reads a line: its own color and width, else the gray and the usual width)
-    auto drawn = [&](ChartLine *l) {
-        if (l->none) return;
-        l->set = true;
-        if (!l->color.isValid()) l->color = gray;
-        if (!(l->width > 0)) l->width = kChartLineWidth;
-    };
-    const ChartType first = chart.plots.isEmpty() ? ChartType::Bar : chart.plots.first().type;
-    const bool spokes = first == ChartType::Radar || first == ChartType::Pie || first == ChartType::Doughnut;
+    const bool lines = drawsAxisLines(chart);
     for (ChartAxis &a : c.axes) {
-        if (a.majorGridlines) drawn(&a.gridline);
-        if (!spokes && !a.deleted && a.kind != ChartAxis::Series) drawn(&a.line);
+        if (a.majorGridlines) giveDrawnLook(&a.gridline, gray);
+        if (lines && !a.deleted && a.kind != ChartAxis::Series) giveDrawnLook(&a.line, gray);
     }
     return c;
 }
