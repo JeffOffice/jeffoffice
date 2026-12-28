@@ -445,15 +445,25 @@ jobs:
       - name: Qt (our Windows)
         if: runner.os == 'Windows' && runner.environment == 'self-hosted'
         shell: pwsh
+        timeout-minutes: 10
         run: |
           $root = if ($env:JO_QT_BASE) { $env:JO_QT_BASE } else { 'C:\Qt' }
           $base = "$root\6.11.3\mingw_64"
           if (-not (Test-Path "$base\lib\cmake\Qt6\Qt6Config.cmake")) { throw "Qt 6.11.3 is missing from $base" }
           $q = "$env:RUNNER_TEMP\qt"
+          # (each part is named in the log and has a time limit, so that a stall fails in minutes and says where it was)
           # (a test program an earlier job left running holds a file of its Qt copy open, and the removal below fails every job after it: Dec 22 2026. Every program that runs from the runner's work folder is ended first, tools/ci_kill_tree.ps1)
-          & powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PWD\tools\ci_kill_tree.ps1" -Under (Split-Path $env:RUNNER_TEMP -Parent); $LASTEXITCODE = 0
-          if (Test-Path $q) { Remove-Item -Recurse -Force $q }
-          robocopy $base $q /E /MT:16 /NFL /NDL /NJH /NJS /NP | Out-Null
+          "Qt: ending leftover programs"
+          $k = Start-Process powershell -ArgumentList '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', "$PWD\tools\ci_kill_tree.ps1", '-Under', (Split-Path $env:RUNNER_TEMP -Parent) -NoNewWindow -PassThru
+          if (-not $k.WaitForExit(180000)) { Stop-Process -Id $k.Id -Force; throw "ending leftover programs took more than 3 minutes" }
+          "Qt: removing the old copy"
+          if (Test-Path $q) {
+            $r = Start-Job { Remove-Item -Recurse -Force $using:q }
+            if (-not (Wait-Job $r -Timeout 180)) { Stop-Job $r; throw "removing $q took more than 3 minutes (a file in it is probably held open)" }
+            Receive-Job $r -ErrorAction Stop
+          }
+          "Qt: copying a fresh one"
+          robocopy $base $q /E /MT:16 /R:2 /W:5 /NFL /NDL /NJH /NJS /NP | Out-Null
           if ($LASTEXITCODE -ge 8) { throw "robocopy failed: $LASTEXITCODE" }
           $t = "$env:RUNNER_TEMP\tmp"; New-Item -ItemType Directory -Force $t | Out-Null
           "QT_ROOT_DIR=$q", "Qt6_DIR=$q\lib\cmake\Qt6", "QT_PLUGIN_PATH=$q\plugins", "QML2_IMPORT_PATH=$q\qml", "IQTA_TOOLS=$root\Tools", "TEMP=$t", "TMP=$t" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
