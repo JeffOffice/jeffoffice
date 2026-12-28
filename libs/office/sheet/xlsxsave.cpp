@@ -769,11 +769,13 @@ static bool remakeFormats(QByteArray *part, const Tag &root, const QByteArray &p
 // The first font of the list written as `font`, where it stands. What the model does not hold of it (an outline, a shadow) stays, in the order the standard has for a font's settings.
 static bool remakeFirstFont(QByteArray *part, const Tag &root, const QByteArray &p, const FontSpec &font)
 {
-    Tag open, first;
-    if (!findStart(*part, "fonts", &open, root.end) || open.selfClosing || !findStart(*part, "font", &first, open.end)) return false;
-    Tag end = first;
-    if (!first.selfClosing && !findEnd(*part, first, &end)) return false;
-    const QByteArray raw = part->mid(first.start, end.end - first.start);
+    Tag open;
+    if (!findStart(*part, "fonts", &open, root.end) || open.selfClosing) return false;
+    // (the first font the list itself has, as the reader counts them: one inside another element of the list is not of the list)
+    const std::vector<ChildAt> fonts = childrenAfter(*part, open.end);
+    const auto first = std::find_if(fonts.begin(), fonts.end(), [](const ChildAt &c) { return c.local == "font"; });
+    if (first == fonts.end()) return false;
+    const QByteArray raw = part->mid(first->start, first->end - first->start);
     const QByteArray fresh = prefixed(fontXml(font), p);
     QByteArray openTag, freshTag, kept, made;
     std::vector<ChildAt> kids, freshKids;
@@ -787,7 +789,7 @@ static bool remakeFirstFont(QByteArray *part, const Tag &root, const QByteArray 
         }
         made += fresh.mid(k.start, k.end - k.start);
     }
-    *part = part->left(first.start) + openTag + made + kept + "</" + p + "font>" + part->mid(end.end);
+    *part = part->left(first->start) + openTag + made + kept + "</" + p + "font>" + part->mid(first->end);
     return true;
 }
 
