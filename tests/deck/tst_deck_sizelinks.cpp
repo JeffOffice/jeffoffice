@@ -1727,6 +1727,25 @@ private Q_SLOTS:
         QCOMPARE(part(twice, QStringLiteral("/ppt/slides/slide1.xml")).count(QStringLiteral("ppaction://program")), 2);
     }
 
+    // A click that does nothing, with no sound in it, is kept and saved as it was (only a click that had a sound and nothing else is left with nothing to keep).
+    // Fails when off: yes (with every bare click dropped, the saved slide has no such click).
+    void bareNoActionClickWithNoSoundIsKept()
+    {
+        Parts p = samplePptx();
+        const QString click = QStringLiteral("<a:hlinkClick r:id=\"\" action=\"ppaction://noaction\"/>");
+        QString xml = QString::fromUtf8(p.data["/ppt/slides/slide1.xml"].xml);
+        xml.replace(QStringLiteral("</p:spTree>"),
+                    QStringLiteral("<p:sp><p:nvSpPr><p:cNvPr id=\"50\" name=\"bare\">%1</p:cNvPr><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>").arg(click) + xfrm(914400, 914400, 600000, 600000)
+                        + QStringLiteral("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></p:spPr></p:sp></p:spTree>"));
+        p.data["/ppt/slides/slide1.xml"].xml = xml.toUtf8();
+        QString err;
+        auto d = deck::importPresentation(pack(p), &err);
+        QVERIFY2(d, qPrintable(err));
+        Exported e;
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err), &e, &err), qPrintable(err));
+        QCOMPARE(int(part(e, QStringLiteral("/ppt/slides/slide1.xml")).count(QStringLiteral("ppaction://noaction"))), 1);
+    }
+
     // ---------------- what a link may be, and what is refused ----------------
 
     // Only a plain link, a jump, a file link, and a link to another presentation are links. A program, a macro, and any other action stay text; a relationship that is no hyperlink (a
