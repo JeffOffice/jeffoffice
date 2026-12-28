@@ -1042,11 +1042,11 @@ QVector<NotesLevel> readNotesLevels(const QDomElement &root)
         if (const QColor c(QLatin1Char('#') + office::attr(aChild(aChild(run, "solidFill"), "srgbClr"), QStringLiteral("val"))); c.isValid()) l.color = c;
         if (const double marL = office::emuToPoints(office::parseInt(office::attr(lvl, QStringLiteral("marL")))); lvl.hasAttribute(QStringLiteral("marL")) && std::abs(std::clamp(marL, 0.0, 2000.0) - 36.0 * i) > 0.005)
             l.indent = std::clamp(marL, 0.0, 2000.0);
-        // (a bullet of a symbol font is not read: its character is not the one it looks like; and a picture is not a character)
+        // (the character and its font: a symbol font's character is not the one it looks like; a picture is not a character)
         if (const QString ch = office::attr(aChild(lvl, "buChar"), QStringLiteral("char")); !ch.isEmpty() && aChild(lvl, "buNone").isNull()) {
             const QString font = office::attr(aChild(lvl, "buFont"), QStringLiteral("typeface"));
-            if (!font.contains(QLatin1String("Wingdings"), Qt::CaseInsensitive) && !font.contains(QLatin1String("Symbol"), Qt::CaseInsensitive) && !font.contains(QLatin1String("Webdings"), Qt::CaseInsensitive))
-                l.bullet = ch.left(kNotesBulletLength);
+            l.bullet = ch.left(kNotesBulletLength);
+            if (!font.isEmpty() && font != QLatin1String("Arial") && !font.startsWith(QLatin1Char('+'))) l.bulletFont = font.left(255);   // (Arial is what a level has with no font of its own)
         }
         out.append(l);
     }

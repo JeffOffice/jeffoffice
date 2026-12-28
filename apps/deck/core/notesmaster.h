@@ -26,6 +26,7 @@ struct NotesLevel {
     QColor color;
     double indent = -1;   // points from the left edge
     QString bullet;       // the character that marks a note of this level (a list item); empty: no bullet, as the standard's
+    QString bulletFont;   // the font the bullet's character is in (a symbol font has pictures there); empty: the text's own, as the standard's
     bool isSet() const { return size > 0 || !family.isEmpty() || color.isValid() || indent >= 0 || !bullet.isEmpty(); }
     bool operator==(const NotesLevel &o) const;
     bool operator!=(const NotesLevel &o) const { return !(*this == o); }
