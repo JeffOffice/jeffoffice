@@ -160,6 +160,8 @@ void Exporter::writeInside(X &x, const Item &it)
         soundPart = addMedia(it.clickSoundMedia, nullptr, QStringLiteral("audio"));
         if (soundPart.isEmpty()) sayOnce(QStringLiteral("clicksound"), QCoreApplication::translate("OdpExport", "A sound that a click plays could not be read, so that click is saved without it."));
     }
+    // (this kind of file has no way to say that a click stops the sounds that play)
+    if (it.clickStopsSound) sayOnce(QStringLiteral("clickstop"), QCoreApplication::translate("OdpExport", "A click that stops the sounds that play is saved without that in this kind of file."));
     if (!it.hyperlink.isEmpty() || !it.hoverLink.isEmpty() || !soundPart.isEmpty()) {
         x.open("office:event-listeners");
         if (!soundPart.isEmpty()) {

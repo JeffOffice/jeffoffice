@@ -568,25 +568,33 @@ void writeIdentity(QXmlStreamWriter &w, const Item &it, int id, const QString &f
         if (!it.clickSoundName.isEmpty()) attribute(w, "name", clean(it.clickSoundName));
         w.writeEndElement();
     });
+    // A click that stops the sounds that play: the click's own endSnd.
+    const bool stops = it.clickStopsSound && ctx.slideCount > 0;
     if (linked) {
         begin(w, "a:hlinkClick");
         attribute(w, "r:id", rId);
         if (!linkAction.isEmpty()) attribute(w, "action", actionWithExtras(linkAction, it.clickExtras));
+        if (stops) attribute(w, "endSnd", QStringLiteral("1"));
         writeLinkExtras(w, it.clickExtras, sound);
         w.writeEndElement();
     } else if (!it.keptClick.isEmpty() && !playsMedia) {
-        writeKeptClick(w, ctx, it.keptClick, sound);
+        QString kept = it.keptClick;
+        if (stops)
+            if (const qsizetype at = kept.indexOf(QLatin1String("<a:hlinkClick")); at >= 0) kept.insert(at + 13, QStringLiteral(" endSnd=\"1\""));
+        writeKeptClick(w, ctx, kept, sound);
     } else if (playsMedia) {
         begin(w, "a:hlinkClick");
         attribute(w, "r:id", QString());
         attribute(w, "action", QStringLiteral("ppaction://media"));
+        if (stops) attribute(w, "endSnd", QStringLiteral("1"));
         if (sound) sound();
         w.writeEndElement();
-    } else if (sound) {
+    } else if (sound || stops) {
         begin(w, "a:hlinkClick");
         attribute(w, "r:id", QString());
         attribute(w, "action", QStringLiteral("ppaction://noaction"));
-        sound();
+        if (stops) attribute(w, "endSnd", QStringLiteral("1"));
+        if (sound) sound();
         w.writeEndElement();
     }
     QString hoverId, hoverAction;

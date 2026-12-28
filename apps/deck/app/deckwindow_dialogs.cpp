@@ -234,7 +234,7 @@ void DeckWindow::showLinkDialog()
     // An object has a click sound as well as a link (a shape may have the sound and no link); the words of a link have none.
     if (!editing) {
         const Item *first = ed->selectedItems().first();
-        dlg.offerClickSound(first->clickSoundMedia, first->clickSoundName, [this](deck::Anim *a) { return chooseEffectSound(a); });
+        dlg.offerClickSound(first->clickSoundMedia, first->clickSoundName, first->clickStopsSound, [this](deck::Anim *a) { return chooseEffectSound(a); });
     }
     const bool bare = editing && !ed->cursor().hasSelection();
     if (bare) dlg.setDisplayShown(QString(), true);
@@ -245,11 +245,13 @@ void DeckWindow::showLinkDialog()
         const bool setLink = dlg.removed() || !link.isEmpty(), setSound = dlg.clickSoundChanged();
         if (!setLink && !setSound) return;
         const QString media = dlg.clickSoundMedia(), name = dlg.clickSoundName();
+        const bool stops = dlg.clickStopsSound();
         ed->forEachSelected(tr("Link"), [&](Item *it) {
             if (setLink) it->hyperlink = link;
             if (setSound) {
                 it->clickSoundMedia = media;
                 it->clickSoundName = name;
+                it->clickStopsSound = stops;
             }
         });
         return;

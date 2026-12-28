@@ -35,7 +35,7 @@ void collect(const Document &d, LayoutCache &cache, const RenderOptions &opt, in
         const Item &it = *ptr;
         if (it.hidden) continue;
         // Before the object's own link: where both are, the link wins.
-        const bool sounds = withSounds && !it.clickSoundMedia.isEmpty() && !it.bounds().isEmpty();
+        const bool sounds = withSounds && (!it.clickSoundMedia.isEmpty() || it.clickStopsSound) && !it.bounds().isEmpty();
         const bool triggered = it.sourceId > 0 && triggers.contains(it.sourceId) && !it.bounds().isEmpty();
         if (triggered) out.push_back({it.bounds(), triggerLink(it.sourceId), &it, false, sounds});
         if (!it.hyperlink.trimmed().isEmpty() && !it.bounds().isEmpty()) out.push_back({it.bounds(), documentLink(it.hyperlink), &it, false, sounds});
