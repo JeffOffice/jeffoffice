@@ -793,7 +793,12 @@ void RibbonTab::relayout()
             const int at = m_layout->indexOf(w);
             if (at < 0 || w->isHidden()) return;
             const int wants = std::clamp(w->sizeHint().width(), w->minimumWidth(), w->maximumWidth());
-            if (m_layout->itemAt(at)->sizeHint().width() != wants) w->updateGeometry();   // (the second time round the layout has it: no loop)
+            // (each width is announced once: an item whose hint the layout bounds by its own rules never equals it, and would be announced for ever)
+            if (m_layout->itemAt(at)->sizeHint().width() == wants) w->setProperty("ribbonAnnounced", -1);
+            else if (w->property("ribbonAnnounced").toInt() != wants) {
+                w->setProperty("ribbonAnnounced", wants);
+                w->updateGeometry();
+            }
         };
         for (RibbonGroup *g : std::as_const(m_groups)) announce(g);
         for (QToolButton *b : std::as_const(m_buttons)) announce(b);
