@@ -406,6 +406,7 @@ private Q_SLOTS:
         m_app.documentDialogs = {
             {QStringLiteral("Insert Link"), QString(), [](AppWindow *aw) {
                  LinkDialog dialog(QString(), int(asDeck(aw)->editor()->doc()->pages.size()), {{1, QStringLiteral("Short version")}}, aw);
+                 dialog.offerClickSound(QString(), QString(), {});   // an object's box, with the click sound it offers
                  dialog.exec();
              }},
             {QStringLiteral("Set Up Show"), QString(), [](AppWindow *aw) {

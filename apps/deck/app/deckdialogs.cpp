@@ -1,6 +1,7 @@
 #include "app/deckdialogs.h"
 #include "app/linktargetpicker.h"
 #include "app/printerpapers.h"
+#include "app/soundchoice.h"
 #include "app/uistyle.h"
 
 #include "app/widgets.h"
@@ -278,6 +279,23 @@ LinkDialog::LinkDialog(const QString &current, int slides, const QVector<QPair<i
     m_problem->setWordWrap(true);
     m_problem->setTextFormat(Qt::PlainText);
     lay->addWidget(m_problem);
+    m_playSound = new QCheckBox(tr("Play sound"), this);
+    m_playSound->setObjectName(QStringLiteral("linkPlaySound"));
+    m_soundList = new SoundChoice(false, this);
+    m_soundList->setObjectName(QStringLiteral("linkSound"));
+    m_soundList->setAccessibleName(QCoreApplication::translate("jp::AnimationOptionsDialog", "Sound"));
+    m_soundList->setEnabled(false);
+    auto *soundRow = new QHBoxLayout();
+    soundRow->addWidget(m_playSound);
+    soundRow->addWidget(m_soundList, 1);
+    lay->addLayout(soundRow);
+    m_playSound->hide();
+    m_soundList->hide();
+    // Checking the box asks for a file when there is none yet, and stays unchecked when none is picked.
+    connect(m_playSound, &QCheckBox::clicked, this, [this](bool on) {
+        if (on && m_soundList->media().isEmpty() && !m_soundList->chooseFile()) m_playSound->setChecked(false);
+        m_soundList->setEnabled(m_playSound->isChecked());
+    });
     setDisplayShown(QString(), false);
     switch (now.kind) {
     case office::LinkKind::Mail: m_picker->setKind(LinkTargetPicker::Email); m_picker->setAddress(now.address.mid(7)); break;
@@ -303,6 +321,21 @@ LinkDialog::LinkDialog(const QString &current, int slides, const QVector<QPair<i
     connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
     lay->addWidget(box);
 }
+
+void LinkDialog::offerClickSound(const QString &media, const QString &name, const std::function<bool(deck::Anim *)> &chooser)
+{
+    m_soundList->setChooser(chooser);
+    m_soundList->setSound(media.isEmpty() ? deck::SoundKind::None : deck::SoundKind::File, media, name);
+    m_soundWas = m_soundList->media();
+    m_playSound->setChecked(!m_soundWas.isEmpty());
+    m_soundList->setEnabled(m_playSound->isChecked());
+    m_playSound->show();
+    m_soundList->show();
+}
+
+QString LinkDialog::clickSoundMedia() const { return m_playSound->isChecked() ? m_soundList->media() : QString(); }
+QString LinkDialog::clickSoundName() const { return m_playSound->isChecked() ? m_soundList->name() : QString(); }
+bool LinkDialog::clickSoundChanged() const { return clickSoundMedia() != m_soundWas; }
 
 // A new presentation is made when OK is pressed (never over a file that is there); the box stays open, saying why, when it can't be.
 void LinkDialog::accept()

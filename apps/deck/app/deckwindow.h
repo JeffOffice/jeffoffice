@@ -352,6 +352,8 @@ public:
     bool insertMedia(const QString &path, const QString &kind = QString());
     // A sound for an animation effect: the file (asked for when `path` is empty) is checked, kept in the presentation, and named in `anim`; false when none is.
     bool chooseEffectSound(deck::Anim *anim, const QString &path = QString());
+    // Names the file a sound is taken from in place of asking the person (a test's way of picking one; no picker, or an empty name, asks).
+    void setSoundFilePicker(const std::function<QString()> &picker) { m_soundFilePicker = picker; }
     // Captions for the selected video: a WebVTT file read as the track for a language (one step of Undo), and a language's track (or all of them, with `all`) taken out.
     bool insertCaptions(const QString &path, const QString &language);
     bool removeCaptions(const QString &language, bool all = false);
@@ -775,6 +777,7 @@ private:
     QString m_defaultUntitled;   // the name this window began with (a new presentation's): a name given later (a recovered title) is kept
     QString m_recoveredFrom;     // a recovered presentation's original file, for Save As
     std::function<void(const QString &, const QString &)> m_notifier;
+    std::function<QString()> m_soundFilePicker;
     QList<QPointer<QObject>> m_outlineJobs;   // the outline files being read
     std::function<void(const std::atomic<bool> &)> m_outlineHold;
     LossyCache m_lossCache;   // what an .odp save would lose, until the presentation changes

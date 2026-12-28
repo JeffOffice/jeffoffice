@@ -168,6 +168,7 @@ bool DeckWindow::chooseEffectSound(deck::Anim *anim, const QString &given)
 {
     const QString title = tr("Add Sound");
     QString path = given;
+    if (path.isEmpty() && m_soundFilePicker) path = m_soundFilePicker();
     if (path.isEmpty()) {
         const QString dir = Settings::get().value(QStringLiteral("dirs/media"), QStandardPaths::writableLocation(QStandardPaths::MusicLocation)).toString();
         QStringList patterns;
