@@ -3,6 +3,8 @@
 #include "sessionhost.h"
 #include "sheethelpers.h"
 
+#include <QDeadlineTimer>
+#include <QThread>
 #include <QtTest>
 
 #include "sheet/externalbooks.h"
@@ -1227,6 +1229,37 @@ private Q_SLOTS:
             QCOMPARE(h.session->valueAt(0, 0, 5).number(), 42.0);
         }
         QCOMPARE(seen[1], seen[0]);
+    }
+
+    // A save made when the worker has worked everything out and its results are still on their way to the session has the results of before: the file asks for its formulas to be worked out again. (A recovery copy and
+    // a worksheet in a page are saved at a moment like that: neither waits for the calculation.) Once the results are taken the file has them, and asks for nothing.
+    void aSaveWhoseResultsAreStillOnTheirWayAsksForACalculation()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Host h;
+        QVERIFY2(h.open(smallBook(), dir.path()), qPrintable(h.error));
+        QVERIFY(h.session->type(0, 0, 0, QStringLiteral("100")).ok);
+        // (no turn of the event loop is taken here, so the results stay on their way)
+        const std::shared_ptr<jp::crunch::LoadedBook> book = h.loader.result();
+        const QDeadlineTimer limit(20000);
+        for (bool done = false; !done;) {
+            QVERIFY(!limit.hasExpired());
+            QThread::yieldCurrentThread();
+            if (!book->calcIdle.load()) continue;
+            const auto hold = h.loader.hold();
+            done = hold && !hold->calculation()->isDirty();
+        }
+        QVERIFY(book->calc->resultsInFlight());
+        EditSession::Snapshot early, late;
+        QString why;
+        QVERIFY2(h.session->takeSnapshot(&early, &why), qPrintable(why));
+        QVERIFY(early.changes.fullCalcOnLoad);
+        QVERIFY2(h.settle(), qPrintable(h.error));
+        QVERIFY(!book->calc->resultsInFlight());
+        QCOMPARE(h.session->valueAt(0, 0, 2).number(), 102.0);
+        QVERIFY2(h.session->takeSnapshot(&late, &why), qPrintable(why));
+        QVERIFY(!late.changes.fullCalcOnLoad);
     }
 };
 

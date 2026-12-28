@@ -2574,8 +2574,8 @@ bool EditSession::takeSnapshot(Snapshot *out, QString *why, bool pivotParts, con
     out->dxfs = int(changes.newDxfs.size());
     out->tableStyles = int(changes.newTableStyles.size());
     // The other program is asked to work every formula out again when this program could not: a formula it keeps apart that may read what changed, a result it did not get to, or a
-    // formula it gave no result.
-    const bool needsCalc = calc->isDirty() || resultMissing || calc->keptCount() > 0;
+    // formula it gave no result. So it is when results are worked out and still on their way to the session: what is saved then is what the formulas were worth before.
+    const bool needsCalc = calc->isDirty() || calc->resultsInFlight() || resultMissing || calc->keptCount() > 0;
     if (!anyTouched && bySaver && needsCalc && liveResults == 0 && !newSheets) {
         // (a formula the saver gives another text is a change, as a formula written whole is: the formulas whose text is not the file's are those that read what moved. The text of the file is that of the ids
         // as they were numbered unless the file was saved with rows or columns edited since, and then a formula of the sheets that moved, or that name them, may be one)
