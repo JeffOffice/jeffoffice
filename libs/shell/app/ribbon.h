@@ -17,6 +17,7 @@ class QContextMenuEvent;
 class QHBoxLayout;
 class QVBoxLayout;
 class QStackedWidget;
+class QStyle;
 class QScrollArea;
 class QLabel;
 
@@ -70,6 +71,12 @@ protected:
 private:
     QFont titleFont() const;   // small capitals, as drawn
     int titleWidth() const;    // the group's width that shows the whole title
+    mutable QString m_titleKey;   // (what titleWidth last measured, and the width: kept until one of them changes)
+    mutable QFont m_titleFont;
+    mutable int m_titleLauncher = 0, m_titleWidth = 0;
+    mutable qreal m_titleRatio = 1;
+    mutable const QStyle *m_titleStyle = nullptr;
+    mutable bool m_titleKept = false;
     QHBoxLayout *m_cols;
     QVBoxLayout *m_col = nullptr;
     int m_rows = 0;
@@ -310,7 +317,10 @@ bool isRibbonToggle(const QToolButton *b);   // a small button for a checkable c
 QToolButton *ribbonCheck(QAction *a, QWidget *parent);
 bool isRibbonCheck(const QToolButton *b);
 // Drawing shared by every large ribbon button (icon over a label wrapped to two lines).
-QSize largeRibbonButtonHint(const QToolButton *b);
+QSize largeRibbonButtonHint(const QToolButton *b);   // measured once for the words, font, icon, and style the button has
+// For tests: what the hook returns is added to every caption and label width measured for a size hint (null: nothing, as in the product).
+using RibbonMeasureHook = int (*)();
+JO_COMMON_EXPORT void setRibbonMeasureHook(RibbonMeasureHook h);
 // The lines a large button's label is drawn on (one or two).
 QStringList largeRibbonLabelLines(const QToolButton *b);
 void paintLargeRibbonButton(QToolButton *b);
