@@ -422,6 +422,7 @@ void WriteWindow::setDocument(std::unique_ptr<write::WriteDoc> doc, const QStrin
     if (m_doc) {
         m_doc->filePath = path;
         connect(m_doc.get(), &write::WriteDoc::modifiedChanged, this, [this] { updateTitle(); });
+        connect(m_doc.get(), &write::WriteDoc::gridSpacingChanged, this, [this] { applyGridView(); });   // (the document's own grid: an Undo or Redo changes it too)
         connect(m_doc.get(), &write::WriteDoc::historyChanged, this, [this] {
             m_refreshTimer.start();
             if (m_outlineOn && !m_outlineBusy) m_outline->rebuild();
@@ -431,6 +432,7 @@ void WriteWindow::setDocument(std::unique_ptr<write::WriteDoc> doc, const QStrin
         connect(m_doc->story(), &QTextDocument::contentsChange, this, [this](int position, int removed, int added) { recordPlace(position + added, removed, added); });
     }
     m_view->setDocument(m_doc.get());
+    applyGridView();   // (the new document's own grid, when it has one)
     watchProofing();
     if (m_split->isVisible()) m_split->setDocument(m_doc.get());
     m_view->setZoomMode(write::PageView::ZoomMode::Percent);

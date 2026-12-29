@@ -143,6 +143,7 @@ static bool pageGridDialog(Dlg &dlg, GridSettings &s)
         form->addRow(c);
         return c;
     };
+    auto *forNew = check(QStringLiteral("spacingForNewDocuments"), QCoreApplication::translate("GuidesDialog", "Use this spacing for new documents too"), false);
     auto *showGrid = check(QStringLiteral("showGrid"), QCoreApplication::translate("GuidesDialog", "Show the drawing grid on the page"), s.showGrid);
     auto *snapGrid = check(QStringLiteral("snapGrid"), QCoreApplication::translate("GuidesDialog", "Snap objects to the grid"), s.snapGrid);
     auto *snapObjects = check(QStringLiteral("snapObjects"), QCoreApplication::translate("GuidesDialog", "Show alignment guides and snap objects to them"), s.snapObjects);
@@ -153,6 +154,7 @@ static bool pageGridDialog(Dlg &dlg, GridSettings &s)
     dlg.v->addWidget(hint);
     if (!dlg.exec()) return false;
     s.spacing = std::max(kMinGridSpacing, spacing->value());
+    s.spacingForNewDocuments = forNew->isChecked();
     s.showGrid = showGrid->isChecked();
     s.snapGrid = snapGrid->isChecked();
     s.snapObjects = snapObjects->isChecked();

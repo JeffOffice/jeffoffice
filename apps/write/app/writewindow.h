@@ -602,7 +602,7 @@ private:
     void createShapeActions();
     void createGridActions();   // writewindow_grid.cpp: the drawing grid and the alignment guides
     void applyGridView();
-    void keepGridChoices(const SnapOptions &options);
+    void keepGridChoices(const SnapOptions &options, bool spacingAsDefault = false);
     void mergeShapes(jp::pathops::Op op);
     void createPictureAdjustActions();
     void insertEquationDialog();

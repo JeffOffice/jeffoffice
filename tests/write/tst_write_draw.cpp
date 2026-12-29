@@ -157,7 +157,7 @@ const char kNs[] = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml
                    "xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" "
                    "xmlns:wp14=\"http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing\"";
 
-QByteArray makeDocx(const QByteArray &body)
+QByteArray makeDocx(const QByteArray &body, const QByteArray &settings = QByteArray())
 {
     office::PackageWriter w;
     const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
@@ -165,6 +165,11 @@ QByteArray makeDocx(const QByteArray &body)
               QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + "><w:body>" + body + "</w:body></w:document>",
               QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
     w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    if (!settings.isEmpty()) {
+        w.addPart(QStringLiteral("/word/settings.xml"), QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:settings ") + kNs + ">" + settings + "</w:settings>",
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"));
+        w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("settings"), QStringLiteral("/word/settings.xml"));
+    }
     return w.finish();
 }
 
@@ -1149,11 +1154,11 @@ QByteArray customBarsChartDocx()
 
 struct Win {
     WriteWindow w;
-    explicit Win(const QByteArray &paragraph = "<w:p><w:r><w:t>Hello world</w:t></w:r></w:p>")
+    explicit Win(const QByteArray &paragraph = "<w:p><w:r><w:t>Hello world</w:t></w:r></w:p>", const QByteArray &settings = QByteArray())
     {
         w.resize(1100, 800);
         w.show();
-        w.setDocument(open(makeDocx(paragraph)), QString());
+        w.setDocument(open(makeDocx(paragraph, settings)), QString());
         QTextCursor c(w.document()->story());
         c.setPosition(5);
         w.view()->setCursor(c);
@@ -1522,7 +1527,7 @@ struct Drag {
 struct SnapPage {
     Win win;
     PageView *view = nullptr;
-    explicit SnapPage(const QVector<QRectF> &places, int textBoxAt = -1, const QByteArray &body = "<w:p><w:r><w:t>Hello world</w:t></w:r></w:p>") : win(body)
+    explicit SnapPage(const QVector<QRectF> &places, int textBoxAt = -1, const QByteArray &body = "<w:p><w:r><w:t>Hello world</w:t></w:r></w:p>", const QByteArray &settings = QByteArray()) : win(body, settings)
     {
         view = win.w.view();
         WriteDoc *doc = win.w.document();
@@ -2935,9 +2940,10 @@ private Q_SLOTS:
             spin->interpretText();
             d->findChild<QCheckBox *>(QStringLiteral("snapGrid"))->setChecked(true);
         });
-        const double spacing = Settings::get().fromUnit(2);
-        QVERIFY(std::abs(spacing - 56.6929) < 0.001);
-        QVERIFY(std::abs(page.view->objectSnap().spacing - spacing) < 0.001 && page.view->objectSnap().snapGrid);
+        // (the document keeps the spacing in twentieths of a point)
+        QVERIFY(std::abs(Settings::get().fromUnit(2) - 56.6929) < 0.001);
+        const double spacing = page.view->objectSnap().spacing;
+        QVERIFY(std::abs(spacing - 56.6929) < 0.03 && page.view->objectSnap().snapGrid);
         page.carry(0, 100, 70);
         const QRectF now = page.box(0);
         auto onGrid = [&](double edge) { return std::abs(std::remainder(edge, spacing)) < 0.01; };
@@ -2976,14 +2982,11 @@ private Q_SLOTS:
             QVERIFY(d->findChild<QCheckBox *>(QStringLiteral("snapGrid"))->isChecked());
             QVERIFY(!d->findChild<QPushButton *>(QStringLiteral("addVertical")));   // (a page has no ruler guides)
             d->findChild<QCheckBox *>(QStringLiteral("snapGrid"))->setChecked(false);
-            d->findChild<QDoubleSpinBox *>(QStringLiteral("gridSpacing"))->setValue(18);
         });
         QVERIFY(!b.view()->objectSnap().snapGrid && b.view()->objectSnap().showGrid);
-        QCOMPARE(b.view()->objectSnap().spacing, 18.0);
         QCOMPARE(saved(QStringLiteral("on.docx")), before);
         // a window made now has them as they are kept
         WriteWindow c;
-        QCOMPARE(c.view()->objectSnap().spacing, 18.0);
         QVERIFY(c.view()->objectSnap().snapObjects);
     }
 
@@ -4837,6 +4840,158 @@ private Q_SLOTS:
         page.view->selectPicture(0);   // (the held key moved the caret off it)
         QTest::keyClick(page.view->viewport(), Qt::Key_Right);
         QCOMPARE(page.box(0).left(), 110.0);
+    }
+
+    // ---------------------------------------------------------------- the drawing grid is saved in the document
+private:
+    // Puts the person's grid settings back as they were (and clears the ones that were not set) when the test ends.
+    struct GridSettingsKept {
+        QVector<QPair<QString, QVariant>> was;
+        GridSettingsKept()
+        {
+            for (const char *key : {"write/drawingGrid", "write/gridSpacing", "write/snapToGrid", "write/alignmentGuides"}) was.push_back({QString::fromLatin1(key), Settings::get().value(QString::fromLatin1(key))});
+        }
+        ~GridSettingsKept()
+        {
+            for (const auto &w : was) Settings::get().setValue(w.first, w.second);
+        }
+    };
+    static QByteArray gridSettingsOf(const QByteArray &zip) { return partOf(zip, QStringLiteral("/word/settings.xml")); }
+    static QByteArray gridSettingsWith(const QByteArray &between) { return "<w:zoom w:percent=\"100\"/><w:defaultTabStop w:val=\"720\"/>" + between + "<w:characterSpacingControl w:val=\"doNotCompress\"/>"; }
+
+private Q_SLOTS:
+    // A file's grid unit is the document's: the view, the arrow key's step, and snapping use it, and the person's own spacing is not touched.
+    void aDocxGridSpacingIsShownAndUsedAndLeavesThePersonsSpacingAlone()
+    {
+        GridSettingsKept keep;
+        Settings::get().setValue(QStringLiteral("write/gridSpacing"), 6.0);
+        SnapPage page({QRectF(100, 100, 40, 40)}, -1, "<w:p><w:r><w:t>Hello world</w:t></w:r></w:p>", gridSettingsWith("<w:drawingGridHorizontalSpacing w:val=\"360\"/><w:drawingGridVerticalSpacing w:val=\"360\"/>"));
+        QCOMPARE(page.win.w.document()->gridSpacing(), 18.0);
+        QCOMPARE(page.view->objectSnap().spacing, 18.0);
+        QCOMPARE(Settings::get().value(QStringLiteral("write/gridSpacing")).toDouble(), 6.0);
+        page.win.w.act(QStringLiteral("view.snapGrid"))->trigger();
+        QVERIFY(page.view->objectSnap().snapGrid);
+        page.view->selectPicture(0);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QCOMPARE(page.box(0).left(), 118.0);
+        // a window with a document that has no grid of its own has the person's
+        Win plain;
+        QCOMPARE(plain.w.document()->gridSpacing(), 0.0);
+        QCOMPARE(plain.w.view()->objectSnap().spacing, 6.0);
+    }
+
+    // Saving writes the grid back in the schema's place; a document that never had it does not gain it, and one that has it keeps the file's own numbers until the grid is changed.
+    void theGridIsWrittenToTheSettingsOnlyWhenTheDocumentsGridWasChanged()
+    {
+        const QByteArray with = gridSettingsWith("<w:drawingGridHorizontalSpacing w:val=\"360\"/><w:displayHorizontalDrawingGridEvery w:val=\"2\"/>");
+        auto text = [](WriteDoc &d) { QTextCursor c(d.story()); c.insertText(QStringLiteral("x")); };
+        auto none = open(makeDocx("<w:p><w:r><w:t>Hello</w:t></w:r></w:p>", gridSettingsWith(QByteArray())));
+        text(*none);
+        QVERIFY(!gridSettingsOf(none->toDocx()).contains("drawingGrid"));
+        auto kept = open(makeDocx("<w:p><w:r><w:t>Hello</w:t></w:r></w:p>", with));
+        text(*kept);
+        QVERIFY2(gridSettingsOf(kept->toDocx()).contains("<w:drawingGridHorizontalSpacing w:val=\"360\"/><w:displayHorizontalDrawingGridEvery"), gridSettingsOf(kept->toDocx()).constData());
+        QVERIFY(!gridSettingsOf(kept->toDocx()).contains("drawingGridVerticalSpacing"));
+        // changed and then changed back: the file's own elements again
+        kept->setGridSpacing(30);
+        kept->setGridSpacing(18);
+        QVERIFY(!gridSettingsOf(kept->toDocx()).contains("drawingGridVerticalSpacing"));
+        // changed: both units, horizontal first, before the display setting, and the display setting is kept
+        kept->setGridSpacing(30);
+        const QByteArray saved = gridSettingsOf(kept->toDocx());
+        QVERIFY2(saved.contains("<w:defaultTabStop w:val=\"720\"/><w:drawingGridHorizontalSpacing w:val=\"600\"/><w:drawingGridVerticalSpacing w:val=\"600\"/><w:displayHorizontalDrawingGridEvery w:val=\"2\"/>"), saved.constData());
+        QCOMPARE(open(kept->toDocx())->gridSpacing(), 30.0);
+        // a document that had none gains both, in place, when its grid is set
+        none->setGridSpacing(12);
+        const QByteArray gained = gridSettingsOf(none->toDocx());
+        QVERIFY2(gained.contains("<w:defaultTabStop w:val=\"720\"/><w:drawingGridHorizontalSpacing w:val=\"240\"/><w:drawingGridVerticalSpacing w:val=\"240\"/><w:characterSpacingControl"), gained.constData());
+        // one with no settings part at all gets one
+        auto bare = open(makeDocx("<w:p><w:r><w:t>Hello</w:t></w:r></w:p>"));
+        QVERIFY(gridSettingsOf(bare->toDocx()).isEmpty());
+        bare->setGridSpacing(9);
+        QCOMPARE(open(bare->toDocx())->gridSpacing(), 9.0);
+    }
+
+    // A file cannot make the grid absurd: below 1 point it is 1 point, above 720 points it is 720, and a value that is no positive number is no grid.
+    void aHostileGridSpacingIsKeptToOneToSevenHundredTwentyPoints()
+    {
+        auto spacingOf = [](const QByteArray &h, const QByteArray &v = QByteArray()) {
+            return open(makeDocx("<w:p><w:r><w:t>a</w:t></w:r></w:p>", gridSettingsWith((h.isEmpty() ? QByteArray() : "<w:drawingGridHorizontalSpacing w:val=\"" + h + "\"/>") + (v.isEmpty() ? QByteArray() : "<w:drawingGridVerticalSpacing w:val=\"" + v + "\"/>"))))->gridSpacing();
+        };
+        QCOMPARE(spacingOf("1"), 1.0);
+        QCOMPARE(spacingOf("999999999999"), 720.0);
+        QCOMPARE(spacingOf("14401"), 720.0);
+        QCOMPARE(spacingOf("0"), 0.0);
+        QCOMPARE(spacingOf("-40"), 0.0);
+        QCOMPARE(spacingOf("lots"), 0.0);
+        QCOMPARE(spacingOf("0", "240"), 12.0);   // (the vertical unit when the horizontal one says nothing usable)
+        QCOMPARE(spacingOf("240", "480"), 12.0);
+        auto doc = open(makeDocx("<w:p><w:r><w:t>a</w:t></w:r></w:p>"));
+        doc->setGridSpacing(1e9);
+        QCOMPARE(doc->gridSpacing(), 720.0);
+        doc->setGridSpacing(0.001);
+        QCOMPARE(doc->gridSpacing(), 1.0);
+        doc->setGridSpacing(std::nan(""));
+        QCOMPARE(doc->gridSpacing(), 1.0);
+    }
+
+    // The grid is one step of Undo, and Undo and Redo move the view's grid with it.
+    void aGridChangeIsOneStepOfUndoAndTheViewFollowsIt()
+    {
+        GridSettingsKept keep;
+        Settings::get().setValue(QStringLiteral("write/gridSpacing"), 6.0);
+        Win a("<w:p><w:r><w:t>Hello</w:t></w:r></w:p>", gridSettingsWith("<w:drawingGridHorizontalSpacing w:val=\"360\"/>"));
+        WriteDoc *doc = a.w.document();
+        QSignalSpy heard(doc, &WriteDoc::gridSpacingChanged);
+        doc->setGridSpacing(30);
+        QCOMPARE(a.w.view()->objectSnap().spacing, 30.0);
+        QCOMPARE(heard.size(), 1);
+        QVERIFY(doc->undo());
+        QCOMPARE(doc->gridSpacing(), 18.0);
+        QCOMPARE(a.w.view()->objectSnap().spacing, 18.0);
+        QVERIFY(doc->redo());
+        QCOMPARE(a.w.view()->objectSnap().spacing, 30.0);
+        QVERIFY(doc->undo());
+        QCOMPARE(doc->gridSpacing(), 18.0);   // (the file's own grid is not a step)
+    }
+
+    // The dialog sets the spacing for this document (saved with it, one step of Undo); the person's own spacing changes only when the box for new documents is checked.
+    void theGridDialogSetsTheDocumentsSpacingAndTheDefaultOnlyWhenAsked()
+    {
+        GridSettingsKept keep;
+        Settings::get().setValue(QStringLiteral("write/gridSpacing"), 6.0);
+        Win a;
+        WriteDoc *doc = a.w.document();
+        withDialog([&] { a.w.act(QStringLiteral("view.gridGuides"))->trigger(); }, QStringLiteral("gridGuidesDialog"), [&](QDialog *d) {
+            QVERIFY(d->findChild<QCheckBox *>(QStringLiteral("spacingForNewDocuments")));
+            QVERIFY(!d->findChild<QCheckBox *>(QStringLiteral("spacingForNewDocuments"))->isChecked());
+            d->findChild<QDoubleSpinBox *>(QStringLiteral("gridSpacing"))->setValue(30);
+        });
+        QCOMPARE(doc->gridSpacing(), 30.0);
+        QCOMPARE(a.w.view()->objectSnap().spacing, 30.0);
+        QCOMPARE(Settings::get().value(QStringLiteral("write/gridSpacing")).toDouble(), 6.0);
+        QCOMPARE(open(doc->toDocx())->gridSpacing(), 30.0);
+        WriteWindow other;
+        QCOMPARE(other.view()->objectSnap().spacing, 6.0);
+        // the dialog with nothing changed leaves the document alone (no step, no grid written)
+        Win b;
+        withDialog([&] { b.w.act(QStringLiteral("view.gridGuides"))->trigger(); }, QStringLiteral("gridGuidesDialog"), [&](QDialog *) {});
+        QCOMPARE(b.w.document()->gridSpacing(), 0.0);
+        QVERIFY(!gridSettingsOf(b.w.document()->toDocx()).contains("drawingGrid"));
+        // one Undo takes the document's grid away again
+        QVERIFY(doc->undo());
+        QCOMPARE(doc->gridSpacing(), 0.0);
+        QCOMPARE(a.w.view()->objectSnap().spacing, 6.0);
+        // with the box checked, the person's spacing is the new one too, and a window made now has it
+        withDialog([&] { a.w.act(QStringLiteral("view.gridGuides"))->trigger(); }, QStringLiteral("gridGuidesDialog"), [&](QDialog *d) {
+            d->findChild<QCheckBox *>(QStringLiteral("spacingForNewDocuments"))->setChecked(true);
+            d->findChild<QDoubleSpinBox *>(QStringLiteral("gridSpacing"))->setValue(36);
+        });
+        QCOMPARE(doc->gridSpacing(), 36.0);
+        QCOMPARE(Settings::get().value(QStringLiteral("write/gridSpacing")).toDouble(), 36.0);
+        WriteWindow fresh;
+        QCOMPARE(fresh.view()->objectSnap().spacing, 36.0);
+        QCOMPARE(fresh.document()->gridSpacing(), 0.0);
     }
 
     // A document held for forms (read only, with a part left open and the caret in it) moves nothing.

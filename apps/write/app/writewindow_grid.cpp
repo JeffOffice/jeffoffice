@@ -1,5 +1,6 @@
 // JeffWrite's drawing grid and alignment guides (View tab): dots over the page, and what a picture, shape, or text box set at a place on the page goes to when the mouse carries or sizes it.
-// They are the person's choices, kept for every document and not saved in one; the engine is libs/draw/core/snapguides.h and the settings dialog is the one of libs/page that JeffDeck uses.
+// Whether they show, and what snaps, are the person's choices, kept for every document and not saved in one. The grid's spacing is the document's own when it has one (saved with it, and one
+// step of Undo), else the person's; the engine is libs/draw/core/snapguides.h and the settings dialog is the one of libs/page that JeffDeck uses.
 
 #include "app/writewindow.h"
 
@@ -28,7 +29,8 @@ void WriteWindow::applyGridView()
     o.showGrid = Settings::get().value(kShowKey, false).toBool();
     o.snapGrid = Settings::get().value(kSnapGridKey, false).toBool();
     o.snapObjects = Settings::get().value(kGuidesKey, false).toBool();
-    const double saved = Settings::get().value(kSpacingKey, kDefaultSnapSpacing).toDouble();
+    const double own = m_doc ? m_doc->gridSpacing() : 0;
+    const double saved = own > 0 ? own : Settings::get().value(kSpacingKey, kDefaultSnapSpacing).toDouble();
     o.spacing = std::isfinite(saved) ? std::clamp(saved, kMinGridSpacing, kMostSnapSpacing) : kDefaultSnapSpacing;
     for (const auto &c : {std::pair<const char *, bool>{"view.drawingGrid", o.showGrid}, {"view.snapGrid", o.snapGrid}, {"view.alignmentGuides", o.snapObjects}}) {
         QAction *a = act(QString::fromLatin1(c.first));
@@ -38,13 +40,13 @@ void WriteWindow::applyGridView()
     m_view->setObjectSnap(o);
 }
 
-// A choice of a command or of the dialog is kept, and every window hears it.
-void WriteWindow::keepGridChoices(const SnapOptions &o)
+// A choice of a command or of the dialog is kept, and every window hears it. The spacing is the person's only when it is asked to be (`spacingAsDefault`).
+void WriteWindow::keepGridChoices(const SnapOptions &o, bool spacingAsDefault)
 {
     Settings::get().setValue(kShowKey, o.showGrid);
     Settings::get().setValue(kSnapGridKey, o.snapGrid);
     Settings::get().setValue(kGuidesKey, o.snapObjects);
-    Settings::get().setValue(kSpacingKey, o.spacing);
+    if (spacingAsDefault) Settings::get().setValue(kSpacingKey, o.spacing);
     Q_EMIT ObjectSnapNotifier::get().changed();
 }
 
@@ -82,7 +84,10 @@ void WriteWindow::createGridActions()
         n.showGrid = now.showGrid;
         n.snapGrid = now.snapGrid;
         n.snapObjects = now.snapObjects;
-        keepGridChoices(n);
+        // (A new spacing is the document's, in one step of Undo; the person's own is changed only when asked.)
+        if (m_doc && now.spacing != s.spacing) m_doc->setGridSpacing(now.spacing);
+        keepGridChoices(n, now.spacingForNewDocuments);
+        applyGridView();
     });
     // (a choice made in any window is the choice of every window at once)
     connect(&ObjectSnapNotifier::get(), &ObjectSnapNotifier::changed, this, [this] { applyGridView(); });
