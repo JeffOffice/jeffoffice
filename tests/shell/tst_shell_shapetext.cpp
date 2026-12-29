@@ -15,6 +15,8 @@
 #include <QWidget>
 #include <QFontDatabase>
 #include <QScopeGuard>
+#include <QPaintDevice>
+#include <QPaintEngine>
 
 using namespace jp;
 
@@ -79,6 +81,35 @@ QVector<StoryLayout::LineInfo> pageLinesFor(const ShapeTextEdit &e, const ShapeT
     page.build(words.get(), {spec}, *look.env);
     return page.lineInfo(0);
 }
+
+// A surface that draws nothing and counts the runs of letters it is asked to draw.
+struct CountingEngine : QPaintEngine {
+    int runs = 0;
+    CountingEngine() : QPaintEngine(QPaintEngine::AllFeatures) {}
+    bool begin(QPaintDevice *) override { return true; }
+    bool end() override { return true; }
+    void updateState(const QPaintEngineState &) override {}
+    void drawPixmap(const QRectF &, const QPixmap &, const QRectF &) override {}
+    void drawPath(const QPainterPath &) override {}
+    void drawTextItem(const QPointF &, const QTextItem &) override { ++runs; }
+    Type type() const override { return User; }
+};
+
+struct CountingSurface : QPaintDevice {
+    CountingEngine engine;
+    QPaintEngine *paintEngine() const override { return const_cast<CountingEngine *>(&engine); }
+    int metric(PaintDeviceMetric m) const override
+    {
+        switch (m) {
+        case PdmWidth: case PdmHeight: case PdmWidthMM: case PdmHeightMM: return 2000;
+        case PdmDpiX: case PdmDpiY: case PdmPhysicalDpiX: case PdmPhysicalDpiY: return 96;
+        case PdmDevicePixelRatio: return 1;
+        case PdmDevicePixelRatioScaled: return int(QPaintDevice::devicePixelRatioFScale());
+        case PdmDepth: return 32;
+        default: return 0;
+        }
+    }
+};
 
 struct CountLayoutRequests : QObject {
     int n = 0;
@@ -521,6 +552,26 @@ private Q_SLOTS:
             return;
         }
         QFAIL("the page never set words in the eighth column");
+    }
+
+    // A repaint draws each line of the words once, not the whole story once for each column.
+    void aRepaintDrawsEachLineOnceNotOncePerColumn()
+    {
+        QWidget host;
+        host.resize(1000, 200);
+        const QRect frame(10, 10, 934, 60);
+        const ShapeTextLook look = columnLook(8);
+        ShapeTextEdit e(&host);
+        QString text;
+        for (int i = 0; i < 40; ++i) text += QStringLiteral("abcdefghijklmn ");
+        e.begin(columnStory(text), frame, look);
+        QVERIFY(e.columnsInUse() > 4);
+        const int lines = e.drawnLines().size();
+        CountingSurface surface;
+        e.viewport()->render(&surface);
+        QVERIFY(surface.engine.runs > 0);
+        QVERIFY2(surface.engine.runs <= lines * 2, qPrintable(QStringLiteral("%1 runs drawn for %2 lines").arg(surface.engine.runs).arg(lines)));
+        e.take();
     }
 
     // Ordinary words (several to a line): the editor breaks its lines where the page does, in a box of one column and in one of two. Each column's room holds three and a half
