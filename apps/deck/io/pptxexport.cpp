@@ -2471,8 +2471,9 @@ void Exporter::writeNotesMaster()
     xml += QStringLiteral("<p:notesStyle>");
     for (int i = 0; i < 9; ++i) {
         const NotesLevel level = own && i < layout.levels.size() ? layout.levels[i] : NotesLevel();
-        const QString color = level.color.isValid() ? QStringLiteral("<a:srgbClr val=\"%1\"/>").arg(level.color.name().mid(1).toUpper()) : QStringLiteral("<a:schemeClr val=\"tx1\"/>");
-        const QString face = level.family.isEmpty() ? QStringLiteral("+mn-lt") : esc(level.family);
+        const QColor shown = shownColor(level);   // (a theme color the file named is written as the color it has, where the file's own style is not kept)
+        const QString color = shown.isValid() ? QStringLiteral("<a:srgbClr val=\"%1\"/>").arg(shown.name().mid(1).toUpper()) : QStringLiteral("<a:schemeClr val=\"tx1\"/>");
+        const QString face = level.family.isEmpty() ? (level.themeFont == QLatin1String("major") ? QStringLiteral("+mj-lt") : QStringLiteral("+mn-lt")) : esc(level.family);
         xml += QStringLiteral("<a:lvl%1pPr marL=\"%2\" algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"0\" hangingPunct=\"1\"><a:defRPr sz=\"%3\" kern=\"1200\">"
                               "<a:solidFill>%4</a:solidFill><a:latin typeface=\"%5\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl%1pPr>")
                    .arg(i + 1).arg(level.indent >= 0 ? office::pointsToEmu(level.indent) : qint64(457200) * i).arg(level.size > 0 ? qRound(level.size * 100) : 1200).arg(color, face);

@@ -550,10 +550,10 @@ void NotesPageView::paintMaster(QPainter &p)
                     const deck::NotesLevel st = i < nm.levels.size() ? nm.levels[i] : deck::NotesLevel();
                     if (i == m_level) p.fillRect(row, palette().color(QPalette::Highlight).lighter(170));
                     QFont f = font;
-                    if (!st.family.isEmpty()) f.setFamily(st.family);
+                    if (const QString family = deck::shownFamily(st, *d); !family.isEmpty()) f.setFamily(family);
                     f.setPixelSize(std::max(4, int(std::min((st.size > 0 ? st.size : 12.0) * scale(), row.height()))));
                     p.setFont(f);
-                    p.setPen(st.color.isValid() ? st.color : label);
+                    p.setPen(deck::shownColor(st).isValid() ? deck::shownColor(st) : label);
                     const double indent = (st.indent >= 0 ? st.indent : 36.0 * i) * scale();
                     p.drawText(row.adjusted(4 + indent, 0, -4, 0), Qt::AlignLeft | Qt::AlignVCenter, QFontMetricsF(f).elidedText(tr("Level %1 text").arg(i + 1), Qt::ElideRight, std::max(0.0, row.width() - 8 - indent)));
                 }

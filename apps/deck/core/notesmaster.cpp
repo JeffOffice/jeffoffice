@@ -133,7 +133,16 @@ QString bulletCharOf(const QTextListFormat &lf)
 
 bool NotesLevel::operator==(const NotesLevel &o) const
 {
-    return std::abs(size - o.size) < 0.005 && family == o.family && sameColor(color, o.color) && std::abs(indent - o.indent) < 0.005 && bullet == o.bullet && bulletFont == o.bulletFont;
+    return std::abs(size - o.size) < 0.005 && family == o.family && sameColor(color, o.color) && std::abs(indent - o.indent) < 0.005 && bullet == o.bullet && bulletFont == o.bulletFont
+           && sameColor(themeColor, o.themeColor) && themeFont == o.themeFont;
+}
+
+QColor shownColor(const NotesLevel &l) { return l.color.isValid() ? l.color : l.themeColor; }
+
+QString shownFamily(const NotesLevel &l, const Document &d)
+{
+    if (!l.family.isEmpty()) return l.family;
+    return l.themeFont == QLatin1String("major") ? d.fonts.heading : QString();
 }
 
 bool NotesMaster::operator==(const NotesMaster &o) const
@@ -208,6 +217,8 @@ QJsonObject notesMasterJson(const NotesMaster &m)
         if (l.indent >= 0) lo[QStringLiteral("indent")] = l.indent;
         if (!l.bullet.isEmpty()) lo[QStringLiteral("bullet")] = l.bullet;
         if (!l.bullet.isEmpty() && !l.bulletFont.isEmpty()) lo[QStringLiteral("bulletFont")] = l.bulletFont;
+        if (l.themeColor.isValid()) lo[QStringLiteral("themeColor")] = l.themeColor.name();
+        if (!l.themeFont.isEmpty()) lo[QStringLiteral("themeFont")] = l.themeFont;
         levels.append(lo);
     }
     if (!levels.isEmpty()) o[QStringLiteral("levels")] = levels;
@@ -239,6 +250,8 @@ NotesMaster notesMasterFromJson(const QJsonObject &o, const NotesMaster &fallbac
         l.indent = std::isfinite(indent) && indent >= 0 && indent <= 2000 ? indent : -1;
         l.bullet = cleanBullet(lo.value(QStringLiteral("bullet")).toString());
         if (!l.bullet.isEmpty()) l.bulletFont = lo.value(QStringLiteral("bulletFont")).toString().left(255);
+        if (const QColor t(lo.value(QStringLiteral("themeColor")).toString()); t.isValid()) l.themeColor = t;
+        if (lo.value(QStringLiteral("themeFont")).toString() == QLatin1String("major")) l.themeFont = QStringLiteral("major");
         m.levels.append(l);
     }
     return m;
@@ -372,9 +385,10 @@ QTextCharFormat lookOf(const NotesLevel &l)
     QTextCharFormat f;
     if (l.size > 0) f.setFontPointSize(l.size);
     if (!l.family.isEmpty()) f.setFontFamilies(QStringList{l.family});
-    if (l.color.isValid()) {
-        f.setForeground(QBrush(l.color));
-        f.setProperty(tp::ColorRefP, ColorRef::rgb(l.color).toString());
+    else if (!l.themeFont.isEmpty()) f.setProperty(tp::ThemeFont, l.themeFont);
+    if (const QColor c = shownColor(l); c.isValid()) {
+        f.setForeground(QBrush(c));
+        f.setProperty(tp::ColorRefP, ColorRef::rgb(c).toString());
     }
     return f;
 }
@@ -384,8 +398,8 @@ QTextCharFormat standardLookOf(const Document &d, const Page &page, int level, c
 {
     QTextCharFormat f = lookOf(l);
     if (l.size <= 0) f.setFontPointSize(12);
-    if (l.family.isEmpty()) f.setProperty(tp::ThemeFont, QStringLiteral("minor"));
-    if (!l.color.isValid()) {
+    if (l.family.isEmpty() && l.themeFont.isEmpty()) f.setProperty(tp::ThemeFont, QStringLiteral("minor"));
+    if (!shownColor(l).isValid()) {
         QColor c = ColorRef::scheme(Main).resolve(d.colors);
         if (const QColor kept(page.props.value(QStringLiteral("notesStyleColors")).toObject().value(QString::number(level)).toString()); kept.isValid()) c = kept;
         f.setForeground(QBrush(c));
