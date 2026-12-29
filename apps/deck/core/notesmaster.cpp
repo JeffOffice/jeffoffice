@@ -139,6 +139,41 @@ bool NotesLevel::operator==(const NotesLevel &o) const
            && sameColor(themeColor, o.themeColor) && themeFont == o.themeFont && numbering == o.numbering && (numbering.isEmpty() || numberStart == o.numberStart) && pictureBullet == o.pictureBullet;
 }
 
+QString cleanThemeColorRef(const QString &ref)
+{
+    static const QStringList names{QStringLiteral("bg1"), QStringLiteral("tx1"), QStringLiteral("bg2"), QStringLiteral("tx2"), QStringLiteral("accent1"), QStringLiteral("accent2"), QStringLiteral("accent3"),
+                                   QStringLiteral("accent4"), QStringLiteral("accent5"), QStringLiteral("accent6"), QStringLiteral("hlink"), QStringLiteral("folHlink"), QStringLiteral("dk1"),
+                                   QStringLiteral("lt1"), QStringLiteral("dk2"), QStringLiteral("lt2")};
+    static const QStringList changes{QStringLiteral("tint"),   QStringLiteral("shade"),  QStringLiteral("alpha"),  QStringLiteral("alphaOff"), QStringLiteral("alphaMod"), QStringLiteral("hue"),
+                                     QStringLiteral("hueOff"), QStringLiteral("hueMod"), QStringLiteral("sat"),    QStringLiteral("satOff"),   QStringLiteral("satMod"),   QStringLiteral("lum"),
+                                     QStringLiteral("lumOff"), QStringLiteral("lumMod"), QStringLiteral("red"),    QStringLiteral("redOff"),   QStringLiteral("redMod"),   QStringLiteral("green"),
+                                     QStringLiteral("greenOff"), QStringLiteral("greenMod"), QStringLiteral("blue"), QStringLiteral("blueOff"), QStringLiteral("blueMod")};
+    const QStringList parts = ref.split(QLatin1Char('|'));
+    if (parts.isEmpty() || !names.contains(parts[0]) || parts.size() > kNotesColorChanges + 1) return QString();
+    QStringList out{parts[0]};
+    for (int i = 1; i < parts.size(); ++i) {
+        const QStringList kv = parts[i].split(QLatin1Char('='));
+        bool ok = false;
+        const int value = kv.size() == 2 ? kv[1].toInt(&ok) : 0;
+        if (kv.size() == 1 && (kv[0] == QLatin1String("comp") || kv[0] == QLatin1String("inv") || kv[0] == QLatin1String("gray"))) out << kv[0];
+        else if (ok && changes.contains(kv[0])) out << kv[0] + QLatin1Char('=') + QString::number(value);
+        else return QString();
+    }
+    return out.join(QLatin1Char('|'));
+}
+
+QString themeColorXml(const QString &ref)
+{
+    const QStringList parts = cleanThemeColorRef(ref).split(QLatin1Char('|'), Qt::SkipEmptyParts);
+    if (parts.isEmpty()) return QString();
+    QString inner;
+    for (int i = 1; i < parts.size(); ++i) {
+        const QStringList kv = parts[i].split(QLatin1Char('='));
+        inner += kv.size() == 2 ? QStringLiteral("<a:%1 val=\"%2\"/>").arg(kv[0], kv[1]) : QStringLiteral("<a:%1/>").arg(kv[0]);
+    }
+    return inner.isEmpty() ? QStringLiteral("<a:schemeClr val=\"%1\"/>").arg(parts[0]) : QStringLiteral("<a:schemeClr val=\"%1\">%2</a:schemeClr>").arg(parts[0], inner);
+}
+
 QColor shownColor(const NotesLevel &l) { return l.color.isValid() ? l.color : l.themeColor; }
 
 QString shownFamily(const NotesLevel &l, const Document &d)
@@ -231,6 +266,7 @@ QJsonObject notesMasterJson(const NotesMaster &m)
         if (!l.bullet.isEmpty()) lo[QStringLiteral("bullet")] = l.bullet;
         if (!l.bullet.isEmpty() && !l.bulletFont.isEmpty()) lo[QStringLiteral("bulletFont")] = l.bulletFont;
         if (l.themeColor.isValid()) lo[QStringLiteral("themeColor")] = l.themeColor.name();
+        if (l.themeColor.isValid() && !l.themeColorRef.isEmpty()) lo[QStringLiteral("themeColorRef")] = l.themeColorRef;
         if (!l.themeFont.isEmpty()) lo[QStringLiteral("themeFont")] = l.themeFont;
         if (!l.numbering.isEmpty()) lo[QStringLiteral("numbering")] = l.numbering;
         if (!l.numbering.isEmpty() && l.numberStart > 1) lo[QStringLiteral("numberStart")] = l.numberStart;
@@ -267,6 +303,7 @@ NotesMaster notesMasterFromJson(const QJsonObject &o, const NotesMaster &fallbac
         l.bullet = cleanBullet(lo.value(QStringLiteral("bullet")).toString());
         if (!l.bullet.isEmpty()) l.bulletFont = lo.value(QStringLiteral("bulletFont")).toString().left(255);
         if (const QColor t(lo.value(QStringLiteral("themeColor")).toString()); t.isValid()) l.themeColor = t;
+        if (l.themeColor.isValid()) l.themeColorRef = cleanThemeColorRef(lo.value(QStringLiteral("themeColorRef")).toString());
         if (lo.value(QStringLiteral("themeFont")).toString() == QLatin1String("major")) l.themeFont = QStringLiteral("major");
         if (l.bullet.isEmpty()) {
             l.numbering = lo.value(QStringLiteral("numbering")).toString().left(kNotesNumberingLength);

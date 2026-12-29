@@ -1506,6 +1506,41 @@ private Q_SLOTS:
         QCOMPARE(e.pkg.part(pictures[0]), png);
     }
 
+    // A notes master that has to be written anew (the file's own is not kept) keeps a level's color of the theme with what is done to it (a tint, a shade, and the like) as a reference, and
+    // names a picture bullet it cannot carry in the notice of the save.
+    void aNotesMasterWrittenAnewKeepsAThemeColorWithItsChangeAndNamesALostPictureBullet()
+    {
+        QString err;
+        const QByteArray file = fileWithPlainNotes(styleOfLevelOne("<a:defRPr sz=\"1400\"><a:solidFill><a:schemeClr val=\"accent2\"><a:lumMod val=\"75000\"/><a:lumOff val=\"10000\"/></a:schemeClr></a:solidFill></a:defRPr>")
+                                                       .replace("</a:lvl1pPr>", "</a:lvl1pPr><a:lvl2pPr marL=\"342900\"><a:buBlip><a:blip r:embed=\"rId9\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"/></a:buBlip>"
+                                                                              "<a:defRPr sz=\"1200\"/></a:lvl2pPr>"),
+                                                   &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        auto d = deck::importPresentation(file, &err);
+        QVERIFY2(d, qPrintable(err));
+        const deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        QVERIFY(m.levels.size() >= 2 && m.levels[0].themeColor.isValid() && m.levels[1].pictureBullet);
+        deck::forgetMaster(*d, deck::PrintedPages::Notes);   // (what the file's master is kept as is gone: the style is written new)
+        QStringList skipped;
+        Exported e;
+        QString why;
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err, &skipped), &e, &why), qPrintable(why));
+        const QString master = QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")));
+        QVERIFY2(master.contains(QLatin1String("<a:schemeClr val=\"accent2\"><a:lumMod val=\"75000\"/><a:lumOff val=\"10000\"/></a:schemeClr>")), qPrintable(master.left(2500)));
+        QVERIFY2(skipped.join(QLatin1Char('\n')).contains(QLatin1String("picture bullet")), qPrintable(skipped.join(QLatin1Char('\n'))));
+        // read again, the level has the same theme color; a level of its own color is written as that color
+        auto back = deck::importPresentation(deck::exportPresentation(*d, &err), &err);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(deck::notesMasterOf(*back, QSizeF(540, 720)).levels.value(0).themeColor.rgb(), m.levels[0].themeColor.rgb());
+        deck::NotesMaster own = m;
+        own.levels[0].color = QColor(0x44, 0x55, 0x66);
+        own.levels[0].themeColor = QColor();
+        deck::setNotesMaster(*d, own);
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err), &e, &why), qPrintable(why));
+        const QString replaced = QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")));
+        QVERIFY2(replaced.contains(QLatin1String("<a:srgbClr val=\"445566\"/>")) && !replaced.contains(QLatin1String("lumMod")), qPrintable(replaced.left(2500)));
+    }
+
     // A note read from a file takes the notes master's new style where its look came from the master: the file's own style is in the note's runs, and a change of a level reaches them.
     void aNoteReadFromAFileTakesAChangedNotesMasterStyle_data()
     {

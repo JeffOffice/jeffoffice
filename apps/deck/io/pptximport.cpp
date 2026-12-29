@@ -1047,7 +1047,17 @@ QVector<NotesLevel> readNotesLevels(const QDomElement &root, const office::Theme
             // (a color of the theme, as a slide's text has it read; the standard's own text color is not one a level has)
             const office::Theme::Color slot = map.tx1;
             const QColor shown = office::readColor(fill, theme, map), text = slot >= 0 && slot < 12 ? theme.colors[slot] : QColor();
-            if (shown.isValid() && (!text.isValid() || shown.rgb() != text.rgb())) l.themeColor = shown;
+            if (shown.isValid() && (!text.isValid() || shown.rgb() != text.rgb())) {
+                l.themeColor = shown;
+                // (the reference as the file has it, to be written again where the file's own style is not kept)
+                const QDomElement ref = aChild(fill, "schemeClr");
+                QString text2 = office::attr(ref, QStringLiteral("val"));
+                for (QDomElement t = ref.firstChildElement(); !t.isNull(); t = t.nextSiblingElement()) {
+                    text2 += QLatin1Char('|') + t.localName();
+                    if (t.hasAttribute(QStringLiteral("val"))) text2 += QLatin1Char('=') + t.attribute(QStringLiteral("val"));
+                }
+                l.themeColorRef = cleanThemeColorRef(text2);
+            }
         }
         if (const double marL = office::emuToPoints(office::parseInt(office::attr(lvl, QStringLiteral("marL")))); lvl.hasAttribute(QStringLiteral("marL")) && std::abs(std::clamp(marL, 0.0, 2000.0) - 36.0 * i) > 0.005)
             l.indent = std::clamp(marL, 0.0, 2000.0);

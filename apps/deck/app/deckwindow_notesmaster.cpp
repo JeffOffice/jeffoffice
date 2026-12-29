@@ -101,6 +101,7 @@ void DeckWindow::createNotesMasterActions()
             if (const QColor c = ColorRef::fromString(f.stringProperty(tp::ColorRefP)).resolve(d->colors); c != st.color) {
                 st.color = c;
                 st.themeColor = QColor();
+                st.themeColorRef.clear();
             }
         if (st != was && !m_ed->readOnly()) m_notesPage->setNotesLevelStyle(level, st);
         return true;

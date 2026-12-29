@@ -2477,7 +2477,9 @@ void Exporter::writeNotesMaster()
     for (int i = 0; i < 9; ++i) {
         const NotesLevel level = own && i < layout.levels.size() ? layout.levels[i] : NotesLevel();
         const QColor shown = shownColor(level);   // (a theme color the file named is written as the color it has, where the file's own style is not kept)
-        const QString color = shown.isValid() ? QStringLiteral("<a:srgbClr val=\"%1\"/>").arg(shown.name().mid(1).toUpper()) : QStringLiteral("<a:schemeClr val=\"tx1\"/>");
+        // (a color of the theme goes as the reference the file had, with what it did to the color, while the level has no color of its own)
+        const QString reference = !level.color.isValid() && level.themeColor.isValid() ? themeColorXml(level.themeColorRef) : QString();
+        const QString color = !reference.isEmpty() ? reference : shown.isValid() ? QStringLiteral("<a:srgbClr val=\"%1\"/>").arg(shown.name().mid(1).toUpper()) : QStringLiteral("<a:schemeClr val=\"tx1\"/>");
         const QString face = level.family.isEmpty() ? (level.themeFont == QLatin1String("major") ? QStringLiteral("+mj-lt") : QStringLiteral("+mn-lt")) : esc(level.family);
         xml += QStringLiteral("<a:lvl%1pPr marL=\"%2\" algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"0\" hangingPunct=\"1\"><a:defRPr sz=\"%3\" kern=\"1200\">"
                               "<a:solidFill>%4</a:solidFill><a:latin typeface=\"%5\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl%1pPr>")
@@ -2490,6 +2492,9 @@ void Exporter::writeNotesMaster()
         }
     }
     xml += QStringLiteral("</p:notesStyle></p:notesMaster>");
+    // (a picture bullet's picture is a part of the file's own master, which is not kept here: the level is written without it, and the person is told)
+    if (own && masterToKeep(PrintedPages::Notes).isEmpty() && std::any_of(layout.levels.cbegin(), layout.levels.cend(), [](const NotesLevel &l) { return l.pictureBullet; }))
+        note(QCoreApplication::translate("PptxExport", "The picture bullets of the notes master can't be saved with it here, so the levels that had them are saved without a bullet."));
     // The master the file had is written back as it was, with only what changed since changed in it.
     QByteArray asRead;
     if (const QByteArray kept = masterToKeep(PrintedPages::Notes); !kept.isEmpty()) {
