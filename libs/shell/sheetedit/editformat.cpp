@@ -1578,18 +1578,16 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
                     keepers.push_back(keeps);
                     styleChanges.push_back(keeps);
                 }
-                if (!keepers.empty() && !m_book->book->formatRoomFor(1)) {
-                    notAllowed = tr("This workbook can't take more formats.");
-                    refused = true;
-                }
             }
             if (normal) refused = refused || !normalAllowed(styleChanges.front().change, &notAllowed);
             refused = refused || !followersOf(styleChanges, &plan, &notAllowed);
             if (!refused && ownFormat) {
                 FormatChange own = inheritedFields(styles, styles.formats[0], before, styleChanges.front().change);
                 if (ownFont && styles.formats[0].font == 0) clearFont(&own);
-                baseAfter.format = m_book->book->changedFormat(styles.formats[0], own);
-                if (m_book->book->formatLimitHit()) {
+                // (the styles that keep their font all have the same one, which is made once Normal's is in its place: there must be room for it, and for the one the first cell format may take now)
+                const bool room = keepers.empty() || m_book->book->formatRoomFor(own.touchesFont() ? 2 : 1);
+                if (room) baseAfter.format = m_book->book->changedFormat(styles.formats[0], own);
+                if (!room || m_book->book->formatLimitHit()) {
                     m_book->book->clearFormatLimit();
                     notAllowed = tr("This workbook can't take more formats.");
                     refused = true;
