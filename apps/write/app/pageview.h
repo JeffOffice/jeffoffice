@@ -841,6 +841,9 @@ private:
     // The same with the item the page was made with (its outline, turn, and flips).
     bool floatingPictureItem(int position, std::shared_ptr<Item> *item, int *page);
     int floatingPictureAt(const Hit &hit);
+    // A drawing set at a place on the page, in the header or footer being edited (the page it is edited on): where it is drawn, and the one a point is on.
+    bool sideFloatingRect(int position, QRectF *onPage);
+    int sideFloatingAt(const Hit &hit);
     // A drag of the selected text: begun by a press inside the selection (`pending`, until the pointer has moved far enough), carried while the drag runs (`active`), and `done` once a
     // drop on this view has moved or copied the text.
     struct TextDrag {

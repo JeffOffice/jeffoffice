@@ -3246,6 +3246,69 @@ private Q_SLOTS:
         }
     }
 
+    // A shape that a file sets at a place on the page, in a header, is picked by a click while the header is edited, shows the Shape Format tab, and takes a fill, an outline, and a size, each one
+    // step of Undo; what is changed is saved in the header part.
+    void aFloatingShapeAFileHoldsInAHeaderIsPickedByAClickAndTakesFillOutlineAndSize()
+    {
+        const QByteArray header = "<w:p><w:r><w:t>Header words</w:t></w:r>" + anchoredGraphic(7, kShapeUri, plainShape(80, 40, "rect"), 300, 20, 80, 40) + "</w:p>";
+        const QByteArray sect = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader1\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr>";
+        Win win;
+        write::WriteDoc *doc = nullptr;
+        win.w.setDocument(open(docxWithStylesAndHeader("<w:p><w:r><w:t>Body</w:t></w:r></w:p>", sect, "", header)), QString());
+        doc = win.w.document();
+        PageView *view = win.w.view();
+        view->refresh();
+        QVERIFY(view->enterHeaderFooter(0, false, true));
+        win.w.refreshNow();
+        QTextDocument *story = view->headerFooterEdit().story;
+        int at = -1;
+        for (int i = 0; i < story->characterCount(); ++i)
+            if (isDrawnObjectAt(story, i)) at = i;
+        QVERIFY(at >= 0);
+        auto now = [&] { return pictureAt(*doc, story, at); };
+        QVERIFY(now().floating);
+        QRectF rect;
+        QVERIFY(view->sidePictureRect(at, &rect));
+        const double s = view->zoom() * 96.0 / 72.0;
+        QVERIFY(std::abs(rect.width() - 80 * s) < 1.5 && std::abs(rect.height() - 40 * s) < 1.5);
+        QVERIFY(view->selectedSidePicture() < 0);
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, rect.center().toPoint());
+        QCOMPARE(view->selectedSidePicture(), at);
+        win.w.ribbon()->buildAllTabs();
+        win.w.refreshNow();
+        QVERIFY(win.tabShown(QStringLiteral("Shape Format")));
+        auto *fill = win.w.ribbon()->findChild<ColorButton *>(QStringLiteral("shapeFill"));
+        auto *outline = win.w.ribbon()->findChild<ColorButton *>(QStringLiteral("shapeOutline"));
+        auto *width = win.w.findChild<MeasureSpin *>(QStringLiteral("shapeWidthField"));
+        QVERIFY(fill && outline && width);
+        const PictureInfo first = now();
+        Q_EMIT fill->colorPicked(ColorRef::rgb(QColor(0x11, 0x22, 0x33)));
+        QCOMPARE(now().fillColor, QStringLiteral("112233"));
+        Q_EMIT outline->colorPicked(ColorRef::rgb(QColor(0x44, 0x55, 0x66)));
+        QCOMPARE(now().lineColor, QStringLiteral("445566"));
+        QVERIFY(now().floating);
+        view->selectSidePicture(at);
+        win.w.refreshNow();
+        width->setValue(first.width / 2);
+        Q_EMIT width->editingFinished();
+        QVERIFY(std::abs(now().width - first.width / 2) < 0.01);
+        QVERIFY(doc->undo());
+        QVERIFY(std::abs(now().width - first.width) < 0.01);
+        QVERIFY(doc->undo());
+        QVERIFY(now().lineColor != QStringLiteral("445566"));
+        QVERIFY(doc->undo());
+        QVERIFY(now().fillColor != QStringLiteral("112233"));
+        QVERIFY(doc->redo());
+        QVERIFY(doc->redo());
+        QVERIFY(doc->redo());
+        office::Package pkg;
+        QVERIFY(pkg.read(doc->toDocx()));
+        bool kept = false;
+        for (const QString &name : pkg.partNames())
+            if (name.toLower().contains(QLatin1String("header")) && pkg.part(name).contains("112233") && pkg.part(name).contains("445566") && pkg.part(name).contains("<wp:anchor")) kept = true;
+        QVERIFY(kept);
+    }
+
     void theShapesGalleryArmsADrawToolAndADragOnThePageDrawsTheShapeInOneStep()
     {
         Win win;
