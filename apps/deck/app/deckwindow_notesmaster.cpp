@@ -92,8 +92,16 @@ void DeckWindow::createNotesMasterActions()
         deck::NotesLevel st = level < m.levels.size() ? m.levels[level] : deck::NotesLevel();
         const deck::NotesLevel was = st;
         if (f.hasProperty(QTextFormat::FontPointSize)) st.size = std::clamp(f.fontPointSize(), 1.0, 400.0);
-        if (f.hasProperty(QTextFormat::FontFamilies) && !f.fontFamilies().toStringList().isEmpty()) st.family = f.fontFamilies().toStringList().first();
-        if (f.hasProperty(tp::ColorRefP)) st.color = ColorRef::fromString(f.stringProperty(tp::ColorRefP)).resolve(d->colors);
+        // (a font or color the person picks takes the place of the one the file named from its theme)
+        if (f.hasProperty(QTextFormat::FontFamilies) && !f.fontFamilies().toStringList().isEmpty() && f.fontFamilies().toStringList().first() != st.family) {
+            st.family = f.fontFamilies().toStringList().first();
+            st.themeFont.clear();
+        }
+        if (f.hasProperty(tp::ColorRefP))
+            if (const QColor c = ColorRef::fromString(f.stringProperty(tp::ColorRefP)).resolve(d->colors); c != st.color) {
+                st.color = c;
+                st.themeColor = QColor();
+            }
         if (st != was && !m_ed->readOnly()) m_notesPage->setNotesLevelStyle(level, st);
         return true;
     };

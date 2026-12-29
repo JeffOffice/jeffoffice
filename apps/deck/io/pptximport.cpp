@@ -1027,8 +1027,8 @@ QColor masterBackground(const QDomElement &root)
 }
 
 // The notes master's text styles: of each level of the notes style, the size, the font named, the color given as RGB, the bullet character, and the indent that the standard's (12 points, the theme's font and color,
-// half an inch a level) is not; a value past what a page holds is bounded, and a scheme color or theme font is not read (the file's own stays when a level changes). A level that is the standard's is left out, so a file with the standard's has none.
-QVector<NotesLevel> readNotesLevels(const QDomElement &root)
+// half an inch a level) is not; a value past what a page holds is bounded, and a theme color or theme font is kept for showing (the file's own reference stays when a level changes). A level that is the standard's is left out, so a file with the standard's has none.
+QVector<NotesLevel> readNotesLevels(const QDomElement &root, const office::Theme &theme, const office::ColorMap &map)
 {
     QVector<NotesLevel> out;
     const QDomElement style = pChild(root, "notesStyle");
@@ -1039,7 +1039,16 @@ QVector<NotesLevel> readNotesLevels(const QDomElement &root)
         if (size > 0 && std::abs(std::clamp(size, 1.0, 400.0) - 12) > 0.005) l.size = std::clamp(size, 1.0, 400.0);   // (one a page cannot hold is bounded here, and stays as it is in the file)
         const QString face = office::attr(aChild(run, "latin"), QStringLiteral("typeface"));
         if (!face.isEmpty() && !face.startsWith(QLatin1Char('+'))) l.family = face.left(255);
-        if (const QColor c(QLatin1Char('#') + office::attr(aChild(aChild(run, "solidFill"), "srgbClr"), QStringLiteral("val"))); c.isValid()) l.color = c;
+        else if (face.startsWith(QLatin1String("+mj"))) l.themeFont = QStringLiteral("major");   // (the body font, "+mn", is the standard's)
+        const QDomElement fill = aChild(run, "solidFill");
+        if (const QColor c(QLatin1Char('#') + office::attr(aChild(fill, "srgbClr"), QStringLiteral("val"))); c.isValid()) {
+            l.color = c;
+        } else if (!aChild(fill, "schemeClr").isNull()) {
+            // (a color of the theme, as a slide's text has it read; the standard's own text color is not one a level has)
+            const office::Theme::Color slot = map.tx1;
+            const QColor shown = office::readColor(fill, theme, map), text = slot >= 0 && slot < 12 ? theme.colors[slot] : QColor();
+            if (shown.isValid() && (!text.isValid() || shown.rgb() != text.rgb())) l.themeColor = shown;
+        }
         if (const double marL = office::emuToPoints(office::parseInt(office::attr(lvl, QStringLiteral("marL")))); lvl.hasAttribute(QStringLiteral("marL")) && std::abs(std::clamp(marL, 0.0, 2000.0) - 36.0 * i) > 0.005)
             l.indent = std::clamp(marL, 0.0, 2000.0);
         // (the character and its font: a symbol font's character is not the one it looks like; a picture is not a character)
@@ -1054,7 +1063,7 @@ QVector<NotesLevel> readNotesLevels(const QDomElement &root)
     return out;
 }
 
-void readMasterLayout(const QDomElement &root, bool notes, Document &doc)
+void readMasterLayout(const QDomElement &root, bool notes, Document &doc, const office::Theme &theme, const office::ColorMap &map)
 {
     const QJsonObject size = doc.appData.value(QStringLiteral("notesSize")).toObject();
     const QSizeF page(size.value(QStringLiteral("w")).toDouble(540), size.value(QStringLiteral("h")).toDouble(720));
@@ -1082,7 +1091,7 @@ void readMasterLayout(const QDomElement &root, bool notes, Document &doc)
     const QColor background = masterBackground(root);
     if (notes) {
         nm.background = background;
-        nm.levels = readNotesLevels(root);
+        nm.levels = readNotesLevels(root, theme, map);
         // (the layout printing has is kept unless this one differs from the standard's)
         bool same = !background.isValid() && nm.levels.isEmpty() && nm.frame;
         for (NotesPart p : {NotesPart::SlideImage, NotesPart::Body, NotesPart::Header, NotesPart::Date, NotesPart::Footer, NotesPart::Number})
@@ -1183,7 +1192,11 @@ void Importer::readPrintHeaderFooter(const QString &mainPart)
         QDomElement root;
         QString why;
         if (!parsePart(masters[0].target, QLatin1String(kind.root), "http://schemas.openxmlformats.org/presentationml/2006/main", &dom, &root, &why)) continue;
-        readMasterLayout(root, kind.pages == PrintedPages::Notes, m_doc);
+        // (the colors of a notes style are the notes master's own theme's, as a slide's text has its master's)
+        office::Theme masterTheme = office::defaultTheme();
+        if (const QVector<office::Relationship> themes = m_pkg.relationshipsOfType(masters[0].target, QStringLiteral("/theme")); !themes.isEmpty() && !themes[0].external)
+            if (const std::shared_ptr<const ThemeCtx> found = themeOf(themes[0].target); found->ok) masterTheme = found->theme;
+        readMasterLayout(root, kind.pages == PrintedPages::Notes, m_doc, masterTheme, office::readColorMap(pChild(root, "clrMap")));
         const QDomElement hf = pChild(root, "hf");
         // (the master the file has is kept as it is, to be written back as it was)
         const bool keep = m_pkg.partSize(masters[0].target) <= (qint64(4) << 20) && keepParts(masters[0].target, kind.pages);

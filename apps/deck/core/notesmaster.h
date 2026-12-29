@@ -27,7 +27,11 @@ struct NotesLevel {
     double indent = -1;   // points from the left edge
     QString bullet;       // the character that marks a note of this level (a list item); empty: no bullet, as the standard's
     QString bulletFont;   // the font the bullet's character is in (a symbol font has pictures there); empty: the text's own, as the standard's
-    bool isSet() const { return size > 0 || !family.isEmpty() || color.isValid() || indent >= 0 || !bullet.isEmpty(); }
+    // What a file's level names rather than gives: a color of the theme (shown as the color it has in the theme, while `color` is not set; the file keeps its own reference) and the theme's
+    // heading font ("minor", the body font, is the standard's and left out).
+    QColor themeColor;
+    QString themeFont;    // "major", or empty
+    bool isSet() const { return size > 0 || !family.isEmpty() || color.isValid() || indent >= 0 || !bullet.isEmpty() || themeColor.isValid() || !themeFont.isEmpty(); }
     bool operator==(const NotesLevel &o) const;
     bool operator!=(const NotesLevel &o) const { return !(*this == o); }
 };
@@ -39,6 +43,10 @@ constexpr int kNotesBulletLength = 8;
 // A bullet as a level holds it: no more than kNotesBulletLength UTF-16 units, cut between whole characters (a character past the basic plane takes two), and without what a file's text
 // cannot hold (a control character other than tab, line feed, or carriage return, or a lone half of a pair). All else a file has there stays, as it does for a slide's bullet.
 QString cleanBullet(const QString &text);
+
+// What the level shows: its own color or else the theme's, its own font or else the theme's (the presentation's heading font for "major", else its body font); invalid and empty when it has neither.
+QColor shownColor(const NotesLevel &l);
+QString shownFamily(const NotesLevel &l, const Document &d);
 
 // The character a bullet list format has (a numbered list: empty).
 QString bulletCharOf(const QTextListFormat &lf);

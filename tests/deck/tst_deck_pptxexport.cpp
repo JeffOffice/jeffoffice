@@ -1274,6 +1274,122 @@ private Q_SLOTS:
         QVERIFY2(differ == 2, qPrintable(all));   // (the font of level 5 and the size of level 6, no other)
     }
 
+    // A file with three one-level notes whose runs say nothing of their look (as another program writes them), and `style` as its notes style.
+    static QByteArray fileWithPlainNotes(const QByteArray &style, QString *err)
+    {
+        auto made = deck::newPresentation();
+        made->addPage();
+        for (int i = 0; i < 2; ++i) {
+            auto &page = *made->pages[i];
+            page.notesStoryId = made->createStory();
+            QTextCursor c(made->storyDoc(page.notesStoryId));
+            c.insertText(QStringLiteral("one"));
+            c.insertBlock();
+            c.insertText(QStringLiteral("two"));
+        }
+        QByteArray file = deck::exportPresentation(*made, err);
+        for (int i = 1; i <= 2; ++i)
+            file = withPart(file, QStringLiteral("ppt/notesSlides/notesSlide%1.xml").arg(i), [](const QByteArray &xml) {
+                QString t = QString::fromUtf8(xml);
+                t.remove(QRegularExpression(QStringLiteral("<a:rPr[^>]*/>|<a:rPr[^>]*>.*?</a:rPr>")));
+                return t.toUtf8();
+            });
+        return fileWithNotesStyle(style, err, file);
+    }
+    static QByteArray styleOfLevelOne(const QByteArray &level)
+    {
+        return "<p:notesStyle><a:lvl1pPr marL=\"0\">" + level + "</a:lvl1pPr></p:notesStyle>";
+    }
+    // The theme the file's notes master has.
+    static office::Theme notesMasterThemeOf(const QByteArray &file)
+    {
+        Exported e;
+        QString why;
+        office::Theme theme;
+        if (!unpack(file, &e, &why)) return theme;
+        const QStringList themes = relationshipTargets(e, QStringLiteral("/ppt/notesMasters/notesMaster1.xml"), QStringLiteral("/theme"));
+        if (themes.isEmpty()) return theme;
+        office::readTheme(e.pkg.part(themes[0]), &theme, &why);
+        return theme;
+    }
+
+    // A level that names a color of the theme and the theme's heading font has them shown (in the level, and in the words typed into a new note), what the file said stays when it is saved, and
+    // a level left alone is written as the file had it.
+    void aLevelsThemeColorAndFontAreShownAndKeptAsTheFileNamedThem()
+    {
+        QString err;
+        const QByteArray file = fileWithPlainNotes(styleOfLevelOne("<a:defRPr sz=\"1400\"><a:solidFill><a:schemeClr val=\"accent2\"/></a:solidFill><a:latin typeface=\"+mj-lt\"/></a:defRPr>"), &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        const QColor accent = notesMasterThemeOf(file).colors[office::Theme::Accent2];
+        QVERIFY(accent.isValid());
+        auto d = deck::importPresentation(file, &err);
+        QVERIFY2(d, qPrintable(err));
+        d->fonts.heading = QStringLiteral("Georgia");
+        const deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        QVERIFY(!m.levels.isEmpty());
+        const deck::NotesLevel &level = m.levels[0];
+        QVERIFY(!level.color.isValid() && level.family.isEmpty());   // (it names no color or font of its own)
+        QCOMPARE(level.themeColor.rgb(), accent.rgb());
+        QCOMPARE(deck::shownColor(level).rgb(), accent.rgb());
+        QCOMPARE(deck::shownFamily(level, *d), QStringLiteral("Georgia"));
+        // the words typed into a new note have them
+        auto &page = *d->pages[0];
+        page.notesStoryId = d->createStory();
+        QTextDocument *story = d->storyDoc(page.notesStoryId);
+        QTextCursor c(story);
+        deck::giveNotesTypedLook(*d, c);
+        c.insertText(QStringLiteral("typed"));
+        const QTextCharFormat typed = story->begin().begin().fragment().charFormat();
+        QCOMPARE(typed.foreground().color().rgb(), accent.rgb());
+        QCOMPARE(typed.stringProperty(jp::tp::ThemeFont), QStringLiteral("major"));
+        // saved with the level left alone: the file's own references, and the same when read again
+        QByteArray saved = deck::exportPresentation(*d, &err);
+        Exported e;
+        QString why;
+        QVERIFY2(unpack(saved, &e, &why), qPrintable(why));
+        const QString master = QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")));
+        QVERIFY2(master.contains(QLatin1String("<a:schemeClr val=\"accent2\"/>")) && master.contains(QLatin1String("typeface=\"+mj-lt\"")), qPrintable(master.left(1500)));
+        QVERIFY(!master.contains(accent.name(QColor::HexRgb).mid(1), Qt::CaseInsensitive));
+        auto back = deck::importPresentation(saved, &err);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(deck::notesMasterOf(*back, QSizeF(540, 720)).levels.value(0).themeColor.rgb(), accent.rgb());
+        QCOMPARE(deck::notesMasterOf(*back, QSizeF(540, 720)).levels.value(0).themeFont, QStringLiteral("major"));
+        // a color of the level's own replaces the theme's, in the level and the file
+        deck::NotesMaster now = m;
+        now.custom = true;
+        now.levels[0].color = QColor(0x44, 0x55, 0x66);
+        now.levels[0].themeColor = QColor();
+        deck::setNotesMaster(*d, now);
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err), &e, &why), qPrintable(why));
+        const QString changed = QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")));
+        QVERIFY2(changed.contains(QLatin1String("<a:srgbClr val=\"445566\"/>")) && changed.contains(QLatin1String("typeface=\"+mj-lt\"")), qPrintable(changed.left(1500)));
+    }
+
+    // A change of a level that has a theme color of its own and no RGB color reaches the notes read from the file, in color and font.
+    void aChangeOfALevelWithAThemeColorReachesTheNotesReadFromAFile()
+    {
+        QString err;
+        const QByteArray file = fileWithPlainNotes(styleOfLevelOne("<a:defRPr sz=\"1400\"><a:solidFill><a:schemeClr val=\"accent2\"/></a:solidFill><a:latin typeface=\"+mj-lt\"/></a:defRPr>"), &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        auto d = deck::importPresentation(file, &err);
+        QVERIFY2(d, qPrintable(err));
+        auto runOf = [&](int page) { return d->storyDoc(d->pages[page]->notesStoryId)->begin().begin().fragment().charFormat(); };
+        QVERIFY(runOf(0).foreground().color() != QColor(0x44, 0x55, 0x66));
+        QCOMPARE(runOf(0).stringProperty(jp::tp::ThemeFont), QStringLiteral("major"));
+        const deck::NotesMaster was = deck::notesMasterOf(*d, QSizeF(540, 720));
+        deck::NotesMaster now = was;
+        now.levels[0].color = QColor(0x44, 0x55, 0x66);
+        now.levels[0].themeColor = QColor();
+        now.levels[0].family = QStringLiteral("Courier New");
+        now.levels[0].themeFont.clear();
+        deck::setNotesLevel(*d, 0, now.levels[0]);
+        for (int page = 0; page < 2; ++page) {
+            QCOMPARE(runOf(page).foreground().color(), QColor(0x44, 0x55, 0x66));
+            QCOMPARE(runOf(page).fontFamilies().toStringList(), QStringList{QStringLiteral("Courier New")});
+            QVERIFY(!runOf(page).hasProperty(jp::tp::ThemeFont));
+        }
+    }
+
     // A note read from a file takes the notes master's new style where its look came from the master: the file's own style is in the note's runs, and a change of a level reaches them.
     void aNoteReadFromAFileTakesAChangedNotesMasterStyle_data()
     {
