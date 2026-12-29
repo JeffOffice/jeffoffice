@@ -16,6 +16,10 @@ Protection limits what people can do in a document. These tools are on the **Rev
 
 The title bar then says "Protected". To stop, click **Restrict Editing** again, then **Stop Protection**. Type the password if there is one.
 
+### Leave a part open to everyone
+
+With **No changes (read only)** or **Comments** chosen, you can keep some text open. Select the text, click **Restrict Editing**, and click **Leave Selection Open**. The part is shaded green until you start enforcing. Once the protection is on, anyone can change that part, and nothing else. To close a part, put the caret in it, click **Restrict Editing**, and click **Close This Part**. A part must be in the main text, and it cannot reach from one table cell to another or overlap another part.
+
 A password keeps honest people from changing the document by mistake. It is not strong security. Do not use protection to hide private information.
 
 The password is kept in the file as a scrambled number, called a hash. The password itself is never saved. If you forget it, JeffWrite cannot get it back.
