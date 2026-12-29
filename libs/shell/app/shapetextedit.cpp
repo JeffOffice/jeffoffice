@@ -1062,7 +1062,9 @@ bool ShapeTextEdit::turnedViewportEvent(QEvent *e)
             m_turnDragging = false;
             return true;
         }
-        const QPointF at = turnTransform().inverted().map(QPointF(m->position())) - m_turnOrigin;
+        QPointF at = turnTransform().inverted().map(QPointF(m->position())) - m_turnOrigin;
+        QPointF inColumn;
+        if (atColumns(at, &inColumn)) at = inColumn;
         const int position = m_story->documentLayout()->hitTest(at, Qt::FuzzyHit);
         if (position < 0) return true;
         QTextCursor c = textCursor();

@@ -495,6 +495,80 @@ private Q_SLOTS:
         e.take();
     }
 
+    // Down from the last line of the first column goes to the first line of the next; Up comes back; Home and End are of the line.
+    void theCaretMovesFromOneColumnToTheNext()
+    {
+        QWidget host;
+        host.resize(400, 300);
+        ShapeTextEdit e(&host);
+        e.begin(columnStory(), kColumnFrame, columnLook());
+        e.show();
+        const QVector<ShapeTextEdit::DrawnLine> lines = e.drawnLines();
+        int lastOfFirst = -1, firstOfSecond = -1;
+        for (int i = 0; i < lines.size(); ++i) {
+            if (lines[i].column == 0) lastOfFirst = i;
+            else if (firstOfSecond < 0) firstOfSecond = i;
+        }
+        QVERIFY(lastOfFirst > 0 && firstOfSecond == lastOfFirst + 1);
+        QTextCursor c = e.textCursor();
+        c.setPosition(lines[lastOfFirst].docPos + 2);
+        e.setTextCursor(c);
+        QTest::keyClick(&e, Qt::Key_Down);
+        QVERIFY(e.textCursor().position() >= lines[firstOfSecond].docPos);
+        QVERIFY(firstOfSecond + 1 >= lines.size() || e.textCursor().position() < lines[firstOfSecond + 1].docPos);
+        QTest::keyClick(&e, Qt::Key_Home);
+        QCOMPARE(e.textCursor().position(), lines[firstOfSecond].docPos);
+        QTest::keyClick(&e, Qt::Key_End);
+        QVERIFY(e.textCursor().position() > lines[firstOfSecond].docPos);
+        QTest::keyClick(&e, Qt::Key_Home);
+        QTest::keyClick(&e, Qt::Key_Up);
+        QVERIFY(e.textCursor().position() >= lines[lastOfFirst].docPos && e.textCursor().position() < lines[firstOfSecond].docPos);
+        e.take();
+    }
+
+    // A click in the second column puts the caret in the words drawn there, and a drag from the first column to the second selects across.
+    void aClickInTheSecondColumnAndASelectionAcrossBothColumns()
+    {
+        QWidget host;
+        host.resize(400, 300);
+        ShapeTextEdit e(&host);
+        const ShapeTextLook look = columnLook();
+        e.begin(columnStory(), kColumnFrame, look);
+        e.show();
+        const QVector<ShapeTextEdit::DrawnLine> lines = e.drawnLines();
+        int firstOfSecond = -1;
+        for (int i = 0; i < lines.size() && firstOfSecond < 0; ++i)
+            if (lines[i].column == 1) firstOfSecond = i;
+        QVERIFY(firstOfSecond > 0);
+        const QFontMetricsF fm(e.document()->defaultFont());
+        // (a third of the way into the letter that the position is before)
+        auto inside = [&](const ShapeTextEdit::DrawnLine &line) {
+            return (line.origin + QPointF(fm.horizontalAdvance(e.toPlainText().at(line.docPos)) / 3, -fm.ascent() / 2)).toPoint();
+        };
+        const QPoint into = inside(lines[firstOfSecond + 1]);
+        QTest::mouseClick(e.viewport(), Qt::LeftButton, Qt::NoModifier, into);
+        QCOMPARE(e.textCursor().position(), lines[firstOfSecond + 1].docPos);
+        // A drag from a word of the first column to one of the second.
+        const QPoint from = inside(lines[1]);
+        QTest::mousePress(e.viewport(), Qt::LeftButton, Qt::NoModifier, from);
+        QTest::mouseMove(e.viewport(), into);
+        QTest::mouseRelease(e.viewport(), Qt::LeftButton, Qt::NoModifier, into);
+        QCOMPARE(e.textCursor().selectionStart(), lines[1].docPos);
+        QCOMPARE(e.textCursor().selectionEnd(), lines[firstOfSecond + 1].docPos);
+        // The selection is drawn in both columns: highlight color at the line of each.
+        const QImage shot = e.viewport()->grab().toImage();
+        const QColor mark = e.palette().color(QPalette::Highlight);
+        auto marked = [&](const QPointF &origin) {
+            for (int y = int(origin.y()) - 8; y < int(origin.y()); ++y)
+                for (int x = int(origin.x()); x < int(origin.x()) + 20; ++x)
+                    if (QColor(shot.pixel(x, y)).rgb() == mark.rgb()) return true;
+            return false;
+        };
+        QVERIFY(marked(lines[2].origin));
+        QVERIFY(marked(lines[firstOfSecond].origin));
+        e.take();
+    }
+
     // An editor at rest asks for no layout, over and over.
     void anEditorAtRestAsksForNoLayout()
     {
