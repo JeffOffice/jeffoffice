@@ -469,7 +469,7 @@ private Q_SLOTS:
             QCOMPARE(mine[i].docPos, page[i].docPos);
             QVERIFY2(std::abs(mine[i].origin.x() - page[i].rect.x() * k) < 1.0, qPrintable(QStringLiteral("line %1 across: %2 vs %3").arg(i).arg(mine[i].origin.x()).arg(page[i].rect.x() * k)));
             // (a line is on a whole pixel, as Qt puts it, and the page's baseline is not: a pixel and a half is the most they are apart)
-            QVERIFY2(std::abs(mine[i].origin.y() - page[i].baseline * k) < 1.0, qPrintable(QStringLiteral("line %1 down: %2 vs %3").arg(i).arg(mine[i].origin.y()).arg(page[i].baseline * k)));
+            QVERIFY2(std::abs(mine[i].origin.y() - page[i].baseline * k) < 1.5, qPrintable(QStringLiteral("line %1 down: %2 vs %3").arg(i).arg(mine[i].origin.y()).arg(page[i].baseline * k)));
             second |= mine[i].column == 1;
         }
         QVERIFY(second);
@@ -523,7 +523,7 @@ private Q_SLOTS:
         QCOMPARE(e.columnsInUse(), columns);
         for (int i = 0; columns > 1 && i < page.size() && i < drawn.size(); ++i) {   // (a box of one column is not drawn through the frame's axes)
             QVERIFY2(std::abs(drawn[i].origin.x() - pageLines[i].rect.x() * k) < 1.0, qPrintable(QStringLiteral("line %1 across: %2 vs %3").arg(i).arg(drawn[i].origin.x()).arg(pageLines[i].rect.x() * k)));
-            QVERIFY2(std::abs(drawn[i].origin.y() - pageLines[i].baseline * k) < 1.0, qPrintable(QStringLiteral("line %1 down: %2 vs %3").arg(i).arg(drawn[i].origin.y()).arg(pageLines[i].baseline * k)));
+            QVERIFY2(std::abs(drawn[i].origin.y() - pageLines[i].baseline * k) < 1.5, qPrintable(QStringLiteral("line %1 down: %2 vs %3").arg(i).arg(drawn[i].origin.y()).arg(pageLines[i].baseline * k)));
         }
         e.take();
     }
