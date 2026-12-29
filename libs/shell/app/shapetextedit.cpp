@@ -1042,7 +1042,10 @@ bool ShapeTextEdit::turnedViewportEvent(QEvent *e)
                 p.save();
                 p.translate(m_cuts[i].dx, m_cuts[i].dy);
                 const double from = i == 0 ? -1e7 : m_cuts[i].top, to = i + 1 < m_cuts.size() ? m_cuts[i + 1].top : 1e7;
-                p.setClipRect(QRectF(-1e7, from, 2e7, to - from), Qt::IntersectClip);
+                const QRectF range(-1e7, from, 2e7, to - from);
+                p.setClipRect(range, Qt::IntersectClip);
+                // (The layout is told the range too, so that it draws only the blocks and lines in it, not every line of the story once for each column.)
+                ctx.clip = range;
                 m_story->documentLayout()->draw(&p, ctx);
                 p.restore();
             }
