@@ -3168,6 +3168,84 @@ private Q_SLOTS:
         QVERIFY(kept);
     }
 
+    // The words of a shape or text box in a header or footer are typed in place: a double click, Enter, F2, or a letter on the selected shape begins it, the words are one step of Undo, and
+    // they are kept in the header part of a .docx and of an .odt.
+    void wordsTypedInAHeaderTextBoxAreOneStepAndAreKeptInDocxAndOdt()
+    {
+        QByteArray docx, odt;
+        {
+            Win win;
+            write::WriteDoc *doc = win.w.document();
+            PageView *view = win.w.view();
+            view->refresh();
+            QVERIFY(view->enterHeaderFooter(0, false, true));
+            win.w.refreshNow();
+            QTextDocument *story = view->headerFooterEdit().story;
+            win.w.act(QStringLiteral("insert.textBox.plain"))->trigger();
+            const int at = view->selectedSidePicture();
+            QVERIFY(at >= 0);
+            // Enter and F2 begin it; Esc ends it with nothing typed
+            for (const Qt::Key key : {Qt::Key_Return, Qt::Key_F2}) {
+                view->selectSidePicture(at);
+                QTest::keyClick(view->viewport(), key);
+                QVERIFY2(view->editingShapeText(), qPrintable(QString::number(key)));
+                QTest::keyClick(view->shapeEditor(), Qt::Key_Escape);
+                QVERIFY(!view->editingShapeText());
+            }
+            // a double click
+            QRectF rect;
+            view->selectSidePicture(at);
+            QVERIFY(view->sidePictureRect(at, &rect));
+            QTest::mouseDClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, rect.center().toPoint());
+            QVERIFY(view->editingShapeText());
+            QTest::keyClick(view->shapeEditor(), Qt::Key_Escape);
+            // plain typing
+            view->selectSidePicture(at);
+            QTest::keyClick(view->viewport(), Qt::Key_H);
+            QVERIFY(view->editingShapeText());
+            QTest::keyClicks(view->shapeEditor(), QStringLiteral("ello in the header"));
+            QTest::keyClick(view->shapeEditor(), Qt::Key_Escape);
+            QVERIFY(!view->editingShapeText());
+            QCOMPARE(textBoxText(*doc, at, story)->join(QLatin1Char(' ')), QStringLiteral("hello in the header"));
+            // one step
+            QVERIFY(doc->undo());
+            QVERIFY(textBoxText(*doc, at, story)->join(QString()).isEmpty());
+            QVERIFY(doc->redo());
+            QCOMPARE(textBoxText(*doc, at, story)->join(QLatin1Char(' ')), QStringLiteral("hello in the header"));
+            // leaving the header with the editor open keeps the words
+            view->selectSidePicture(at);
+            QTest::keyClick(view->viewport(), Qt::Key_F2);
+            QVERIFY(view->editingShapeText());
+            QTest::keyClicks(view->shapeEditor(), QStringLiteral("!"));
+            view->leaveHeaderFooter();
+            QVERIFY(!view->editingShapeText());
+            QVERIFY(textBoxText(*doc, at, story)->join(QString()).endsWith(QLatin1Char('!')));
+            QString err;
+            docx = doc->toDocx(&err);
+            odt = doc->toOdt(&err);
+        }
+        office::Package pkg;
+        QVERIFY(pkg.read(docx));
+        bool inHeader = false;
+        for (const QString &name : pkg.partNames())
+            if (name.toLower().contains(QLatin1String("/header")) && pkg.part(name).contains("hello in the header!")) inHeader = true;
+        QVERIFY(inHeader);
+        for (const bool fromOdt : {false, true}) {
+            QString err;
+            auto back = fromOdt ? WriteDoc::fromOdt(odt, &err) : WriteDoc::fromDocx(docx, &err);
+            QVERIFY2(back, qPrintable(err));
+            QTextDocument *story = back->editableHeaderFooter(0, false, WriteDoc::kDefaultSlot);
+            QVERIFY(story);
+            bool found = false;
+            for (int i = 0; i < story->characterCount(); ++i)
+                if (isDrawnObjectAt(story, i)) {
+                    const auto words = textBoxText(*back, i, story);
+                    found = found || (words && words->join(QLatin1Char(' ')) == QStringLiteral("hello in the header!"));
+                }
+            QVERIFY2(found, fromOdt ? "odt" : "docx");
+        }
+    }
+
     void theShapesGalleryArmsADrawToolAndADragOnThePageDrawsTheShapeInOneStep()
     {
         Win win;

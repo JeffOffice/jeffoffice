@@ -1709,25 +1709,26 @@ namespace jp::write {
 
 bool PageView::beginShapeTextEdit(const QString &typed)
 {
-    const int position = selectedPicture();
-    if (m_shapeEditor || !m_doc || editsBlockedAtSelection() || m_hf.active || m_note.active || position < 0) return false;
-    const PictureInfo info = pictureAt(*m_doc, m_doc->story(), position);
+    const int position = selectedPictureForCommands();
+    if (m_shapeEditor || !m_doc || editsBlockedAtSelection() || m_note.active || position < 0) return false;
+    QTextDocument *in = commandStory();
+    const PictureInfo info = pictureAt(*m_doc, in, position);
     if (!info.valid || !info.editable || (info.kind != DrawnKind::Shape && info.kind != DrawnKind::TextBox)) return false;
     bool tooBig = false;
-    std::unique_ptr<QTextDocument> story = textBoxStory(*m_doc, position, &tooBig);
+    std::unique_ptr<QTextDocument> story = textBoxStory(*m_doc, position, &tooBig, false, in);
     if (!story) {
         if (tooBig) {
             Q_EMIT notice(tr("This text box holds too many paragraphs to be typed in here."));
             return false;
         }
         // (What the box holds is more than the editor takes: a table, or words linked on in other boxes.)
-        if (textBoxText(*m_doc, position)) return false;
+        if (textBoxText(*m_doc, position, in)) return false;
         Q_EMIT notice(tr("This text box holds more than words (a table, a picture, a field, or a list), so its words can't be edited here."));
         return false;
     }
     QRectF r;
-    if (!pictureRect(position, &r)) return false;
-    const TextBoxLook box = textBoxLook(*m_doc, position);
+    if (!commandPictureRect(position, &r)) return false;
+    const TextBoxLook box = textBoxLook(*m_doc, position, in);
     ShapeTextLook look;
     look.anchor = box.anchor == QLatin1String("ctr") ? Qt::AlignVCenter : box.anchor == QLatin1String("b") ? Qt::AlignBottom : Qt::AlignTop;
     look.wrap = box.wrap;
@@ -1744,12 +1745,13 @@ bool PageView::beginShapeTextEdit(const QString &typed)
     look.exactFrame = r;
     look.env = std::make_shared<const LayoutEnv>(m_doc->flow().env);   // (the lines are set as the page sets them)
     // (Words that run turned are typed turned: the editor lays them out and paints them as the page does, so they don't move when the edit ends.)
-    const TextDirection direction = textBoxDirection(*m_doc, position);
+    const TextDirection direction = textBoxDirection(*m_doc, position, in);
     look.quarterTurns = direction == TextDirection::Rotate90 ? 1 : direction == TextDirection::Rotate270 ? 3 : 0;
     const double s = scale();
     look.insets = QMarginsF(box.insets.left() * s, box.insets.top() * s, box.insets.right() * s, box.insets.bottom() * s);
     m_shapeEditor = new ShapeTextEdit(viewport());
     m_shapeEditorAt = position;
+    m_shapeEditorIn = in;
     SpellCheck *check = nullptr;
     if (m_spellOn) check = new SpellCheck(story.get(), m_shapeEditor);
     if (check && m_spell) check->setDefaultLanguage(m_spell->defaultLanguage());
@@ -1818,7 +1820,7 @@ bool PageView::endShapeTextEdit(bool keep)
     ShapeTextEdit *editor = m_shapeEditor;
     const int position = m_shapeEditorAt;
     if (boxNumbersPicked()) releaseNumbers();   // (the numbers picked in the words go with the editor)
-    if (keep && editor->changed() && m_doc && position >= 0 && isDrawnObjectAt(m_doc->story(), position)) {
+    if (keep && editor->changed() && m_doc && position >= 0 && m_shapeEditorIn && isDrawnObjectAt(m_shapeEditorIn, position)) {
         // (the words go in while the editor is open: if the box can't hold them, they are still there to be cut back)
         bool refused = false;
         m_doc->pictureNotice.clear();
@@ -1827,7 +1829,8 @@ bool PageView::endShapeTextEdit(bool keep)
         quint64 none = 0;
         const WriteDoc::StepGroup session(*m_doc, m_shapeGrows ? m_shapeSession : none);
         if (setTextBoxStory(*m_doc, position, story.get(), &refused, nullptr, nullptr, true)) {
-            selectPicture(position);
+            if (m_hf.active) selectSidePicture(position);
+            else selectPicture(position);
             Q_EMIT contentChanged();
         } else if (refused) {
             Q_EMIT notice(m_doc->pictureNotice.isEmpty() ? tr("This text box can't hold that many words (at most 50,000 letters in 2,000 paragraphs), so they are not put in it yet. Take some out, and press Esc again.") : m_doc->pictureNotice);
@@ -1839,6 +1842,7 @@ bool PageView::endShapeTextEdit(bool keep)
     editor->take();
     m_shapeEditor = nullptr;
     m_shapeEditorAt = -1;
+    m_shapeEditorIn = nullptr;
     m_shapeGrows = false;
     m_shapeSession = 0;
     if (m_doc) m_doc->setFlushHook(nullptr);
@@ -1854,7 +1858,7 @@ bool PageView::commitShapeText(bool close)
 {
     if (!m_shapeEditor) return true;
     if (close) return endShapeTextEdit(true);
-    if (!m_shapeEditor->changed() || !m_doc || m_shapeEditorAt < 0 || !isDrawnObjectAt(m_doc->story(), m_shapeEditorAt)) return true;
+    if (!m_shapeEditor->changed() || !m_doc || m_shapeEditorAt < 0 || !m_shapeEditorIn || !isDrawnObjectAt(m_shapeEditorIn, m_shapeEditorAt)) return true;
     bool refused = false;
     m_doc->pictureNotice.clear();
     std::unique_ptr<QTextDocument> story = m_shapeEditor->snapshot();

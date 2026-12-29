@@ -406,7 +406,7 @@ bool unlinkTextBox(WriteDoc &doc, int position);
 // take the members of the one it was copied from, and a pasted member whose first box was not pasted with it is a box of its own. Part of the edit that pasted them.
 void renumberPastedTextBoxChains(WriteDoc &doc, int from, int to);
 // The words of a text box, a paragraph each, or none when what it holds is more than words (a table, a picture, a field, a list): then it can't be edited as words.
-std::optional<QStringList> textBoxText(const WriteDoc &doc, int position);
+std::optional<QStringList> textBoxText(const WriteDoc &doc, int position, const QTextDocument *in = nullptr);
 // Puts these paragraphs in the text box: each has the first paragraph's alignment and the first run's look. False when the box holds more than words, or the words are already so.
 bool setTextBoxText(WriteDoc &doc, int position, const QStringList &paragraphs);
 // The words of a text box or shape as a story to be typed in (with every look the words have: the runs' fonts, sizes, colors, and the paragraphs' alignments and lists), or none for an object
@@ -432,7 +432,7 @@ struct TextBoxLook {
     int columns = 1;          // the words in columns, and the space between them in points
     double columnGap = 0;
 };
-TextBoxLook textBoxLook(const WriteDoc &doc, int position);
+TextBoxLook textBoxLook(const WriteDoc &doc, int position, const QTextDocument *in = nullptr);
 
 // The yellow handles of a shape (a rounded rectangle's corner, an arrow's head, a star's points, a callout's tail): each is the number of the adjustment it sets and where it sits, in points
 // from the frame's top left corner (before the turn). None for a shape with no adjustments, a shape that is flipped, a picture, or any other object.

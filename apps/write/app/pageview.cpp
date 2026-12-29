@@ -1927,6 +1927,7 @@ bool PageView::enterHeaderFooterFor(int section, bool footer, int slot, int page
 {
     if (!m_doc) return false;
     const WriteDoc::StepName stepName(*m_doc, footer ? tr("Footer") : tr("Header"));   // (a header or a footer made by going into it)
+    if (m_shapeEditor) endShapeTextEdit(true);
     leaveSideModeFor(false);
     if (m_hf.active && m_hf.section == section && m_hf.footer == footer && m_hf.slot == slot && m_doc->headerFooterStory(section, footer, slot) == m_hf.story) {
         m_hf.page = page;
@@ -1987,6 +1988,7 @@ void PageView::restoreBodyCursor()
 void PageView::leaveHeaderFooter()
 {
     if (!m_hf.active) return;
+    if (m_shapeEditor) endShapeTextEdit(true);   // (its words go in the header or footer they were typed in)
     QObject::disconnect(m_hfEdit);
     if (m_doc) {
         m_doc->pager().setEditedStory(nullptr);

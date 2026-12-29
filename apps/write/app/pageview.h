@@ -906,6 +906,7 @@ private:
     ToolDrag m_toolDrag;
     ShapeTextEdit *m_shapeEditor = nullptr;
     int m_shapeEditorAt = -1;
+    QPointer<QTextDocument> m_shapeEditorIn;   // the story the shape being typed in is in: the text, or the header or footer being edited
     // A shape that fits its words: it is sized again as the words are typed (the words go in at each change of their height, all in one step of Undo, the `session`'s).
     bool m_shapeGrows = false, m_growingShape = false;
     quint64 m_shapeSession = 0;

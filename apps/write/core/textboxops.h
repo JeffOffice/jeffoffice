@@ -18,7 +18,7 @@ std::pair<QPointF, QPointF> textBoxDragEnds(const QPointF &from, const QPointF &
 // How a text box's (or shape's) words run: across, or turned a quarter either way.
 using TextDirection = jp::TextDirection;
 // The direction the drawn object after `position` says (Horizontal for anything else).
-TextDirection textBoxDirection(const WriteDoc &doc, int position);
+TextDirection textBoxDirection(const WriteDoc &doc, int position, const QTextDocument *in = nullptr);
 // Sets it, as one step that undoes: only the body's `vert` (a box of the older drawing format, its `layout-flow`) is written again, the rest of the drawing is kept; the frame is as it was. A
 // box that is linked on keeps its link. False (and no step) when the object takes no words, is locked, or already runs so.
 bool setTextBoxDirection(WriteDoc &doc, int position, TextDirection direction);

@@ -1515,7 +1515,7 @@ void PageView::keyPressEvent(QKeyEvent *e)
             return;
         }
     }
-    if (keyOnSelectedShape(e, nullptr) == SelectedShapeKey::Begin && selectedPicture() >= 0 && beginShapeTextEdit()) {
+    if (keyOnSelectedShape(e, nullptr) == SelectedShapeKey::Begin && selectedPictureForCommands() >= 0 && beginShapeTextEdit()) {
         e->accept();
         return;
     }
@@ -1545,7 +1545,7 @@ void PageView::keyPressEvent(QKeyEvent *e)
     const bool shortcut = (e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier)) && !(e->modifiers() & Qt::AltModifier);
     // A shape or text box that is selected takes the words typed: they go in it, in place.
     QString typedOnShape;
-    if (!shortcut && keyOnSelectedShape(e, &typedOnShape) == SelectedShapeKey::BeginTyped && selectedPicture() >= 0 && beginShapeTextEdit(typedOnShape)) {
+    if (!shortcut && keyOnSelectedShape(e, &typedOnShape) == SelectedShapeKey::BeginTyped && selectedPictureForCommands() >= 0 && beginShapeTextEdit(typedOnShape)) {
         e->accept();
         return;
     }
@@ -2190,10 +2190,11 @@ void PageView::mouseDoubleClickEvent(QMouseEvent *e)
     }
     if (m_doc && e->button() == Qt::LeftButton && !editsBlocked()) {
         // A double click on a shape or a text box edits its words, in place.
-        if (const int object = pictureAtPoint(e->position().toPoint()); object >= 0) {
-            const PictureInfo info = pictureAt(*m_doc, m_doc->story(), object);
+        if (const int object = m_hf.active ? sidePictureAtPoint(e->position().toPoint()) : pictureAtPoint(e->position().toPoint()); object >= 0) {
+            const PictureInfo info = pictureAt(*m_doc, commandStory(), object);
             if (info.kind == DrawnKind::Shape || info.kind == DrawnKind::TextBox) {
-                selectPicture(object);
+                if (m_hf.active) selectSidePicture(object);
+                else selectPicture(object);
                 if (beginShapeTextEdit()) {
                     e->accept();
                     return;
