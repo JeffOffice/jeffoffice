@@ -1,3 +1,4 @@
+#include "office/bodyoptions.h"
 #include "render/pictureguard.h"
 #include "render/svgscan.h"
 #include "core/pictureops.h"
@@ -3056,6 +3057,8 @@ TextBoxLook textBoxLook(const WriteDoc &doc, int position)
         return ok ? std::clamp(v / kEmuPerPoint, 0.0, 1000.0) : fallback;
     };
     look.insets = QMarginsF(inset("lIns", 7.2), inset("tIns", 3.6), inset("rIns", 7.2), inset("bIns", 3.6));
+    look.columns = std::clamp(attr("numCol").toInt(), 1, office::kMaxBodyColumns);
+    look.columnGap = std::clamp(attr("spcCol").toDouble() / kEmuPerPoint, 0.0, 1000.0);
     const qsizetype close = m.graphic.indexOf("</wps:bodyPr>", at);
     const QByteArray inside = close < 0 ? QByteArray() : m.graphic.mid(at, close - at);
     look.autofit = inside.contains("<a:normAutofit") || inside.contains("<a:spAutoFit");

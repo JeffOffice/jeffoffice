@@ -1343,6 +1343,9 @@ bool CrunchWindow::beginShapeTextEdit(int id, const QString &typed)
         look.anchor = anchor == QLatin1String("ctr") ? Qt::AlignVCenter : anchor == QLatin1String("b") ? Qt::AlignBottom : Qt::AlignTop;
         look.wrap = props.attribute(QStringLiteral("wrap")) != QLatin1String("none");
         look.autofit = !childNamed(props, QStringLiteral("normAutofit")).isNull();
+        // (The columns the sheet sets the words in, and the space between them in points.)
+        look.columns = std::clamp(props.attribute(QStringLiteral("numCol")).toInt(), 1, jp::office::kMaxBodyColumns);
+        look.columnGap = std::clamp(props.attribute(QStringLiteral("spcCol")).toDouble() / 12700.0, 0.0, 1000.0);
         // (Words that run turned are typed turned: the editor lays them out and paints them as the page does.)
         look.quarterTurns = textDirectionQuarterTurns(directionOfBody(sp));
     }
