@@ -2348,6 +2348,28 @@ private Q_SLOTS:
         QVERIFY(!again.document()->story()->toPlainText().contains(QLatin1Char('Y')));
     }
 
+    void automaticFormatsNeverReachBackIntoLockedText()
+    {
+        // Locked "*important words", then a part: "here*" and a space typed in the part must not bold or remove anything of the locked words.
+        const QByteArray body = para(run("*important words ") + permStart(1) + permEnd(1));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(body, protectedAs("readOnly"))), QString());
+        PageView *view = w.view();
+        WriteDoc *doc = w.document();
+        const QVector<int> marks = markPlaces(doc->story());
+        QCOMPARE(marks.size(), 2);
+        QTextCursor c(doc->story());
+        c.setPosition(marks[0] + 1);
+        view->setCursor(c);
+        QTest::keyClicks(view, "here* ");
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("*important words |here* |"));
+        QTextCursor look(doc->story());
+        look.setPosition(3);
+        QVERIFY(look.charFormat().fontWeight() < QFont::DemiBold);
+    }
+
     void aReadOnlyOrCommentsDocumentRefusesToFillAndAnUnprotectedOneTakesAClick()
     {
         const QByteArray tick = "<w:checkBox><w:sizeAuto/><w:default w:val=\"0\"/></w:checkBox>";

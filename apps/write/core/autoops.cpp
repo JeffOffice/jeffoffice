@@ -68,6 +68,9 @@ QString languageAt(const WriteDoc &doc, const QTextCursor &c)
 // The shown text of the paragraph up to the separator that was just typed (the caret is after it).
 Visible beforeSeparator(const QTextCursor &c) { return visibleBefore(c.block(), c.position() - 1); }
 
+// Whether an automatic change of the range of the story from..to is held back.
+bool held(const AutoOptions &options, const QTextCursor &r) { return options.blocked && options.blocked(r.selectionStart(), r.selectionEnd()); }
+
 } // namespace
 
 void typeText(WriteDoc &doc, QTextCursor &c, const QString &text, const AutoOptions &options)
@@ -101,6 +104,10 @@ void typeText(WriteDoc &doc, QTextCursor &c, const QString &text, const AutoOpti
             QTextCursor mark(story);
             mark.setPosition(c.block().position());
             mark.setPosition(c.position(), QTextCursor::KeepAnchor);
+            QTextCursor whole(story);   // (the paragraph takes the list: all of it must be open)
+            whole.setPosition(c.block().position());
+            whole.setPosition(c.block().position() + c.block().length() - 1, QTextCursor::KeepAnchor);
+            if (held(options, mark) || held(options, whole)) return;
             removeSelection(doc, mark);
             c.setPosition(mark.position());
             toggleList(doc, c, list->numbered);
@@ -113,17 +120,20 @@ void typeText(WriteDoc &doc, QTextCursor &c, const QString &text, const AutoOpti
         const QString language = languageAt(doc, c);
         if (const auto fix = autotext::correctWord(before.text, int(before.text.size()), options.quotes, autoCorrectConfig(language), inTable(c.block()))) {
             QTextCursor r = before.range(story, fix->from, fix->to);
-            const QString typedWord = r.selectedText();
-            const int start = r.selectionStart();
-            insertText(doc, r, fix->with);
-            if (options.record && fix->kind != autotext::Fix::Kind::None && r.document() == story && story->characterAt(start) != QChar::ObjectReplacementCharacter)
-                *options.record = AutoFix{true, typedWord, fix->with, language, fix->kind, fix->entry, start, start + int(fix->with.size()), int(story->revision())};
+            if (!held(options, r)) {
+                const QString typedWord = r.selectedText();
+                const int start = r.selectionStart();
+                insertText(doc, r, fix->with);
+                if (options.record && fix->kind != autotext::Fix::Kind::None && r.document() == story && story->characterAt(start) != QChar::ObjectReplacementCharacter)
+                    *options.record = AutoFix{true, typedWord, fix->with, language, fix->kind, fix->entry, start, start + int(fix->with.size()), int(story->revision())};
+            }
         }
     }
     if (options.format) {
         const Visible before = beforeSeparator(c);
         if (const auto fix = autotext::formatWord(before.text)) {
             QTextCursor r = before.range(story, fix->from, fix->to);
+            if (held(options, r)) return;
             if (fix->superscript) changeCharFormat(doc, r, [](QTextCharFormat &f) { f.setVerticalAlignment(QTextCharFormat::AlignSuperScript); });
             else insertText(doc, r, fix->with);
         }
@@ -133,13 +143,14 @@ void typeText(WriteDoc &doc, QTextCursor &c, const QString &text, const AutoOpti
         const Visible before = beforeSeparator(c);
         if (const auto link = autotext::linkWord(before.text)) {
             QTextCursor r = before.range(story, link->from, link->to);
-            if (!hyperlinkAt(doc, r.selectionStart() + 1).valid()) insertHyperlink(doc, r, link->with, QString(), QString(), QString());
+            if (!held(options, r) && !hyperlinkAt(doc, r.selectionStart() + 1).valid()) insertHyperlink(doc, r, link->with, QString(), QString(), QString());
         }
     }
     if (options.format) {
         const Visible before = beforeSeparator(c);
         if (const auto mark = autotext::markWord(before.text)) {
             QTextCursor inner = before.range(story, mark->from + 1, mark->to - 1);
+            if (held(options, before.range(story, mark->from, mark->to))) return;   // (the marks and the words between them all lie in open text, or nothing is changed)
             if (mark->mark == QLatin1Char('*')) {
                 if (!allSelected(inner, [](const QTextCharFormat &f) { return f.fontWeight() >= QFont::DemiBold; })) toggleBold(doc, inner);
             } else if (!allSelected(inner, [](const QTextCharFormat &f) { return f.underlineStyle() != QTextCharFormat::NoUnderline; })) {
@@ -165,6 +176,7 @@ bool enterAfterRule(WriteDoc &doc, QTextCursor &c, const AutoOptions &options)
     QTextCursor words(doc.story());
     words.setPosition(start);
     words.setPosition(start + int(b.text().size()), QTextCursor::KeepAnchor);
+    if (held(options, words)) return false;
     removeSelection(doc, words);
     c.setPosition(start);
     // The paragraph below is made first: it has what the style and the paragraph give a new one, and the line is added to the paragraph above it alone.

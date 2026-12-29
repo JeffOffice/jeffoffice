@@ -152,6 +152,7 @@ bool PageView::replaceRanges(const QString &text)
     typing.format = st.value(QStringLiteral("proof/autoformat"), true).toBool();
     typing.links = st.value(QStringLiteral("proof/autolink"), true).toBool();
     typing.record = nullptr;
+    if (partsOpen()) typing.blocked = [this, story](int from, int to) { return editsBlockedAt(story, from, to); };
     // (Cursors, so that a correction of the word before a range that reaches into the one before it leaves that one where it is.)
     QVector<QTextCursor> cursors;
     for (const auto &r : ranges) {

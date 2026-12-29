@@ -1078,11 +1078,12 @@ void PageView::insertText(const QString &typed)
     auto_.quotes = st.value(QStringLiteral("proof/smartQuotes"), true).toBool();
     auto_.format = st.value(QStringLiteral("proof/autoformat"), true).toBool();
     auto_.links = st.value(QStringLiteral("proof/autolink"), true).toBool();
-    if (m_overtype) auto_ = write::AutoOptions{false, false, false, false};
+    if (m_overtype) auto_ = write::AutoOptions{false, false, false, false, {}, nullptr};
     auto_.record = &m_autoFix;
+    if (partsOpen()) auto_.blocked = [this](int from, int to) { return editsBlockedAt(m_cursor.document(), from, to); };   // (an automatic change reaches back over words already typed: each range is judged)
     const bool continues = m_typedOpen && !m_repeatingTyping && !m_cursor.hasSelection() && m_cursor.position() == m_typedEnd && m_cursor.document() == m_typedStory;
     const int from = m_cursor.hasSelection() ? m_cursor.selectionStart() : m_cursor.position();
-    if (m_repeatingTyping) auto_ = write::AutoOptions{false, false, false, false};   // (the run holds what typing made of the words: they go in as they are)
+    if (m_repeatingTyping) auto_ = write::AutoOptions{false, false, false, false, {}, nullptr};   // (the run holds what typing made of the words: they go in as they are)
     {
         const WriteDoc::StepName stepName(*m_doc, tr("Typing"));
         write::typeText(*m_doc, m_cursor, text, auto_);
@@ -1274,6 +1275,7 @@ void PageView::typeKey(int key, Qt::KeyboardModifiers m)
         else {
             write::AutoOptions auto_;
             auto_.format = Settings::get().value(QStringLiteral("proof/autoformat"), true).toBool();
+            if (partsOpen()) auto_.blocked = [this](int from, int to) { return editsBlockedAt(m_cursor.document(), from, to); };
             if (!write::enterAfterRule(*m_doc, m_cursor, auto_)) {
                 insertParagraph(*m_doc, m_cursor);
                 write::forgetAutomaticLanguage(*m_doc, m_cursor);   // (a paragraph made by Enter is not given a language the program guessed)
