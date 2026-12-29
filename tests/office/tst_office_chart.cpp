@@ -1,6 +1,7 @@
 // Tests of libs/office: charts: reading them and drawing them as SVG.
 #include "officehelpers.h"
 
+#include "calc/numfmt.h"
 #include "core/fonts.h"
 #include "office/chart_trend.h"
 #include "office/chart_write.h"
@@ -727,6 +728,40 @@ private Q_SLOTS:
             {45000.75, "d mmmm yyyy, hh:mm", "15 March 2023, 18:00"}};
         for (const Case &c : cases) QCOMPARE(formatChartNumber(c.value, QString::fromLatin1(c.code)), QString::fromLatin1(c.text));
         QVERIFY(formatChartNumber(std::nan(""), QStringLiteral("0")).isEmpty());
+    }
+
+    // A number in a chart reads as it does in a cell of the same format: both use the shared formatter (#86).
+    void chartFormatsNumbersAsCellsDo()
+    {
+        const char *const codes[] = {
+            "0", "0.00", "#,##0", "#,##0.00", "#", "#.##", "000.0", "0%", "0.00%", "0.00E+00", "##0.0E+0", "0E+0",
+            "# ?/?", "# ?\?/?\?", "# ?/8", "?/?", "$#,##0.00;[Red]($#,##0.00)", "_(* #,##0.0000_);_(* \\(#,##0.0000\\);_(* \"-\"?\?_);_(@_)", "[>100]0.0;0", "0.0,\"k\"",
+            "m/d/yyyy", "mmm-yy", "[h]:mm:ss", "h:mm AM/PM"};
+        const double values[] = {0, 1, -1, 0.5, -0.004, 0.125, 2.675, 12.5, 99.995, 1234.567, -1234.567, 45000.75};
+        const jp::calc::NumberFormat plain;
+        QStringList wrong;
+        int cases = 0, shown = 0;
+        for (const char *code : codes) {
+            const jp::calc::NumberFormat cell(QString::fromLatin1(code));
+            QVERIFY2(cell.isValid(), code);
+            for (const double v : values) {
+                ++cases;
+                const jp::calc::Formatted f = cell.format(v);
+                // A value that the format can't show (a date before the first day) fills a cell with "#". A chart has no cell to fill, and shows the plain number.
+                const QString want = f.failed ? plain.format(v, jp::calc::DateSystem::Date1900, 11).text : f.text;
+                shown += !f.failed;
+                if (const QString got = formatChartNumber(v, QString::fromLatin1(code)); got != want) wrong << QStringLiteral("%1 as %2: \"%3\", not \"%4\"").arg(v).arg(QLatin1String(code), got, want);
+            }
+        }
+        QCOMPARE(cases, 288);
+        QVERIFY(shown > 260);
+        QVERIFY2(wrong.isEmpty(), qPrintable(QStringLiteral("%1 differ\n").arg(wrong.size()) + wrong.join(QLatin1Char('\n'))));
+        // The accounting format's zero is a dash, with no digit after it.
+        const QString accounting = QStringLiteral("_(* #,##0.0000_);_(* \\(#,##0.0000\\);_(* \"-\"?\?_);_(@_)");
+        QCOMPARE(formatChartNumber(0, accounting).trimmed(), QStringLiteral("-"));
+        QCOMPARE(formatChartNumber(4, accounting).trimmed(), QStringLiteral("4.0000"));
+        QCOMPARE(formatChartNumber(2.5, QStringLiteral("# ?/?")), QStringLiteral("2 1/2"));
+        QCOMPARE(formatChartNumber(-1, QStringLiteral("m/d/yyyy")), QStringLiteral("-1"));
     }
 
     void chartSvgIsInPointsWithTheTextAsText()

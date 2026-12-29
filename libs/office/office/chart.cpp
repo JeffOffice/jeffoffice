@@ -2,12 +2,10 @@
 
 #include <QTextStream>
 
+#include "calc/numfmt.h"
 #include "office/xml.h"
 
 #include <QCoreApplication>
-#include <QDate>
-#include <QLocale>
-#include <QRegularExpression>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -92,282 +90,25 @@ QDomElement findStyle(const QDomElement &e, int depth = 0)
 
 // ---- numbers as the file formats them
 
-// A date and a time of day.
-struct Moment {
-    QDate d;
-    QTime t;
-    QDate date() const { return d; }
-    QTime time() const { return t; }
-};
+// The most characters a number of no format (General) takes: the width of a usual cell.
+constexpr int kGeneralChars = 11;
 
-// The date and time a serial number stands for (the 1900 date system, with its false February 29).
-Moment dateOfSerial(double serial)
+// A code is read once for all the numbers a chart shows with it (a category for each of thousands of points).
+calc::NumberFormat readFormat(const QString &format)
 {
-    const double days = std::floor(serial);
-    const QDate base = days < 61 ? QDate(1899, 12, 31) : QDate(1899, 12, 30);
-    const int seconds = int(std::lround((serial - days) * 86400));
-    return {base.addDays(qint64(days)), QTime(0, 0).addSecs(std::clamp(seconds, 0, 86399))};
-}
-
-QString general(double v)
-{
-    if (v == 0) return QStringLiteral("0");
-    const double a = std::fabs(v);
-    if (a >= 1e11 || a < 1e-9) return QString::number(v, 'E', 5).replace(QRegularExpression(QStringLiteral("\\.?0+E")), QStringLiteral("E"));
-    return QString::number(v, 'g', 10);
-}
-
-// The parts of a number format: its sections, split at ';' outside quotes.
-QStringList formatSections(const QString &format)
-{
-    QStringList out;
-    QString cur;
-    bool quoted = false;
-    for (int i = 0; i < format.size(); ++i) {
-        const QChar c = format[i];
-        if (c == QLatin1Char('"')) quoted = !quoted;
-        if (c == QLatin1Char('\\') && i + 1 < format.size() && !quoted) {
-            cur += c;
-            cur += format[++i];
-            continue;
-        }
-        if (c == QLatin1Char(';') && !quoted) {
-            out << cur;
-            cur.clear();
-        } else {
-            cur += c;
-        }
-    }
-    out << cur;
-    return out;
-}
-
-// Whether a section is a date or time: it has a letter that stands for one of their parts, outside quotes, brackets, and escapes.
-bool isDateFormat(const QString &section)
-{
-    bool quoted = false, bracket = false;
-    for (int i = 0; i < section.size(); ++i) {
-        const QChar c = section[i];
-        if (c == QLatin1Char('"')) quoted = !quoted;
-        else if (quoted) continue;
-        else if (c == QLatin1Char('[')) bracket = true;
-        else if (c == QLatin1Char(']')) bracket = false;
-        else if (bracket) continue;
-        else if (c == QLatin1Char('\\') || c == QLatin1Char('_') || c == QLatin1Char('*')) ++i;
-        else if (QStringLiteral("yYdDhHsS").contains(c)) return true;
-        else if ((c == QLatin1Char('m') || c == QLatin1Char('M'))) return true;
-    }
-    return false;
-}
-
-QString formatDate(double serial, const QString &section)
-{
-    const Moment t = dateOfSerial(serial);
-    const QLocale en = QLocale::c();
-    QString out;
-    const bool ampm = section.contains(QLatin1String("AM/PM"), Qt::CaseInsensitive) || section.contains(QLatin1String("A/P"), Qt::CaseInsensitive);
-    int lastHour = -1;   // where an "m" after an hour or before a second is minutes, not a month
-    for (int i = 0; i < section.size();) {
-        const QChar c = section[i].toLower();
-        auto run = [&](QChar ch) {
-            int n = 0;
-            while (i + n < section.size() && section[i + n].toLower() == ch) ++n;
-            return n;
-        };
-        if (section[i] == QLatin1Char('"')) {
-            const int end = section.indexOf(QLatin1Char('"'), i + 1);
-            out += section.mid(i + 1, (end < 0 ? section.size() : end) - i - 1);
-            i = end < 0 ? section.size() : end + 1;
-        } else if (section[i] == QLatin1Char('[')) {
-            const int end = section.indexOf(QLatin1Char(']'), i);
-            i = end < 0 ? section.size() : end + 1;
-        } else if (section[i] == QLatin1Char('\\') && i + 1 < section.size()) {
-            out += section[i + 1];
-            i += 2;
-        } else if (section[i] == QLatin1Char('_') || section[i] == QLatin1Char('*')) {
-            if (section[i] == QLatin1Char('_')) out += QLatin1Char(' ');
-            i += 2;
-        } else if (c == QLatin1Char('y')) {
-            const int n = run(c);
-            out += n <= 2 ? QStringLiteral("%1").arg(t.date().year() % 100, 2, 10, QLatin1Char('0')) : QString::number(t.date().year());
-            i += n;
-        } else if (c == QLatin1Char('d')) {
-            const int n = run(c);
-            out += n == 1 ? QString::number(t.date().day()) : n == 2 ? QStringLiteral("%1").arg(t.date().day(), 2, 10, QLatin1Char('0'))
-                   : n == 3 ? en.dayName(t.date().dayOfWeek(), QLocale::ShortFormat) : en.dayName(t.date().dayOfWeek(), QLocale::LongFormat);
-            i += n;
-        } else if (c == QLatin1Char('h')) {
-            const int n = run(c);
-            const int hour = ampm ? (t.time().hour() % 12 == 0 ? 12 : t.time().hour() % 12) : t.time().hour();
-            out += n == 1 ? QString::number(hour) : QStringLiteral("%1").arg(hour, 2, 10, QLatin1Char('0'));
-            lastHour = out.size();
-            i += n;
-        } else if (c == QLatin1Char('s')) {
-            const int n = run(c);
-            out += n == 1 ? QString::number(t.time().second()) : QStringLiteral("%1").arg(t.time().second(), 2, 10, QLatin1Char('0'));
-            i += n;
-        } else if (c == QLatin1Char('m')) {
-            const int n = run(c);
-            // Minutes when an hour comes before it, or a second right after.
-            int next = i + n;
-            while (next < section.size() && !section[next].isLetter()) ++next;
-            const bool minutes = lastHour >= 0 || (next < section.size() && section[next].toLower() == QLatin1Char('s'));
-            if (minutes) out += n == 1 ? QString::number(t.time().minute()) : QStringLiteral("%1").arg(t.time().minute(), 2, 10, QLatin1Char('0'));
-            else out += n == 1 ? QString::number(t.date().month()) : n == 2 ? QStringLiteral("%1").arg(t.date().month(), 2, 10, QLatin1Char('0'))
-                        : n == 3 ? en.monthName(t.date().month(), QLocale::ShortFormat) : n == 4 ? en.monthName(t.date().month(), QLocale::LongFormat)
-                        : en.monthName(t.date().month(), QLocale::LongFormat).left(1);
-            i += n;
-        } else if (QStringView(section).mid(i, 5).compare(QLatin1String("AM/PM"), Qt::CaseInsensitive) == 0) {
-            out += t.time().hour() < 12 ? QStringLiteral("AM") : QStringLiteral("PM");
-            i += 5;
-        } else if (QStringView(section).mid(i, 3).compare(QLatin1String("A/P"), Qt::CaseInsensitive) == 0) {
-            out += t.time().hour() < 12 ? QStringLiteral("A") : QStringLiteral("P");
-            i += 3;
-        } else {
-            out += section[i];
-            ++i;
-        }
-    }
-    return out;
-}
-
-// What one section of a format code asks of a number, read once: a code is read for each of the numbers a chart shows with it (a category
-// for each of thousands of points), and what it says doesn't change from one to the next.
-struct NumberSection {
-    QString text;                   // as written
-    bool date = false;              // a date or a time: `text` is read for each number
-    // What the section writes before the number's digits, how it wants the digits, and what it writes after.
-    QString before, after;
-    int integerZeros = 0, decimals = 0, optionalDecimals = 0, percents = 0, trailingCommas = 0, exponentDigits = 0;
-    bool thousands = false, seenDigits = false, scientific = false, plain = false;
-};
-
-struct NumberFormat {
-    bool general = true;            // no code, "General", or a code too long to be one
-    QVector<NumberSection> sections;
-};
-
-NumberSection readSection(const QString &section)
-{
-    NumberSection out;
-    out.text = section;
-    if (isDateFormat(section)) {
-        out.date = true;
-        return out;
-    }
-    QString *literal = &out.before;
-    bool seenDigits = false, afterPoint = false;
-    auto isPlace = [](QChar c) { return c == QLatin1Char('0') || c == QLatin1Char('#') || c == QLatin1Char('?'); };
-    for (int i = 0; i < section.size(); ++i) {
-        const QChar c = section[i];
-        if (c == QLatin1Char('"')) {
-            const int end = section.indexOf(QLatin1Char('"'), i + 1);
-            *literal += section.mid(i + 1, (end < 0 ? section.size() : end) - i - 1);
-            i = end < 0 ? section.size() : end;
-        } else if (c == QLatin1Char('\\') && i + 1 < section.size()) {
-            *literal += section[++i];
-        } else if (c == QLatin1Char('_') && i + 1 < section.size()) {
-            *literal += QLatin1Char(' ');
-            ++i;
-        } else if (c == QLatin1Char('*') && i + 1 < section.size()) {
-            ++i;
-        } else if (c == QLatin1Char('[')) {
-            // A currency, [$€-407], shows its symbol; a color or a condition shows nothing.
-            const int end = section.indexOf(QLatin1Char(']'), i);
-            const QString inside = section.mid(i + 1, (end < 0 ? section.size() : end) - i - 1);
-            if (inside.startsWith(QLatin1Char('$'))) *literal += inside.mid(1).section(QLatin1Char('-'), 0, 0);
-            i = end < 0 ? section.size() : end;
-        } else if (isPlace(c) && !seenDigits) {
-            seenDigits = true;
-            literal = &out.after;
-            if (c == QLatin1Char('0')) ++out.integerZeros;
-        } else if (isPlace(c) && seenDigits) {
-            if (out.scientific) ++out.exponentDigits;
-            else if (afterPoint) (c == QLatin1Char('0') ? out.decimals : out.optionalDecimals) += 1;
-            else if (c == QLatin1Char('0')) ++out.integerZeros;
-            out.trailingCommas = 0;
-        } else if (c == QLatin1Char('.') && !afterPoint && !out.scientific && (seenDigits || (i + 1 < section.size() && isPlace(section[i + 1])))) {
-            seenDigits = true;
-            literal = &out.after;
-            afterPoint = true;
-        } else if (c == QLatin1Char(',') && seenDigits && !out.scientific) {
-            // Between places: a thousands separator; after the last of them: a division by 1,000.
-            if (!afterPoint && i + 1 < section.size() && isPlace(section[i + 1])) out.thousands = true;
-            else ++out.trailingCommas;
-        } else if (c == QLatin1Char('%')) {
-            ++out.percents;
-            *literal += c;
-        } else if ((c == QLatin1Char('E') || c == QLatin1Char('e')) && seenDigits && !out.scientific && i + 1 < section.size() && (section[i + 1] == QLatin1Char('+') || section[i + 1] == QLatin1Char('-'))) {
-            out.scientific = true;
-            ++i;
-        } else if (QStringView(section).mid(i, 7).compare(QLatin1String("General"), Qt::CaseInsensitive) == 0) {
-            out.plain = true;
-            seenDigits = true;
-            literal = &out.after;
-            i += 6;
-        } else {
-            *literal += c;
-        }
-    }
-    out.seenDigits = seenDigits;
-    return out;
-}
-
-NumberFormat readFormat(const QString &format)
-{
-    NumberFormat out;
-    if (format.isEmpty() || format.size() > kMaxFormatCode || format.compare(QLatin1String("General"), Qt::CaseInsensitive) == 0) return out;
+    if (format.isEmpty() || format.size() > kMaxFormatCode || format.compare(QLatin1String("General"), Qt::CaseInsensitive) == 0) return calc::NumberFormat();
     g_formatCharsRead += format.size();
-    out.general = false;
-    for (const QString &section : formatSections(format)) out.sections << readSection(section);
-    return out;
+    return calc::NumberFormat(format);
 }
 
-// A number as its format code shows it ("0.0%", "#,##0", "$#,##0.00;($#,##0.00)", "mmm-yy"...). "General" shows it as short as it can be.
-QString formatWith(const NumberFormat &format, double v)
+// A number as a cell of the same format shows it. One that the format can't show (a date before the first day), which fills a cell with "#", is the plain number: a chart has no cell to fill.
+QString formatWith(const calc::NumberFormat &format, double v)
 {
     if (!std::isfinite(v)) return QString();
-    if (format.general) return general(v);
-    const NumberSection *use = &format.sections[0];
-    bool minus = false;
-    if (v < 0) {
-        if (format.sections.size() > 1 && !format.sections[1].text.isEmpty()) use = &format.sections[1];
-        else minus = true;
-        v = -v;
-    } else if (v == 0 && format.sections.size() > 2 && !format.sections[2].text.isEmpty()) {
-        use = &format.sections[2];
-    }
-    const NumberSection &section = *use;
-    if (section.date) return formatDate(v, section.text);
-
-    double scaled = v;
-    for (int i = 0; i < section.percents; ++i) scaled *= 100;
-    for (int i = 0; i < section.trailingCommas; ++i) scaled /= 1000;
-    QString number;
-    if (section.plain || !section.seenDigits) {
-        number = section.plain ? general(scaled) : QString();
-    } else if (section.scientific) {
-        const QString mantissa = QString::number(scaled, 'E', section.decimals + section.optionalDecimals);
-        const int e = mantissa.indexOf(QLatin1Char('E'));
-        const QString exponent = mantissa.mid(e + 1);
-        number = mantissa.left(e) + QLatin1Char('E') + exponent.left(1) + exponent.mid(1).rightJustified(std::max(section.exponentDigits, 2), QLatin1Char('0'));
-    } else {
-        number = QString::number(scaled, 'f', section.decimals + section.optionalDecimals);
-        // Optional decimal places that come out zero are not written.
-        for (int drop = 0; drop < section.optionalDecimals && number.endsWith(QLatin1Char('0')); ++drop) number.chop(1);
-        if (number.endsWith(QLatin1Char('.'))) number.chop(1);
-        QString whole = number.section(QLatin1Char('.'), 0, 0);
-        const QString fraction = number.contains(QLatin1Char('.')) ? number.section(QLatin1Char('.'), 1) : QString();
-        if (whole == QLatin1String("0") && section.integerZeros == 0 && !fraction.isEmpty()) whole.clear();
-        while (whole.size() < section.integerZeros) whole.prepend(QLatin1Char('0'));
-        if (section.thousands)
-            for (int i = int(whole.size()) - 3; i > 0; i -= 3) whole.insert(i, QLatin1Char(','));
-        number = whole + (fraction.isEmpty() ? QString() : QLatin1Char('.') + fraction);
-    }
-    return (minus ? QStringLiteral("-") : QString()) + section.before + number + section.after;
+    calc::Formatted shown = format.format(v, calc::DateSystem::Date1900, kGeneralChars);
+    if (shown.failed) shown = calc::NumberFormat().format(v, calc::DateSystem::Date1900, kGeneralChars);
+    return shown.text;
 }
-
-QString formatNumber(double v, const QString &format) { return formatWith(readFormat(format), v); }
 
 // ---- reading
 
@@ -897,7 +638,7 @@ ChartSeries Reader::readSeries(const QDomElement &ser, const ChartPlot &plot, in
         }
         s.categories = categories.strings;
     } else if (categories.numeric) {
-        const NumberFormat format = readFormat(categories.format);
+        const calc::NumberFormat format = readFormat(categories.format);
         for (double v : categories.numbers) s.categories << (std::isnan(v) ? QString() : formatWith(format, v).left(kChartMaxLabel));
         s.categoryNumbers = categories.numbers;
         s.categoryFormat = categories.format;
@@ -1310,7 +1051,7 @@ bool Reader::read(const QDomElement &root, QString *error)
     for (ChartPlot &plot : c.plots) {
         const ChartAxis *axis = c.axis(plot.axisIds[0]);
         if (!axis || axis->formatLinked || (axis->kind != ChartAxis::Category && axis->kind != ChartAxis::Date)) continue;
-        const NumberFormat format = readFormat(axis->format);
+        const calc::NumberFormat format = readFormat(axis->format);
         for (ChartSeries &s : plot.series) {
             if (s.categoryNumbers.isEmpty()) continue;
             s.categories.clear();
@@ -1441,7 +1182,7 @@ const ChartAxis *Chart::axis(qint64 id) const
 
 QString formatChartNumber(double value, const QString &formatCode)
 {
-    return formatNumber(value, formatCode);
+    return formatWith(readFormat(formatCode), value);
 }
 
 ChartStockForm chartStockForm(const Chart &c)
