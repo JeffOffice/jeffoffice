@@ -2416,6 +2416,58 @@ private Q_SLOTS:
         QVERIFY(documentXml(free.document()->toDocx()) != plain);
     }
 
+    void paragraphCommandsNeedEveryParagraphTheyChangeWhollyOpen()
+    {
+        // The first paragraph holds a part of a few words, the second is one part from its first to its last character.
+        const QByteArray body = para(run("Closed one ") + permStart(1) + run("open part") + permEnd(1) + run(" closed two")) + para(permStart(2) + run("All open") + permEnd(2));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(body, protectedAs("readOnly"))), QString());
+        PageView *view = w.view();
+        WriteDoc *doc = w.document();
+        const QVector<int> marks = markPlaces(doc->story());
+        QCOMPARE(marks.size(), 4);
+        const QByteArray original = documentXml(doc->toDocx());
+        QTextCursor c(doc->story());
+        for (const char *id : {"fmt.alignCenter", "fmt.justify", "para.indentInc", "para.bullets", "para.numbers", "style.heading1", "style.normal", "insert.dropCap.dropped"}) {
+            c.setPosition(marks[0] + 4);
+            view->setCursor(c);
+            QTRY_VERIFY2(w.act(QString::fromLatin1(id))->isEnabled(), id);
+            w.act(QString::fromLatin1(id))->trigger();
+            QVERIFY2(documentXml(doc->toDocx()) == original, id);
+        }
+        // Where the part is the whole paragraph the same kind of command works.
+        c.setPosition(marks[2] + 4);
+        view->setCursor(c);
+        QTRY_VERIFY(w.act(QStringLiteral("fmt.alignCenter"))->isEnabled());
+        w.act(QStringLiteral("fmt.alignCenter"))->trigger();
+        QVERIFY(documentXml(doc->toDocx()) != original);
+    }
+
+    void joiningTwoParagraphsAtAPartEdgeIsRefusedWhenTheOtherTextIsLocked()
+    {
+        // A part runs from the first paragraph into the second; the rest of the second paragraph is locked.
+        const QByteArray body = para(run("Locked ") + permStart(1) + run("one")) + para(run("two") + permEnd(1) + run(" locked tail"));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(body, protectedAs("readOnly"))), QString());
+        PageView *view = w.view();
+        WriteDoc *doc = w.document();
+        const QVector<int> marks = markPlaces(doc->story());
+        QCOMPARE(marks.size(), 2);
+        const QByteArray original = documentXml(doc->toDocx());
+        QTextCursor c(doc->story());
+        c.setPosition(doc->story()->findBlock(marks[1]).position());   // (the start of the second paragraph)
+        view->setCursor(c);
+        QTest::keyClick(view, Qt::Key_Backspace);
+        c.setPosition(marks[0] + 4);   // (the end of "one")
+        view->setCursor(c);
+        QTest::keyClick(view, Qt::Key_Delete);
+        QVERIFY(documentXml(doc->toDocx()) == original);
+    }
+
     void aReadOnlyOrCommentsDocumentRefusesToFillAndAnUnprotectedOneTakesAClick()
     {
         const QByteArray tick = "<w:checkBox><w:sizeAuto/><w:default w:val=\"0\"/></w:checkBox>";

@@ -2667,7 +2667,10 @@ bool PageView::editsBlockedAt(QTextDocument *story, int from, int to) const
     if (m_searchBlocks > 0) return true;
     if (!m_readOnly) return m_doc && story == m_doc->story() && write::formStructureCut(story, from, to);
     if (m_doc && story == m_doc->story() && write::formStructureCut(story, from, to)) return true;
-    if (m_partsOpen && m_doc && story == m_doc->story() && write::permRangeOpen(permRanges(), from, to)) return false;
+    if (m_partsOpen && m_doc && story == m_doc->story() && write::permRangeOpen(permRanges(), from, to)) {
+        // A change that takes a paragraph break joins two paragraphs: the second takes the first's look, so both must lie wholly in open parts.
+        return story->findBlock(std::min(from, to)) != story->findBlock(std::max(from, to)) && !write::permParagraphsOpen(permRanges(), story, from, to);
+    }
     return !(m_formsOnly && m_doc && write::formsRangeOpen(*m_doc, story, from, to));
 }
 
