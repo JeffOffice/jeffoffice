@@ -116,6 +116,8 @@ public:
     // inside those parts (typing, deleting, pasting, formatting, and Undo and Redo of those edits). Named people and other groups stay locked.
     void setPartsOpen(bool on);
     bool partsOpen() const { return m_partsOpen; }
+    // Whether any part everyone may edit is honored (so that commands that act where the caret is are worth offering).
+    bool hasOpenParts() const { return m_partsOpen && m_doc && !permRanges().tooMany && !permRanges().open.isEmpty(); }
     // Whether the place is inside a part everyone may edit (the same answer the edits are judged by); false where the document has none or the view does not honor them.
     bool inOpenPart(int from, int to) const;
     // The text field typed in last is finished (a number or a date put in its picture): done when the caret leaves it, and by the window before a save or a print.
