@@ -1,5 +1,6 @@
 #include "core/pathpoints.h"
 #include "core/picturecrop.h"
+#include "core/snapguides.h"
 #include "canvas/canvas.h"
 #include "office/connectionsites.h"
 #include "canvas/canvasaccessible.h"
@@ -3064,7 +3065,7 @@ void Canvas::keyPressEvent(QKeyEvent *e)
     const bool shift = e->modifiers() & Qt::ShiftModifier;
     const bool ctrl = e->modifiers() & Qt::ControlModifier;
     const bool alt = e->modifiers() & Qt::AltModifier;
-    const double step = alt ? 1.0 / ppp() : Settings::get().nudge();
+    const double step = nudgeStepSize(alt, 1.0 / ppp(), Settings::get().nudge(), 0);
     // Remove Background: Esc takes it all back, Enter keeps it.
     if (!m_ed->removeBgItem.isEmpty() && (e->key() == Qt::Key_Escape || e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter)) {
         m_ed->endRemoveBackground(e->key() != Qt::Key_Escape);

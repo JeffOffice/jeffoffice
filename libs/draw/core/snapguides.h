@@ -23,6 +23,9 @@ constexpr double kDefaultSnapSpacing = 6;
 constexpr double kLeastSnapSpacing = 1;
 constexpr double kMostSnapSpacing = 720;
 
+// How far an arrow key moves a selected object: `fine` is one pixel (`fineStep`, in the caller's units); otherwise one step of the grid when it is on (`gridSpacing` above 0), else the program's own `usual` step.
+inline double nudgeStepSize(bool fine, double fineStep, double usual, double gridSpacing) { return fine ? fineStep : gridSpacing > 0 ? gridSpacing : usual; }
+
 // The places an edge or a center of a dragged object may go to: x for vertical guide lines, y for horizontal ones.
 struct SnapTargets {
     QVector<double> xs, ys;

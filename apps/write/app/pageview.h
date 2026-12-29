@@ -462,6 +462,9 @@ public:
     std::function<void(int step, std::atomic<bool> &cancel)> mergeStepHook;   // (for tests: called on the worker before each step)
     // Distribute: the three or more objects selected together (each set at a place, on one page) are spread to equal gaps across or down, as one step.
     bool distributeSelectedObjects(bool horizontal);
+    // An arrow key with a drawn object set at a place on the page selected moves it (and the others selected with it) one step: the grid's spacing with Snap to Grid on, else the program's nudge, or one pixel
+    // with Ctrl. False (the key keeps its meaning in the text) for an in-line object, text being edited, or a document that cannot be changed. A run of the same key is one step of Undo.
+    bool nudgeSelectedObjects(int key, Qt::KeyboardModifiers modifiers);
     // Edit Points: the points of the selected shape's outline are shown and pulled (Ctrl+click a point takes it away, Ctrl+click the outline puts one in); Escape, or another selection, ends it.
     void setEditPoints(bool on);
     // Edit Wrap Points: the outline of the selected picture's tight wrap, with a point to drag at each corner (Ctrl and a click on the outline puts one in, on a point takes it away).
@@ -1026,6 +1029,10 @@ private:
     int m_linkFrom = -1;          // the text box a Create Link waits for the next box of (its place in the text), or -1
     QVector<int> m_moreObjects;   // the objects added to the selection, and the revision of the text they were chosen in
     int m_moreObjectsRevision = -1;
+    quint64 m_nudgeSession = 0;   // the step of the run of arrow key presses that is going on, and what it moved (the key, the objects, and the text's revision after the last press)
+    int m_nudgeKey = 0;
+    QVector<int> m_nudgeObjects;
+    int m_nudgeRevision = -1;
     const WriteDoc *m_regroupDoc = nullptr;   // the document those numbers are of
     QVector<int> m_regroupIds;   // the numbers of the parts of the group Ungroup last took apart
     std::shared_ptr<const GroupLook> m_regroupLook;   // and what that group had besides its parts
