@@ -2115,7 +2115,7 @@ public:
                 }
                 QDomElement mark = m_dom.createElementNS(kA, !now1.numbering.isEmpty() ? QStringLiteral("a:buAutoNum") : now1.bullet.isEmpty() ? QStringLiteral("a:buNone") : QStringLiteral("a:buChar"));
                 if (!now1.numbering.isEmpty()) {
-                    set(mark, "type", now1.numbering);
+                    set(mark, "type", knownNumberingScheme(now1.numbering));
                     if (now1.numberStart > 1) set(mark, "startAt", QString::number(now1.numberStart));
                 }
                 if (!now1.bullet.isEmpty()) {
@@ -2485,7 +2485,7 @@ void Exporter::writeNotesMaster()
                               "<a:solidFill>%4</a:solidFill><a:latin typeface=\"%5\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl%1pPr>")
                    .arg(i + 1).arg(level.indent >= 0 ? office::pointsToEmu(level.indent) : qint64(457200) * i).arg(level.size > 0 ? qRound(level.size * 100) : 1200).arg(color, face);
         if (!level.numbering.isEmpty()) {
-            xml.insert(xml.lastIndexOf(QLatin1String("<a:defRPr")), QStringLiteral("<a:buAutoNum type=\"%1\"%2/>").arg(esc(level.numbering), level.numberStart > 1 ? QStringLiteral(" startAt=\"%1\"").arg(level.numberStart) : QString()));
+            xml.insert(xml.lastIndexOf(QLatin1String("<a:defRPr")), QStringLiteral("<a:buAutoNum type=\"%1\"%2/>").arg(knownNumberingScheme(level.numbering), level.numberStart > 1 ? QStringLiteral(" startAt=\"%1\"").arg(level.numberStart) : QString()));
         } else if (!level.bullet.isEmpty()) {
             const QString font = level.bulletFont.isEmpty() ? QStringLiteral("Arial") : esc(level.bulletFont);
             xml.insert(xml.lastIndexOf(QLatin1String("<a:defRPr")), QStringLiteral("<a:buFont typeface=\"%1\"%2/><a:buChar char=\"%3\"/>").arg(font, isSymbolFont(level.bulletFont) ? QStringLiteral(" pitchFamily=\"2\" charset=\"2\"") : QString(), esc(level.bullet)));

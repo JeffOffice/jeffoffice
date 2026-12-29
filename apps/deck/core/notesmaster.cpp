@@ -174,6 +174,16 @@ QString themeColorXml(const QString &ref)
     return inner.isEmpty() ? QStringLiteral("<a:schemeClr val=\"%1\"/>").arg(parts[0]) : QStringLiteral("<a:schemeClr val=\"%1\">%2</a:schemeClr>").arg(parts[0], inner);
 }
 
+QString knownNumberingScheme(const QString &name)
+{
+    static const QStringList kinds{QStringLiteral("arabic"), QStringLiteral("alphaLc"), QStringLiteral("alphaUc"), QStringLiteral("romanLc"), QStringLiteral("romanUc")};
+    static const QStringList ends{QStringLiteral("Period"), QStringLiteral("ParenR"), QStringLiteral("ParenBoth"), QStringLiteral("Plain")};
+    for (const QString &k : kinds)
+        for (const QString &e : ends)
+            if (name == k + e) return name;
+    return QStringLiteral("arabicPeriod");
+}
+
 QColor shownColor(const NotesLevel &l) { return l.color.isValid() ? l.color : l.themeColor; }
 
 QString shownFamily(const NotesLevel &l, const Document &d)
@@ -507,7 +517,16 @@ void giveBullet(const QTextBlock &b, const QString &ch, const QString &font, int
     c.setBlockFormat(bf);
     c.createList(bulletList(ch, font, level));
 }
-// A paragraph takes the mark of a level: its bullet, or its number, which counts on from the paragraph before when that is of the level and numbered the same way (a picture is not given).
+// The list a numbered paragraph of `level` goes on in, or none: the file format counts a level's numbers on past the paragraphs of deeper levels (1, a deeper paragraph, 2), and starts again at
+// a paragraph of a shallower level or of the level with another mark or none, as the reader of a file's text does.
+QTextList *listToContinue(const QTextBlock &b, const NotesLevel &l, int level)
+{
+    QTextBlock before = b.previous();
+    while (before.isValid() && noteLevelOf(before) > level) before = before.previous();
+    if (!before.isValid() || noteLevelOf(before) != level || !hasMarker(before, l)) return nullptr;
+    return before.textList();
+}
+// A paragraph takes the mark of a level: its bullet, or its number, which counts on from the paragraph before of the level when it is numbered the same way (a picture is not given).
 void giveMarker(const QTextBlock &b, const NotesLevel &l, int level)
 {
     if (l.numbering.isEmpty()) return giveBullet(b, l.bullet, l.bulletFont, level);
@@ -520,8 +539,7 @@ void giveMarker(const QTextBlock &b, const NotesLevel &l, int level)
     QTextListFormat lf = office::numberedListFormat(l.numbering, l.numberStart);
     lf.setProperty(tp::ListLevel, level);
     lf.setIndent(0);
-    const QTextBlock before = b.previous();
-    if (QTextList *run = before.isValid() ? before.textList() : nullptr; run && noteLevelOf(before) == level && hasMarker(before, l)) run->add(b);
+    if (QTextList *run = listToContinue(b, l, level)) run->add(b);
     else c.createList(lf);
 }
 } // namespace

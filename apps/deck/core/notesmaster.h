@@ -57,6 +57,9 @@ constexpr int kNotesColorChanges = 8;
 QString cleanThemeColorRef(const QString &ref);
 QString themeColorXml(const QString &ref);
 
+// A numbering scheme as the standard names it ("arabicPeriod"), or "arabicPeriod" for a name it does not have: what a style written anew has.
+QString knownNumberingScheme(const QString &name);
+
 // What the level shows: its own color or else the theme's, its own font or else the theme's (the presentation's heading font for "major", else its body font); invalid and empty when it has neither.
 QColor shownColor(const NotesLevel &l);
 QString shownFamily(const NotesLevel &l, const Document &d);
