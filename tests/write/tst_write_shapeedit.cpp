@@ -716,6 +716,34 @@ private Q_SLOTS:
         return doc;
     }
 
+    // A box of two columns that is set to fit its words grows as they are typed in, and the editor stays in the box's frame.
+    void aBoxOfTwoColumnsThatFitsItsWordsGrowsWithThem()
+    {
+        WriteWindow w;
+        WriteDoc *doc = growShape(w, 20);
+        QVERIFY(doc);
+        office::TextBodyOptions options = textBoxOptions(*doc, 0);
+        options.columns = 2;
+        options.columnSpacing = 10;
+        QVERIFY(setTextBoxOptions(*doc, 0, options));
+        w.view()->refresh();
+        w.view()->selectPicture(0);
+        const double start = pictureAt(*doc, doc->story(), 0).height;
+        QVERIFY(w.view()->beginShapeTextEdit());
+        ShapeTextEdit *edit = w.view()->shapeEditor();
+        for (int i = 0; i < 12; ++i) QTest::keyClicks(edit, QStringLiteral("Markmarkmark "));
+        QVERIFY(pictureAt(*doc, doc->story(), 0).height > start + 10);
+        QVERIFY(!fitTextBoxToWords(*doc, 0));   // (nothing is left for the measure to change)
+        // (A box that grows has room for all its words in its first column, which is where the page puts them: the editor, whose columns' lines are the page's, does the same.)
+        QRectF r;
+        QVERIFY(w.view()->pictureRect(0, &r));
+        QVERIFY2(std::abs(edit->geometry().height() - r.height()) <= 2, qPrintable(QStringLiteral("editor %1, box %2").arg(edit->geometry().height()).arg(r.height())));
+        const double grown = pictureAt(*doc, doc->story(), 0).height;
+        QVERIFY(w.view()->endShapeTextEdit(true));
+        QCOMPARE(pictureAt(*doc, doc->story(), 0).height, grown);
+        QVERIFY(!fitTextBoxToWords(*doc, 0));
+    }
+
     // A shape set to fit its text is as tall as its words after each key, each Enter and Backspace, and a paste, and all of it is one step of Undo.
     void aShapeThatFitsItsTextIsAsTallAsItsWordsAfterEachKey()
     {
