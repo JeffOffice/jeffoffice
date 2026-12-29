@@ -3,6 +3,7 @@
 
 #include "app/icons.h"
 #include "app/pageview.h"
+#include "app/settings.h"
 #include "core/wrapoutline.h"
 #include <QKeyEvent>
 #include <QTimer>
@@ -287,6 +288,55 @@ bool PageView::distributeSelectedObjects(bool horizontal)
         m_moreObjectsRevision = m_doc->story()->revision();
     }
     return changed;
+}
+
+bool PageView::nudgeSelectedObjects(int key, Qt::KeyboardModifiers modifiers)
+{
+    if (!m_doc || m_hf.active || m_note.active || m_shapeEditor || (modifiers & ~Qt::ControlModifier & ~Qt::KeypadModifier) || editsBlockedAtSelection()) return false;
+    const QVector<int> picked = selectedObjects();
+    if (picked.isEmpty() || !pictureAt(*m_doc, m_doc->story(), picked.first()).floating) return false;
+    const bool fine = modifiers & Qt::ControlModifier;
+    const double step = jp::nudgeStepSize(fine, 1.0 / scale(), Settings::get().nudge(), m_snap.snapGrid ? m_snap.spacing : 0);
+    const QPointF delta(key == Qt::Key_Left ? -step : key == Qt::Key_Right ? step : 0, key == Qt::Key_Up ? -step : key == Qt::Key_Down ? step : 0);
+    QVector<std::pair<int, QRectF>> objects;
+    for (const int p : picked) {
+        QRectF onPage;
+        int page = 0;
+        if (pictureAt(*m_doc, m_doc->story(), p).floating && floatingPictureRect(p, &onPage, &page)) objects.push_back({p, onPage});
+    }
+    if (objects.isEmpty()) return false;
+    endTypedRun();
+    if (m_nudgeKey != int(key | (fine ? Qt::ControlModifier : 0)) || m_nudgeObjects != picked || m_nudgeRevision != m_doc->story()->revision()) m_nudgeSession = 0;
+    bool changed = false;
+    {
+        const WriteDoc::StepName name(*m_doc, tr("Move"));
+        const WriteDoc::StepGroup step(*m_doc, m_nudgeSession);
+        m_doc->pictureNotice.clear();
+        QVector<std::pair<int, QRectF>> moved;
+        for (const auto &o : objects) {
+            const QRectF to = o.second.translated(delta);
+            if (setPicturePlace(*m_doc, o.first, to.left(), to.top(), true)) {
+                changed = true;
+                moved.push_back({o.first, to});
+            }
+        }
+        if (changed) rerouteGluedConnectors(moved);
+    }
+    if (!changed) {
+        m_nudgeSession = 0;
+        if (!m_doc->pictureNotice.isEmpty()) Q_EMIT notice(m_doc->pictureNotice);
+        return true;
+    }
+    selectPicture(picked.first());
+    m_moreObjects = picked.mid(1);
+    m_moreObjectsRevision = m_doc->story()->revision();
+    m_nudgeKey = int(key | (fine ? Qt::ControlModifier : 0));
+    m_nudgeObjects = picked;
+    m_nudgeRevision = m_doc->story()->revision();
+    Q_EMIT contentChanged();
+    viewport()->update();
+    Q_EMIT caretChanged();
+    return true;
 }
 
 bool PageView::groupSelectedObjects()

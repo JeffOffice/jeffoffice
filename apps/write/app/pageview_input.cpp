@@ -1488,6 +1488,10 @@ void PageView::keyPressEvent(QKeyEvent *e)
         e->accept();
         return;
     }
+    if ((e->key() == Qt::Key_Left || e->key() == Qt::Key_Right || e->key() == Qt::Key_Up || e->key() == Qt::Key_Down) && nudgeSelectedObjects(e->key(), e->modifiers())) {
+        e->accept();
+        return;
+    }
     const bool entersText = e->key() == Qt::Key_Backspace || e->key() == Qt::Key_Delete || (!e->text().isEmpty() && e->text()[0].isPrint() && !(e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier)));
     if (keyEditsBlocked(e->key(), e->modifiers(), entersText)) {
         // (only the keys that move the caret)

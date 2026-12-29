@@ -4732,6 +4732,112 @@ private Q_SLOTS:
         QVERIFY(shapePoints(*doc, 3).isEmpty());
     }
 
+    // ---------------------------------------------------------------- arrow keys move a selected object
+    // With Snap to Grid on, an arrow key moves a selected object one step of the grid; with it off, the program's own step; Ctrl, one pixel.
+    void anArrowKeyMovesAFloatingObjectOneGridStepOrTheProgramsStepOrOnePixelWithCtrl()
+    {
+        SnapPage page({QRectF(100, 100, 40, 40)});
+        page.view->selectPicture(0);
+        SnapOptions o;
+        o.snapGrid = true;
+        o.spacing = 12;
+        page.view->setObjectSnap(o);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QCOMPARE(page.box(0).left(), 112.0);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Down);
+        QCOMPARE(page.box(0).top(), 112.0);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Left);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Up);
+        QCOMPARE(page.box(0).topLeft(), QPointF(100, 100));
+        QVERIFY(page.view->selectedPicture() == 0);
+        // Snap to Grid off (the guides alone): the step JeffPub's arrow keys use
+        o.snapGrid = false;
+        o.snapObjects = true;
+        page.view->setObjectSnap(o);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QVERIFY(std::abs(page.box(0).left() - (100 + Settings::get().nudge())) < 0.001);
+        QCOMPARE(page.box(0).top(), 100.0);
+        // Ctrl: one pixel at this zoom, with the grid on or off
+        const double before = page.box(0).left();
+        QTest::keyClick(page.view->viewport(), Qt::Key_Left, Qt::ControlModifier);
+        QVERIFY(std::abs(page.box(0).left() - (before - 1 / page.pixels())) < 0.001);
+        o.snapGrid = true;
+        page.view->setObjectSnap(o);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Up, Qt::ControlModifier);
+        QVERIFY(std::abs(page.box(0).top() - (100 - 1 / page.pixels())) < 0.001);
+    }
+
+    void anArrowKeyMovesEverySelectedObjectTogetherAndATextBoxToo()
+    {
+        SnapPage page({QRectF(100, 100, 40, 40), QRectF(300, 200, 60, 30), QRectF(50, 400, 80, 40)}, 2);
+        SnapOptions o;
+        o.snapGrid = true;
+        o.spacing = 10;
+        page.view->setObjectSnap(o);
+        page.view->selectObjects({0, 1, 2});
+        QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QCOMPARE(page.box(0).topLeft(), QPointF(110, 100));
+        QCOMPARE(page.box(1).topLeft(), QPointF(310, 200));
+        QCOMPARE(page.box(2).topLeft(), QPointF(60, 400));
+        QCOMPARE(page.view->selectedObjects().size(), 3);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Down);
+        QCOMPARE(page.box(2).topLeft(), QPointF(60, 410));
+    }
+
+    // One step of Undo for each run of presses of the same key; another key, another object, or another edit starts a new step.
+    void aRunOfTheSameArrowKeyIsOneStepOfUndo()
+    {
+        SnapPage page({QRectF(100, 100, 40, 40)});
+        SnapOptions o;
+        o.snapGrid = true;
+        o.spacing = 10;
+        page.view->setObjectSnap(o);
+        page.view->selectPicture(0);
+        WriteDoc *doc = page.win.w.document();
+        for (int i = 0; i < 4; ++i) QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QCOMPARE(page.box(0).left(), 140.0);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Down);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Down);
+        QCOMPARE(page.box(0).topLeft(), QPointF(140, 120));
+        QVERIFY(doc->undo());
+        QCOMPARE(page.box(0).topLeft(), QPointF(140, 100));
+        QVERIFY(doc->undo());
+        QCOMPARE(page.box(0).topLeft(), QPointF(100, 100));
+        QVERIFY(doc->redo());
+        QCOMPARE(page.box(0).topLeft(), QPointF(140, 100));
+    }
+
+    // An object in a line of text is not moved: the key keeps its meaning in the text. A document that cannot be changed moves nothing.
+    void anArrowKeyLeavesAnInlineObjectAndAReadOnlyDocumentAlone()
+    {
+        SnapPage page({QRectF(100, 100, 40, 40)});
+        WriteDoc *doc = page.win.w.document();
+        QTextCursor c(doc->story());
+        c.setPosition(doc->story()->characterCount() - 1);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(30, 30)), PictureResult::Ok);
+        const int inlineAt = doc->story()->characterCount() - 2;
+        QVERIFY(setPictureWrap(*doc, inlineAt, PictureWrap::Inline));
+        page.view->refresh();
+        QVERIFY(isDrawnObjectAt(doc->story(), inlineAt));
+        QVERIFY(!pictureAt(*doc, doc->story(), inlineAt).floating);
+        SnapOptions o;
+        o.snapGrid = true;
+        o.spacing = 10;
+        page.view->setObjectSnap(o);
+        page.view->selectPicture(inlineAt);
+        const QByteArray before = documentXml(doc->toDocx());
+        QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        QVERIFY(page.view->selectedPicture() != inlineAt);   // (the caret moved, as an arrow key does in text)
+        page.view->selectPicture(0);
+        page.view->setReadOnly(true);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QCOMPARE(page.box(0).topLeft(), QPointF(100, 100));
+        page.view->setReadOnly(false);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QCOMPARE(page.box(0).left(), 110.0);
+    }
+
     // ---------------------------------------------------------------- Merge Shapes
     // Union of two overlapping shapes: one freeform with the look of the first, set where the union is, in one step of Undo; the page, a .docx, and an .odt saved and opened through the window show the same shape.
     void mergeShapesUnionMakesOneFreeformWithTheLookOfTheFirstShapeInOneStep()
