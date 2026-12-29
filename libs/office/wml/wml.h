@@ -27,6 +27,7 @@
 #include <QJsonObject>
 #include <QString>
 #include <QVector>
+#include <algorithm>
 #include <memory>
 #include <atomic>
 #include <functional>
@@ -798,6 +799,8 @@ struct CompatOptions {
     int gridSpacing = 0;
 };
 constexpr int kMinGridTwips = 20, kMostGridTwips = 14400;   // 1 point and 720 points
+// A grid unit as a file states it (any size of number), kept between the two; 0 when it is not a positive number (no grid).
+inline int gridTwipsFrom(qint64 twips) { return twips > 0 ? int(std::clamp<qint64>(twips, kMinGridTwips, kMostGridTwips)) : 0; }
 CompatOptions readCompatOptions(const QByteArray &settings);
 
 // Reads a .docx (or .docm, .dotx) package. False, with a message, if it isn't a word processing document or is damaged beyond reading.
