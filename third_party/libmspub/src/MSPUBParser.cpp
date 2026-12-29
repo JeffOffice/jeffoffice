@@ -2524,7 +2524,8 @@ void MSPUBParser::parseEscherShape(librevenge::RVNGInputStream *input, const Esc
         {
           FOPTValues foptValues = extractFOPTValues(input, cFopt);
           // JeffPub: Text Art's words and settings.
-          if (st >= TEXT_PLAIN_TEXT && st <= TEXT_CAN_DOWN && !foptValues.m_complexValues[0xC0C0].empty())
+          const bool textArt = st >= TEXT_PLAIN_TEXT && st <= TEXT_CAN_DOWN && !foptValues.m_complexValues[0xC0C0].empty();
+          if (textArt)
           {
             librevenge::RVNGPropertyList ta;
             ta.insert("jp:textart-text", utf8(foptValues.m_complexValues[0xC0C0]));
@@ -2599,8 +2600,10 @@ void MSPUBParser::parseEscherShape(librevenge::RVNGInputStream *input, const Esc
           unsigned *ptr_lineFlags = getIfExists(foptValues.m_scalarValues, FIELDID_LINE_STYLE_BOOL_PROPS);
           unsigned *ptr_geomFlags = getIfExists(
                                       foptValues.m_scalarValues, FIELDID_GEOM_BOOL_PROPS);
+          // JeffPub patch: Text Art that doesn't say whether it has an outline has one, the drawing format's default.
+          unsigned noLineFlags = 0;
           bool useLine = lineExistsByFlagPointer(
-                           ptr_lineFlags, ptr_geomFlags);
+                           textArt && !ptr_lineFlags ? &noLineFlags : ptr_lineFlags, ptr_geomFlags);
           // JeffPub: fInsetPen (0x40, with its use bit 0x400000), in either
           // property table: the line is drawn inside the shape's edge, as
           // Publisher draws text box borders and many design frames.
@@ -2657,11 +2660,12 @@ void MSPUBParser::parseEscherShape(librevenge::RVNGInputStream *input, const Esc
             // JeffPub patch: a line or connector left at the default color
             // (black) records none.
             const bool lineShape = st == 20 || (st >= 32 && st <= 40);
-            if (ptr_lineColor || lineShape)
+            // Text Art's default is the first color of the publication's scheme, as in the drawing defaults (0xF00B of the group) of every file seen.
+            if (ptr_lineColor || lineShape || textArt)
             {
               unsigned *ptr_lineWidth = getIfExists(foptValues.m_scalarValues, FIELDID_LINE_WIDTH);
               lineWidth = ptr_lineWidth ? *ptr_lineWidth : 9525;
-              m_collector->addShapeLine(*shapeSeqNum, Line(ColorReference(ptr_lineColor ? *ptr_lineColor : 0), lineWidth, true));
+              m_collector->addShapeLine(*shapeSeqNum, Line(ColorReference(ptr_lineColor ? *ptr_lineColor : textArt ? 0x08000000 : 0), lineWidth, true));
             }
             else
             {

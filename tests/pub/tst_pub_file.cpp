@@ -2352,6 +2352,78 @@ void PubFileTests::pubTextArtPatternFill()
 }
 
 
+// Text Art made in another program leaves out what is at its default: the outline's color (black), its weight (0.75 pt), and that it is on. The outline was lost with
+// the color, so white letters with a black outline opened as an empty frame. An outline that is off stays off. (The file is made by the writer,
+// then the properties are taken out of its drawing records.)
+void PubFileTests::pubTextArtKeepsAnOutlineAtItsDefaults_data()
+{
+    QTest::addColumn<bool>("lined");
+    QTest::addColumn<QVector<int>>("leftOut");
+    QTest::addColumn<double>("width");
+    QTest::newRow("everything stored") << true << QVector<int>{} << 3.0;
+    QTest::newRow("no color") << true << QVector<int>{0x01c0} << 3.0;
+    QTest::newRow("no color or weight") << true << QVector<int>{0x01c0, 0x01cb} << 0.75;
+    QTest::newRow("no fill color, color, or weight, as the first style is stored") << true << QVector<int>{0x0181, 0x01c0, 0x01cb} << 0.75;
+    QTest::newRow("no color, weight, or on and off setting") << true << QVector<int>{0x01c0, 0x01cb, 0x01ff} << 0.75;
+    QTest::newRow("off") << false << QVector<int>{} << 0.0;
+    QTest::newRow("off, no color") << false << QVector<int>{0x01c0} << 0.0;
+}
+
+void PubFileTests::pubTextArtKeepsAnOutlineAtItsDefaults()
+{
+    QFETCH(bool, lined);
+    QFETCH(QVector<int>, leftOut);
+    QFETCH(double, width);
+    auto doc = jp::Document::blank(QSizeF(612, 792));
+    auto ta = std::make_shared<jp::TextArtItem>();
+    ta->text = QStringLiteral("Grand Opening");
+    ta->font = QStringLiteral("Arimo");
+    ta->rect = QRectF(60, 60, 300, 80);
+    ta->fill = jp::Fill::solid(jp::ColorRef::rgb(Qt::white));
+    ta->stroke = jp::Stroke::none();
+    if (lined) {
+        ta->stroke = jp::Stroke();
+        ta->stroke.color = jp::ColorRef::rgb(Qt::black);
+        ta->stroke.width = 3;
+    }
+    doc->pages[0]->items.push_back(ta);
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("textart-outline.pub"));
+    QString err;
+    QVERIFY2(jp::exportPublisher(*doc, path, &err), qPrintable(err));
+    int removed = 0;
+    const QByteArray rebuilt = editFirstOpt(jp::cfb::readStream(path, QStringLiteral("Escher/EscherStm")), [&](QByteArray &body, quint16 &head) {
+        if (optComplexAt(body, head, 0x00c0) < 0) return false;
+        for (int i = (head >> 4) - 1; i >= 0; --i) {
+            if (!leftOut.contains(int(qFromLittleEndian<quint16>(body.constData() + i * 6)))) continue;
+            body.remove(i * 6, 6);
+            head -= 0x10;
+            ++removed;
+        }
+        return true;
+    });
+    QVERIFY(!rebuilt.isEmpty());
+    QCOMPARE(removed, leftOut.size());
+    QFile f(path);
+    QVERIFY(f.open(QIODevice::ReadOnly));
+    jp::cfb::File file;
+    QVERIFY2(jp::cfb::read(f.readAll(), &file, &err), qPrintable(err));
+    QVERIFY(file.setStream(QStringLiteral("Escher/EscherStm"), rebuilt));
+    auto back = jp::importPublisher(jp::cfb::write(file), nullptr);
+    QVERIFY(back);
+    const jp::TextArtItem *got = nullptr;
+    jp::walkItems(back->pages[0]->items, [&](const jp::ItemPtr &it) {
+        if (it->type() == jp::ItemType::TextArt) got = static_cast<const jp::TextArtItem *>(it.get());
+    });
+    QVERIFY(got);
+    QCOMPARE(got->fill.color.resolve(back->colors), QColor(Qt::white));
+    QCOMPARE(got->stroke.isNone(), !lined);
+    if (!lined) return;
+    QCOMPARE(got->stroke.color.resolve(back->colors), QColor(Qt::black));
+    QVERIFY2(std::abs(got->stroke.width - width) < 0.01, qPrintable(QString::number(got->stroke.width)));
+}
+
+
 // A gradient stored with a focus of -50 and no angle runs from the back
 // color to the fill color and back (the file is made by the writer, then the
 // focus property, which the writer sets to 100, is changed in its bytes).
