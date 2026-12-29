@@ -625,9 +625,8 @@ void ShapeTextEdit::refit()
     const double exactHeight = exact ? m_look.exactFrame.height() : (m_own ? m_frame.height() : height());
     const double avail = std::max(1.0, exactHeight - in.top() - in.bottom());
     const double frameDy = exact ? m_look.exactFrame.top() - y() : 0.0;
-    if (m_own) wrapAt(m_look.wrap ? availWidth : -1);
-    else if (m_look.wrap) m_story->setTextWidth(availWidth);
-    else m_story->setTextWidth(-1);
+    // (The editor is told the width too, not only the story: left to itself it lays the words out at the widget's width, which is the insets wider than the room, as soon as the box is shown.)
+    wrapAt(m_look.wrap ? availWidth : -1);
     if (m_look.env) {
         // (While Undo is going back through the steps, the line heights come back with the step that made them, as one: setting them here would be a step of its own, and
         // Undo would then undo and make it again for ever. The paragraphs wait, and are fitted at the next change.)

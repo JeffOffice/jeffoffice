@@ -51,9 +51,9 @@ QString columnWords()
 }
 
 // The words of the box, in a typeface and size of their own (as a page's words have, so that the page and the editor set the same ones).
-std::unique_ptr<QTextDocument> columnStory()
+std::unique_ptr<QTextDocument> columnStory(const QString &text = columnWords())
 {
-    std::unique_ptr<QTextDocument> d = story(columnWords());
+    std::unique_ptr<QTextDocument> d = story(text);
     QTextCharFormat f;
     f.setFontFamilies({QFontDatabase::systemFont(QFontDatabase::GeneralFont).family()});
     f.setFontPointSize(11);
@@ -482,6 +482,42 @@ private Q_SLOTS:
             QCOMPARE(typed[i].docPos, pageTyped[i].docPos);
             QVERIFY(std::abs(typed[i].origin.y() - pageTyped[i].baseline * k) < 1.0);
         }
+        e.take();
+    }
+
+    // Ordinary words (several to a line): the editor breaks its lines where the page does, in a box of one column and in one of two. Each column's room holds three and a half
+    // words, so that no line is a near thing, and the insets are wide: the room is much narrower than the box.
+    void ordinaryWordsBreakWhereThePageBreaks_data()
+    {
+        QTest::addColumn<int>("columns");
+        QTest::newRow("one column") << 1;
+        QTest::newRow("two columns") << 2;
+    }
+
+    void ordinaryWordsBreakWhereThePageBreaks()
+    {
+        QFETCH(int, columns);
+        QString text;
+        for (int i = 0; i < 24; ++i) text += QStringLiteral("Mark ");
+        std::unique_ptr<QTextDocument> d = columnStory(text);
+        const double word = QFontMetricsF(d->begin().begin().fragment().charFormat().font()).horizontalAdvance(QStringLiteral("Mark "));
+        ShapeTextLook look = columnLook(columns);
+        look.insets = QMarginsF(24, 4, 24, 4);
+        const double k = 96.0 / 72.0;
+        const int room = int(3.5 * word);
+        const QRect frame(10, 10, room * columns + int(look.columnGap * k) * (columns - 1) + 48, columns == 1 ? 220 : 100);
+        QWidget host;
+        host.resize(frame.width() + 40, 300);
+        ShapeTextEdit e(&host);
+        e.begin(std::move(d), frame, look);
+        e.show();
+        QVector<int> mine, page;
+        for (const ShapeTextEdit::DrawnLine &l : e.drawnLines()) mine << l.docPos;
+        for (const StoryLayout::LineInfo &l : pageLinesFor(e, look, frame)) page << l.docPos;
+        QVERIFY(page.size() >= 5);
+        QCOMPARE(mine, page);
+        QCOMPARE(page[1] - page[0], 15);   // (three words to a line)
+        QCOMPARE(e.columnsInUse(), columns);
         e.take();
     }
 
