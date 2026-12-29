@@ -695,6 +695,14 @@ private Q_SLOTS:
     }
 
     // ---- 3. every command
+    // A machine with no sound output is no fault of the program (#629); any other message is.
+    void aMachineWithNoSoundOutputIsNoFault()
+    {
+        QVERIFY(harmlessWarning(QStringLiteral("Ignoring dummy output: std::map(std::pair(\"node.name\", \"auto_null\"))")));
+        QVERIFY(harmlessWarning(QStringLiteral("PulseAudioService: pa_context_connect() failed")));
+        QVERIFY(!harmlessWarning(QStringLiteral("QObject::connect: No such signal")));
+    }
+
     void everyCommandOnABlankDocument()
     {
         QStringList report;

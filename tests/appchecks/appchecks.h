@@ -145,6 +145,8 @@ bool waitFor(const std::function<bool()> &done, int ceiling = 300000);
 
 // Runs the events that are waiting, and those they make, until there are none.
 void drain();
+// Whether a message of Qt says something of the machine (no video drivers, no sound output) and nothing of the program.
+bool harmlessWarning(const QString &message);
 // Presses `key` in `w` so that it reaches the command `a`: the window is made the active one and the key is sent in the same turn (nothing runs between the two, which could take the
 // activation away again: a closing box hands it on a moment late), and the command's own triggered signal says whether the key arrived. A key that did not arrive is sent again, to a
 // count of `tries`; `beforeSend` runs just before each send (a test's way to take the activation away). Returns whether the command was triggered.
