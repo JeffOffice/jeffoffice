@@ -3309,6 +3309,44 @@ private Q_SLOTS:
         QVERIFY(kept);
     }
 
+    // A shape in a header is drawn on every page that shares the header: one that a file sets at a place on the page is on both pages at the same place, and one in line is in the one story that both pages show.
+    void aShapeInAHeaderShowsOnTwoPagesThatShareTheHeader()
+    {
+        const QByteArray header = "<w:p><w:r><w:t>Header words</w:t></w:r>" + anchoredGraphic(7, kShapeUri, plainShape(80, 40, "rect"), 300, 20, 80, 40) + "</w:p>";
+        const QByteArray sect = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader1\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr>";
+        const QByteArray body = "<w:p><w:r><w:t>one</w:t></w:r></w:p><w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>two</w:t></w:r></w:p>";
+        auto doc = open(docxWithStylesAndHeader(body, sect, "", header));
+        QVERIFY(doc);
+        QTextDocument *story = doc->headerFooterStory(0, false, 0);
+        QVERIFY(story);
+        QVERIFY(doc->pager().pageCount() >= 2);
+        QRectF where[2];
+        for (const int k : {0, 1}) {
+            const auto page = doc->pager().materialize(k);
+            QVERIFY(page);
+            QCOMPARE(int(page->furniture.size()), 1);
+            QCOMPARE(page->furniture[0].source, story);
+            int found = 0;
+            for (const auto &it : page->doc->pages[0]->items)
+                if (it->id.startsWith(QLatin1String("flow-object-"))) {
+                    ++found;
+                    where[k] = it->rect;
+                }
+            QCOMPARE(found, 1);
+        }
+        QVERIFY(where[0].width() > 70 && where[0] == where[1]);
+        // one put in line is in the story both pages show
+        QVERIFY(doc->editableHeaderFooter(0, false, WriteDoc::kDefaultSlot));
+        QTextCursor c(story);
+        c.setPosition(0);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("ellipse"), QSizeF(30, 20)), PictureResult::Ok);
+        int inLine = 0;
+        for (int i = 0; i < story->characterCount(); ++i)
+            if (isDrawnObjectAt(story, i) && !pictureAt(*doc, story, i).floating) ++inLine;
+        QCOMPARE(inLine, 1);
+        for (const int k : {0, 1}) QCOMPARE(doc->pager().materialize(k)->furniture[0].source, story);
+    }
+
     void theShapesGalleryArmsADrawToolAndADragOnThePageDrawsTheShapeInOneStep()
     {
         Win win;
