@@ -531,7 +531,7 @@ private Q_SLOTS:
         // (Words are added until the page has lines in the eighth column.)
         for (int words = 8; words < 120; words += 4) {
             QString text;
-            for (int i = 0; i < words; ++i) text += QStringLiteral("abcdefghijklmn ");
+            for (int i = 0; i < words; ++i) text += QStringLiteral("abcdefghij ");
             e.begin(columnStory(text), frame, look);
             const QVector<StoryLayout::LineInfo> page = pageLinesFor(e, look, frame);
             if (page.isEmpty() || page.last().rect.x() * k < pitch * 6.5) {
@@ -563,7 +563,7 @@ private Q_SLOTS:
         const ShapeTextLook look = columnLook(8);
         ShapeTextEdit e(&host);
         QString text;
-        for (int i = 0; i < 40; ++i) text += QStringLiteral("abcdefghijklmn ");
+        for (int i = 0; i < 40; ++i) text += QStringLiteral("abcdefghij ");
         e.begin(columnStory(text), frame, look);
         QVERIFY(e.columnsInUse() > 4);
         const int lines = e.drawnLines().size();
