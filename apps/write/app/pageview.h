@@ -119,7 +119,7 @@ public:
     // A document protected as read only or for comments only that has parts everyone may edit (range permissions, w:permStart with w:edGrp "everyone"): the text is held read only, except
     // inside those parts (typing, deleting, pasting, formatting, and Undo and Redo of those edits). Named people and other groups stay locked.
     void setPartsOpen(bool on);
-    bool partsOpen() const { return m_partsOpen; }
+    bool partsOpen() const { return hasOpenParts(); }   // (a document with no part left open is held as before: the new path is for one that has some)
     // Whether any part everyone may edit is honored (so that commands that act where the caret is are worth offering).
     bool hasOpenParts() const { return m_partsOpen && m_doc && !permRanges().tooMany && !permRanges().open.isEmpty(); }
     // Whether the place is inside a part everyone may edit (the same answer the edits are judged by); false where the document has none or the view does not honor them.
@@ -715,7 +715,7 @@ protected:
     };
     mutable PermCache m_perm;
     const write::PermRanges &permRanges() const;
-    bool rangesOpen() const { return m_formsOnly || m_partsOpen; }   // (a document held read only that leaves some text open: the edits there are judged by place)
+    bool rangesOpen() const { return m_formsOnly || hasOpenParts(); }   // (a document held read only that leaves some text open: the edits there are judged by place)
     struct FormTyped {
         int kind = -1, caret = -1, undo = 0, revision = 0;   // the key typed in the field last (0: a letter), where the caret was left, and the story's history and revision then
     } m_formTyped;

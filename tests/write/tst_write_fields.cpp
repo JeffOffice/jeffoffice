@@ -2560,6 +2560,27 @@ private Q_SLOTS:
         QCOMPARE(documentXml(doc->toDocx()), original);
     }
 
+    void aProtectedDocumentWithNoOpenPartIsHeldAsItWasBeforeParts()
+    {
+        const QByteArray held = para(run("Words ") + permStart(1, "w:edGrp=\"editors\"") + run("named") + permEnd(1));
+        for (const QByteArray &body : {para(run("Plain words")), held}) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(makeDocx(body, protectedAs("comments"))), QString());
+            PageView *view = w.view();
+            WriteDoc *doc = w.document();
+            QVERIFY(view->readOnly() && !view->partsOpen());
+            // A change made behind the view's back is not one that Undo may take back from here.
+            QTextCursor c(doc->story());
+            c.setPosition(1);
+            write::insertText(*doc, c, QStringLiteral("x"));
+            const QString text = doc->story()->toPlainText();
+            view->undo();
+            QCOMPARE(doc->story()->toPlainText(), text);
+        }
+    }
+
     void aReadOnlyOrCommentsDocumentRefusesToFillAndAnUnprotectedOneTakesAClick()
     {
         const QByteArray tick = "<w:checkBox><w:sizeAuto/><w:default w:val=\"0\"/></w:checkBox>";
