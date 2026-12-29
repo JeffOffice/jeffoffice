@@ -1508,12 +1508,16 @@ public:
         const int advInt = QFontMetrics(cf).horizontalAdvance(text);
         const QFontInfo info(cf);
         const double advWidget = QFontMetricsF(w->font()).horizontalAdvance(QLatin1Char('x'));
+        if (r.hint >= 0 && adv != r.adv && same)   // (does the old QFont object still measure the old way? then the engine behind it is unchanged and the new font differs in something its string leaves out)
+            qWarning("ADVCHANGE %s '%s' %g -> %g; the earlier font object measures %g now, equal %d, copy of %d; same font string; hint %d -> %d; events before: %s; now %d", g ? "group" : "button", qPrintable(text), r.adv, adv,
+                     QFontMetricsF(r.cf).horizontalAdvance(text), int(cf == r.cf), int(cf.isCopyOf(r.cf)), r.hint, hint, qPrintable(eventNames(r.events)), int(e->type()));
         if (r.hint >= 0 && hint != r.hint && same) {
             qWarning("HINTCHANGE %s '%s' %d -> %d; font %s (%s, %g pt, px %d); caption advance %g -> %g (int %d -> %d), caption font px %d -> %d pt %g -> %g, x %g -> %g; polished %d, visible %d, width %d; events before: %s; now %d",
                      g ? "group" : "button", qPrintable(text), r.hint, hint, qPrintable(w->font().toString()), qPrintable(QFontInfo(w->font()).family()), QFontInfo(w->font()).pointSizeF(), QFontInfo(w->font()).pixelSize(),
                      r.adv, adv, r.advInt, advInt, r.px, info.pixelSize(), r.pt, info.pointSizeF(), r.x, advWidget, int(w->testAttribute(Qt::WA_WState_Polished)), int(w->isVisible()), w->width(), qPrintable(eventNames(r.events)), int(e->type()));
         }
         r.adv = adv;
+        r.cf = cf;
         r.advInt = advInt;
         r.px = info.pixelSize();
         r.pt = info.pointSizeF();
@@ -1528,6 +1532,7 @@ private:
     struct Rec {
         int hint = -1;
         QString sig;
+        QFont cf;
         double adv = 0, pt = 0, x = 0;
         int advInt = 0, px = 0;
         QList<int> events;
