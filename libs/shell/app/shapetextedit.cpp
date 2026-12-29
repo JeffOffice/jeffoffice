@@ -161,6 +161,10 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
 {
     m_look = look;
     m_frame = frame;
+    // (The columns are few, and the space between them is less than the room: a caller's count or space never makes a column of no width.)
+    m_look.columns = std::clamp(m_look.columns, 1, 16);
+    const double roomPoints = std::max(1.0, frame.width() - look.insets.left() - look.insets.right()) / (std::max(look.zoom, 0.01) * 96.0 / 72.0);
+    m_look.columnGap = m_look.columnGap >= 0.0 ? std::min(m_look.columnGap, roomPoints) : 0.0;
     // (Words shown through a turn, the shape's own angle, or a flip are laid out in the frame's own axes and painted through the transform; the editor then covers the turned frame.)
     m_own = turned() || look.angle != 0 || look.flipDown || columnsOn();
     m_cuts.clear();

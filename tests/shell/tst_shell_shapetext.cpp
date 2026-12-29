@@ -594,6 +594,33 @@ private Q_SLOTS:
         e.take();
     }
 
+    // The editor keeps the count of columns and the space between them within the room, whatever its caller gives: no column of no width, and no words lost.
+    void theColumnsAndTheirSpaceAreKeptWithinBounds()
+    {
+        QWidget host;
+        host.resize(1000, 400);
+        const QRect frame(10, 10, 300, 100);
+        const QString text = columnWords();
+        const double gaps[] = {1000.0, -5.0, 12.0, 12.0};
+        const int counts[] = {2, 2, 0, 1000};
+        for (int i = 0; i < 4; ++i) {
+            ShapeTextLook look = columnLook(counts[i]);
+            look.columnGap = gaps[i];
+            ShapeTextEdit e(&host);
+            e.begin(columnStory(text), frame, look);
+            QVERIFY(e.columnsInUse() >= 1 && e.columnsInUse() <= 16);
+            QCOMPARE(e.snapshot()->toPlainText(), text);
+            const QVector<ShapeTextEdit::DrawnLine> lines = e.drawnLines();
+            QVERIFY(!lines.isEmpty());
+            for (const ShapeTextEdit::DrawnLine &d : lines) {
+                QVERIFY(d.column >= 0 && d.column < 16);
+                QVERIFY(std::isfinite(d.origin.x()) && std::isfinite(d.origin.y()));
+                QVERIFY(d.origin.x() >= 0 && d.origin.x() < frame.width());
+            }
+            e.take();
+        }
+    }
+
     // Ordinary words (several to a line): the editor breaks its lines where the page does, in a box of one column and in one of two. Each column's room holds three and a half
     // words, so that no line is a near thing, and the insets are wide: the room is much narrower than the box.
     void ordinaryWordsBreakWhereThePageBreaks_data()
