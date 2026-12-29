@@ -2644,6 +2644,24 @@ bool PageView::inOpenPart(int from, int to) const
     return m_partsOpen && m_doc && write::permRangeOpen(permRanges(), from, to);
 }
 
+bool PageView::editsBlockedAtParagraphs() const
+{
+    if (editsBlockedAtSelection()) return true;
+    return m_partsOpen && m_doc && m_cursor.document() == m_doc->story() && !write::permParagraphsOpen(permRanges(), m_doc->story(), m_cursor.selectionStart(), m_cursor.selectionEnd());
+}
+
+bool PageView::editsBlockedAtTable() const
+{
+    if (editsBlockedAtParagraphs()) return true;
+    if (!m_partsOpen || !m_doc || m_cursor.document() != m_doc->story()) return false;
+    // The whole table: the paragraphs in cells that follow one another round the caret's (a table next to it counts too, which is the locked side).
+    QTextBlock first = m_cursor.block(), last = first;
+    if (!write::inTable(first)) return false;
+    while (first.previous().isValid() && write::inTable(first.previous())) first = first.previous();
+    while (last.next().isValid() && write::inTable(last.next())) last = last.next();
+    return !write::permParagraphsOpen(permRanges(), m_doc->story(), first.position(), last.position());
+}
+
 bool PageView::editsBlockedAt(QTextDocument *story, int from, int to) const
 {
     if (m_searchBlocks > 0) return true;

@@ -63,6 +63,13 @@ bool WriteWindow::formsAllows(const QString &id) const
                                            "edit.replace", "edit.copyFormat", "edit.pasteFormat", "refs.crossReference", "review.language", "review.noProof", "symbol.insert:"};
     // (edit.replace is not "edit.replaceFonts": that one changes the fonts of the whole document.)
     if (id == QLatin1String("edit.replaceFonts")) return false;
+    if (partsHeld()) {
+        // (In a document that leaves parts open, a command that changes a table or whole paragraphs must find all of them open: a part may be a few words of a paragraph or of one cell.)
+        if (id.startsWith(QLatin1String("table.")) || id == QLatin1String("insert.convertTextToTable")) return !m_view->editsBlockedAtTable();
+        static const char *const paragraphLevel[] = {"para.", "fmt.align", "fmt.justify", "fmt.clear", "style.", "list.", "outline.", "insert.dropCap.", "edit.copyFormat", "edit.pasteFormat"};
+        for (const char *prefix : paragraphLevel)
+            if (id.startsWith(QLatin1String(prefix))) return !m_view->editsBlockedAtParagraphs();
+    }
     for (const char *prefix : prefixes)
         if (id.startsWith(QLatin1String(prefix))) return !m_view->editsBlockedAtSelection();
     return false;

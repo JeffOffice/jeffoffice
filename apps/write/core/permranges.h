@@ -20,6 +20,8 @@ struct PermRanges {
     QVector<PermPart> held;
     // More marks than kMostPermMarks: nothing is open.
     bool tooMany = false;
+    // The place of every mark (start or end, of any part), in order: no change takes a mark with it.
+    QVector<int> marks;
 };
 
 // Most range permission marks read from one story. Real files have a handful (a form's blanks, a few hundred at most); past this nothing is left open, which is the locked side.
@@ -29,5 +31,9 @@ PermRanges permRangesOf(QTextDocument *story);
 
 // Whether an edit that changes the range from..to (a caret when equal) lies wholly inside one open part and touches no held one.
 bool permRangeOpen(const PermRanges &ranges, int from, int to);
+
+// Whether a change of every paragraph that the range from..to touches (a paragraph's alignment, indents, list, style, or a table that holds it) is left to the parts: each paragraph, as far as its text goes
+// (a mark at its start or end is no text), lies wholly inside one open part.
+bool permParagraphsOpen(const PermRanges &ranges, QTextDocument *story, int from, int to);
 
 } // namespace jp::write
