@@ -558,7 +558,7 @@
         },
         {
          "status": "partly",
-         "text": "1dc3e233d7341627fa1440ecaeaa37cf7c369f298399a1a650437765906b5490"
+         "text": "39c6651f52f9971c406d0a3bcf1242c80bde4f221e83988895618831d7e4a08b"
         },
         {
          "status": "partly",
@@ -10214,18 +10214,6 @@
     "fr": ""
    }
   },
-  "1dc3e233d7341627fa1440ecaeaa37cf7c369f298399a1a650437765906b5490": {
-   "drop": false,
-   "en": "The Cell Styles gallery has Normal, Good, Bad, Neutral, Calculation, Input, Output, headings, Title, Total, Accent styles, Comma, Currency, and Percent. Apply a style, add your own with New Cell Style, and change one with Modify Cell Style, including Normal, the base of the workbook. Themed styles follow a theme change.",
-   "es": "La galería Estilos de celda incluye Normal, Bueno, Malo, Neutral, Cálculo, Entrada, Salida, encabezados, Título, Total, estilos de énfasis, Millares, Moneda y Porcentual. Aplique un estilo, agregue uno propio con Nuevo estilo de celda y cambie uno con Modificar estilo de celda, incluido Normal, la base del libro. Los estilos con tema siguen un cambio de tema.",
-   "fr": "La galerie Styles de cellule comprend Normal, Bon, Mauvais, Neutre, Calcul, Entrée, Sortie, titres, Titre, Total, styles Accent, Milliers, Monétaire et Pourcentage. Appliquez un style, ajoutez le vôtre avec Nouveau style de cellule et modifiez-en un avec Modifier le style de cellule, y compris Normal, la base du classeur. Les styles à thème suivent un changement de thème.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "1dfd7c313f6c0e35fff694d02b5831a505ad355c22ad16f17977f0d0e403410f": {
    "drop": false,
    "en": "Use the Shapes gallery for lines, arrows, elbow and curved connectors, curves, freehand drawing, and shapes sorted by kind. The gallery is also on the Insert tab.",
@@ -12583,6 +12571,18 @@
    "en": "OpenDocument `.ods` and `.ots`",
    "es": "OpenDocument `.ods` y `.ots`",
    "fr": "OpenDocument `.ods` et `.ots`",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "39c6651f52f9971c406d0a3bcf1242c80bde4f221e83988895618831d7e4a08b": {
+   "drop": false,
+   "en": "Apply built-in cell styles from the gallery, such as Normal, Good, Bad, Title, Total, Comma, Currency, and Percent. Create a style of your own, and modify a style, including Normal as the base of the workbook, so that the cells that use it follow.",
+   "es": "Aplique estilos de celda integrados desde la galería, como Normal, Bueno, Malo, Título, Total, Millares, Moneda y Porcentaje. Cree un estilo propio y modifique un estilo, incluido Normal como base del libro, para que las celdas que lo usan lo reflejen.",
+   "fr": "Appliquez des styles de cellule intégrés depuis la galerie, comme Normal, Bon, Mauvais, Titre, Total, Milliers, Monétaire et Pourcentage. Créez un style personnel et modifiez un style, y compris Normal comme base du classeur, afin que les cellules qui l’utilisent suivent.",
    "soon": {
     "drop": true,
     "en": "",
