@@ -1405,7 +1405,7 @@ private Q_SLOTS:
         QCOMPARE(m.levels[0].numberStart, 3);
         QVERIFY(m.levels[0].bullet.isEmpty());
         QCOMPARE(deck::shownMarker(m.levels[0]), QStringLiteral("iii."));
-        // notes made here at the level, counted per run of its paragraphs: two, a paragraph of the next level, then another of the first
+        // notes made here at the level, counted on past a deeper paragraph: two, a paragraph of the next level, then another of the first
         auto &page = *d->pages[0];
         page.notesStoryId = d->createStory();
         QTextDocument *story = d->storyDoc(page.notesStoryId);
@@ -1428,9 +1428,9 @@ private Q_SLOTS:
         QCOMPARE(marks[0], QStringLiteral("iii."));
         QCOMPARE(marks[1], QStringLiteral("iv."));
         QVERIFY(marks[2].isEmpty());
-        QCOMPARE(marks[3], QStringLiteral("iii."));   // (a new run starts again)
+        QCOMPARE(marks[3], QStringLiteral("v."));   // (the count goes on past the deeper paragraph, as the file format has it)
         QVERIFY(story->findBlockByNumber(0).textList() == story->findBlockByNumber(1).textList());
-        QVERIFY(story->findBlockByNumber(1).textList() != story->findBlockByNumber(3).textList());
+        QVERIFY(story->findBlockByNumber(1).textList() == story->findBlockByNumber(3).textList());
         // kept in the file as it was, with the level left alone
         deck::setNotesMaster(*d, m);
         Exported e;
@@ -1457,6 +1457,88 @@ private Q_SLOTS:
         QVERIFY2(ownBack, qPrintable(err));
         QCOMPARE(deck::notesMasterOf(*ownBack, QSizeF(540, 720)).levels.value(0).numbering, QStringLiteral("romanLcPeriod"));
         QCOMPARE(deck::notesMasterOf(*ownBack, QSizeF(540, 720)).levels.value(0).numberStart, 3);
+    }
+
+    // The marks the paragraphs of a note have, in order ("" for none).
+    static QStringList marksOf(QTextDocument *story)
+    {
+        QStringList marks;
+        for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) marks << (b.textList() ? jp::listMarkerText(b) : QString());
+        return marks;
+    }
+
+    // The file format counts a numbered level's paragraphs on past a deeper paragraph (1, then one of the next level, then 2): in notes read from a file, and the same in notes typed here
+    // from a numbered level; a paragraph of a shallower level, or one of the level with no number, starts the count again.
+    void numbersCountOnPastADeeperParagraphInNotesReadAndNotesTyped()
+    {
+        QString err;
+        // read: a file's notes of levels 0, 1, 0, 0 (the first, second, and fourth numbered), then 1, 0 (a shallower paragraph in between)
+        auto made = deck::newPresentation();
+        auto &page0 = *made->pages[0];
+        page0.notesStoryId = made->createStory();
+        QTextCursor mc(made->storyDoc(page0.notesStoryId));
+        mc.insertText(QStringLiteral("x"));
+        QByteArray file = deck::exportPresentation(*made, &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        auto paragraph = [](int level, bool numbered, const char *text) {
+            return QByteArray("<a:p><a:pPr lvl=\"") + QByteArray::number(level) + "\"" + (numbered ? "><a:buAutoNum type=\"arabicPeriod\"/></a:pPr>" : "><a:buNone/></a:pPr>") + "<a:r><a:rPr lang=\"en-US\"/><a:t>" + text + "</a:t></a:r></a:p>";
+        };
+        const QByteArray body = paragraph(0, true, "a") + paragraph(1, false, "b") + paragraph(0, true, "c") + paragraph(0, false, "d") + paragraph(0, true, "e");
+        file = withPart(file, QStringLiteral("ppt/notesSlides/notesSlide1.xml"), [&](const QByteArray &xml) {
+            QString t = QString::fromUtf8(xml);
+            t.replace(QRegularExpression(QStringLiteral("(<p:ph type=\"body\"[^>]*/>.*?<a:lstStyle/>).*?(</p:txBody>)"), QRegularExpression::DotMatchesEverythingOption), QStringLiteral("\\1") + QString::fromUtf8(body) + QStringLiteral("\\2"));
+            return t.toUtf8();
+        });
+        auto read = deck::importPresentation(file, &err);
+        QVERIFY2(read, qPrintable(err));
+        QTextDocument *readStory = read->storyDoc(read->pages[0]->notesStoryId);
+        QVERIFY(readStory);
+        const QStringList fromFile = marksOf(readStory);
+        QCOMPARE(fromFile, (QStringList{QStringLiteral("1."), QString(), QStringLiteral("2."), QString(), QStringLiteral("1.")}));
+        // typed: the same paragraphs in a presentation whose notes master numbers level 1 and has no mark on level 2
+        auto typed = deck::newPresentation();
+        deck::NotesMaster m = deck::notesMasterOf(*typed, QSizeF(540, 720));
+        m.custom = true;
+        m.levels.resize(2);
+        m.levels[0].numbering = QStringLiteral("arabicPeriod");
+        deck::setNotesMaster(*typed, m);
+        auto &page = *typed->pages[0];
+        page.notesStoryId = typed->createStory();
+        QTextDocument *story = typed->storyDoc(page.notesStoryId);
+        QTextCursor c(story);
+        bool first = true;
+        for (const auto &[level, numbered] : {std::pair{0, true}, {1, false}, {0, true}, {0, false}, {0, true}}) {
+            if (!first) c.insertBlock();
+            first = false;
+            QTextBlockFormat bf;
+            bf.setProperty(jp::tp::ListLevel, level);
+            c.setBlockFormat(bf);
+            if (numbered) deck::giveNotesTypedLook(*typed, c);
+            c.insertText(QStringLiteral("t"));
+        }
+        // (the paragraph with no number: the person takes the number off it)
+        QTextBlock plain = story->findBlockByNumber(3);
+        if (QTextList *list = plain.textList()) list->remove(plain);
+        QCOMPARE(marksOf(story), fromFile);
+    }
+
+    // A numbering scheme's name a file has is written back as it was where the file's own style is kept, and as a name of the standard (a number and a period) where a style is written anew.
+    void aNumberingSchemeNameIsCheckedWhereTheStyleIsWrittenAnew()
+    {
+        QString err;
+        const QByteArray file = fileWithPlainNotes(styleOfLevelOne("<a:buAutoNum type=\"strange&amp;name\"/><a:defRPr sz=\"1400\"/>"), &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        auto d = deck::importPresentation(file, &err);
+        QVERIFY2(d, qPrintable(err));
+        QCOMPARE(deck::notesMasterOf(*d, QSizeF(540, 720)).levels.value(0).numbering, QStringLiteral("strange&name"));
+        Exported e;
+        QString why;
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err), &e, &why), qPrintable(why));
+        QVERIFY(QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml"))).contains(QLatin1String("type=\"strange&amp;name\"")));
+        deck::forgetMaster(*d, deck::PrintedPages::Notes);
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err), &e, &why), qPrintable(why));
+        const QString anew = QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")));
+        QVERIFY2(anew.contains(QLatin1String("<a:buAutoNum type=\"arabicPeriod\"/>")) && !anew.contains(QLatin1String("strange")), qPrintable(anew.left(2500)));
     }
 
     // A picture bullet of a level is known to be there and stays in the file as it is when another level changes (the picture is not drawn).
