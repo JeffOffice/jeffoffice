@@ -3009,6 +3009,31 @@ private Q_SLOTS:
         QVERIFY(!again->item(front)->hidden);
     }
 
+    // An arrow key moves the selected object by the program's step, Alt by one pixel, and each press is its own step of Undo.
+    void anArrowKeyMovesTheSelectedObjectByTheNudgeStepAndAltByOnePixel()
+    {
+        jp::MainWindow w;
+        w.resize(1200, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        ed->setDocument(jp::Document::blank(QSizeF(612, 792)));
+        auto a = ed->newTextBox(QRectF(50, 50, 100, 40), QStringLiteral("alpha"));
+        ed->addItem(a);
+        const QString id = a->id;
+        ed->select(id);
+        w.canvas()->setFocus();
+        const double step = jp::Settings::get().nudge();
+        QTest::keyClick(w.canvas(), Qt::Key_Right);
+        QVERIFY(std::abs(ed->doc()->item(id)->rect.x() - (50 + step)) < 0.001);
+        QTest::keyClick(w.canvas(), Qt::Key_Down);
+        QVERIFY(std::abs(ed->doc()->item(id)->rect.y() - (50 + step)) < 0.001);
+        const double x = ed->doc()->item(id)->rect.x();
+        QTest::keyClick(w.canvas(), Qt::Key_Left, Qt::AltModifier);
+        QVERIFY(std::abs(ed->doc()->item(id)->rect.x() - (x - 1.0 / w.canvas()->ppp())) < 0.001);
+        QTest::keyClick(w.canvas(), Qt::Key_Up);
+        QVERIFY(std::abs(ed->doc()->item(id)->rect.y() - 50) < 0.001);
+    }
+
     // A hidden object is left out of Select All, Tab, Find, and what a screen reader is told; the Selection Pane can still pick it, and then it can be moved and deleted; a copy of it is hidden too.
     void hiddenObjectsAreLeftOutOfSelectAllTabFindAndTheObjectList()
     {

@@ -1492,6 +1492,7 @@ void PageView::keyPressEvent(QKeyEvent *e)
         e->accept();
         return;
     }
+    if (e->key() != Qt::Key_Shift && e->key() != Qt::Key_Control && e->key() != Qt::Key_Alt && e->key() != Qt::Key_Meta) m_nudgeSession = 0;   // (any other key ends a run of arrow keys)
     const bool entersText = e->key() == Qt::Key_Backspace || e->key() == Qt::Key_Delete || (!e->text().isEmpty() && e->text()[0].isPrint() && !(e->modifiers() & (Qt::ControlModifier | Qt::MetaModifier)));
     if (keyEditsBlocked(e->key(), e->modifiers(), entersText)) {
         // (only the keys that move the caret)
@@ -1606,6 +1607,7 @@ void PageView::mousePressEvent(QMouseEvent *e)
     if (!m_doc) return;
     setFocus(Qt::MouseFocusReason);
     m_movedFrom = -1;   // (a click has no way it went)
+    m_nudgeSession = 0;
     if (m_extend && e->button() == Qt::LeftButton && !(e->modifiers() & Qt::ShiftModifier)) {
         // In extend mode a click goes on from where the selection began, as a click with Shift does.
         QMouseEvent shifted(e->type(), e->position(), e->globalPosition(), e->button(), e->buttons(), e->modifiers() | Qt::ShiftModifier);
