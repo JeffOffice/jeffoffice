@@ -767,8 +767,8 @@ void RibbonTab::resizeEvent(QResizeEvent *e)
 {
     QWidget::resizeEvent(e);
     // A resize places every group anew: a width announced before, whose notice did not stick (the group was folded away at that moment, or its hint read another width for a while), is announced again.
-    for (RibbonGroup *g : std::as_const(m_groups)) g->setProperty("ribbonAnnounced", -1);
-    for (QToolButton *b : std::as_const(m_buttons)) b->setProperty("ribbonAnnounced", -1);
+    for (RibbonGroup *g : std::as_const(m_groups)) g->setProperty("ribbonAnnounced", -1), g->setProperty("ribbonReplaced", -1);
+    for (QToolButton *b : std::as_const(m_buttons)) b->setProperty("ribbonAnnounced", -1), b->setProperty("ribbonReplaced", -1);
     relayout();
 }
 
@@ -836,6 +836,28 @@ void RibbonTab::relayout()
     // Place the buttons now: a button just shown sat at the tab's corner until the next pass of the event loop, so an
     // arrow key pressed in between found no control to the right (seen on Windows, right after switching tabs).
     m_layout->activate();
+    // A group or button placed under what it wants while the row has room kept an older width in the layout's own cache (a notice that did not stick, a hint that read another width a moment ago): throw the cached sizes away and place once more, here and now (once for each width, and once in this call, so a control the layout bounds cannot make it loop).
+    if (total <= avail) {
+        bool under = false;
+        auto check = [&](QWidget *w) {
+            if (m_layout->indexOf(w) < 0 || w->isHidden()) return;
+            const int wants = std::clamp(w->sizeHint().width(), w->minimumWidth(), w->maximumWidth());
+            if (w->width() >= wants) {
+                w->setProperty("ribbonReplaced", -1);
+                return;
+            }
+            if (w->property("ribbonReplaced").toInt() == wants) return;   // (once for each width: a control the layout bounds stays under it for ever)
+            w->setProperty("ribbonReplaced", wants);
+            w->updateGeometry();
+            under = true;
+        };
+        for (RibbonGroup *g : std::as_const(m_groups)) check(g);
+        for (QToolButton *b : std::as_const(m_buttons)) check(b);
+        if (under) {
+            m_layout->invalidate();
+            m_layout->activate();
+        }
+    }
     m_inRelayout = false;
 }
 
