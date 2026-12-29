@@ -2889,9 +2889,9 @@ PictureResult insertTextBox(WriteDoc &doc, QTextCursor &c, const TextBoxDesign &
 }
 
 
-std::optional<QStringList> textBoxText(const WriteDoc &doc, int position)
+std::optional<QStringList> textBoxText(const WriteDoc &doc, int position, const QTextDocument *in)
 {
-    const QTextDocument *story = doc.story();
+    const QTextDocument *story = in ? in : doc.story();
     if (!story || position < 0 || position + 1 > story->characterCount() - 1) return std::nullopt;
     Inline atom;
     if (!drawingAtomOf(formatAfter(story, position), &atom)) return std::nullopt;
@@ -3052,10 +3052,10 @@ bool setTextBoxStory(WriteDoc &doc, int position, QTextDocument *story, bool *re
     return done;
 }
 
-TextBoxLook textBoxLook(const WriteDoc &doc, int position)
+TextBoxLook textBoxLook(const WriteDoc &doc, int position, const QTextDocument *in)
 {
     TextBoxLook look;
-    const QTextDocument *story = doc.story();
+    const QTextDocument *story = in ? in : doc.story();
     if (!story || position < 0 || position + 1 > story->characterCount() - 1) return look;
     Inline atom;
     if (!drawingAtomOf(formatAfter(story, position), &atom)) return look;

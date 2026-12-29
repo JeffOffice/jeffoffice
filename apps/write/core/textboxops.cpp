@@ -338,10 +338,10 @@ bool fitTextBoxToWords(WriteDoc &doc, int position, bool typing)
     return setPictureBox(doc, position, turned ? need : info.width, turned ? info.height : need, std::nullopt, false, raise);
 }
 
-TextDirection textBoxDirection(const WriteDoc &doc, int position)
+TextDirection textBoxDirection(const WriteDoc &doc, int position, const QTextDocument *in)
 {
     Inline atom;
-    if (!drawnAtomAt(doc.story(), position, &atom)) return TextDirection::Horizontal;
+    if (!drawnAtomAt(in ? in : doc.story(), position, &atom)) return TextDirection::Horizontal;
     return atom.tag == QLatin1String("pict") ? directionOfPict(atom.raw) : directionOfDrawing(atom.raw);
 }
 
