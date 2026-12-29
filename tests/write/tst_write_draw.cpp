@@ -4853,13 +4853,29 @@ private:
         }
         ~GridSettingsKept()
         {
-            for (const auto &w : was) Settings::get().setValue(w.first, w.second);
+            for (const auto &w : was) {
+                if (w.second.isValid()) Settings::get().setValue(w.first, w.second);
+                else Settings::get().remove(w.first);
+            }
         }
     };
     static QByteArray gridSettingsOf(const QByteArray &zip) { return partOf(zip, QStringLiteral("/word/settings.xml")); }
     static QByteArray gridSettingsWith(const QByteArray &between) { return "<w:zoom w:percent=\"100\"/><w:defaultTabStop w:val=\"720\"/>" + between + "<w:characterSpacingControl w:val=\"doNotCompress\"/>"; }
 
 private Q_SLOTS:
+    // The helper leaves a key that was not set not set (a stored empty value would read as a 1 point grid in every test after it).
+    void theGridSettingsHelperRemovesAKeyThatWasNotSet()
+    {
+        const QString key = QStringLiteral("write/gridSpacing");
+        GridSettingsKept outer;
+        Settings::get().remove(key);
+        {
+            GridSettingsKept keep;
+            Settings::get().setValue(key, 6.0);
+        }
+        QCOMPARE(Settings::get().value(key, 12.5).toDouble(), 12.5);
+    }
+
     // A file's grid unit is the document's: the view, the arrow key's step, and snapping use it, and the person's own spacing is not touched.
     void aDocxGridSpacingIsShownAndUsedAndLeavesThePersonsSpacingAlone()
     {
