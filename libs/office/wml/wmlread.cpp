@@ -1594,6 +1594,13 @@ CompatOptions readCompatOptions(const QByteArray &settings)
         if (ok && n > 0) o.consecutiveHyphenLimit = std::min(n, 1000);
     }
     o.doNotHyphenateCaps = isOn(tree.child(tree.root(), "doNotHyphenateCaps"));
+    for (const char *name : {"drawingGridHorizontalSpacing", "drawingGridVerticalSpacing"}) {
+        const int spacing = tree.child(tree.root(), name);
+        if (spacing < 0 || o.gridSpacing > 0) continue;
+        bool ok = false;
+        const qint64 twips = tree.val(spacing).toLongLong(&ok);
+        if (ok && twips > 0) o.gridSpacing = int(std::clamp<qint64>(twips, kMinGridTwips, kMostGridTwips));
+    }
     const int compat = tree.child(tree.root(), "compat");
     if (compat < 0) return o;
     auto on = [&](const char *name) { return isOn(tree.child(compat, name)); };

@@ -921,6 +921,9 @@ public:
     void setModified(bool modified);
     // The settings of the file the program reads.
     int defaultTabStop() const { return m_wml.defaultTabStop; }
+    // The drawing grid's unit in points, when the document has its own (the settings' w:drawingGridHorizontalSpacing, or one set here); 0 when it has none. One step of the history.
+    double gridSpacing() const { return m_last.gridSpacing / 20.0; }
+    void setGridSpacing(double points);
     // The distance of the default tab stops, in points (1 to 1584): the settings' w:defaultTabStop. One step of the history.
     void setDefaultTabStop(double points);
     const office::Theme *theme() const { return m_wml.hasTheme ? &m_wml.theme : nullptr; }
@@ -934,6 +937,7 @@ public:
 
 Q_SIGNALS:
     void sectionsChanged();
+    void gridSpacingChanged();   // the document's drawing grid unit is another (set, undone, or redone)
     // A header or footer story was edited (by a step, an undo, or a redo).
     void headerFooterChanged(QTextDocument *story);
     // A footnote's story was edited (by a step, an undo, or a redo).
@@ -1172,7 +1176,7 @@ private:
     bool m_forcedDirty = false;
     bool m_wasModified = false;
     QString m_pageColorAtOpen;                                         // the file's page color ("RRGGBB") when it was read
-    int m_hyphenZoneAtOpen = 360, m_hyphenLimitAtOpen = 0, m_defaultTabAtOpen = 720;
+    int m_hyphenZoneAtOpen = 360, m_hyphenLimitAtOpen = 0, m_defaultTabAtOpen = 720, m_gridAtOpen = 0, m_gridSeen = 0;
     bool m_noHyphenCapsAtOpen = false;
     bool m_bookFold = false, m_bookFoldAtOpen = false;                 // book fold printing (the document's, kept in its settings; not a step of the history), and what the file had
     int m_bookFoldSheets = 0, m_bookFoldSheetsAtOpen = 0;

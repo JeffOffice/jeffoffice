@@ -405,6 +405,14 @@ QByteArray settingsWithBookFoldPrinting(const QByteArray &settings, bool on)
     return settingsWithFlag(settings, "bookFoldPrinting", on, afterBookFold(true));
 }
 
+QByteArray settingsWithDrawingGrid(const QByteArray &settings, int twips)
+{
+    const QVector<QByteArray> after = afterBookFold(false);   // (it starts with the two spacings, horizontal first)
+    const QByteArray value = QByteArray::number(std::clamp(twips, kMinGridTwips, kMostGridTwips));
+    const QByteArray vertical = settingsWithFlag(settings, "drawingGridVerticalSpacing", true, after.mid(2), value);
+    return settingsWithFlag(vertical, "drawingGridHorizontalSpacing", true, after.mid(1), value);
+}
+
 QByteArray settingsWithBookFoldPrintingSheets(const QByteArray &settings, int sheets)
 {
     return settingsWithFlag(settings, "bookFoldPrintingSheets", sheets > 0, afterBookFold(false), QByteArray::number(sheets));

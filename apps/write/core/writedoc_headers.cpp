@@ -551,6 +551,16 @@ void WriteDoc::setDefaultTabStop(double points)
     setSectionProps(sectionCount() - 1, last);
 }
 
+void WriteDoc::setGridSpacing(double points)
+{
+    if (!std::isfinite(points)) return;
+    const int twips = std::clamp(int(std::lround(std::clamp(points, 1.0, 720.0) * 20)), office::wml::kMinGridTwips, office::wml::kMostGridTwips);
+    if (twips == m_last.gridSpacing) return;
+    SectionProps last = m_last;
+    last.gridSpacing = twips;
+    setSectionProps(sectionCount() - 1, last);
+}
+
 void WriteDoc::setHyphenateCaps(bool on)
 {
     if (m_flow->hyphenateCaps == on) return;
@@ -829,6 +839,7 @@ void WriteDoc::writeHeaderParts(office::wml::Document *out)
     if (const int zone = int(std::lround(m_flow->hyphenZone * 20)); zone != m_hyphenZoneAtOpen)
         changeSetting([zone](const QByteArray &settings, bool) { return settingsWithHyphenationZone(settings, zone); }, zone != 360);
     if (m_wml.defaultTabStop != m_defaultTabAtOpen) changeSetting([twips = m_wml.defaultTabStop](const QByteArray &settings, bool) { return settingsWithDefaultTabStop(settings, twips); }, true);
+    if (m_last.gridSpacing > 0 && m_last.gridSpacing != m_gridAtOpen) changeSetting([twips = m_last.gridSpacing](const QByteArray &settings, bool) { return settingsWithDrawingGrid(settings, twips); }, true);
     if (!m_flow->hyphenateCaps != m_noHyphenCapsAtOpen) changeSetting(settingsWithDoNotHyphenateCaps, !m_flow->hyphenateCaps);
     if (m_flow->hyphenLimit != m_hyphenLimitAtOpen)
         changeSetting([limit = m_flow->hyphenLimit](const QByteArray &settings, bool) { return settingsWithConsecutiveHyphenLimit(settings, limit); }, m_flow->hyphenLimit > 0);
