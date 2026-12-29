@@ -1216,6 +1216,64 @@ private Q_SLOTS:
         QCOMPARE(fonts(*again), after);
     }
 
+    // A font list with little room left. The styles that keep their font share one new font. Where the first cell format needs a new font too, that is one more, and with no room for both the
+    // change is refused as a whole, and no style is left with Normal's new font.
+    void normalWithLittleRoomForFontsIsChangedWholeOrNotAtAll_data()
+    {
+        QTest::addColumn<int>("room");
+        QTest::addColumn<bool>("boldBase");   // (the first cell format has a font of its own)
+        QTest::addColumn<bool>("changed");
+        QTest::newRow("none") << 0 << false << false;
+        QTest::newRow("one, for two styles") << 1 << false << true;
+        QTest::newRow("one, and the first cell format needs it") << 1 << true << false;
+        QTest::newRow("two, and the first cell format needs one") << 2 << true << true;
+        QTest::newRow("one, the first cell format needs it, and no cell has the styles") << 1 << true << false;
+    }
+    void normalWithLittleRoomForFontsIsChangedWholeOrNotAtAll()
+    {
+        QFETCH(int, room);
+        QFETCH(bool, boldBase);
+        QFETCH(bool, changed);
+        const QByteArray plain = "numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"", bold = "numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\"";
+        QByteArray styles = stylesWith("<xf " + plain + "/><xf " + plain + "/><xf " + plain + "/>",
+                                       "<xf " + (boldBase ? bold : plain) + " xfId=\"0\"/><xf " + plain + " xfId=\"1\"/><xf " + plain + " xfId=\"2\"/>",
+                                       "<cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/><cellStyle name=\"Mine\" xfId=\"1\"/><cellStyle name=\"Yours\" xfId=\"2\"/>");
+        QByteArray more;
+        for (qint64 i = 2; i < jp::office::sheet::kMaxFonts - room; ++i) more += "<font><sz val=\"11\"/><name val=\"F" + QByteArray::number(i) + "\"/></font>";
+        styles.replace("</fonts>", more + "</fonts>");
+        const bool used = !QByteArray(QTest::currentDataTag()).contains("no cell");
+        EditWindow e;
+        QVERIFY(e.open(used ? bookOfFormats(styles, 3) : buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\"><v>1</v></c></row>"))}, QByteArray(), QString(), QString(), styles)));
+        QVERIFY(e.settle());
+        CrunchWindow &w = e.win.w;
+        auto count = [&w] {
+            auto hold = w.workbookLoader().hold();
+            return qint64(w.loaded()->book->styles().fonts.size());
+        };
+        QCOMPARE(count(), jp::office::sheet::kMaxFonts - room);
+        auto fonts = [&] {   // (the first cell's, those of the two styles, and the workbook's)
+            QStringList list{fontAt(e.win, QStringLiteral("A1"))};
+            auto hold = w.workbookLoader().hold();
+            const jp::office::sheet::Styles &st = w.loaded()->book->styles();
+            for (const int style : {1, 2}) list << fontText(st, st.font(st.styleXfs[style].font));
+            hold.reset();
+            return list << baseFont(e.win);
+        };
+        const QString had = QStringLiteral("Calibri 11"), now = QStringLiteral("Arial 8"), heavy = boldBase ? QStringLiteral(" bold") : QString();
+        const QStringList before{had + heavy, had, had, had}, after{now + heavy, had, had, now};
+        QCOMPARE(fonts(), before);
+        FormatChange c;
+        c.fontName = QStringLiteral("Arial");
+        c.fontSize = 8;
+        const auto out = w.session()->modifyCellStyle(QStringLiteral("Normal"), c);
+        QVERIFY(e.settle());
+        QCOMPARE(fonts(), changed ? after : before);
+        QCOMPARE(out.ok, changed);
+        QCOMPARE(out.problem.isEmpty(), changed);
+        QCOMPARE(w.undoStack()->count(), changed ? 1 : 0);
+        if (!changed) QCOMPARE(count(), jp::office::sheet::kMaxFonts - room);   // (a refused change leaves no font behind)
+    }
+
     // Files whose Normal is not where it usually is: not the first style, with no number, with a font that is not the first, and not the style of the first cell format.
     void theFirstCellFormatSaysWhatNormalChanges_data()
     {
