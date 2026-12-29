@@ -486,6 +486,43 @@ private Q_SLOTS:
         e.take();
     }
 
+    // Many columns in a room that does not divide into them: each column's left edge is where the page has it (the columns are not whole pixels, and a pitch cut to one drifts by
+    // nearly a pixel for each column across). (This compares drawn positions of text.)
+    void theColumnsOfAWideBoxAreWhereThePageHasThem()
+    {
+        QWidget host;
+        host.resize(1000, 200);
+        const QRect frame(10, 10, 934, 60);   // (a room of 918 pixels: 8 columns of 100.75 and 7 gaps of 16)
+        const ShapeTextLook look = columnLook(8);
+        const double k = 96.0 / 72.0;
+        const double pitch = (918 - look.columnGap * k * 7) / 8 + look.columnGap * k;
+        ShapeTextEdit e(&host);
+        // (Words are added until the page has lines in the eighth column.)
+        for (int words = 8; words < 120; words += 4) {
+            QString text;
+            for (int i = 0; i < words; ++i) text += QStringLiteral("abcdefghijklmn ");
+            e.begin(columnStory(text), frame, look);
+            const QVector<StoryLayout::LineInfo> page = pageLinesFor(e, look, frame);
+            if (page.isEmpty() || page.last().rect.x() * k < pitch * 6.5) {
+                e.take();
+                continue;
+            }
+            QCOMPARE(e.columnsInUse(), 8);
+            const QVector<ShapeTextEdit::DrawnLine> mine = e.drawnLines();
+            QCOMPARE(mine.size(), page.size());
+            int widest = 0;
+            for (int i = 0; i < page.size(); ++i) {
+                QCOMPARE(mine[i].docPos, page[i].docPos);
+                QVERIFY2(std::abs(mine[i].origin.x() - page[i].rect.x() * k) <= 1.0, qPrintable(QStringLiteral("line %1 (column %2) across: %3 vs %4").arg(i).arg(mine[i].column).arg(mine[i].origin.x()).arg(page[i].rect.x() * k)));
+                widest = std::max(widest, mine[i].column);
+            }
+            QCOMPARE(widest, 7);
+            e.take();
+            return;
+        }
+        QFAIL("the page never set words in the eighth column");
+    }
+
     // Ordinary words (several to a line): the editor breaks its lines where the page does, in a box of one column and in one of two. Each column's room holds three and a half
     // words, so that no line is a near thing, and the insets are wide: the room is much narrower than the box.
     void ordinaryWordsBreakWhereThePageBreaks_data()

@@ -495,10 +495,10 @@ int ShapeTextEdit::columnWidthFor(int availWidth) const
 
 // Lays the whole story out as the page does (the same layout routine, over the same room: the columns' count and space) and works out, for each column the page puts lines in, which
 // of the story's own lines it begins with and where the page has it, so that the editor draws each column's lines there. Done again only when what it depends on is different.
-void ShapeTextEdit::planColumns(int columnWidth, double availHeight)
+void ShapeTextEdit::planColumns(int roomWidth, double availHeight)
 {
     const double k = m_look.zoom * 96.0 / 72.0;
-    const QString key = QStringLiteral("%1/%2/%3/%4/%5/%6").arg(m_story->revision()).arg(columnWidth).arg(availHeight).arg(m_look.columns).arg(m_look.columnGap).arg(int(m_look.anchor));
+    const QString key = QStringLiteral("%1/%2/%3/%4/%5/%6").arg(m_story->revision()).arg(roomWidth).arg(availHeight).arg(m_look.columns).arg(m_look.columnGap).arg(int(m_look.anchor));
     if (key == m_planKey) return;
     m_planKey = key;
     m_cuts.clear();
@@ -519,9 +519,10 @@ void ShapeTextEdit::planColumns(int columnWidth, double availHeight)
     if (!qFuzzyCompare(m_look.zoom, 1.0)) mapSizes(&words, [this](double v) { return unscaled(v); });
     const int n = std::max(1, m_look.columns);
     const double gapPx = std::max(0.0, m_look.columnGap) * k;
-    m_columnPitch = columnWidth + gapPx;
+    // (The page's columns are not whole pixels: each one's place is the fraction's, and is rounded only where a line is put.)
+    m_columnPitch = std::max(1.0, (roomWidth - gapPx * (n - 1)) / n) + gapPx;
     FrameSpec spec;
-    spec.size = QSizeF((columnWidth * n + gapPx * (n - 1)) / k, std::max(1.0, availHeight) / k);
+    spec.size = QSizeF(std::max(1.0, double(roomWidth)) / k, std::max(1.0, availHeight) / k);
     spec.insets = QMarginsF();
     spec.columns = n;
     spec.gap = std::max(0.0, m_look.columnGap);
@@ -542,7 +543,7 @@ void ShapeTextEdit::planColumns(int columnWidth, double availHeight)
         ColumnCut cut;
         cut.column = column;
         cut.top = top;
-        cut.dx = column * m_columnPitch;
+        cut.dx = std::round(column * m_columnPitch);
         cut.dy = std::round(li.baseline * k - (top + ql.ascent()));   // (a column's lines are on whole pixels, as Qt puts a line)
         if (!m_cuts.isEmpty() && cut.top <= m_cuts.last().top) continue;
         m_cuts << cut;
@@ -651,7 +652,7 @@ void ShapeTextEdit::refit()
     }
     if (m_own && columnsOn()) {
         // (Each column's lines are drawn where the page has them, from the top of the words' room: the anchor is in the page's lines.)
-        if (inColumns) planColumns(availWidth, avail);
+        if (inColumns) planColumns(roomWidth, avail);
         else m_cuts.clear();
         m_turnOrigin = QPointF(left, m_cuts.isEmpty() ? qRound(in.top() + offset + m_lineShift) : qRound(in.top()));
         setViewportMargins(0, 0, 0, 0);

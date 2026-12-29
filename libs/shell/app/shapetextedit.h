@@ -173,7 +173,7 @@ private:
     // Whether the words are set in the page's columns (a box with several, whose words wrap, and are not turned); and, as of the last fit, whether they are short enough to be.
     bool columnsOn() const { return m_look.columns > 1 && m_look.wrap && m_look.env && !turned(); }
     int columnWidthFor(int availWidth) const;
-    void planColumns(int columnWidth, double availHeight);
+    void planColumns(int roomWidth, double availHeight);
     bool atColumns(const QPointF &own, QPointF *story) const;
     bool turned() const { return m_look.quarterTurns == 1 || m_look.quarterTurns == 3; }
     QTransform turnTransform() const;   // the turned words' own place to the editor's pixels
