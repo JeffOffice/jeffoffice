@@ -30,6 +30,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QElapsedTimer>
+#include <QHash>
 #include <algorithm>
 #include <functional>
 #include <vector>
@@ -1474,6 +1475,57 @@ QStringList checkCommandIcons(Adapter &app)
     return fails;
 }
 
+// Only with JO_RIBBON_HINTLOG set (issue 548): on every event a ribbon group or a folded group's button gets, its size hint is read; when it differs from the one read at the last event, the old and new hint, the font, the label's fractional advance, and the events around the change go to stderr.
+namespace {
+class RibbonHintLog : public QObject {
+public:
+    RibbonHintLog() { qApp->installEventFilter(this); }
+    ~RibbonHintLog() override { qApp->removeEventFilter(this); }
+    static bool wanted() { return qEnvironmentVariableIsSet("JO_RIBBON_HINTLOG"); }
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        auto *w = qobject_cast<QWidget *>(o);
+        if (!w || e->type() == QEvent::Paint || e->type() == QEvent::Timer || e->type() == QEvent::MetaCall) return false;
+        auto *g = qobject_cast<jp::RibbonGroup *>(w);
+        auto *b = qobject_cast<QToolButton *>(w);
+        if (b && !b->property("ribbonCollapsedGroup").toBool()) b = nullptr;
+        if (!g && !b) return false;
+        Rec &r = m_recs[w];
+        if (r.events.isEmpty()) connect(w, &QObject::destroyed, this, [this, w] { m_recs.remove(w); });
+        const int hint = w->sizeHint().width();
+        if (r.hint >= 0 && hint != r.hint) {
+            QFont cf = w->font();
+            cf.setPointSizeF(cf.pointSizeF() * 0.74);
+            cf.setWeight(QFont::DemiBold);
+            cf.setLetterSpacing(QFont::PercentageSpacing, 108);
+            const QString text = (g ? g->title() : b->text()).toUpper();
+            const QFontMetricsF fm(cf);
+            qWarning("HINTCHANGE %s '%s' %d -> %d; font %s (%s, %g pt, px %d, weight %d, hinting %d, resolve %u); caption %g (int %d), x %g; polished %d, visible %d, width %d; events before: %s; now %d",
+                     g ? "group" : "button", qPrintable(text), r.hint, hint, qPrintable(w->font().toString()), qPrintable(QFontInfo(w->font()).family()), QFontInfo(w->font()).pointSizeF(), QFontInfo(w->font()).pixelSize(),
+                     w->font().weight(), int(w->font().hintingPreference()), unsigned(w->font().resolveMask()), fm.horizontalAdvance(text), QFontMetrics(cf).horizontalAdvance(text),
+                     QFontMetricsF(w->font()).horizontalAdvance(QLatin1Char('x')), int(w->testAttribute(Qt::WA_WState_Polished)), int(w->isVisible()), w->width(), qPrintable(eventNames(r.events)), int(e->type()));
+        }
+        r.hint = hint;
+        r.events << int(e->type());
+        if (r.events.size() > 6) r.events.removeFirst();
+        return false;
+    }
+
+private:
+    struct Rec {
+        int hint = -1;
+        QList<int> events;
+    };
+    static QString eventNames(const QList<int> &t)
+    {
+        QStringList out;
+        for (int v : t) out << QString::number(v);
+        return out.join(QLatin1Char(','));
+    }
+    QHash<QWidget *, Rec> m_recs;
+};
+}
+
 // What names a one-pixel shortfall next time: what the widget wants (hint and least), what the tab's layout kept for it, the sum of what the layout holds against the room, the pixel ratio, and the font's measured height.
 static QString layoutFacts(const jp::RibbonTab *tab, const QWidget *w)
 {
@@ -1504,6 +1556,7 @@ QStringList checkRibbonLayout(Adapter &app)
     // The look a person has: the Fusion style and the program's style sheet (as each app's main() sets them), whatever platform the test runs on, at the system font and at larger ones
     // (desktops differ), at three widths, and once right to left. The program's own settings come back at the end, even if the check throws.
     LookGuard guard;
+    std::unique_ptr<RibbonHintLog> hintLog(RibbonHintLog::wanted() ? new RibbonHintLog : nullptr);
     PseudoLanguage pseudo;   // (only with JP_PSEUDO_LONGER: every text longer by that many percent)
     qInfo("ribbon layout: platform %s, style %s, font %s %g", qPrintable(QGuiApplication::platformName()), qPrintable(guard.style()), qPrintable(guard.font().family()), guard.font().pointSizeF());
     QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
