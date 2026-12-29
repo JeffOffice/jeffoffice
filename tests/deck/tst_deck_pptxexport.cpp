@@ -1539,6 +1539,9 @@ private Q_SLOTS:
         QVERIFY2(unpack(deck::exportPresentation(*d, &err), &e, &why), qPrintable(why));
         const QString anew = QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")));
         QVERIFY2(anew.contains(QLatin1String("<a:buAutoNum type=\"arabicPeriod\"/>")) && !anew.contains(QLatin1String("strange")), qPrintable(anew.left(2500)));
+        // (a scheme of the standard that is drawn here as plain numbers is still written as the file has it)
+        QCOMPARE(jp::deck::knownNumberingScheme(QStringLiteral("circleNumDbPlain")), QStringLiteral("circleNumDbPlain"));
+        QCOMPARE(jp::deck::knownNumberingScheme(QStringLiteral("alphaLcPlain")), QStringLiteral("arabicPeriod"));
     }
 
     // A picture bullet of a level is known to be there and stays in the file as it is when another level changes (the picture is not drawn).
