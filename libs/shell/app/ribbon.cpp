@@ -766,6 +766,9 @@ int RibbonTab::collapsedCount() const { return int(std::count(m_collapsed.begin(
 void RibbonTab::resizeEvent(QResizeEvent *e)
 {
     QWidget::resizeEvent(e);
+    // A resize places every group anew: a width announced before, whose notice did not stick (the group was folded away at that moment, or its hint read another width for a while), is announced again.
+    for (RibbonGroup *g : std::as_const(m_groups)) g->setProperty("ribbonAnnounced", -1);
+    for (QToolButton *b : std::as_const(m_buttons)) b->setProperty("ribbonAnnounced", -1);
     relayout();
 }
 
