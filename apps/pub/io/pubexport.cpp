@@ -836,6 +836,7 @@ private:
     // `style` is the paragraph style's character settings: bold and italic
     // in a run switch the style's own on or off, as Publisher reads them.
     QVector<B> charBlocks(const QTextCharFormat &f, const QTextCharFormat &style = QTextCharFormat());
+    quint32 languageNumber(const QTextCharFormat &f, const QTextCharFormat &style);
     QVector<B> paraBlocks(const QTextBlock &b);
     // Named paragraph styles after Normal that the publication's text uses,
     // in the style sheet's order (from 1).
@@ -921,8 +922,24 @@ private:
     // (payload its date kind, format number, language and format).
     struct Token { int story; quint32 pos, len; int kind; QByteArray payload; };
     QVector<Token> m_tokens;
+    QHash<QString, quint32> m_languageNumbers;   // by tag, as looked up (a tag the table does not have as it is written takes a search)
     QHash<int, int> m_chainLength;   // text id -> boxes in its chain
 };
+
+// The number of the run's language: the one the file it came from has, while the run still has the language of that number, else the table's. A language with no number, and none near it, has US
+// English's: a run can't do without one.
+quint32 PubWriter::languageNumber(const QTextCharFormat &f, const QTextCharFormat &style)
+{
+    if (f.hasProperty(tp::LanguageNumber)) {
+        const quint32 kept = quint32(f.intProperty(tp::LanguageNumber));
+        if (dict::languageOfCode(kept) == f.stringProperty(tp::Language)) return kept;
+    }
+    const QString tag = f.hasProperty(tp::Language) ? f.stringProperty(tp::Language) : style.stringProperty(tp::Language);
+    const auto known = m_languageNumbers.constFind(tag);
+    if (known != m_languageNumbers.constEnd()) return *known;
+    const quint32 number = dict::languageCode(tag);
+    return *m_languageNumbers.insert(tag, number ? number : dict::languageCode(QString()));
+}
 
 QVector<B> PubWriter::charBlocks(const QTextCharFormat &f, const QTextCharFormat &style)
 {
@@ -933,9 +950,8 @@ QVector<B> PubWriter::charBlocks(const QTextCharFormat &f, const QTextCharFormat
     if (italic) p << flag(0x03, 0x0a);
     double size = f.hasProperty(QTextFormat::FontPointSize) ? f.fontPointSize() : 0;
     if (size > 0) p << u32(0x0c, quint32(emu(size)), 0x22);
-    // Every run keeps the number of its language, here and as property 0x3E (US English in each file with none set). A language with no number, and none near it, has US English's: the run can't do without one.
-    const quint32 known = dict::languageCode(f.hasProperty(tp::Language) ? f.stringProperty(tp::Language) : style.stringProperty(tp::Language));
-    const quint32 language = known ? known : dict::languageCode(QString());
+    // Every run keeps the number of its language, here and as property 0x3E (US English in each file with none set).
+    const quint32 language = languageNumber(f, style);
     p << u32(0x12, language, 0x22);
     QString family;
     const QStringList fams = f.fontFamilies().toStringList();

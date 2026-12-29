@@ -155,6 +155,8 @@ private Q_SLOTS:
     void pubWriterSpotAndScaling();
     void pubPreviewAndLanguages();
     void pubKeepsEveryLanguage();
+    void pubKeepsTheLanguageNumbersOfItsFile();
+    void changeTemplateKeepsTheLanguageOfText();
     void languageCodesGoBothWays();
     void pubRightToLeft();
     void pubDashStylesRoundTrip();

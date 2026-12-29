@@ -73,6 +73,7 @@ enum : int {
     ContextualAlts,                              // int: 0 default, 1 on, 2 off (the font's contextual alternates, calt)
     InlineHangBelow,                             // double: layout only, how far (points, -1000 to 1000) the run's inline object hangs below its line's baseline (an equation's descent; a raised object, a negative number); only a program that sets such an object writes it
     AutoLanguage,                                // bool: the run's Language was set by the program's own guess of the language as the text is typed, not by the person (never written to a file; a language the person sets takes it away)
+    LanguageNumber,                              // int: the number a .pub file has for the run's language, where dict::languageCode gives another for its Language, or it has none (no language is known by the number). It counts only while the Language is the one the number gives
 
     // block
     StyleName = QTextFormat::UserProperty + 100, // QString paragraph style

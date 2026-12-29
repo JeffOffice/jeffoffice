@@ -743,8 +743,11 @@ public:
         }
         if (p["jp:tracking"]) cf.setProperty(tp::Tracking, p["jp:tracking"]->getDouble());
         if (p["jp:language-code"]) {
-            const QString language = dict::languageOfCode(quint32(p["jp:language-code"]->getInt()));
+            const int number = p["jp:language-code"]->getInt();
+            const QString language = dict::languageOfCode(quint32(number));
             if (!language.isEmpty()) cf.setProperty(tp::Language, language);
+            // (a number that is not known, or one of several for the same language, is kept as it is: a save writes it again)
+            if (language.isEmpty() || dict::languageCode(language) != quint32(number)) cf.setProperty(tp::LanguageNumber, number);
         }
         m_span = cf;
         m_spanColorDefault = p["jp:color-default"] != nullptr;
