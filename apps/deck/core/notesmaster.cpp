@@ -176,11 +176,18 @@ QString themeColorXml(const QString &ref)
 
 QString knownNumberingScheme(const QString &name)
 {
-    static const QStringList kinds{QStringLiteral("arabic"), QStringLiteral("alphaLc"), QStringLiteral("alphaUc"), QStringLiteral("romanLc"), QStringLiteral("romanUc")};
-    static const QStringList ends{QStringLiteral("Period"), QStringLiteral("ParenR"), QStringLiteral("ParenBoth"), QStringLiteral("Plain")};
-    for (const QString &k : kinds)
-        for (const QString &e : ends)
-            if (name == k + e) return name;
+    // (every scheme the standard names, so that one this program draws as plain numbers is still written as the file has it)
+    static const char *const kSchemes[] = {
+        "alphaLcParenBoth", "alphaUcParenBoth", "alphaLcParenR", "alphaUcParenR", "alphaLcPeriod", "alphaUcPeriod",
+        "arabicParenBoth", "arabicParenR", "arabicPeriod", "arabicPlain", "romanLcParenBoth", "romanUcParenBoth",
+        "romanLcParenR", "romanUcParenR", "romanLcPeriod", "romanUcPeriod", "circleNumDbPlain", "circleNumWdBlackPlain",
+        "circleNumWdWhitePlain", "arabicDbPeriod", "arabicDbPlain", "ea1ChsPeriod", "ea1ChsPlain", "ea1ChtPeriod",
+        "ea1ChtPlain", "ea1JpnChsDbPeriod", "ea1JpnKorPlain", "ea1JpnKorPeriod", "arabic1Minus", "arabic2Minus",
+        "hebrew2Minus", "thaiAlphaPeriod", "thaiAlphaParenR", "thaiAlphaParenBoth", "thaiNumPeriod", "thaiNumParenR",
+        "thaiNumParenBoth", "hindiAlphaPeriod", "hindiNumPeriod", "hindiNumParenR", "hindiAlpha1Period",
+    };
+    for (const char *k : kSchemes)
+        if (name == QLatin1String(k)) return name;
     return QStringLiteral("arabicPeriod");
 }
 
