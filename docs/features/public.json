@@ -1595,8 +1595,9 @@
          "text": "ae3f39d68de9d0ab9c9c08d35dc4a1662dec29d26aeb5deed571d5e80bb17c1f"
         },
         {
-         "status": "partly",
-         "text": "65b9f13b7ae6643cdd10725e26832ef32770aa5a14d01f7ddcfb2d5ee1a2c7f4"
+         "hide_soon": true,
+         "status": "done",
+         "text": "c6393088cd2ac1e0f7aeab0511a169357d132f65cfe325563f30d4849d7dbf9a"
         }
        ]
       },
@@ -3141,7 +3142,7 @@
         },
         {
          "status": "partly",
-         "text": "ca96b83c4aa0f66aca9bccc9ecaf5f2442e2a7cbd9c816699a2f583ba04d1c8d"
+         "text": "147b9cd7c3c391abb6871a1257b98110719bf20076b52a24ab50d4dde1eee626"
         }
        ]
       },
@@ -3974,7 +3975,7 @@
         },
         {
          "status": "partly",
-         "text": "2d0b5ef56bcfd97f6750814f946c01bde3e49942e3cc2169588ee44ca36392fe"
+         "text": "757a60379ba0644639515335e29b2ee696959403ecae6869834524fbd855fa71"
         },
         {
          "hide_soon": true,
@@ -9601,6 +9602,18 @@
     "fr": ""
    }
   },
+  "147b9cd7c3c391abb6871a1257b98110719bf20076b52a24ab50d4dde1eee626": {
+   "drop": false,
+   "en": "Link a shape, picture, text box, or words of text to the next, previous, first, or last slide, a numbered slide, the end of the show, a file, a web address, or an email address, on click. Links are saved in `.pptx` and `.odp` files. Play a sound on click.",
+   "es": "Enlace una forma, imagen, cuadro de texto o palabras de un texto con la diapositiva siguiente, anterior, primera o última, una diapositiva numerada, el final de la presentación, un archivo, una dirección web o una dirección de correo electrónico, al hacer clic. Los vínculos se guardan en archivos `.pptx` y `.odp`. Reproduzca un sonido al hacer clic.",
+   "fr": "Liez une forme, une image, une zone de texte ou des mots à la diapositive suivante, précédente, première ou dernière, à une diapositive numérotée, à la fin du diaporama, à un fichier, à une adresse web ou à une adresse e-mail, au clic. Les liens sont enregistrés dans les fichiers `.pptx` et `.odp`. Lancez un son au clic.",
+   "soon": {
+    "drop": false,
+    "en": "Run a program from a link or action",
+    "es": "Ejecutar un programa desde un vínculo o una acción",
+    "fr": "Exécution d’un programme depuis un lien ou une action"
+   }
+  },
   "14b05def81c02b46f47356e6decf67733b0880ea60f43b2862a142d08e2895ba": {
    "drop": false,
    "en": "Free and open source (GPL-3.0): no license fee, no subscription, no account or sign-in, and nothing that has to be online.",
@@ -11567,18 +11580,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "2d0b5ef56bcfd97f6750814f946c01bde3e49942e3cc2169588ee44ca36392fe": {
-   "drop": false,
-   "en": "In Notes Master view, drag the slide image, notes body, header, date, footer, and page number to move or size them, set Header, Date, Footer, and Slide Number, Background Color, and Reset Layout, and edit the text style of each of 9 levels. Changes reach the Notes Page view, printed notes pages, and PDF, and are kept in `.pptx` and `.odp` files.",
-   "es": "En la vista patrón de notas, arrastre la imagen de la diapositiva, el cuerpo de las notas, el encabezado, la fecha, el pie y el número de página para moverlos o cambiar su tamaño, defina Encabezado, Fecha, Pie y Número de diapositiva, Color de fondo y Restablecer diseño, y edite el estilo de texto de cada uno de los 9 niveles. Los cambios llegan a la vista de página de notas, a las páginas de notas impresas y al PDF, y se conservan en archivos `.pptx` y `.odp`.",
-   "fr": "En mode masque des notes, faites glisser l’image de la diapositive, le corps des notes, l’en-tête, la date, le pied de page et le numéro de page pour les déplacer ou les redimensionner, définissez En-tête, Date, Pied de page et Numéro de diapositive, Couleur d’arrière-plan et Rétablir la mise en page, et modifiez le style de texte de chacun des 9 niveaux. Les changements atteignent la page de notes, les pages de notes imprimées et le PDF, et sont conservés dans les fichiers `.pptx` et `.odp`.",
-   "soon": {
-    "drop": false,
-    "en": "Level bullets in the notes master, and `.odp` files keeping notes text styles",
-    "es": "Viñetas de nivel en el patrón de notas y estilos de texto de notas conservados en archivos `.odp`",
-    "fr": "Puces de niveau dans le masque des notes et styles de texte des notes conservés dans les fichiers `.odp`"
    }
   },
   "2d2a76510b66df890c1da6fdba8146aae6315769bb7c2c56664edb23e7af0038": {
@@ -16105,18 +16106,6 @@
     "fr": ""
    }
   },
-  "65b9f13b7ae6643cdd10725e26832ef32770aa5a14d01f7ddcfb2d5ee1a2c7f4": {
-   "drop": false,
-   "en": "Choose in Properties whether a picture moves and sizes with cells, moves but does not size, or does neither, and whether it prints.",
-   "es": "Elija en Propiedades si una imagen se mueve y cambia de tamaño con las celdas, solo se mueve, o ninguna de las dos, y si se imprime.",
-   "fr": "Choisissez dans Propriétés si une image se déplace et se redimensionne avec les cellules, se déplace sans se redimensionner, ou ne fait ni l’un ni l’autre, et si elle s’imprime.",
-   "soon": {
-    "drop": false,
-    "en": "Locked pictures, and a picture as a cell fill or sheet background",
-    "es": "Imágenes bloqueadas, y una imagen como relleno de celda o fondo de la hoja",
-    "fr": "Images verrouillées, et image en remplissage de cellule ou en arrière-plan de la feuille"
-   }
-  },
   "65cdb4b49780cae017699418de71a933db379c0718c5b873cf51a9fc945e2fbd": {
    "drop": false,
    "en": "Transitions, including Morph, play when moving forward onto a slide; `Esc` during one stops it.",
@@ -17363,6 +17352,18 @@
     "en": "Fonts stored inside `.pub` files, and page numbering of sections after the first",
     "es": "Fuentes almacenadas dentro de archivos `.pub` y numeración de páginas de las secciones posteriores a la primera",
     "fr": "Polices stockées dans les fichiers `.pub` et numérotation des pages des sections après la première"
+   }
+  },
+  "757a60379ba0644639515335e29b2ee696959403ecae6869834524fbd855fa71": {
+   "drop": false,
+   "en": "Open Notes Master view to see the notes page with its slide image, notes body, header, date, footer, and slide number. Drag each to move it or by its corner to size it, set the header, date, footer, and slide number, and change the background color. Change the text style of each of the 9 levels, including size, font, color, indent, and bullet. Changes apply to the Notes Page view, printed notes pages, and the PDF, and are saved in `.pptx` files.",
+   "es": "Abra la vista Patrón de notas para ver la página de notas con su imagen de diapositiva, cuerpo de notas, encabezado, fecha, pie de página y número de diapositiva. Arrastre cada elemento para moverlo o por su esquina para cambiar su tamaño, defina el encabezado, la fecha, el pie de página y el número de diapositiva, y cambie el color de fondo. Cambie el estilo de texto de cada uno de los 9 niveles, incluidos tamaño, fuente, color, sangría y viñeta. Los cambios se aplican a la vista Página de notas, a las páginas de notas impresas y al PDF, y se guardan en archivos `.pptx`.",
+   "fr": "Ouvrez la vue Masque des notes pour voir la page de notes avec l’image de la diapositive, le corps des notes, l’en-tête, la date, le pied de page et le numéro de diapositive. Faites glisser chaque élément pour le déplacer ou par son coin pour le redimensionner, définissez l’en-tête, la date, le pied de page et le numéro de diapositive, et changez la couleur d’arrière-plan. Modifiez le style de texte de chacun des 9 niveaux, y compris la taille, la police, la couleur, le retrait et la puce. Les modifications s’appliquent à la vue Page de notes, aux pages de notes imprimées et au PDF, et sont enregistrées dans les fichiers `.pptx`.",
+   "soon": {
+    "drop": false,
+    "en": "Picture bullets and numbered lists as note level bullets",
+    "es": "Viñetas de imagen y listas numeradas como viñetas de nivel de notas",
+    "fr": "Puces image et listes numérotées comme puces des niveaux de notes"
    }
   },
   "757b8cf9bfab9a8f513d5f09b23b5f97e19b43736e9e95c09cf79d6baa139b40": {
@@ -22789,6 +22790,18 @@
     "fr": ""
    }
   },
+  "c6393088cd2ac1e0f7aeab0511a169357d132f65cfe325563f30d4849d7dbf9a": {
+   "drop": false,
+   "en": "Set a picture to move and size with cells, move but not size with cells, or neither. Lock the picture, choose whether it prints, and keep the lock on a protected sheet. The lock is saved in both file formats.",
+   "es": "Configure una imagen para que se mueva y cambie de tamaño con las celdas, que se mueva pero no cambie de tamaño, o que no haga ninguna de las dos cosas. Bloquee la imagen y elija si se imprime; el bloqueo se mantiene en una hoja protegida y se guarda en ambos formatos de archivo.",
+   "fr": "Réglez une image pour qu’elle se déplace et se redimensionne avec les cellules, se déplace sans se redimensionner, ou ne fasse ni l’un ni l’autre. Verrouillez l’image et choisissez si elle s’imprime ; le verrouillage reste actif sur une feuille protégée et est enregistré dans les deux formats de fichier.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "c65bd5950db6c1212f881caf2abfeb1713d45489da3f484dc69e3f81ed109100": {
    "drop": false,
    "en": "Inserts shapes from a gallery on the Home and Insert tabs.",
@@ -23111,18 +23124,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "ca96b83c4aa0f66aca9bccc9ecaf5f2442e2a7cbd9c816699a2f583ba04d1c8d": {
-   "drop": false,
-   "en": "Link a shape, picture, text box, or words to the next, previous, first, last, last viewed, or a numbered slide, a custom show, the end of the show, a file, or a web or email address, on click or on pointing. Links are kept in `.pptx` and `.odp` files, and action buttons start with the link they are for.",
-   "es": "Vincule una forma, imagen, cuadro de texto o palabras a la diapositiva siguiente, anterior, primera, última, vista por última vez o numerada, a una presentación personalizada, al final de la presentación, a un archivo o a una dirección web o de correo, al hacer clic o al señalar. Los vínculos se conservan en archivos `.pptx` y `.odp`, y los botones de acción comienzan con el vínculo que les corresponde.",
-   "fr": "Liez une forme, une image, une zone de texte ou des mots à la diapositive suivante, précédente, première, dernière, vue en dernier ou numérotée, à un diaporama personnalisé, à la fin du diaporama, à un fichier ou à une adresse web ou e-mail, au clic ou au survol. Les liens sont conservés dans les fichiers `.pptx` et `.odp`, et les boutons d’action démarrent avec le lien qui leur correspond.",
-   "soon": {
-    "drop": false,
-    "en": "Run a program and play a sound as link actions",
-    "es": "Ejecutar un programa y reproducir un sonido como acciones de vínculo",
-    "fr": "Exécution d’un programme et lecture d’un son comme actions de lien"
    }
   },
   "ca97341d40b679810902a313aec995c33489621025232fca5dcf79abc1f7d0d0": {
