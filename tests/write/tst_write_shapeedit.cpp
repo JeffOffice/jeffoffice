@@ -186,7 +186,7 @@ public:
         int lines = 0, duringLines = 0, afterLines = 0;
         LinesMoved during, after;
     };
-    static LineOffsets measureLines(const QString &text, double sizePt, int anchor, double zoom)
+    static LineOffsets measureLines(const QString &text, double sizePt, int anchor, double zoom, int columns = 1)
     {
         LineOffsets out;
         WriteWindow w;
@@ -211,7 +211,9 @@ public:
         if (!w.view()->endShapeTextEdit(true)) return out;
         office::TextBodyOptions options = textBoxOptions(*doc, 0);
         options.anchor = anchor;
-        if (options.anchor != textBoxOptions(*doc, 0).anchor && !setTextBoxOptions(*doc, 0, options)) return out;
+        options.columns = columns;
+        if (columns > 1) options.columnSpacing = 10;
+        if ((options.anchor != textBoxOptions(*doc, 0).anchor || columns > 1) && !setTextBoxOptions(*doc, 0, options)) return out;
         w.view()->refresh();
         w.view()->selectPicture(0);
         const auto lineBands = [&w] {
@@ -672,6 +674,20 @@ private Q_SLOTS:
         // (One pixel for a line's baseline, two for the top of its letters: the editor and the page each put the letters on whole pixels, and the editor's are hinted, so a letter may be a row taller.)
         QVERIFY2(o.during.baseline <= 1 && o.during.top <= 2, qPrintable(QStringLiteral("a line moved %1 px (its letters' tops %2) when the words were typed in").arg(o.during.baseline).arg(o.during.top)));
         QVERIFY2(o.after.baseline <= 1 && o.after.top <= 2, qPrintable(QStringLiteral("a line moved %1 px (its letters' tops %2) when the words were put back").arg(o.after.baseline).arg(o.after.top)));
+    }
+
+    // A box of two columns: the editor sets the words in the same two columns the page does (a line in each, drawn in the same rows), and keeps them there when it ends.
+    void theWordsInTwoColumnsStayWhereThePageDrawsThemWhileTheyAreTypedIn()
+    {
+        // (Words so long that a line holds one and never two: the lines break the same way for the page and the editor in any typeface.)
+        QString wrapped;
+        for (int i = 0; i < 14; ++i) wrapped += QStringLiteral("Markmarkmark ");
+        const LineOffsets o = measureLines(wrapped, 16.0, 0, 1.0, 2);
+        qInfo("LINES write columns | %d rows (%d while typed in, %d after) | during baseline %d top %d | after baseline %d top %d", o.lines, o.duringLines, o.afterLines, o.during.baseline, o.during.top, o.after.baseline, o.after.top);
+        QVERIFY2(o.lines >= 3, "fewer than three lines of red words were drawn, or no editor opened");
+        QVERIFY2(o.duringLines == o.lines && o.afterLines == o.lines, "the rows of red words are not the page's while typed in or after");
+        QVERIFY2(o.during.baseline <= 1 && o.during.top <= 2, qPrintable(QStringLiteral("a line moved %1 px when the words were typed in").arg(o.during.baseline)));
+        QVERIFY2(o.after.baseline <= 1 && o.after.top <= 2, qPrintable(QStringLiteral("a line moved %1 px when the words were put back").arg(o.after.baseline)));
     }
 
     // A rectangle that says "resize shape to fit text", `height` points tall, in the window's first paragraph (the shape's size before any words).

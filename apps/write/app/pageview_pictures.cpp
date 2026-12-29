@@ -1728,6 +1728,8 @@ bool PageView::beginShapeTextEdit(const QString &typed)
     look.anchor = box.anchor == QLatin1String("ctr") ? Qt::AlignVCenter : box.anchor == QLatin1String("b") ? Qt::AlignBottom : Qt::AlignTop;
     look.wrap = box.wrap;
     look.autofit = box.autofit;
+    look.columns = box.columns;   // (the words are typed in the columns the page sets them in)
+    look.columnGap = box.columnGap;
     look.zoom = m_zoom;
     look.shape = info.textRoomPreset;   // (the words sit in the outline's text rectangle, as the page sets them)
     look.adj = info.textRoomAdj;
