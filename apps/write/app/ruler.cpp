@@ -285,7 +285,8 @@ void Ruler::mouseReleaseEvent(QMouseEvent *e)
 void Ruler::commit()
 {
     WriteDoc *doc = m_view->document();
-    if (!doc || m_view->editsBlockedAtSelection()) return;
+    if (!doc || m_view->editsBlockedAtParagraphs()) return;   // (indents and tabs change whole paragraphs)
+    if (m_view->partsOpen() && (m_drag == Marker::LeftMargin || m_drag == Marker::RightMargin)) return;   // (the margins are the page's: no part holds them)
     QTextCursor c = cursor();
     const double value = m_dragValue;
     // (The step is named for the marker pulled, as the tips of the markers name them.)
@@ -623,7 +624,7 @@ void VerticalRuler::mousePressEvent(QMouseEvent *e)
     if (e->button() != Qt::LeftButton) return;
     int page = -1;
     const Marker m = markerAt(e->position(), &page);
-    if (m == Marker::None || page < 0 || m_view->editsBlockedAtSelection()) return;
+    if (m == Marker::None || page < 0 || m_view->partsOpen() || m_view->editsBlockedAtSelection()) return;
     m_values = read(page);
     if (!m_values.valid) return;
     m_drag = m;
@@ -672,7 +673,7 @@ void VerticalRuler::mouseReleaseEvent(QMouseEvent *)
 void VerticalRuler::commit()
 {
     WriteDoc *doc = m_view->document();
-    if (!doc || m_view->editsBlockedAtSelection()) return;
+    if (!doc || m_view->partsOpen() || m_view->editsBlockedAtSelection()) return;
     const SectionSetup before = pageSetupOf(doc->sectionProps(m_values.section), doc->differentOddEven());
     SectionSetup after = before;
     const WriteDoc::StepName stepName(*doc, m_drag == Marker::TopMargin ? tr("Top Margin") : m_drag == Marker::BottomMargin ? tr("Bottom Margin") : m_drag == Marker::HeaderDistance ? tr("Header Distance") : tr("Footer Distance"));
