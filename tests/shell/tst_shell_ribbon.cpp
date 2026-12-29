@@ -2224,6 +2224,92 @@ private Q_SLOTS:
         QVERIFY2(b->width() >= b->sizeHint().width(), qPrintable(QStringLiteral("the button is %1 wide and wants %2").arg(b->width()).arg(b->sizeHint().width())));
     }
 
+    // A folded group's button wants one width for as long as its name, font, and style stay as they are, even when the system measures the same name wider a moment later: the layout never places it under what it wants.
+    void aFoldedButtonWantsOneWidthWhateverTheMeasureDoes()
+    {
+        struct Drift {
+            static int &calls() { static int n = 0; return n; }
+            static int next() { return calls()++; }
+            Drift() { calls() = 0; setRibbonMeasureHook(&next); }
+            ~Drift() { setRibbonMeasureHook(nullptr); calls() = 0; }
+        };
+        QWidget host;
+        auto *tab = new RibbonTab(&host);
+        auto *lay = new QVBoxLayout(&host);
+        lay->setContentsMargins(0, 0, 0, 0);
+        lay->addWidget(tab);
+        {
+            Drift drift;   // (every read of a name's width is a pixel wider than the one before)
+            for (int g = 0; g < 4; ++g) {
+                RibbonGroup *grp = tab->addGroup(QStringLiteral("Tools %1").arg(g + 1));
+                for (int i = 0; i < 4; ++i) {
+                    auto *a = new QAction(QStringLiteral("Command number %1").arg(i + 1), &host);
+                    QPixmap pix(16, 16);
+                    pix.fill(Qt::darkGray);
+                    a->setIcon(QIcon(pix));
+                    grp->addLarge(a);
+                }
+            }
+            tab->finish();
+            host.setFixedHeight(130);
+            host.setFixedWidth(500);
+            host.show();
+            QTRY_VERIFY(host.isVisible());
+            QTRY_VERIFY(tab->collapsedCount() > 0);
+            host.setFixedWidth(501);
+            QTRY_COMPARE(tab->width(), 501);
+            int folded = 0;
+            for (int i = 0; i < tab->groups().size(); ++i) {
+                if (!tab->isCollapsed(i)) continue;
+                ++folded;
+                QToolButton *b = tab->collapsedButton(i);
+                const int hint = b->sizeHint().width();
+                QCOMPARE(b->sizeHint().width(), hint);   // (read again: the same)
+                QCOMPARE(b->minimumSizeHint().width(), hint);
+                QTRY_VERIFY2(b->width() >= b->sizeHint().width(), qPrintable(QStringLiteral("the button is %1 wide and wants %2").arg(b->width()).arg(b->sizeHint().width())));
+            }
+            QVERIFY(folded > 0);
+        }
+    }
+
+    // What a folded button wants follows its font: a larger font is a wider button.
+    void aFoldedButtonWantsMoreWhenItsFontGrows()
+    {
+        QWidget host;
+        auto *tab = new RibbonTab(&host);
+        auto *lay = new QVBoxLayout(&host);
+        lay->setContentsMargins(0, 0, 0, 0);
+        lay->addWidget(tab);
+        for (int g = 0; g < 3; ++g) {
+            RibbonGroup *grp = tab->addGroup(QStringLiteral("Tools %1").arg(g + 1));
+            for (int i = 0; i < 4; ++i) {
+                auto *a = new QAction(QStringLiteral("Command number %1").arg(i + 1), &host);
+                QPixmap pix(16, 16);
+                pix.fill(Qt::darkGray);
+                a->setIcon(QIcon(pix));
+                grp->addLarge(a);
+            }
+        }
+        tab->finish();
+        host.setFixedHeight(160);
+        host.setFixedWidth(420);
+        host.show();
+        QTRY_VERIFY(host.isVisible());
+        QTRY_VERIFY(tab->collapsedCount() > 0);
+        int at = 0;
+        while (!tab->isCollapsed(at)) ++at;
+        QToolButton *b = tab->collapsedButton(at);
+        const int before = b->sizeHint().width();
+        QFont f = b->font();
+        f.setPointSizeF(f.pointSizeF() * 2);
+        b->setFont(f);
+        QVERIFY2(b->sizeHint().width() > before, "a larger font, a wider button");
+        QCOMPARE(b->minimumSizeHint().width(), b->sizeHint().width());
+        host.setFixedWidth(421);
+        QTRY_COMPARE(tab->width(), 421);
+        QTRY_VERIFY2(!b->isVisibleTo(tab) || b->width() >= b->sizeHint().width(), qPrintable(QStringLiteral("the button is %1 wide and wants %2").arg(b->width()).arg(b->sizeHint().width())));
+    }
+
     // However a control is bounded (a fixed width, a maximum under its hint, a hidden group), a ribbon at rest asks for no layout again and again.
     void aRibbonAtRestAsksForNoLayoutOverAndOver()
     {
