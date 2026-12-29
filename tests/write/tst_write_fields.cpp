@@ -10,6 +10,7 @@
 #include "core/reviewops.h"
 #include "core/tocops.h"
 #include "app/pageview.h"
+#include "app/ruler.h"
 #include "app/settings.h"
 #include "app/theme.h"
 #include "app/writeinfo.h"
@@ -2466,6 +2467,58 @@ private Q_SLOTS:
         view->setCursor(c);
         QTest::keyClick(view, Qt::Key_Delete);
         QVERIFY(documentXml(doc->toDocx()) == original);
+    }
+
+    void theRulersChangeNoPageMarginWhileAPartIsOpen()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 900);
+        w.show();
+        w.act(QStringLiteral("view.verticalRuler"))->trigger();   // (the ruler was on before the document was protected: the command is not offered while it is)
+        w.setDocument(open(makeDocx(onePartBody(), protectedAs("readOnly"))), QString());
+        w.view()->paginateAll();
+        auto *vertical = w.findChild<write::VerticalRuler *>(QStringLiteral("verticalRuler"));
+        write::Ruler *horizontal = w.ruler();
+        QVERIFY(vertical && horizontal);
+        QTRY_VERIFY(vertical->height() > 300);
+        const QVector<int> marks = markPlaces(w.document()->story());
+        QTextCursor c(w.document()->story());
+        c.setPosition(marks[0] + 4);
+        w.view()->setCursor(c);
+        const QByteArray original = documentXml(w.document()->toDocx());
+        double row = 0;
+        QTRY_VERIFY(vertical->markerRow(write::VerticalRuler::Marker::TopMargin, 0, &row));
+        QCoreApplication::processEvents();
+        QVERIFY(vertical->markerRow(write::VerticalRuler::Marker::TopMargin, 0, &row));
+        QTest::mousePress(vertical, Qt::LeftButton, Qt::NoModifier, QPoint(write::VerticalRuler::kWidth / 2, int(row)));
+        QVERIFY(!vertical->dragging());
+        QTest::mouseMove(vertical, QPoint(write::VerticalRuler::kWidth / 2, int(row) + 40));
+        QTest::mouseRelease(vertical, Qt::LeftButton, Qt::NoModifier, QPoint(write::VerticalRuler::kWidth / 2, int(row) + 40));
+        QCOMPARE(documentXml(w.document()->toDocx()), original);
+        QPointF at;
+        QTRY_VERIFY(horizontal->markerPoint(write::Ruler::Marker::LeftMargin, 0, &at));
+        QTest::mousePress(horizontal, Qt::LeftButton, Qt::NoModifier, at.toPoint());
+        QTest::mouseMove(horizontal, at.toPoint() + QPoint(40, 0));
+        QTest::mouseRelease(horizontal, Qt::LeftButton, Qt::NoModifier, at.toPoint() + QPoint(40, 0));
+        QCOMPARE(documentXml(w.document()->toDocx()), original);
+        QVERIFY(!w.document()->canUndo());
+        // (The same drag on a document that is not protected does change the margin.)
+        WriteWindow free;
+        free.setNotifier([](const QString &, const QString &) {});
+        free.resize(1100, 900);
+        free.show();
+        free.setDocument(open(makeDocx(onePartBody())), QString());
+        free.view()->paginateAll();
+        free.act(QStringLiteral("view.verticalRuler"))->trigger();
+        auto *freeRuler = free.findChild<write::VerticalRuler *>(QStringLiteral("verticalRuler"));
+        const QByteArray plain = documentXml(free.document()->toDocx());
+        QTRY_VERIFY(freeRuler->markerRow(write::VerticalRuler::Marker::TopMargin, 0, &row));
+        QTest::mousePress(freeRuler, Qt::LeftButton, Qt::NoModifier, QPoint(write::VerticalRuler::kWidth / 2, int(row)));
+        QVERIFY(freeRuler->dragging());   // (the drag begins where nothing holds the page)
+        QTest::mouseMove(freeRuler, QPoint(write::VerticalRuler::kWidth / 2, int(row) + 40));
+        QTest::mouseRelease(freeRuler, Qt::LeftButton, Qt::NoModifier, QPoint(write::VerticalRuler::kWidth / 2, int(row) + 40));
+        QVERIFY(documentXml(free.document()->toDocx()) != plain);
     }
 
     void aReadOnlyOrCommentsDocumentRefusesToFillAndAnUnprotectedOneTakesAClick()
