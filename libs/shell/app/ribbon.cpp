@@ -119,16 +119,21 @@ static QFont groupCaptionFont(QFont f)
     return f;
 }
 
+// What a test adds to every caption and label width the ribbon measures for a size hint (null in the product): a test of how the ribbon bears a width that reads differently a moment later.
+static RibbonMeasureHook s_measureHook = nullptr;
+void setRibbonMeasureHook(RibbonMeasureHook h) { s_measureHook = h; }
+static int measureExtra() { return s_measureHook ? s_measureHook() : 0; }
+
 // How much of its name a collapsed group's button shows: the whole of a short one, eight letters of a long one (the full name is its tooltip), so that the buttons of a tab still fit a window.
 static int captionWidth(const QToolButton *b)
 {
     const QFontMetrics fm(groupCaptionFont(b->font()));
-    return std::min(fm.horizontalAdvance(b->text().toUpper()), 8 * fm.averageCharWidth());
+    return std::min(fm.horizontalAdvance(b->text().toUpper()), 8 * fm.averageCharWidth()) + measureExtra();
 }
 
 static bool isCollapsedGroupButton(const QToolButton *b) { return b->property("ribbonCollapsedGroup").toBool(); }
 
-QSize largeRibbonButtonHint(const QToolButton *b)
+static QSize measureLargeRibbonButton(const QToolButton *b)
 {
     const QFontMetrics fm(b->font());
     if (isCollapsedGroupButton(b))   // the card of a group: its caption and a little room, the icon and its chevron under it
@@ -139,10 +144,68 @@ QSize largeRibbonButtonHint(const QToolButton *b)
     // second line; there is no room for it underneath.
     const bool menu = b->menu() || b->popupMode() == QToolButton::InstantPopup;
     for (int i = 0; i < lines.size(); ++i)
-        w = std::max(w, fm.horizontalAdvance(lines[i]) + 14 + (menu && i == 1 ? 12 : 0));
+        w = std::max(w, fm.horizontalAdvance(lines[i]) + measureExtra() + 14 + (menu && i == 1 ? 12 : 0));
     // As wide as the label's longer line, so no word is cut short: a single
     // long word ("Onlineafbeeldingen") can't move to another line.
     return QSize(std::min(w, 200), largeRibbonButtonHeight(fm, b->iconSize().height()));
+}
+
+namespace {
+// A large button's measured size hint, kept with what it was measured from. One button gives the layout one width for as long as its words, font, icon, and style stay as they are: the system can measure the same words in the same font a little differently a moment later (a layout that read the first would place the button under the second), so the words are measured once, and again only after a real change.
+struct HintKey {
+    QString text, shown;
+    QFont font;
+    QSize icon;
+    qreal ratio = 1;
+    const QStyle *style = nullptr;
+    int flags = 0;
+    bool operator==(const HintKey &o) const { return flags == o.flags && ratio == o.ratio && style == o.style && icon == o.icon && text == o.text && shown == o.shown && font == o.font; }
+};
+
+class HintKeeper : public QObject {
+public:
+    explicit HintKeeper(QToolButton *b) : QObject(b) { b->installEventFilter(this); }
+    HintKey key;
+    QSize size;
+    bool valid = false;
+
+    bool eventFilter(QObject *, QEvent *e) override
+    {
+        switch (e->type()) {
+        case QEvent::FontChange: case QEvent::StyleChange: case QEvent::Polish: case QEvent::ScreenChangeInternal: case QEvent::DevicePixelRatioChange:
+            if (valid) {
+                valid = false;
+                static_cast<QToolButton *>(parent())->updateGeometry();   // (so the layout reads the new measure)
+            }
+            break;
+        default:
+            break;
+        }
+        return false;
+    }
+};
+} // namespace
+
+QSize largeRibbonButtonHint(const QToolButton *b)
+{
+    HintKeeper *k = nullptr;
+    for (QObject *c : b->children())
+        if ((k = dynamic_cast<HintKeeper *>(c))) break;
+    if (!k) k = new HintKeeper(const_cast<QToolButton *>(b));
+    HintKey now;
+    now.text = b->text();
+    now.shown = ribbonShownText(b);
+    now.font = b->font();
+    now.icon = b->iconSize();
+    now.ratio = b->devicePixelRatioF();
+    now.style = b->style();
+    now.flags = (isCollapsedGroupButton(b) ? 1 : 0) | (b->menu() ? 2 : 0) | (b->popupMode() == QToolButton::InstantPopup ? 4 : 0);
+    if (!k->valid || !(k->key == now)) {
+        k->size = measureLargeRibbonButton(b);
+        k->key = now;
+        k->valid = true;
+    }
+    return k->size;
 }
 
 // Icon on top, label on up to two lines, a small chevron for menus, and soft
@@ -603,7 +666,20 @@ QFont RibbonGroup::titleFont() const
 // room for the launcher (paintEvent).
 int RibbonGroup::titleWidth() const
 {
-    return QFontMetrics(titleFont()).horizontalAdvance(m_title.toUpper()) + 6 + (m_launcher ? 30 : 18) + 1;
+    // (measured once for the title, font, and style it has: see HintKeeper)
+    const QFont f = titleFont();
+    const int launcher = m_launcher ? 1 : 0;
+    const qreal ratio = devicePixelRatioF();
+    if (!m_titleKept || m_titleKey != m_title || m_titleFont != f || m_titleLauncher != launcher || m_titleRatio != ratio || m_titleStyle != style()) {
+        m_titleWidth = QFontMetrics(f).horizontalAdvance(m_title.toUpper()) + measureExtra() + 6 + (m_launcher ? 30 : 18) + 1;
+        m_titleKey = m_title;
+        m_titleFont = f;
+        m_titleLauncher = launcher;
+        m_titleRatio = ratio;
+        m_titleStyle = style();
+        m_titleKept = true;
+    }
+    return m_titleWidth;
 }
 
 QSize RibbonGroup::sizeHint() const { return QFrame::sizeHint().expandedTo(QSize(titleWidth(), 0)); }
@@ -630,6 +706,12 @@ void RibbonGroup::paintEvent(QPaintEvent *e)
 void RibbonGroup::changeEvent(QEvent *e)
 {
     QFrame::changeEvent(e);
+    if (e->type() == QEvent::StyleChange || e->type() == QEvent::FontChange || e->type() == QEvent::ScreenChangeInternal || e->type() == QEvent::DevicePixelRatioChange) {
+        if (m_titleKept) {
+            m_titleKept = false;
+            updateGeometry();   // (so the layout reads the new measure)
+        }
+    }
     if (e->type() != QEvent::FontChange) return;
     for (QWidget *c : controls())
         if (c->property("ribbonRow").toBool()) {
