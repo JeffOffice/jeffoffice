@@ -3109,6 +3109,65 @@ private Q_SLOTS:
         }
     }
 
+    // A shape in a header is selected by a click, shows the Shape Format tab, and takes a fill, an outline, and a size from it, each one step of Undo; what is changed is saved in the header part.
+    void aShapeInAHeaderIsSelectedFilledOutlinedAndSizedInOneStepEach()
+    {
+        Win win;
+        write::WriteDoc *doc = win.w.document();
+        PageView *view = win.w.view();
+        view->refresh();
+        QVERIFY(view->enterHeaderFooter(0, false, true));
+        QTextDocument *story = view->headerFooterEdit().story;
+        QVERIFY(view->insertShapeObject(QStringLiteral("rect")));
+        const int at = view->selectedSidePicture();
+        QVERIFY(at >= 0);
+        win.w.ribbon()->buildAllTabs();
+        win.w.refreshNow();
+        QVERIFY(win.tabShown(QStringLiteral("Shape Format")));
+        auto now = [&] { return pictureAt(*doc, story, at); };
+        auto *fill = win.w.ribbon()->findChild<ColorButton *>(QStringLiteral("shapeFill"));
+        auto *outline = win.w.ribbon()->findChild<ColorButton *>(QStringLiteral("shapeOutline"));
+        auto *width = win.w.findChild<MeasureSpin *>(QStringLiteral("shapeWidthField"));
+        QVERIFY2(fill && outline && width, qPrintable(QStringLiteral("%1 %2 %3").arg(bool(fill)).arg(bool(outline)).arg(bool(width))));
+        const PictureInfo first = now();
+        Q_EMIT fill->colorPicked(ColorRef::rgb(QColor(0x11, 0x22, 0x33)));
+        QCOMPARE(now().fillColor, QStringLiteral("112233"));
+        Q_EMIT outline->colorPicked(ColorRef::rgb(QColor(0x44, 0x55, 0x66)));
+        QCOMPARE(now().lineColor, QStringLiteral("445566"));
+        view->selectSidePicture(at);
+        win.w.refreshNow();
+        width->setValue(first.width / 2);
+        Q_EMIT width->editingFinished();
+        QVERIFY(std::abs(now().width - first.width / 2) < 0.01);
+        // each one step
+        QVERIFY(doc->undo());
+        QVERIFY(std::abs(now().width - first.width) < 0.01);
+        QCOMPARE(now().lineColor, QStringLiteral("445566"));
+        QVERIFY(doc->undo());
+        QVERIFY(now().lineColor != QStringLiteral("445566"));
+        QCOMPARE(now().fillColor, QStringLiteral("112233"));
+        QVERIFY(doc->undo());
+        QVERIFY(now().fillColor != QStringLiteral("112233"));
+        QVERIFY(doc->redo());
+        QVERIFY(doc->redo());
+        QCOMPARE(now().lineColor, QStringLiteral("445566"));
+        // a click on it selects it again, after the caret has moved off it
+        view->cursor().setPosition(0);
+        view->viewport()->update();
+        QVERIFY(view->selectedSidePicture() < 0);
+        QRectF rect;
+        QVERIFY(view->sidePictureRect(at, &rect));
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, rect.center().toPoint());
+        QCOMPARE(view->selectedSidePicture(), at);
+        // saved in the header part
+        office::Package pkg;
+        QVERIFY(pkg.read(doc->toDocx()));
+        bool kept = false;
+        for (const QString &name : pkg.partNames())
+            if (name.toLower().contains(QLatin1String("header")) && pkg.part(name).contains("112233") && pkg.part(name).contains("445566")) kept = true;
+        QVERIFY(kept);
+    }
+
     void theShapesGalleryArmsADrawToolAndADragOnThePageDrawsTheShapeInOneStep()
     {
         Win win;

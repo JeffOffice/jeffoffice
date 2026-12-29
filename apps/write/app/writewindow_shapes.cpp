@@ -311,9 +311,9 @@ void WriteWindow::createShapeActions()
     for (const double w : kWeights) {
         const double weight = w;
         mk(QStringLiteral("shape.weight.%1").arg(w), tr("%1 pt").arg(w), "minus", QKeySequence(), [this, weight] {
-            const int at = m_view->selectedPicture();
+            const int at = m_view->selectedPictureForCommands();
             if (!m_doc || at < 0) return;
-            const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->story(), at);
+            const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->pictureStory(), at);
             // (A shape with no line gets one in the weight asked for, in the color it had or a dark gray.)
             const QString color = info.lineColor.isEmpty() ? QStringLiteral("404040") : info.lineColor;
             m_view->changeSelectedPicture([=](write::WriteDoc &d, int position) { return write::setShapeLine(d, position, color, weight, info.lineDash.isEmpty() ? QStringLiteral("solid") : info.lineDash); });
@@ -328,9 +328,9 @@ void WriteWindow::createShapeActions()
                           Dash{"dashDot", QT_TRANSLATE_NOOP("jp::WriteWindow", "Dash Dot")}, Dash{"lgDash", QT_TRANSLATE_NOOP("jp::WriteWindow", "Long Dash")}}) {
         const QString dash = QLatin1String(d.id);
         mk(QStringLiteral("shape.dash.") + dash, QCoreApplication::translate("jp::WriteWindow", d.text), "minus", QKeySequence(), [this, dash] {
-            const int at = m_view->selectedPicture();
+            const int at = m_view->selectedPictureForCommands();
             if (!m_doc || at < 0) return;
-            const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->story(), at);
+            const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->pictureStory(), at);
             const QString color = info.lineColor.isEmpty() ? QStringLiteral("404040") : info.lineColor;
             const double weight = info.lineWeight > 0 ? info.lineWeight : 1.5;
             m_view->changeSelectedPicture([=](write::WriteDoc &d, int position) { return write::setShapeLine(d, position, color, weight, dash); });
@@ -1243,6 +1243,7 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
     };
     parts.widgets[QStringLiteral("shapeFill")] = [this]() -> QWidget * {
         auto *b = new ColorButton(QStringLiteral("paint-bucket"), tr("Shape Fill"), true, tr("No Fill"));
+        b->setObjectName(QStringLiteral("shapeFill"));
         b->setCurrent(ColorRef::none());
         connect(b, &ColorButton::colorPicked, this, [this](const ColorRef &c) {
             if (!m_doc) return;
@@ -1254,11 +1255,12 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
     };
     parts.widgets[QStringLiteral("shapeOutline")] = [this]() -> QWidget * {
         auto *b = new ColorButton(QStringLiteral("pencil-line"), tr("Shape Outline"), true, tr("No Outline"));
+        b->setObjectName(QStringLiteral("shapeOutline"));
         b->setCurrent(ColorRef::none());
         connect(b, &ColorButton::colorPicked, this, [this](const ColorRef &c) {
-            const int at = m_view->selectedPicture();
+            const int at = m_view->selectedPictureForCommands();
             if (!m_doc || at < 0) return;
-            const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->story(), at);
+            const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->pictureStory(), at);
             const QString hex = hexOf(c, m_doc->flow().env.colors);
             const double weight = info.lineWeight > 0 ? info.lineWeight : 1.5;
             const QString dash = info.lineDash.isEmpty() ? QStringLiteral("solid") : info.lineDash;
@@ -1274,9 +1276,9 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
             spin->setAccessibleName(which == 0 ? tr("Shape height") : tr("Shape width"));
             m_shapeFields << spin;
             connect(spin, &QDoubleSpinBox::editingFinished, this, [this, spin, which] {
-                const int at = m_view->selectedPicture();
+                const int at = m_view->selectedPictureForCommands();
                 if (m_updatingFields || !m_doc || at < 0) return;
-                const write::PictureInfo now = write::pictureAt(*m_doc, m_doc->story(), at);
+                const write::PictureInfo now = write::pictureAt(*m_doc, m_doc->pictureStory(), at);
                 if (!now.valid) return;
                 double w = now.width, h = now.height;
                 (which == 0 ? h : w) = spin->value();
@@ -1333,15 +1335,17 @@ void WriteWindow::refreshShapeUi()
     act("insert.equation")->setEnabled(body);
     act("insert.drawingCanvas")->setEnabled(body);
     for (int i = 0; i < write::equationGallery().size(); ++i) act(QStringLiteral("insert.equation.design.%1").arg(i))->setEnabled(body);
-    const int at = m_doc ? m_view->selectedPicture() : -1;
-    const write::PictureInfo info = at >= 0 ? write::pictureAt(*m_doc, m_doc->story(), at) : write::PictureInfo();
+    // (A shape in line with the words of a header or footer being edited has the commands that change the shape itself; those that read the text's own objects are for the text's.)
+    const int at = m_doc ? m_view->selectedPictureForCommands() : -1;
+    const int bodyAt = m_view->inHeaderFooter() ? -1 : at;
+    const write::PictureInfo info = at >= 0 ? write::pictureAt(*m_doc, m_doc->pictureStory(), at) : write::PictureInfo();
     const bool shape = info.valid && info.kind != write::DrawnKind::Picture && info.kind != write::DrawnKind::Chart && info.kind != write::DrawnKind::Diagram;
     refreshChartUi();
     m_ribbon->setContextVisible(QStringLiteral("Shape Tools"), shape, false);
     m_ribbon->setContextVisible(QString::fromLatin1(kEquationContext), selectedEquation() >= 0, false);
     showEquationTabChoices([this](const QString &id) { return m_actions.value(id); }, equationLinearSetting(), equationSyntaxSetting());
     // (A group is one object: its parts take no fill, line, or words through it; it moves, sizes, orders, and is taken apart.)
-    const bool group = info.valid && write::isGroupAt(*m_doc, at);
+    const bool group = info.valid && write::isGroupAt(*m_doc, bodyAt);
     const bool editable = shape && info.editable && !group;
     // (The picture kept beside a 3-D model takes only the box commands, which the Picture tools and the size fields give it: what changes the picture itself would part it from the model.)
     const bool drawn = info.valid && info.editable && info.kind != write::DrawnKind::Chart && info.kind != write::DrawnKind::Diagram && !group && !info.keptModel;
@@ -1355,8 +1359,8 @@ void WriteWindow::refreshShapeUi()
         if (name.startsWith(QLatin1String("shape."))) a->setEnabled(editable);
         // (A picture takes a border: the line commands are for it too.)
         if (name.startsWith(QLatin1String("shape.weight.")) || name.startsWith(QLatin1String("shape.dash."))) a->setEnabled(drawn && info.kind != write::DrawnKind::Chart);
-        if (name.startsWith(QLatin1String("shape.rotate."))) a->setEnabled(drawn && info.kind != write::DrawnKind::Chart && !isReadOnly());
-        if (name.startsWith(QLatin1String("arrange."))) a->setEnabled(drawn);
+        if (name.startsWith(QLatin1String("shape.rotate."))) a->setEnabled(drawn && bodyAt >= 0 && info.kind != write::DrawnKind::Chart && !isReadOnly());
+        if (name.startsWith(QLatin1String("arrange."))) a->setEnabled(drawn && bodyAt >= 0);   // (a shape in a header has no place on the page to be arranged at)
         if (name == QLatin1String("picture.crop") || name == QLatin1String("picture.cropHandles") || name == QLatin1String("picture.reset") || name == QLatin1String("picture.change") || name == QLatin1String("picture.compress") || name.startsWith(QLatin1String("picture.correct.")) ||
             name.startsWith(QLatin1String("picture.recolor.")) || name.startsWith(QLatin1String("picture.aspect.")) || name == QLatin1String("picture.fill") || name == QLatin1String("picture.fit"))
             a->setEnabled(picture && !(name == QLatin1String("picture.cropHandles") && pic.floating && m_view->inHeaderFooter()));   // (refreshPictureUi says why in its tip)
@@ -1402,7 +1406,7 @@ void WriteWindow::refreshShapeUi()
         for (const char *id : {"straight", "elbow", "curved"}) act(QStringLiteral("arrange.connect.") + QLatin1String(id))->setEnabled(canConnect);
     }
     {
-        const std::optional<write::TextArtSpec> art = info.valid && info.editable && m_doc ? write::textArtAt(*m_doc, at) : std::nullopt;
+        const std::optional<write::TextArtSpec> art = info.valid && info.editable && m_doc ? write::textArtAt(*m_doc, bodyAt) : std::nullopt;
         for (const TextArtTransform &t : textArtTransforms()) {
             QAction *a = act(QStringLiteral("shape.textArt.warp.") + t.id);
             a->setEnabled(art.has_value());
@@ -1411,24 +1415,24 @@ void WriteWindow::refreshShapeUi()
     }
     {
         // (Edit Points says why it is not offered for a shape drawn in more than one part, a flipped one, or one with too many points.)
-        const QString problem = editable && m_doc ? write::editPointsProblem(*m_doc, at) : QString();
-        act("shape.editPoints")->setEnabled(editable && m_doc && problem.isEmpty() && !write::shapePoints(*m_doc, at).isEmpty());
+        const QString problem = editable && m_doc ? write::editPointsProblem(*m_doc, bodyAt) : QString();
+        act("shape.editPoints")->setEnabled(editable && m_doc && problem.isEmpty() && !write::shapePoints(*m_doc, bodyAt).isEmpty());
         act("shape.editPoints")->setToolTip(jp::plainToolTip(problem.isEmpty() ? tr("Edit Points") : problem));
     }
     if (!act("shape.editPoints")->isEnabled() || !m_view->editingShapePoints()) act("shape.editPoints")->setChecked(m_view->editingShapePoints());
-    act("shape.editText")->setEnabled(editable && write::textBoxText(*m_doc, at).has_value());
-    act("shape.textOptions")->setEnabled(editable && write::textBoxTakesOptions(*m_doc, at));
+    act("shape.editText")->setEnabled(editable && write::textBoxText(*m_doc, bodyAt).has_value());
+    act("shape.textOptions")->setEnabled(editable && write::textBoxTakesOptions(*m_doc, bodyAt));
     {
-        const write::TextDirection now = editable ? write::textBoxDirection(*m_doc, at) : write::TextDirection::Horizontal;
-        const bool takesWords = editable && write::textBoxText(*m_doc, at).has_value();
+        const write::TextDirection now = editable ? write::textBoxDirection(*m_doc, bodyAt) : write::TextDirection::Horizontal;
+        const bool takesWords = editable && write::textBoxText(*m_doc, bodyAt).has_value();
         const std::pair<const char *, write::TextDirection> directions[] = {{"horz", write::TextDirection::Horizontal}, {"r90", write::TextDirection::Rotate90}, {"r270", write::TextDirection::Rotate270}};
         for (const auto &d : directions) {
             act(QStringLiteral("shape.direction.") + QLatin1String(d.first))->setEnabled(takesWords);
             act(QStringLiteral("shape.direction.") + QLatin1String(d.first))->setChecked(takesWords && now == d.second);
         }
     }
-    act("shape.createLink")->setEnabled(info.valid && info.editable && info.kind == write::DrawnKind::TextBox && write::canLinkTextBoxFrom(*m_doc, at));
-    act("shape.breakLink")->setEnabled(info.valid && info.editable && info.kind == write::DrawnKind::TextBox && write::hasLinkedTextBoxAfter(*m_doc, at));
+    act("shape.createLink")->setEnabled(info.valid && info.editable && info.kind == write::DrawnKind::TextBox && write::canLinkTextBoxFrom(*m_doc, bodyAt));
+    act("shape.breakLink")->setEnabled(info.valid && info.editable && info.kind == write::DrawnKind::TextBox && write::hasLinkedTextBoxAfter(*m_doc, bodyAt));
     for (const double w : kWeights) act(QStringLiteral("shape.weight.%1").arg(w))->setChecked(drawn && std::abs(info.lineWeight - w) < 0.01);
     for (const char *id : {"solid", "dot", "sysDot", "dash", "dashDot", "lgDash"})
         act(QStringLiteral("shape.dash.") + QLatin1String(id))->setChecked(drawn && (info.lineDash.isEmpty() ? QLatin1String(id) == QLatin1String("solid") : info.lineDash == QLatin1String(id)));
