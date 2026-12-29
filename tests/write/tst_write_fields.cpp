@@ -4218,6 +4218,129 @@ private Q_SLOTS:
         QVERIFY(tryIt(plain, plain + 5).isEmpty());
     }
 
+    void aStepUndoneBeforeProtectionStartsCannotBeRedoneUnderIt()
+    {
+        // Part B is made and taken back, then protection starts: Redo must not bring B's marks back.
+        auto w = windowWithSelection(onePartBody(), 0, 0);
+        WriteDoc *doc = w->document();
+        const QString text = doc->story()->toPlainText();
+        QTextCursor c(doc->story());
+        c.setPosition(text.indexOf(QLatin1String("Second")));
+        c.setPosition(text.indexOf(QLatin1String("Second")) + 6, QTextCursor::KeepAnchor);
+        QVERIFY(makeOpenPart(*doc, c).isEmpty());
+        doc->undo();
+        QVERIFY(doc->canRedo());
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setProtection(office::wml::makeDocumentProtection(QStringLiteral("readOnly"), QString()));
+        w->view()->redo();
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        QCOMPARE(markPlaces(doc->story()).size(), 2);
+        // Typing outside every part, taken back before protection, stays gone too.
+        auto v = windowWithSelection(onePartBody(), 0, 0);
+        WriteDoc *d2 = v->document();
+        QTextCursor at(d2->story());
+        at.setPosition(d2->story()->toPlainText().indexOf(QLatin1String("Second")));
+        v->view()->setCursor(at);
+        QTest::keyClicks(v->view(), "Q");
+        QVERIFY(d2->story()->toPlainText().contains(QLatin1Char('Q')));
+        d2->undo();
+        d2->setProtection(office::wml::makeDocumentProtection(QStringLiteral("readOnly"), QString()));
+        v->view()->redo();
+        QVERIFY(!d2->story()->toPlainText().contains(QLatin1Char('Q')));
+    }
+
+    void undoOfAMakeStepIsRefusedOnceProtectionHolds()
+    {
+        auto w = windowWithSelection(plainBody(), 6, 9);
+        WriteDoc *doc = w->document();
+        QTextCursor c = w->view()->cursor();
+        QVERIFY(makeOpenPart(*doc, c).isEmpty());
+        doc->setProtection(office::wml::makeDocumentProtection(QStringLiteral("readOnly"), QString()));
+        const QByteArray held = documentXml(doc->toDocx());
+        w->view()->undo();
+        QCOMPARE(documentXml(doc->toDocx()), held);
+        QCOMPARE(markPlaces(doc->story()).size(), 2);
+    }
+
+    void aSelectionEndingAtTheNextParagraphMakesAPartThatEndsInTheLastOne()
+    {
+        auto w = windowWithSelection(plainBody(), 6, 16);   // "big world" and its paragraph break
+        WriteDoc *doc = w->document();
+        QTextCursor c = w->view()->cursor();
+        QVERIFY(makeOpenPart(*doc, c).isEmpty());
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("Hello |big world|"));
+        QCOMPARE(withBars(*doc).value(1), QStringLiteral("Second paragraph"));
+        doc->setProtection(office::wml::makeDocumentProtection(QStringLiteral("readOnly"), QString()));
+        QTextCursor at(doc->story());
+        at.setPosition(doc->story()->toPlainText().indexOf(QLatin1String("Second")));
+        w->view()->setCursor(at);
+        QTest::keyClicks(w->view(), "Z");
+        QVERIFY(!doc->story()->toPlainText().contains(QLatin1Char('Z')));
+    }
+
+    void aSelectionEndingAtTheNextCellMakesAPartInOneCell()
+    {
+        auto tc = [](const QByteArray &content) { return "<w:tc><w:tcPr><w:tcW w:w=\"2400\" w:type=\"dxa\"/></w:tcPr>" + para(content) + "</w:tc>"; };
+        const QByteArray table = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2400\"/><w:gridCol w:w=\"2400\"/></w:tblGrid><w:tr>" + tc(run("cellone")) + tc(run("celltwo")) + "</w:tr></w:tbl>";
+        auto w = windowWithSelection(table + para(run("end")), 0, 0);
+        WriteDoc *doc = w->document();
+        const QString text = doc->story()->toPlainText();
+        const int one = text.indexOf(QLatin1String("cellone")), two = text.indexOf(QLatin1String("celltwo"));
+        QVERIFY(one >= 0 && two > one);
+        QTextCursor c(doc->story());
+        c.setPosition(one);
+        c.setPosition(two, QTextCursor::KeepAnchor);
+        QVERIFY(makeOpenPart(*doc, c).isEmpty());
+        const QStringList bars = withBars(*doc);
+        QVERIFY2(bars.contains(QStringLiteral("|cellone|")) && bars.contains(QStringLiteral("celltwo")), qPrintable(bars.join(QLatin1Char('/'))));
+    }
+
+    void savingAsOdtOrRtfTellsThatThePartsEveryoneMayEditAreNotKept()
+    {
+        auto w = windowWithSelection(plainBody(), 6, 9);
+        WriteDoc *doc = w->document();
+        QString err;
+        QStringList plain;
+        QVERIFY(!doc->toOdt(&err, &plain).isEmpty());
+        QVERIFY2(!plain.join(QLatin1Char('|')).contains(QLatin1String("everyone may edit")), qPrintable(plain.join(QLatin1Char('|'))));
+        QTextCursor c = w->view()->cursor();
+        QVERIFY(makeOpenPart(*doc, c).isEmpty());
+        QStringList odt, rtf;
+        QVERIFY(!doc->toOdt(&err, &odt).isEmpty());
+        QVERIFY2(odt.join(QLatin1Char('|')).contains(QLatin1String("everyone may edit")), qPrintable(odt.join(QLatin1Char('|'))));
+        QVERIFY(!doc->toRtf(&err, &rtf).isEmpty());
+        QVERIFY2(rtf.join(QLatin1Char('|')).contains(QLatin1String("everyone may edit")), qPrintable(rtf.join(QLatin1Char('|'))));
+    }
+
+    void partsAreShadedOnlyWhereTheyDoSomething()
+    {
+        auto w = windowWithSelection(onePartBody(), 0, 0);
+        QCOMPARE(w->view()->partMarks().size(), 1);
+        for (const char *kind : {"trackedChanges", "forms"}) {
+            w->document()->setProtection(office::wml::makeDocumentProtection(QString::fromLatin1(kind), QString()));
+            QVERIFY2(w->view()->partMarks().isEmpty(), kind);
+        }
+        w->document()->setProtection(std::nullopt);
+        QCOMPARE(w->view()->partMarks().size(), 1);
+    }
+
+    void aTextWithNoPartShowsOneMadeLaterAfterTypingBetween()
+    {
+        auto w = windowWithSelection(plainBody(), 0, 0);
+        QVERIFY(w->view()->partMarks().isEmpty());
+        QTest::keyClicks(w->view(), "abc");
+        QVERIFY(w->view()->partMarks().isEmpty());
+        QTextCursor c(w->document()->story());
+        c.setPosition(5);
+        c.setPosition(8, QTextCursor::KeepAnchor);
+        QVERIFY(makeOpenPart(*w->document(), c).isEmpty());
+        QCOMPARE(w->view()->partMarks().size(), 1);
+        w->document()->undo();
+        QVERIFY(w->view()->partMarks().isEmpty());
+        w->document()->redo();
+        QCOMPARE(w->view()->partMarks().size(), 1);
+    }
+
     void aNewPartGetsAnIdNoOtherMarkOfTheFileHas()
     {
         const QByteArray body = para(run("x ") + permStart(5, "w:ed=\"x@example.com\"") + run("n") + permEnd(5) + bookmark(9, "mark", run(" yy ")) + run("target"));

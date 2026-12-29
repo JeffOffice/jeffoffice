@@ -2620,6 +2620,7 @@ void PageView::setPartsOpen(bool on)
     if (m_partsOpen == on) return;
     m_partsOpen = on;
     m_perm.valid = false;
+    if (on && m_doc) m_doc->discardRedo();   // (a step taken back before the protection began is not done again under it)
     m_formFloor = m_doc ? m_doc->lastStepSerial() : 0;   // (as for forms: Undo goes back no further than the edits made since the parts were opened)
 }
 
@@ -2630,7 +2631,12 @@ const write::PermRanges &PageView::permRanges() const
         QObject::disconnect(m_perm.link);
         m_perm.story = story;
         m_perm.valid = false;
-        if (story) m_perm.link = connect(story, &QTextDocument::contentsChanged, this, [this] { m_perm.valid = false; });
+        // (a text with no mark stays so, unless what was put in holds an object's character: typing there is not read again)
+        if (story) m_perm.link = connect(story, &QTextDocument::contentsChange, this, [this, story](int at, int, int added) {
+            bool keep = m_perm.valid && m_perm.ranges.marks.isEmpty() && !m_perm.ranges.tooMany && added <= 256;
+            for (int k = 0; keep && k < added; ++k) keep = story->characterAt(at + k) != QChar::ObjectReplacementCharacter;
+            if (!keep) m_perm.valid = false;
+        });
     }
     if (!m_perm.valid) {
         m_perm.ranges = write::permRangesOf(story);
@@ -2642,7 +2648,7 @@ const write::PermRanges &PageView::permRanges() const
 const QVector<ControlMark> &PageView::partMarks()
 {
     m_partMarks.clear();
-    if (!m_doc || m_partsOpen) return m_partMarks;
+    if (!m_doc || m_partsOpen || !m_partsShaded) return m_partMarks;
     for (const write::PermPart &p : permRanges().open)
         if (p.to > p.from && m_partMarks.size() < 20000) m_partMarks.push_back({p.from, p.to - 1, false, false, QString()});
     return m_partMarks;

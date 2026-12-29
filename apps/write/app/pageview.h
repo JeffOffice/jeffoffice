@@ -119,6 +119,7 @@ public:
     // A document protected as read only or for comments only that has parts everyone may edit (range permissions, w:permStart with w:edGrp "everyone"): the text is held read only, except
     // inside those parts (typing, deleting, pasting, formatting, and Undo and Redo of those edits). Named people and other groups stay locked.
     void setPartsOpen(bool on);
+    void setPartsShaded(bool on) { m_partsShaded = on; viewport()->update(); }
     bool partsOpen() const { return hasOpenParts(); }   // (a document with no part left open is held as before: the new path is for one that has some)
     // Whether any part everyone may edit is honored (so that commands that act where the caret is are worth offering).
     bool hasOpenParts() const { return m_partsOpen && m_doc && !permRanges().tooMany && !permRanges().open.isEmpty(); }
@@ -708,6 +709,7 @@ protected:
     QString m_descriptionBeforePick;   // (the view's accessible description while the numbers are picked: it says so, and this is given back)
     bool m_formsOnly = false;
     bool m_partsOpen = false;
+    bool m_partsShaded = true;   // (false under a protection in which the parts do nothing: tracked changes, forms)
     // The parts everyone may edit, read from the text again after it changes (the story's own signal marks them stale).
     struct PermCache {
         QPointer<QTextDocument> story;

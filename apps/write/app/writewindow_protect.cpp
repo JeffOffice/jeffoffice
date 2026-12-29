@@ -225,6 +225,7 @@ void WriteWindow::applyProtection()
     }
     m_view->setFormsOnly(kind == QLatin1String("forms"));
     m_view->setPartsOpen(partsHeld());
+    m_view->setPartsShaded(kind.isEmpty());
     if (kind == QLatin1String("trackedChanges") && m_doc && !m_doc->trackChanges()) m_doc->setTrackChanges(true);
     refreshReviewUi();
     if (kind != m_titledKind) updateTitle();
