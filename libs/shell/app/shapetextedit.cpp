@@ -75,6 +75,8 @@ constexpr int kOwnLineType = QTextFormat::UserProperty + 0x2a2;
 // A paragraph longer than this (in characters) is left as it is while it is typed in (Qt's own lines, or the pitch it had before it grew): laying it out a second time on every key is the cost (a paragraph of 35,000 characters took
 // 12 ms of every key, 8 ms more than Qt's own lines). Real shape paragraphs are a few hundred characters; a full page of text is about 3,000 in all.
 constexpr int kMaxPitchedParagraph = 4000;
+// The most letters of a story that are laid out in columns as the page does (real boxes hold a few thousand at the most; a longer story is set in one column while it is typed in).
+constexpr int kMaxColumnedLetters = 20000;
 
 // Every size a story holds (its default font, each run's, and each paragraph's end mark: what typing in an empty paragraph takes), changed by `map`. The places are collected first, and
 // the sizes put in afterward, so that nothing changes under the walk.
@@ -159,7 +161,9 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
     m_look = look;
     m_frame = frame;
     // (Words shown through a turn, the shape's own angle, or a flip are laid out in the frame's own axes and painted through the transform; the editor then covers the turned frame.)
-    m_own = turned() || look.angle != 0 || look.flipDown;
+    m_own = turned() || look.angle != 0 || look.flipDown || columnsOn();
+    m_cuts.clear();
+    m_planKey.clear();
     m_givenInsets = look.insets;
     placeRoom();
     m_changed = false;
@@ -481,6 +485,110 @@ void ShapeTextEdit::fitLines(double availWidth, bool all, int from, int to)
     }
 }
 
+int ShapeTextEdit::columnWidthFor(int availWidth) const
+{
+    const double k = m_look.zoom * 96.0 / 72.0;
+    const int n = std::max(1, m_look.columns);
+    const double gap = std::max(0.0, m_look.columnGap) * k;
+    return std::max(1, int((availWidth - gap * (n - 1)) / n));
+}
+
+// Lays the whole story out as the page does (the same layout routine, over the same room: the columns' count and space) and works out, for each column the page puts lines in, which
+// of the story's own lines it begins with and where the page has it, so that the editor draws each column's lines there. Done again only when what it depends on is different.
+void ShapeTextEdit::planColumns(int columnWidth, double availHeight)
+{
+    const double k = m_look.zoom * 96.0 / 72.0;
+    const QString key = QStringLiteral("%1/%2/%3/%4/%5/%6").arg(m_story->revision()).arg(columnWidth).arg(availHeight).arg(m_look.columns).arg(m_look.columnGap).arg(int(m_look.anchor));
+    if (key == m_planKey) return;
+    m_planKey = key;
+    m_cuts.clear();
+    if (!m_story || k <= 0 || !m_look.env) return;
+    m_story->documentLayout()->documentSize();
+    // (A copy of the words in their own points, as pitchesOf makes.)
+    QTextDocument words;
+    words.setUndoRedoEnabled(false);
+    words.setDocumentMargin(0);
+    words.setDefaultFont(m_story->defaultFont());
+    words.setDefaultTextOption(m_story->defaultTextOption());
+    words.setIndentWidth(m_story->indentWidth());
+    QTextCursor all(m_story.get());
+    all.select(QTextCursor::Document);
+    QTextCursor(&words).insertFragment(QTextDocumentFragment(all));
+    if (words.characterCount() != m_story->characterCount() || words.blockCount() != m_story->blockCount()) return;
+    restoreLineHeights(&words);
+    if (!qFuzzyCompare(m_look.zoom, 1.0)) mapSizes(&words, [this](double v) { return unscaled(v); });
+    const int n = std::max(1, m_look.columns);
+    const double gapPx = std::max(0.0, m_look.columnGap) * k;
+    m_columnPitch = columnWidth + gapPx;
+    FrameSpec spec;
+    spec.size = QSizeF((columnWidth * n + gapPx * (n - 1)) / k, std::max(1.0, availHeight) / k);
+    spec.insets = QMarginsF();
+    spec.columns = n;
+    spec.gap = std::max(0.0, m_look.columnGap);
+    spec.valign = (m_look.anchor & Qt::AlignVCenter) ? VAlign::Middle : (m_look.anchor & Qt::AlignBottom) ? VAlign::Bottom : VAlign::Top;
+    spec.hyphenate = false;
+    StoryLayout page;
+    page.build(&words, {spec}, *m_look.env);
+    const QVector<StoryLayout::LineInfo> lines = page.lineInfo(0);
+    int last = -1;
+    for (const StoryLayout::LineInfo &li : lines) {
+        const int column = std::clamp(int(li.rect.center().x() * k / m_columnPitch), 0, n - 1);
+        if (column <= last) continue;   // (only a column's first line)
+        const QTextBlock b = m_story->findBlock(li.docPos);
+        if (!b.isValid() || !b.layout()) continue;
+        const QTextLine ql = b.layout()->lineForTextPosition(li.docPos - b.position());
+        if (!ql.isValid()) continue;
+        const double top = m_story->documentLayout()->blockBoundingRect(b).top() + std::round(ql.y());
+        ColumnCut cut;
+        cut.column = column;
+        cut.top = top;
+        cut.dx = column * m_columnPitch;
+        cut.dy = li.baseline * k - (top + ql.ascent());
+        if (!m_cuts.isEmpty() && cut.top <= m_cuts.last().top) continue;
+        m_cuts << cut;
+        last = column;
+    }
+}
+
+// The story's own point at a point of the frame's axes (where the words begin taken off): in the column it is across from, and within that column's lines.
+bool ShapeTextEdit::atColumns(const QPointF &own, QPointF *story) const
+{
+    if (m_cuts.isEmpty()) return false;
+    int at = 0;
+    for (int i = 0; i < m_cuts.size(); ++i)
+        if (own.x() >= m_cuts[i].dx - m_columnPitch / 2) at = i;
+    const ColumnCut &c = m_cuts[at];
+    double y = own.y() - c.dy;
+    if (at > 0) y = std::max(y, c.top);
+    if (at + 1 < m_cuts.size()) y = std::min(y, m_cuts[at + 1].top - 1);
+    *story = QPointF(own.x() - c.dx, y);
+    return true;
+}
+
+QVector<ShapeTextEdit::DrawnLine> ShapeTextEdit::drawnLines() const
+{
+    QVector<DrawnLine> out;
+    if (!m_story) return out;
+    m_story->documentLayout()->documentSize();
+    for (QTextBlock b = m_story->begin(); b.isValid(); b = b.next()) {
+        if (!b.layout()) continue;
+        const double blockTop = m_story->documentLayout()->blockBoundingRect(b).top();
+        for (int i = 0; i < b.layout()->lineCount(); ++i) {
+            const QTextLine ql = b.layout()->lineAt(i);
+            const double top = blockTop + std::round(ql.y());
+            const ColumnCut *cut = nullptr;
+            for (const ColumnCut &c : m_cuts)
+                if (c.top <= top + 1e-6) cut = &c;
+            DrawnLine d;
+            d.column = cut ? cut->column : 0;
+            d.docPos = b.position() + ql.textStart();
+            d.origin = QPointF(m_turnOrigin.x() + (cut ? cut->dx : 0.0) + ql.x(), m_turnOrigin.y() + top + ql.ascent() + (cut ? cut->dy : 0.0));
+            out << d;
+        }
+    }
+    return out;
+}
+
 void ShapeTextEdit::refit()
 {
     if (m_refitting || !m_story) return;
@@ -509,7 +617,10 @@ void ShapeTextEdit::refit()
     }
     const QMarginsF in = m_look.insets;
     const int left = int(in.left()), right = int(in.right()), top = int(in.top()), bottom = int(in.bottom());
-    const int availWidth = std::max(1, (m_own ? m_frame.width() : width()) - left - right);
+    const int roomWidth = std::max(1, (m_own ? m_frame.width() : width()) - left - right);
+    // (Words in columns are broken at a column's width, as the page breaks them; a story too long for that is set across the whole width.)
+    const bool inColumns = columnsOn() && m_story->characterCount() <= kMaxColumnedLetters;
+    const int availWidth = inColumns ? columnWidthFor(roomWidth) : roomWidth;
     const bool exact = !m_own && !m_look.exactFrame.isEmpty();
     const double exactHeight = exact ? m_look.exactFrame.height() : (m_own ? m_frame.height() : height());
     const double avail = std::max(1.0, exactHeight - in.top() - in.bottom());
@@ -538,6 +649,16 @@ void ShapeTextEdit::refit()
     if (h < avail) {
         if (m_look.anchor & Qt::AlignVCenter) offset = (avail - h) / 2;
         else if (m_look.anchor & Qt::AlignBottom) offset = avail - h;
+    }
+    if (m_own && columnsOn()) {
+        // (Each column's lines are drawn where the page has them, from the top of the words' room: the anchor is in the page's lines.)
+        if (inColumns) planColumns(availWidth, avail);
+        else m_cuts.clear();
+        m_turnOrigin = QPointF(left, m_cuts.isEmpty() ? qRound(in.top() + offset + m_lineShift) : qRound(in.top()));
+        setViewportMargins(0, 0, 0, 0);
+        viewport()->update();
+        m_refitting = false;
+        return;
     }
     if (m_own) {
         // (the words are painted through the transform from this origin, in the frame's own axes)
@@ -914,6 +1035,18 @@ bool ShapeTextEdit::turnedViewportEvent(QEvent *e)
             sel.cursor = x.cursor;
             sel.format = x.format;
             ctx.selections.append(sel);
+        }
+        if (!m_cuts.isEmpty()) {
+            // (Each column is the story's lines from its first to just before the next column's, moved to where the page has them; the last goes on as far as the words do.)
+            const QTransform whole = p.transform();
+            for (int i = 0; i < m_cuts.size(); ++i) {
+                p.setTransform(whole);
+                p.translate(m_cuts[i].dx, m_cuts[i].dy);
+                const double from = i == 0 ? -1e7 : m_cuts[i].top, to = i + 1 < m_cuts.size() ? m_cuts[i + 1].top : 1e7;
+                p.setClipRect(QRectF(-1e7, from, 2e7, to - from), Qt::IntersectClip);
+                m_story->documentLayout()->draw(&p, ctx);
+            }
+            return true;
         }
         m_story->documentLayout()->draw(&p, ctx);
         return true;

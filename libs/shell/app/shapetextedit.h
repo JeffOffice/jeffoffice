@@ -32,6 +32,9 @@ struct ShapeTextLook {
     bool wrap = true;                      // lines break at the frame's width
     bool autofit = false;                  // the words shrink to fit (the editor keeps the caret in view; the host's page shows the shrunk words)
     QMarginsF insets = QMarginsF(7.2, 3.6, 7.2, 3.6);   // in pixels of the editor
+    // The words in columns, as the page sets them (needs `env` and `wrap`; words that run turned stay in one column): how many, and the space between them in points of the story.
+    int columns = 1;
+    double columnGap = 0;
     QColor textColor;                      // the color words with none of their own are drawn in (empty: black)
     int quarterTurns = 0;                  // the words run turned: 1 is a quarter turn clockwise (down the frame), 3 the other way (up); the frame given to begin() is the box as it stands, not turned
     double zoom = 1;                       // the pixels of the editor to the points of the story (sizes shown larger or smaller; the story keeps its points)
@@ -77,6 +80,16 @@ public:
     int paragraphsLaidOut() const { return m_laidOut; }
     // The frame is now somewhere else or another size (the shape grew with its words): the words are set in it again. `exact` is as in ShapeTextLook::exactFrame.
     void setFrame(const QRect &frame, const QRectF &exact = QRectF());
+    // Where each line of the story is drawn, in the frame's own axes (before any turn of the shape): its column (0 when the words are in one), the document position of its first
+    // letter, and the left end of its baseline, in the editor's pixels. The lines of a box in columns are the page's.
+    struct DrawnLine {
+        int column = 0;
+        int docPos = 0;
+        QPointF origin;
+    };
+    QVector<DrawnLine> drawnLines() const;
+    // How many columns the words are laid out in now (1 when they are not in columns, or are too long to lay out in them).
+    int columnsInUse() const { return m_cuts.size() > 1 ? m_look.columns : 1; }
     // Ends the edit: the story is taken from the editor (the host writes it back); `finished` is sent once.
     std::unique_ptr<QTextDocument> take();
 
@@ -157,6 +170,11 @@ private:
     void pitchesOf(const QTextBlock &first, const QTextBlock &last, double width, double k, QVector<double> *heights, double *baseline);
     void setLineHeights(const QTextBlock &first, const QVector<double> &heights);   // (heights for the paragraphs from `first`; a height of 0 gives the paragraph its own back, a negative one leaves it as it is)
     void restoreLineHeights(QTextDocument *story) const;
+    // Whether the words are set in the page's columns (a box with several, whose words wrap, and are not turned); and, as of the last fit, whether they are short enough to be.
+    bool columnsOn() const { return m_look.columns > 1 && m_look.wrap && m_look.env && !turned(); }
+    int columnWidthFor(int availWidth) const;
+    void planColumns(int columnWidth, double availHeight);
+    bool atColumns(const QPointF &own, QPointF *story) const;
     bool turned() const { return m_look.quarterTurns == 1 || m_look.quarterTurns == 3; }
     QTransform turnTransform() const;   // the turned words' own place to the editor's pixels
     QTransform frameTransform() const;  // the frame's own axes to the editor's pixels (the shape's angle and flips)
@@ -188,6 +206,15 @@ private:
     bool m_turnDragging = false;
     std::unique_ptr<QTextDocument> m_story;
     QPointer<QWidget> m_back;
+    // Where each column's lines are drawn (empty: the words are drawn as one column): the story's y where the column's first line begins, the column's place across, and how
+    // far the lines sit down from where the story's own layout has them (so that each line is where the page has it).
+    struct ColumnCut {
+        int column = 0;
+        double top = 0, dx = 0, dy = 0;
+    };
+    QVector<ColumnCut> m_cuts;
+    double m_columnPitch = 0;   // the distance across from one column's left to the next's
+    QString m_planKey;          // what the cuts were made for
     QHash<qint64, double> m_originals;   // the sizes shown at a zoom, each with the size it was (so that they are given back exactly)
 };
 

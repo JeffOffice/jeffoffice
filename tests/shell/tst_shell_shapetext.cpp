@@ -1,6 +1,7 @@
 // The editor every app puts over a shape that is typed in: its keys, its formats, bullets, copy and paste that keep the look, Undo, the input method, and the spelling
 // marks. Each app's own test hosts it over a shape of its own (and runs the same helpers: shapetexttest.h).
 #include "app/shapetextedit.h"
+#include "text/textengine.h"
 #include "../testrunner.h"
 #include "shapetexttest.h"
 
@@ -12,6 +13,7 @@
 #include <QMimeData>
 #include "wml/htmlguard.h"
 #include <QWidget>
+#include <QFontDatabase>
 #include <QScopeGuard>
 
 using namespace jp;
@@ -24,6 +26,68 @@ std::unique_ptr<QTextDocument> story(const QString &text = QString())
     d->setPlainText(text);
     return d;
 }
+
+// A box of two columns whose words fill the first and go on in the second, as the page sets it (the same layout routine, over the same room).
+constexpr QRect kColumnFrame(20, 20, 300, 150);
+
+ShapeTextLook columnLook(int columns = 2)
+{
+    ShapeTextLook look;
+    look.insets = QMarginsF(8, 4, 8, 4);
+    look.columns = columns;
+    look.columnGap = 12;
+    look.env = std::make_shared<const LayoutEnv>();
+    return look;
+}
+
+QString columnWords()
+{
+    // (Words so long that one, and never two, fits a column's line: the lines break the same way in any typeface.)
+    QString text;
+    for (int i = 0; i < 6; ++i) text += QStringLiteral("abcdefghijklmn ");
+    text += QLatin1Char('\n');
+    for (int i = 0; i < 5; ++i) text += QStringLiteral("opqrstuvwxyzab ");
+    return text;
+}
+
+// The words of the box, in a typeface and size of their own (as a page's words have, so that the page and the editor set the same ones).
+std::unique_ptr<QTextDocument> columnStory()
+{
+    std::unique_ptr<QTextDocument> d = story(columnWords());
+    QTextCharFormat f;
+    f.setFontFamilies({QFontDatabase::systemFont(QFontDatabase::GeneralFont).family()});
+    f.setFontPointSize(11);
+    f.setFontHintingPreference(QFont::PreferNoHinting);   // (as the page sets them)
+    QTextCursor c(d.get());
+    c.select(QTextCursor::Document);
+    c.mergeCharFormat(f);
+    return d;
+}
+
+// The page's own lines for the words the editor holds: its layout over the box's room.
+QVector<StoryLayout::LineInfo> pageLinesFor(const ShapeTextEdit &e, const ShapeTextLook &look, const QRect &frame)
+{
+    const double k = 96.0 / 72.0;
+    const std::unique_ptr<QTextDocument> words = e.snapshot();
+    FrameSpec spec;
+    spec.size = QSizeF(frame.width() / k, frame.height() / k);
+    spec.insets = QMarginsF(look.insets.left() / k, look.insets.top() / k, look.insets.right() / k, look.insets.bottom() / k);
+    spec.columns = look.columns;
+    spec.gap = look.columnGap;
+    spec.hyphenate = false;
+    StoryLayout page;
+    page.build(words.get(), {spec}, *look.env);
+    return page.lineInfo(0);
+}
+
+struct CountLayoutRequests : QObject {
+    int n = 0;
+    bool eventFilter(QObject *, QEvent *e) override
+    {
+        if (e->type() == QEvent::LayoutRequest) ++n;
+        return false;
+    }
+};
 
 } // namespace
 
@@ -384,6 +448,68 @@ private Q_SLOTS:
         e.begin(std::move(d), QRect(0, 0, 300, 200), look);
         auto back = e.take();
         QCOMPARE(back->firstBlock().begin().fragment().charFormat().fontPointSize(), 10.35);
+    }
+
+    // The editor sets and draws the words in the box's columns, line for line as the page does: the same lines, in the same places. (This compares drawn positions of text.)
+    void theEditorLaysOutTheBoxsColumnsAsThePageDoes()
+    {
+        QWidget host;
+        host.resize(400, 300);
+        const ShapeTextLook look = columnLook();
+        ShapeTextEdit e(&host);
+        e.begin(columnStory(), kColumnFrame, look);
+        QCOMPARE(e.columnsInUse(), 2);
+        const QVector<ShapeTextEdit::DrawnLine> mine = e.drawnLines();
+        const QVector<StoryLayout::LineInfo> page = pageLinesFor(e, look, kColumnFrame);
+        QVERIFY(page.size() > 6);
+        QCOMPARE(mine.size(), page.size());
+        const double k = 96.0 / 72.0;
+        bool second = false;
+        for (int i = 0; i < page.size(); ++i) {
+            QCOMPARE(mine[i].docPos, page[i].docPos);
+            QVERIFY2(std::abs(mine[i].origin.x() - page[i].rect.x() * k) < 1.0, qPrintable(QStringLiteral("line %1 across: %2 vs %3").arg(i).arg(mine[i].origin.x()).arg(page[i].rect.x() * k)));
+            QVERIFY2(std::abs(mine[i].origin.y() - page[i].baseline * k) < 1.0, qPrintable(QStringLiteral("line %1 down: %2 vs %3").arg(i).arg(mine[i].origin.y()).arg(page[i].baseline * k)));
+            second |= mine[i].column == 1;
+        }
+        QVERIFY(second);
+        // A letter typed goes on in the same lines as the page's (the columns follow the words as they are typed).
+        e.moveCursor(QTextCursor::End);
+        QTest::keyClicks(&e, QStringLiteral(" Some more."));
+        const QVector<ShapeTextEdit::DrawnLine> typed = e.drawnLines();
+        const QVector<StoryLayout::LineInfo> pageTyped = pageLinesFor(e, look, kColumnFrame);
+        QCOMPARE(typed.size(), pageTyped.size());
+        for (int i = 0; i < pageTyped.size(); ++i) {
+            QCOMPARE(typed[i].docPos, pageTyped[i].docPos);
+            QVERIFY(std::abs(typed[i].origin.y() - pageTyped[i].baseline * k) < 1.0);
+        }
+        e.take();
+    }
+
+    // A box of one column is laid out as before, whatever the columns say once they are one.
+    void aBoxOfOneColumnIsNotSetInColumns()
+    {
+        QWidget host;
+        ShapeTextEdit e(&host);
+        e.begin(columnStory(), kColumnFrame, columnLook(1));
+        QCOMPARE(e.columnsInUse(), 1);
+        e.take();
+    }
+
+    // An editor at rest asks for no layout, over and over.
+    void anEditorAtRestAsksForNoLayout()
+    {
+        QWidget host;
+        host.resize(400, 300);
+        ShapeTextEdit e(&host);
+        e.begin(columnStory(), kColumnFrame, columnLook());
+        e.show();
+        QTest::keyClicks(&e, QStringLiteral("x"));
+        CountLayoutRequests count;
+        e.installEventFilter(&count);
+        e.viewport()->installEventFilter(&count);
+        QTest::qWait(200);
+        QCOMPARE(count.n, 0);
+        e.take();
     }
 
     void noWrapKeepsOneLine()
