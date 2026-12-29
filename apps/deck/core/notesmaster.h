@@ -31,6 +31,7 @@ struct NotesLevel {
     // ("minor", the body font, is the standard's and left out), an automatic number (the scheme as the standard names it, "arabicPeriod", and the first number), and a picture bullet (kept as
     // the file has it; it is not drawn). A bullet of one of these kinds excludes the others: a `bullet` character replaces them.
     QColor themeColor;
+    QString themeColorRef;   // how the file names it, for a style written anew: the scheme color and what is done to it ("accent2|lumMod=75000"); see cleanThemeColorRef
     QString themeFont;    // "major", or empty
     QString numbering;    // empty: not numbered
     int numberStart = 1;
@@ -49,6 +50,12 @@ constexpr int kNotesNumberingLength = 40;
 // A bullet as a level holds it: no more than kNotesBulletLength UTF-16 units, cut between whole characters (a character past the basic plane takes two), and without what a file's text
 // cannot hold (a control character other than tab, line feed, or carriage return, or a lone half of a pair). All else a file has there stays, as it does for a slide's bullet.
 QString cleanBullet(const QString &text);
+
+// A reference to a color of the theme as a level keeps it: the scheme color's name, then each change made to it ("tint=40000"), bounded; empty when it is not one this reads (a name or change
+// that the standard does not have, or more than kNotesColorChanges changes). The color in the notes master's XML for such a reference (empty for an empty one).
+constexpr int kNotesColorChanges = 8;
+QString cleanThemeColorRef(const QString &ref);
+QString themeColorXml(const QString &ref);
 
 // What the level shows: its own color or else the theme's, its own font or else the theme's (the presentation's heading font for "major", else its body font); invalid and empty when it has neither.
 QColor shownColor(const NotesLevel &l);
