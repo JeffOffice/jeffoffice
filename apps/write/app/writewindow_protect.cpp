@@ -5,6 +5,7 @@
 #include "app/homedialogs.h"
 #include "app/pageview.h"
 #include "app/settings.h"
+#include "core/permmake.h"
 #include "core/reviewops.h"
 
 #include "core/appinfo.h"
@@ -178,7 +179,12 @@ void WriteWindow::restrictEditing(bool lockTracking)
     const std::optional<office::wml::DocumentProtection> now = m_doc->protection();
     const bool enforced = now && now->enforced;
     QString edit, password;
-    const int answer = write::restrictEditingDialog(this, enforced, now ? now->edit : QString(), now && now->hasPassword(), lockTracking, &edit, &password);
+    const int answer = write::restrictEditingDialog(this, enforced, now ? now->edit : QString(), now && now->hasPassword(), lockTracking, &edit, &password, [this](bool make) {
+        QTextCursor c = m_view->cursor();
+        const QString why = make ? write::makeOpenPart(*m_doc, c) : write::removeOpenPart(*m_doc, c);
+        if (why.isEmpty()) m_view->setCursor(c);
+        return why;
+    });
     if (answer == 1) {
         m_doc->setProtection(office::wml::makeDocumentProtection(edit, password));
         statusBar()->showMessage(tr("Protection is on."), 5000);

@@ -2,10 +2,13 @@
 // of the fields the program works out, and updating, unlinking, and locking the fields of a document. Each document is built here from a few lines of XML.
 
 #include "../isolatesettings.h"
+#include "../withdialog.h"
 #include "fields/fieldcode.h"
 #include "core/fieldops.h"
 #include "core/contentcontrolops.h"
 #include "core/formfieldops.h"
+#include "core/permmake.h"
+#include "core/permranges.h"
 #include "core/refops.h"
 #include "core/reviewops.h"
 #include "core/tocops.h"
@@ -31,6 +34,9 @@
 #include "wml/wml.h"
 
 #include <QClipboard>
+#include <QComboBox>
+#include <QMap>
+#include <memory>
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
 #include <QDropEvent>
@@ -4066,6 +4072,243 @@ private Q_SLOTS:
         for (int i = 0; i < hostile.size(); ++i) QCOMPARE(seen[i], fieldCodeProblemText(hostile[i].second));
         QCOMPARE(storyScansForTest(), qint64(0));
         QCOMPARE(fieldComputationsForTest(), qint64(0));
+    }
+
+    // ---- making parts that everyone may edit, in the Restrict Editing box, before the protection starts
+
+    static QByteArray plainBody() { return para(run("Hello big world")) + para(run("Second paragraph")); }
+
+    // A window on a document with no protection, the selection from..to of the story.
+    static std::unique_ptr<WriteWindow> windowWithSelection(const QByteArray &body, int from, int to)
+    {
+        auto w = std::make_unique<WriteWindow>();
+        w->setNotifier([](const QString &, const QString &) {});
+        w->show();
+        w->setDocument(open(makeDocx(body)), QString());
+        QTextCursor c(w->document()->story());
+        c.setPosition(from);
+        c.setPosition(to, QTextCursor::KeepAnchor);
+        w->view()->setCursor(c);
+        return w;
+    }
+
+    // Opens Restrict Editing and presses the button named (the kind chosen first when given), then Start Enforcing when `start`. Returns the box's note text.
+    static QString throughTheBox(WriteWindow &w, const QString &button, bool start, const QString &kind = QString())
+    {
+        QString note;
+        withDialog([&w] { w.act(QStringLiteral("review.restrictEditing"))->trigger(); }, QStringLiteral("restrictEditingDialog"), [&](QDialog *dlg) {
+            if (!kind.isEmpty()) {
+                auto *box = dlg->findChild<QComboBox *>(QStringLiteral("protectKind"));
+                box->setCurrentIndex(box->findData(kind));
+            }
+            if (!button.isEmpty()) dlg->findChild<QPushButton *>(button)->click();
+            const auto labels = dlg->findChildren<QLabel *>();
+            for (QLabel *l : labels)
+                if (!l->text().isEmpty() && !l->text().startsWith(QLatin1String("Password")) && !l->text().startsWith(QLatin1String("Type it"))) note = l->text();
+        }, start);
+        return note;
+    }
+
+    void aPersonMakesAPartInTheBoxAndOnceProtectedOnlyThatPartTakesEdits()
+    {
+        for (const char *kind : {"readOnly", "comments"}) {
+            auto w = windowWithSelection(plainBody(), 6, 9);
+            QVERIFY(!w->view()->readOnly());
+            throughTheBox(*w, QStringLiteral("protectMakePart"), true, QString::fromLatin1(kind));
+            QVERIFY(w->view()->readOnly() && w->view()->partsOpen());
+            QCOMPARE(withBars(*w->document()).value(0), QStringLiteral("Hello |big| world"));
+            QVERIFY(w->view()->hasOpenParts());
+            const QVector<int> marks = markPlaces(w->document()->story());
+            QCOMPARE(marks.size(), 2);
+            QTextCursor c(w->document()->story());
+            c.setPosition(marks[0] + 2);
+            w->view()->setCursor(c);
+            QTest::keyClicks(w->view(), "Q");
+            QCOMPARE(withBars(*w->document()).value(0), QStringLiteral("Hello |bQig| world"));
+            const QStringList before = withBars(*w->document());
+            for (const int at : {2, marks[1] + 4, int(w->document()->story()->characterCount()) - 2}) {
+                c.setPosition(at);
+                w->view()->setCursor(c);
+                QTest::keyClicks(w->view(), "Z");
+            }
+            QCOMPARE(withBars(*w->document()), before);
+        }
+    }
+
+    void makingAPartIsOneStepOfUndoAndRedoPutsItBack()
+    {
+        auto w = windowWithSelection(plainBody(), 6, 9);
+        WriteDoc *doc = w->document();
+        const QByteArray before = documentXml(doc->toDocx());
+        QVERIFY(!doc->canUndo());
+        throughTheBox(*w, QStringLiteral("protectMakePart"), false);
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("Hello |big| world"));
+        QVERIFY(doc->canUndo());
+        doc->undo();
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("Hello big world"));
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        QVERIFY(!doc->canUndo());
+        doc->redo();
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("Hello |big| world"));
+    }
+
+    void aPartIsTakenOutFromTheCaretAndThatIsOneStepToo()
+    {
+        auto w = windowWithSelection(onePartBody(), 0, 0);
+        WriteDoc *doc = w->document();
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("Closed one |open part| closed two"));
+        const QByteArray before = documentXml(doc->toDocx());
+        QTextCursor c(doc->story());
+        c.setPosition(2);   // (outside the part)
+        w->view()->setCursor(c);
+        QString note = throughTheBox(*w, QStringLiteral("protectRemovePart"), false);
+        QVERIFY2(note.contains(QLatin1String("not in a part")), qPrintable(note));
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("Closed one |open part| closed two"));
+        c.setPosition(markPlaces(doc->story())[0] + 3);
+        w->view()->setCursor(c);
+        throughTheBox(*w, QStringLiteral("protectRemovePart"), false);
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("Closed one open part closed two"));
+        QCOMPARE(w->view()->cursor().position(), 13);
+        doc->undo();
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("Closed one |open part| closed two"));
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        // With the part gone, protection leaves nothing open.
+        doc->redo();
+        w->document()->setProtection(office::wml::makeDocumentProtection(QStringLiteral("readOnly"), QString()));
+        QVERIFY(!w->view()->hasOpenParts());
+    }
+
+    void aSelectionThatCannotBeAPartIsRefusedWithAPlainWordAndChangesNothing()
+    {
+        // (a body with a part "open part", a named part, a table, and plain text)
+        auto tc = [](const QByteArray &content) { return "<w:tc><w:tcPr><w:tcW w:w=\"2400\" w:type=\"dxa\"/></w:tcPr>" + para(content) + "</w:tc>"; };
+        const QByteArray table = "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2400\"/><w:gridCol w:w=\"2400\"/></w:tblGrid><w:tr>" + tc(run("c1")) + tc(run("c2")) + "</w:tr></w:tbl>";
+        const QByteArray body = para(run("plain text here")) + para(run("a ") + permStart(1) + run("open") + permEnd(1) + run(" b ") + permStart(2, "w:ed=\"x@example.com\"") + run("named") + permEnd(2) + run(" c")) + table + para(run("end"));
+        auto w = windowWithSelection(body, 1, 1);
+        WriteDoc *doc = w->document();
+        const QByteArray before = documentXml(doc->toDocx());
+        const QString all = doc->story()->toPlainText();
+        auto place = [&](const QString &text) { return all.indexOf(text); };
+        auto tryIt = [&](int from, int to) {
+            QTextCursor c(doc->story());
+            c.setPosition(from);
+            c.setPosition(to, QTextCursor::KeepAnchor);
+            return makeOpenPart(*doc, c);
+        };
+        const int plain = place(QStringLiteral("plain"));
+        QVERIFY(plain >= 0);
+        QVERIFY(tryIt(plain + 2, plain + 2).contains(QLatin1String("Select")));                    // empty
+        const int open = place(QStringLiteral("open")), named = place(QStringLiteral("named"));
+        QVERIFY(tryIt(open + 1, open + 3).contains(QLatin1String("already set")));                  // inside an open part
+        QVERIFY(tryIt(open - 2, open + 2).contains(QLatin1String("already set")));                  // reaches into it from before
+        QVERIFY(tryIt(open - 3, open + 8).contains(QLatin1String("already set")));                 // holds its marks
+        QVERIFY(tryIt(named + 1, named + 3).contains(QLatin1String("already set")));                // inside a part that stays held
+        const int c1 = place(QStringLiteral("c1")), c2 = place(QStringLiteral("c2"));
+        QVERIFY(c1 >= 0 && c2 > c1);
+        QVERIFY(tryIt(c1, c2 + 2).contains(QLatin1String("table cell")));                       // across cells
+        QTextDocument elsewhere;   // (a header, a note, or a text box is a story of its own)
+        elsewhere.setPlainText(QStringLiteral("header text"));
+        QTextCursor other(&elsewhere);
+        other.select(QTextCursor::Document);
+        QVERIFY(makeOpenPart(*doc, other).contains(QLatin1String("main body")));
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        QVERIFY(!doc->canUndo());
+        // The same kind of selection inside one cell, and in plain text, is fine.
+        QVERIFY(tryIt(c1, c1 + 2).isEmpty());
+        QVERIFY(tryIt(plain, plain + 5).isEmpty());
+    }
+
+    void aNewPartGetsAnIdNoOtherMarkOfTheFileHas()
+    {
+        const QByteArray body = para(run("x ") + permStart(5, "w:ed=\"x@example.com\"") + run("n") + permEnd(5) + bookmark(9, "mark", run(" yy ")) + run("target"));
+        auto w = windowWithSelection(body, 0, 0);
+        WriteDoc *doc = w->document();
+        QString text = doc->story()->toPlainText();
+        QTextCursor c(doc->story());
+        c.setPosition(text.indexOf(QLatin1String("target")));
+        c.setPosition(text.indexOf(QLatin1String("target")) + 6, QTextCursor::KeepAnchor);
+        QVERIFY(makeOpenPart(*doc, c).isEmpty());
+        QByteArray xml = documentXml(doc->toDocx());
+        QVERIFY2(xml.contains("<w:permStart w:id=\"10\" w:edGrp=\"everyone\"/>"), xml.constData());
+        QVERIFY(xml.contains("<w:permEnd w:id=\"10\"/>"));
+        QCOMPARE(xml.count("w:id=\"10\""), 2);
+        // A second part goes one further.
+        text = doc->story()->toPlainText();
+        c = QTextCursor(doc->story());
+        c.setPosition(0);
+        c.setPosition(1, QTextCursor::KeepAnchor);
+        QVERIFY(makeOpenPart(*doc, c).isEmpty());
+        xml = documentXml(doc->toDocx());
+        QCOMPARE(xml.count("w:id=\"11\""), 2);
+    }
+
+    void aPartMadeHereSurvivesASaveAndReopenAndIsOpenUnderTheProtection()
+    {
+        auto w = windowWithSelection(plainBody(), 6, 9);
+        throughTheBox(*w, QStringLiteral("protectMakePart"), true);
+        const QByteArray saved = w->document()->toDocx();
+        const QByteArray xml = documentXml(saved);
+        const int start = xml.indexOf("<w:permStart w:id=\"1\" w:edGrp=\"everyone\"/>"), end = xml.indexOf("<w:permEnd w:id=\"1\"/>");
+        QVERIFY(start > 0 && end > start);
+        QVERIFY(xml.indexOf("big") > start && xml.indexOf("big") < end);
+        WriteWindow again;
+        again.setNotifier([](const QString &, const QString &) {});
+        again.show();
+        again.setDocument(open(saved), QString());
+        QVERIFY(again.view()->readOnly() && again.view()->partsOpen());
+        QCOMPARE(withBars(*again.document()).value(0), QStringLiteral("Hello |big| world"));
+        QTextCursor c(again.document()->story());
+        c.setPosition(markPlaces(again.document()->story())[0] + 2);
+        again.view()->setCursor(c);
+        QTest::keyClicks(again.view(), "Z");
+        QCOMPARE(withBars(*again.document()).value(0), QStringLiteral("Hello |bZig| world"));
+        c.setPosition(2);
+        again.view()->setCursor(c);
+        QTest::keyClicks(again.view(), "Y");
+        QVERIFY(!again.document()->story()->toPlainText().contains(QLatin1Char('Y')));
+    }
+
+    void theBoxOffersPartsOnlyForTheKindsThatAllowThem()
+    {
+        auto w = windowWithSelection(plainBody(), 6, 9);
+        QMap<QString, bool> enabled;
+        withDialog([&w] { w->act(QStringLiteral("review.restrictEditing"))->trigger(); }, QStringLiteral("restrictEditingDialog"), [&](QDialog *dlg) {
+            auto *box = dlg->findChild<QComboBox *>(QStringLiteral("protectKind"));
+            for (int i = 0; i < box->count(); ++i) {
+                box->setCurrentIndex(i);
+                enabled[box->itemData(i).toString()] = dlg->findChild<QPushButton *>(QStringLiteral("protectMakePart"))->isEnabled() && dlg->findChild<QPushButton *>(QStringLiteral("protectRemovePart"))->isEnabled();
+            }
+        }, false);
+        QCOMPARE(enabled.size(), 4);
+        QVERIFY(enabled[QStringLiteral("readOnly")] && enabled[QStringLiteral("comments")]);
+        QVERIFY(!enabled[QStringLiteral("forms")] && !enabled[QStringLiteral("trackedChanges")]);
+        // Lock Tracking has no such buttons.
+        bool found = true;
+        withDialog([&w] { w->act(QStringLiteral("review.lockTracking"))->trigger(); }, QStringLiteral("restrictEditingDialog"), [&](QDialog *dlg) {
+            found = dlg->findChild<QPushButton *>(QStringLiteral("protectMakePart")) != nullptr;
+        }, false);
+        QVERIFY(!found);
+        QVERIFY(!w->document()->canUndo());
+    }
+
+    void thePartsAreShownUntilAProtectionHoldsTheRestAndTheLimitBoundsMaking()
+    {
+        auto w = windowWithSelection(onePartBody(), 0, 0);
+        QCOMPARE(w->view()->partMarks().size(), 1);
+        w->document()->setProtection(office::wml::makeDocumentProtection(QStringLiteral("readOnly"), QString()));
+        QVERIFY(w->view()->partsOpen());
+        QVERIFY(w->view()->partMarks().isEmpty());
+        // Many parts: making one more past the limit is refused, and under it is allowed.
+        for (const int pairs : {kMostPermMarks / 2 - 1, kMostPermMarks / 2}) {
+            QByteArray many;
+            for (int i = 0; i < pairs; ++i) many += permStart(i + 1) + run("p") + permEnd(i + 1) + run("-");
+            auto v = windowWithSelection(para(many + run("tail text")), 0, 0);
+            const QString text = v->document()->story()->toPlainText();
+            QTextCursor c(v->document()->story());
+            c.setPosition(text.indexOf(QLatin1String("tail")));
+            c.setPosition(text.indexOf(QLatin1String("tail")) + 4, QTextCursor::KeepAnchor);
+            QCOMPARE(makeOpenPart(*v->document(), c).isEmpty(), pairs < kMostPermMarks / 2);
+        }
     }
 
     void picturesOfAProtectedFormBeingFilledIn()
