@@ -95,7 +95,15 @@ bool PageView::sidePictureRect(int position, QRectF *rect)
 {
     if (!m_doc || !m_hf.active || !isDrawnObjectAt(m_hf.story, position)) return false;
     const PictureInfo info = pictureAt(*m_doc, m_hf.story, position);
-    if (!info.valid || info.floating) return false;
+    if (!info.valid) return false;
+    if (info.floating) {
+        QRectF onPage;
+        if (!sideFloatingRect(position, &onPage) || sidePage() < 0 || sidePage() >= m_rects.size()) return false;
+        const double s = scale();
+        const QRectF pr = m_rects[sidePage()].translated(-horizontalScrollBar()->value(), -verticalScrollBar()->value());
+        *rect = QRectF(pr.left() + onPage.left() * s, pr.top() + onPage.top() * s, onPage.width() * s, onPage.height() * s);
+        return true;
+    }
     int page = 0;
     QLineF line;
     if (!caretLine(position, &page, &line) || page < 0 || page >= m_rects.size()) return false;
@@ -111,6 +119,7 @@ int PageView::sidePictureAtPoint(const QPoint &pos)
     if (!m_doc || !m_hf.active || m_rects.isEmpty()) return -1;
     const Hit hit = hitAt(pos);
     if (hit.page < 0) return -1;
+    if (const int floating = sideFloatingAt(hit); floating >= 0) return floating;
     const int at = positionAt(hit);
     for (const int p : {at, at - 1}) {
         QRectF r;

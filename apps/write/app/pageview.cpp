@@ -2656,6 +2656,45 @@ void PageView::paintSnapLines(QPainter &p)
     p.restore();
 }
 
+bool PageView::sideFloatingRect(int position, QRectF *onPage)
+{
+    if (!m_doc || !m_hf.active || !isDrawnObjectAt(m_hf.story, position)) return false;
+    const int id = charFormatAt(m_hf.story, position).intProperty(flow::fp::AnchorId);
+    const auto r = rendered(sidePage());
+    if (id <= 0 || !r || !r->page) return false;
+    const QString prefix = QStringLiteral("flow-object-%1-%2-").arg(r->page->doc->pages[0]->id).arg(id);
+    for (const auto &it : r->page->doc->pages[0]->items)
+        if (it->id.startsWith(prefix)) {
+            *onPage = it->rect;
+            return true;
+        }
+    return false;
+}
+
+int PageView::sideFloatingAt(const Hit &hit)
+{
+    if (!m_doc || !m_hf.active || hit.page != sidePage()) return -1;
+    const auto r = rendered(hit.page);
+    if (!r || !r->page) return -1;
+    const QString head = QStringLiteral("flow-object-%1-").arg(r->page->doc->pages[0]->id);
+    const auto &items = r->page->doc->pages[0]->items;
+    for (auto it = items.crbegin(); it != items.crend(); ++it) {
+        const auto &item = *it;
+        if (!item->id.startsWith(head) || !reachesPoint(*item, hit.point)) continue;
+        const int id = item->id.mid(head.size()).section(QLatin1Char('-'), 0, 0).toInt();
+        // The anchor of the object: the drawn character of the story that names it.
+        for (QTextBlock b = m_hf.story->begin(); b.isValid(); b = b.next())
+            for (QTextBlock::iterator fi = b.begin(); !fi.atEnd(); ++fi) {
+                const QTextFragment fr = fi.fragment();
+                if (fr.charFormat().intProperty(flow::fp::AnchorId) != id) continue;
+                const QString text = fr.text();
+                for (int k = 0; k < text.size(); ++k)
+                    if (text[k] == QChar::ObjectReplacementCharacter && isDrawnObjectAt(m_hf.story, fr.position() + k)) return fr.position() + k;
+            }
+    }
+    return -1;
+}
+
 int PageView::floatingPictureAt(const Hit &hit)
 {
     if (!m_doc || hit.page < 0 || m_hf.active || m_note.active) return -1;
