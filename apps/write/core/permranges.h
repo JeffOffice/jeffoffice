@@ -1,0 +1,33 @@
+#pragma once
+
+#include <QVector>
+
+class QTextDocument;
+
+namespace jp::write {
+
+// The parts of a text that a document protected as read only (or for comments only) leaves open, from the range permissions in it (w:permStart and w:permEnd, ECMA-376 Part 1, section
+// 17.13.7). Each mark is one character of the story that holds its raw XML, so a part is the characters between the start mark and the end mark: `from` is the place after the start mark and
+// `to` the place of the end mark (the end mark itself is outside; a caret at `to` types inside the part, one after the end mark does not).
+struct PermPart {
+    int from = 0, to = 0;
+};
+
+struct PermRanges {
+    // The parts that everyone may edit (w:edGrp "everyone", with no w:ed, no table columns, and an Id and a partner that belong to no other mark).
+    QVector<PermPart> open;
+    // Every other pair of marks (a named person or another group, table columns, an Id used twice, marks that cross, or a start with no end): text inside one stays locked, even inside an open part.
+    QVector<PermPart> held;
+    // More marks than kMostPermMarks: nothing is open.
+    bool tooMany = false;
+};
+
+// Most range permission marks read from one story. Real files have a handful (a form's blanks, a few hundred at most); past this nothing is left open, which is the locked side.
+constexpr int kMostPermMarks = 4000;
+
+PermRanges permRangesOf(QTextDocument *story);
+
+// Whether an edit that changes the range from..to (a caret when equal) lies wholly inside one open part and touches no held one.
+bool permRangeOpen(const PermRanges &ranges, int from, int to);
+
+} // namespace jp::write

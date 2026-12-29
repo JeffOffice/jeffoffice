@@ -18,6 +18,7 @@ namespace jp { class ShapeTextEdit; }
 #include "core/contentcontrolops.h"
 #include "core/editops.h"
 #include "core/formfieldops.h"
+#include "core/permranges.h"
 #include "core/pictureops.h"
 #include "core/picturecrop.h"
 #include "core/tableops.h"
@@ -111,6 +112,12 @@ public:
     // Shift+Tab from field to field), and so can a section the protection leaves out. Undo and Redo take back and do again the fills made since (and only those).
     void setFormsOnly(bool on);
     bool formsOnly() const { return m_formsOnly; }
+    // A document protected as read only or for comments only that has parts everyone may edit (range permissions, w:permStart with w:edGrp "everyone"): the text is held read only, except
+    // inside those parts (typing, deleting, pasting, formatting, and Undo and Redo of those edits). Named people and other groups stay locked.
+    void setPartsOpen(bool on);
+    bool partsOpen() const { return m_partsOpen; }
+    // Whether the place is inside a part everyone may edit (the same answer the edits are judged by); false where the document has none or the view does not honor them.
+    bool inOpenPart(int from, int to) const;
     // The text field typed in last is finished (a number or a date put in its picture): done when the caret leaves it, and by the window before a save or a print.
     void finishFormEntry(bool wherever = false);
 
@@ -692,6 +699,17 @@ protected:
     bool m_pickDescribed = false;   // (the description above is the picked numbers')
     QString m_descriptionBeforePick;   // (the view's accessible description while the numbers are picked: it says so, and this is given back)
     bool m_formsOnly = false;
+    bool m_partsOpen = false;
+    // The parts everyone may edit, read from the text again after it changes (the story's own signal marks them stale).
+    struct PermCache {
+        QPointer<QTextDocument> story;
+        QMetaObject::Connection link;
+        bool valid = false;
+        write::PermRanges ranges;
+    };
+    mutable PermCache m_perm;
+    const write::PermRanges &permRanges() const;
+    bool rangesOpen() const { return m_formsOnly || m_partsOpen; }   // (a document held read only that leaves some text open: the edits there are judged by place)
     struct FormTyped {
         int kind = -1, caret = -1, undo = 0, revision = 0;   // the key typed in the field last (0: a letter), where the caret was left, and the story's history and revision then
     } m_formTyped;

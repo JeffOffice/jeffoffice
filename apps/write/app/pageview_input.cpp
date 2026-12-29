@@ -76,7 +76,7 @@ private:
 void PageView::undo()
 {
     m_formEntry = QTextCursor();
-    if (editsBlocked() && !(m_formsOnly && formHistoryOpen(false))) return;   // (a search that is under way holds the text as it is)
+    if (editsBlocked() && !(rangesOpen() && formHistoryOpen(false))) return;   // (a search that is under way holds the text as it is)
     endTypedRun();
     if (m_shapeEditor) {
         if (m_shapeEditor->document()->isUndoAvailable()) {
@@ -102,7 +102,7 @@ void PageView::undo()
 void PageView::redo()
 {
     m_formEntry = QTextCursor();
-    if (editsBlocked() && !(m_formsOnly && formHistoryOpen(true))) return;
+    if (editsBlocked() && !(rangesOpen() && formHistoryOpen(true))) return;
     endTypedRun();
     if (m_shapeEditor) {
         if (m_shapeEditor->document()->isRedoAvailable()) {
@@ -1123,7 +1123,7 @@ void PageView::endTypedRun()
 
 void PageView::repeatTyping(const QString &run)
 {
-    if ((m_formsOnly ? m_searchBlocks > 0 : editsBlocked()) || !m_doc || run.isEmpty() || run.size() > kMaxTypedRun) return;   // (under protection for forms, insertText judges the place the run lands)
+    if ((rangesOpen() ? m_searchBlocks > 0 : editsBlocked()) || !m_doc || run.isEmpty() || run.size() > kMaxTypedRun) return;   // (under protection for forms, insertText judges the place the run lands)
     if (m_shapeEditor) {   // (typing goes where the person is editing)
         m_shapeEditor->insertPlainText(run);
         return;
@@ -2613,11 +2613,41 @@ bool PageView::fillBlockedAt(QTextDocument *story, int from, int to) const
     return !(m_formsOnly && m_readOnly && m_searchBlocks == 0 && m_doc && story == m_doc->story() && !write::formStructureCut(story, from, to) && write::controlFillOpen(*m_doc, story, from, to));
 }
 
+void PageView::setPartsOpen(bool on)
+{
+    if (m_partsOpen == on) return;
+    m_partsOpen = on;
+    m_perm.valid = false;
+    m_formFloor = m_doc ? m_doc->lastStepSerial() : 0;   // (as for forms: Undo goes back no further than the edits made since the parts were opened)
+}
+
+const write::PermRanges &PageView::permRanges() const
+{
+    QTextDocument *story = m_doc ? m_doc->story() : nullptr;
+    if (m_perm.story != story) {
+        QObject::disconnect(m_perm.link);
+        m_perm.story = story;
+        m_perm.valid = false;
+        if (story) m_perm.link = connect(story, &QTextDocument::contentsChanged, this, [this] { m_perm.valid = false; });
+    }
+    if (!m_perm.valid) {
+        m_perm.ranges = write::permRangesOf(story);
+        m_perm.valid = true;
+    }
+    return m_perm.ranges;
+}
+
+bool PageView::inOpenPart(int from, int to) const
+{
+    return m_partsOpen && m_doc && write::permRangeOpen(permRanges(), from, to);
+}
+
 bool PageView::editsBlockedAt(QTextDocument *story, int from, int to) const
 {
     if (m_searchBlocks > 0) return true;
     if (!m_readOnly) return m_doc && story == m_doc->story() && write::formStructureCut(story, from, to);
     if (m_doc && story == m_doc->story() && write::formStructureCut(story, from, to)) return true;
+    if (m_partsOpen && m_doc && story == m_doc->story() && write::permRangeOpen(permRanges(), from, to)) return false;
     return !(m_formsOnly && m_doc && write::formsRangeOpen(*m_doc, story, from, to));
 }
 
@@ -2986,7 +3016,7 @@ void PageView::startTextDrag()
 bool PageView::wantsTextDrop(const QMimeData *mime) const
 {
     // (Select Objects never changes the words: a drop of text is not taken while it is on.)
-    return m_doc && !m_selectObjectsMode && m_searchBlocks == 0 && (!m_readOnly || m_formsOnly) && !m_hf.active && !m_note.active && mime && (mime->hasFormat(QString::fromLatin1(kTextDragMime)) || ((mime->hasText() || mime->hasHtml() || hasRtfFormat(mime)) && !mime->hasUrls()));
+    return m_doc && !m_selectObjectsMode && m_searchBlocks == 0 && (!m_readOnly || rangesOpen()) && !m_hf.active && !m_note.active && mime && (mime->hasFormat(QString::fromLatin1(kTextDragMime)) || ((mime->hasText() || mime->hasHtml() || hasRtfFormat(mime)) && !mime->hasUrls()));
 }
 
 bool PageView::dropText(QDropEvent *e)
