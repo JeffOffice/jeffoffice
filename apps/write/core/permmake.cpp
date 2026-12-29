@@ -24,7 +24,6 @@ namespace jp::write {
 
 namespace {
 
-QString say(const char *text) { return QCoreApplication::translate("jp::write::PermMake", text); }
 
 struct Found {
     QVector<int> marks;   // where the marks of parts are
@@ -104,27 +103,27 @@ int cellAt(QTextDocument *d, int position, int from)
 QString makeOpenPart(WriteDoc &doc, QTextCursor &c)
 {
     QTextDocument *d = c.document();
-    if (d != doc.story()) return say("Only text in the main body can be left open, not a header, a footer, a note, or a text box.");
-    if (!c.hasSelection()) return say("Select the text to leave open first.");
+    if (d != doc.story()) return QCoreApplication::translate("jp::write::PermMake", "Only text in the main body can be left open, not a header, a footer, a note, or a text box.");
+    if (!c.hasSelection()) return QCoreApplication::translate("jp::write::PermMake", "Select the text to leave open first.");
     const int from = c.selectionStart(), to = c.selectionEnd();
     const Found found = scan(d);
     const PermRanges ranges = permRangesOf(d);
-    if (ranges.tooMany || found.marks.size() > kMostPermMarks - 2 || found.most > 2000000000) return say("That text cannot be left open.");
+    if (ranges.tooMany || found.marks.size() > kMostPermMarks - 2 || found.most > 2000000000) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
     for (const int m : found.marks)
-        if (m >= from && m < to) return say("That text overlaps a part that is already set.");
+        if (m >= from && m < to) return QCoreApplication::translate("jp::write::PermMake", "That text overlaps a part that is already set.");
     for (const QVector<PermPart> *list : {&ranges.open, &ranges.held})
         for (const PermPart &p : *list)
-            if ((from >= p.from && from <= p.to) || (to >= p.from && to <= p.to)) return say("That text overlaps a part that is already set.");
-    if (cellAt(d, from, from) != cellAt(d, to, from)) return say("A part cannot reach from one table cell to another.");
+            if ((from >= p.from && from <= p.to) || (to >= p.from && to <= p.to)) return QCoreApplication::translate("jp::write::PermMake", "That text overlaps a part that is already set.");
+    if (cellAt(d, from, from) != cellAt(d, to, from)) return QCoreApplication::translate("jp::write::PermMake", "A part cannot reach from one table cell to another.");
     // The text the editing keeps closed: the pieces kept as XML, a form's structure, and the endnotes.
     for (QTextBlock b = d->findBlock(from); b.isValid() && b.position() < to; b = b.next())
-        if (isLocked(b)) return say("That text cannot be left open.");
+        if (isLocked(b)) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
     QTextCursor body = c;
-    if (!intoBody(body) || body.selectionStart() != from || body.selectionEnd() != to || formStructureCut(d, from, to)) return say("That text cannot be left open.");
+    if (!intoBody(body) || body.selectionStart() != from || body.selectionEnd() != to || formStructureCut(d, from, to)) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
     qint64 id = found.most;
     for (const int k : allCommentIds(doc)) id = std::max(id, qint64(k));
     ++id;
-    if (id > 2000000000) return say("That text cannot be left open.");
+    if (id > 2000000000) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
     const UntrackedEdit untracked;
     EditScope scope(doc, d);
     const QTextCharFormat like = formatAt(d, to);
@@ -143,7 +142,7 @@ QString makeOpenPart(WriteDoc &doc, QTextCursor &c)
 QString removeOpenPart(WriteDoc &doc, QTextCursor &c)
 {
     QTextDocument *d = c.document();
-    const QString none = say("The caret is not in a part everyone may edit.");
+    const QString none = QCoreApplication::translate("jp::write::PermMake", "The caret is not in a part everyone may edit.");
     if (d != doc.story()) return none;
     const int at = c.selectionStart();
     const PermRanges ranges = permRangesOf(d);
