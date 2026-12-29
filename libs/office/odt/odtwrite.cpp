@@ -1317,8 +1317,8 @@ QByteArray Writer::settingsXml() const
     if (m_settings) {
         const int spacing = m_settings->child(m_settings->root(), "drawingGridHorizontalSpacing");
         const int vertical = m_settings->child(m_settings->root(), "drawingGridVerticalSpacing");
-        const int twips = spacing >= 0 ? m_settings->val(spacing).toInt() : vertical >= 0 ? m_settings->val(vertical).toInt() : 0;
-        if (twips > 0) bookFold += "<config:config-item config:name=\"JeffOfficeGridSpacing\" config:type=\"int\">" + QByteArray::number(std::clamp(twips, wml::kMinGridTwips, wml::kMostGridTwips)) + "</config:config-item>";
+        const int twips = wml::gridTwipsFrom(spacing >= 0 ? m_settings->val(spacing).toLongLong() : vertical >= 0 ? m_settings->val(vertical).toLongLong() : 0);
+        if (twips > 0) bookFold += "<config:config-item config:name=\"JeffOfficeGridSpacing\" config:type=\"int\">" + QByteArray::number(twips) + "</config:config-item>";
     }
     if (!m_odfItems.isEmpty()) return x + m_odfItems + bookFold + "</config:config-item-set></office:settings></office:document-settings>";
     x += bookFold;

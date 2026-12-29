@@ -1599,7 +1599,7 @@ CompatOptions readCompatOptions(const QByteArray &settings)
         if (spacing < 0 || o.gridSpacing > 0) continue;
         bool ok = false;
         const qint64 twips = tree.val(spacing).toLongLong(&ok);
-        if (ok && twips > 0) o.gridSpacing = int(std::clamp<qint64>(twips, kMinGridTwips, kMostGridTwips));
+        if (ok) o.gridSpacing = gridTwipsFrom(twips);
     }
     const int compat = tree.child(tree.root(), "compat");
     if (compat < 0) return o;

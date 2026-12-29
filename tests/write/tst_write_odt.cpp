@@ -651,6 +651,30 @@ private Q_SLOTS:
         QCOMPARE(big->gridSpacing(), 720.0);
     }
 
+    // A grid number past the int range in a .docx is bounded the same in both readers of it: the .docx reader and the .odt writer give 720 points.
+    void aHostileDocxGridNumberIsBoundedTheSameWayInTheOdtWriter()
+    {
+        const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+        const QString type = QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.");
+        const QByteArray ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"";
+        office::PackageWriter w;
+        w.addPart(QStringLiteral("/word/document.xml"), "<w:document " + ns + "><w:body><w:p><w:r><w:t>body words</w:t></w:r></w:p></w:body></w:document>", type + QStringLiteral("document.main+xml"));
+        w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+        w.addPart(QStringLiteral("/word/settings.xml"), "<w:settings " + ns + "><w:drawingGridHorizontalSpacing w:val=\"99999999999\"/></w:settings>", type + QStringLiteral("settings+xml"));
+        w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("settings"), QStringLiteral("/word/settings.xml"));
+        QString err;
+        QStringList notes;
+        auto doc = WriteDoc::fromDocx(w.finish(), &err);
+        QVERIFY2(doc, qPrintable(err));
+        QCOMPARE(doc->gridSpacing(), 720.0);
+        const QByteArray odt = doc->toOdt(&err, &notes);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        QVERIFY(odtPart(odt, QStringLiteral("settings.xml")).contains("JeffOfficeGridSpacing\" config:type=\"int\">14400<"));
+        auto back = WriteDoc::fromFile(odt, &err);
+        QVERIFY(back);
+        QCOMPARE(back->gridSpacing(), 720.0);
+    }
+
     void footnotesBelowTheTextSurviveSavingAsOdtAndOpeningAgain()
     {
         QString err;
