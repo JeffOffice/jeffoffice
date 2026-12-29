@@ -15,6 +15,7 @@
 #include "core/fontops.h"
 #include "core/fontfiles.h"
 #include "core/fonts.h"
+#include "core/permranges.h"
 #include "core/reviewops.h"
 #include "core/tablemodel.h"
 #include "core/tableops.h"
@@ -430,6 +431,13 @@ bool aRunHasALanguageOrNoProof(WriteDoc &doc)
     return false;
 }
 
+// Whether the text has a part that people may edit when the document is protected: the formats that keep no such marks save the text without them.
+bool aPartIsLeftOpen(WriteDoc &doc)
+{
+    const PermRanges ranges = permRangesOf(doc.story());
+    return !ranges.open.isEmpty() || !ranges.held.isEmpty() || !ranges.marks.isEmpty();
+}
+
 // The old places of the tracked moves that hold a comment (the start or end of its range, or the mark that refers to it).
 QVector<Revision> movesHoldingAComment(WriteDoc &doc)
 {
@@ -469,6 +477,7 @@ QByteArray WriteDoc::toOdt(QString *error, QStringList *notes)
     if (notes) {
         if (noteSettings(false).columns > 1) *notes << QCoreApplication::translate("odt", "footnote columns (the footnotes are saved in one column)");
         if (aTableHasItsOwnStyle(*this)) *notes << QCoreApplication::translate("odt", "table styles (the tables are saved without their style)");
+        if (aPartIsLeftOpen(*this)) *notes << QCoreApplication::translate("odt", "the parts everyone may edit when the document is protected (the text is saved without them)");
     }
     return odt;
 }
@@ -682,6 +691,7 @@ QByteArray WriteDoc::toRtf(QString *error, QStringList *notes, bool namesOut, QS
         if (!listStyleEntries().isEmpty()) *notes << QCoreApplication::translate("rtf", "list styles (the lists are saved without their style)");
         // (The file has no place for what limits editing, so it opens with no protection, and a password does not stay.)
         if (m_protection && m_protection->enforced) *notes << QCoreApplication::translate("rtf", "document protection (restricted editing and its password)");
+        if (aPartIsLeftOpen(*this)) *notes << QCoreApplication::translate("rtf", "the parts everyone may edit when the document is protected (the text is saved without them)");
         if (aRunHasALanguageOrNoProof(*this)) *notes << QCoreApplication::translate("rtf", "the language text is checked in, and the \"do not check spelling\" marks (the text is saved without them)");
     }
     return rtf;
