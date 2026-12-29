@@ -2147,6 +2147,41 @@ private Q_SLOTS:
         QTRY_VERIFY2(first->width() >= first->sizeHint().width(), qPrintable(QStringLiteral("the group is %1 wide and wants %2").arg(first->width()).arg(first->sizeHint().width())));
     }
 
+    // A folded group's button that the layout kept at an older width, with an earlier notice of its new width marked as sent, is laid out at its hint when the tab lays out again with no resize.
+    void aButtonKeptUnderItsHintIsPlacedAgainWhileTheRowHasRoom()
+    {
+        QWidget host;
+        auto *tab = new RibbonTab(&host);
+        auto *lay = new QVBoxLayout(&host);
+        lay->setContentsMargins(0, 0, 0, 0);
+        lay->addWidget(tab);
+        for (int g = 0; g < 3; ++g) {
+            RibbonGroup *grp = tab->addGroup(g == 2 ? QStringLiteral("Supercalifragilisticexpialidocious") : QStringLiteral("Group %1").arg(g + 1));
+            for (int i = 0; i < 4; ++i) {
+                auto *a = new QAction(QStringLiteral("Command number %1").arg(i + 1), &host);
+                QPixmap pix(16, 16);
+                pix.fill(Qt::darkGray);
+                a->setIcon(QIcon(pix));
+                grp->addLarge(a);
+            }
+        }
+        tab->finish();
+        host.setFixedHeight(130);
+        host.setFixedWidth(420);
+        host.show();
+        QTRY_VERIFY(host.isVisible());
+        QTRY_VERIFY(tab->isCollapsed(2));
+        QToolButton *b = tab->collapsedButton(2);
+        QTRY_VERIFY(b->isVisibleTo(tab));
+        const int before = b->sizeHint().width();
+        b->setProperty("ribbonCollapsedGroup", false);   // (it wants more now, and the layout is not told)
+        const int wants = b->sizeHint().width();
+        QVERIFY(wants > before);
+        b->setProperty("ribbonAnnounced", wants);   // (a notice of this width that did not stick)
+        tab->groupChanged();
+        QVERIFY2(b->width() >= b->sizeHint().width(), qPrintable(QStringLiteral("the button is %1 wide and wants %2").arg(b->width()).arg(b->sizeHint().width())));
+    }
+
     // However a control is bounded (a fixed width, a maximum under its hint, a hidden group), a ribbon at rest asks for no layout again and again.
     void aRibbonAtRestAsksForNoLayoutOverAndOver()
     {
