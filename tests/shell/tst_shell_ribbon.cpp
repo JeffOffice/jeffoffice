@@ -2272,6 +2272,40 @@ private Q_SLOTS:
         }
     }
 
+    // A listener on every event that reads the hints of the ribbon's buttons (a check that logs them) sees each button whole, including as it is made.
+    void aListenerThatReadsHintsOnEveryEventFindsEachButtonWhole()
+    {
+        struct Reader : QObject {
+            int reads = 0;
+            bool eventFilter(QObject *o, QEvent *e) override
+            {
+                if (e->type() == QEvent::Paint || e->type() == QEvent::Timer) return false;
+                if (auto *b = qobject_cast<QToolButton *>(o)) {
+                    ++reads;
+                    b->sizeHint();
+                }
+                return false;
+            }
+        } reader;
+        qApp->installEventFilter(&reader);
+        const auto remove = qScopeGuard([&] { qApp->removeEventFilter(&reader); });
+        QWidget host;
+        auto *tab = new RibbonTab(&host);
+        auto *lay = new QVBoxLayout(&host);
+        lay->setContentsMargins(0, 0, 0, 0);
+        lay->addWidget(tab);
+        for (int g = 0; g < 3; ++g) {
+            RibbonGroup *grp = tab->addGroup(QStringLiteral("Tools %1").arg(g + 1));
+            auto *a = new QAction(QStringLiteral("Command"), &host);
+            grp->addLarge(a);
+        }
+        tab->finish();
+        host.setFixedWidth(300);
+        host.show();
+        QTRY_VERIFY(host.isVisible());
+        QVERIFY(reader.reads > 0);
+    }
+
     // What a folded button wants follows its font: a larger font is a wider button.
     void aFoldedButtonWantsMoreWhenItsFontGrows()
     {
