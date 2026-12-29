@@ -356,7 +356,7 @@ QString oneLine(const QString &text)
 QTextCharFormat restyled(const QTextCharFormat &was, const QTextCharFormat &main, const QTextCharFormat &model)
 {
     QTextCharFormat f = model;
-    for (int prop : {int(tp::Field), int(tp::InlineObject), int(tp::CharStyle), int(tp::Language), int(tp::NoProof), int(QTextFormat::IsAnchor),
+    for (int prop : {int(tp::Field), int(tp::InlineObject), int(tp::CharStyle), int(tp::Language), int(tp::LanguageNumber), int(tp::NoProof), int(QTextFormat::IsAnchor),
                      int(QTextFormat::AnchorHref), int(QTextFormat::AnchorName)})
         if (was.hasProperty(prop)) f.setProperty(prop, was.property(prop));
     if (was.fontWeight() != main.fontWeight()) f.setFontWeight(was.fontWeight());

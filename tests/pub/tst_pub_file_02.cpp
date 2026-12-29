@@ -677,6 +677,131 @@ void PubFileTests::pubKeepsEveryLanguage()
         QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(QStringLiteral(", "))));
 }
 
+// The number a file has for a language is written again as it was: one that no language is known by, and each of those that are the same language to this program (Serbian has four). The number goes when
+// the text is marked as another language, and it is kept by the program's own files too.
+void PubFileTests::pubKeepsTheLanguageNumbersOfItsFile()
+{
+        using namespace jp;
+        QVector<quint32> numbers{0x0C00, 0x7FFF};
+        for (const quint32 n : std::as_const(numbers)) QVERIFY(dict::languageOfCode(n).isEmpty());
+        for (quint32 n = 0; n < 0x10000; ++n)
+            if (!dict::languageOfCode(n).isEmpty()) numbers << n;
+        QVERIFY(numbers.contains(0x081A) && numbers.contains(0x281A) && numbers.contains(0x040A));
+        auto doc = Document::blank(QSizeF(612, 792));
+        auto t = std::make_shared<TextItem>();
+        t->rect = QRectF(36, 36, 540, 720);
+        QStringList lines;
+        for (const quint32 n : std::as_const(numbers)) lines << QString::number(n, 16);
+        t->storyId = doc->createStory(lines.join(QLatin1Char('\n')));
+        doc->pages[0]->items.push_back(t);
+        auto eachLine = [](QTextDocument *story, const std::function<void(int, QTextCursor &)> &visit) {
+            int i = 0;
+            for (QTextBlock b = story->begin(); b.isValid(); b = b.next(), ++i) {
+                QTextCursor c(b);
+                c.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+                visit(i, c);
+            }
+        };
+        eachLine(doc->storyDoc(t->storyId), [&](int i, QTextCursor &c) {
+            QTextCharFormat f;
+            const QString tag = dict::languageOfCode(numbers.at(i));
+            if (!tag.isEmpty()) f.setProperty(tp::Language, tag);
+            f.setProperty(tp::LanguageNumber, int(numbers.at(i)));
+            c.mergeCharFormat(f);
+        });
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("numbers.pub"));
+        QString err;
+        std::shared_ptr<Document> back;
+        // (the story of the file written last, opened again)
+        auto written = [&](Document &from) -> QTextDocument * {
+            if (!exportPublisher(from, path, &err)) return nullptr;
+            back = importPublisherFile(path, &err);
+            if (!back) return nullptr;
+            for (const auto &it : back->pages[0]->items)
+                if (auto tx = std::dynamic_pointer_cast<TextItem>(it)) return back->storyDoc(tx->storyId);
+            return nullptr;
+        };
+        auto differences = [&](QTextDocument *story) {
+            QStringList wrong;
+            int count = 0;
+            eachLine(story, [&](int i, QTextCursor &c) {
+                if (i >= numbers.size()) return;
+                ++count;
+                const QTextCharFormat f = c.charFormat();
+                const QString tag = f.stringProperty(tp::Language);
+                const quint32 got = f.hasProperty(tp::LanguageNumber) ? quint32(f.intProperty(tp::LanguageNumber)) : dict::languageCode(tag);
+                if (got != numbers.at(i) || tag != dict::languageOfCode(numbers.at(i))) wrong << QStringLiteral("%1 as %2 (%3)").arg(numbers.at(i), 0, 16).arg(got, 0, 16).arg(tag);
+            });
+            if (count != numbers.size()) wrong << QStringLiteral("%1 lines").arg(count);
+            return wrong.join(QStringLiteral(", "));
+        };
+        QTextDocument *story = written(*doc);
+        QVERIFY2(story, qPrintable(err));
+        QCOMPARE(differences(story), QString());
+        const QByteArray quill = cfb::readStream(path, QStringLiteral("Quill/QuillSub/CONTENTS"));
+        QVERIFY(quill.contains(QByteArray::fromHex("1222000c0000")) && quill.contains(QByteArray::fromHex("3e22000c0000")));   // (a number not known, in both places)
+        QVERIFY(quill.contains(QByteArray::fromHex("12221a080000")) && quill.contains(QByteArray::fromHex("12220a040000")));   // (Serbian in Latin letters, and the older number of Spanish)
+        // The file that was opened, saved again.
+        const std::shared_ptr<Document> opened = back;
+        story = written(*opened);
+        QVERIFY2(story, qPrintable(err));
+        QCOMPARE(differences(story), QString());
+        // As the program's own file keeps a story.
+        QTextDocument kept;
+        storyFromJson(&kept, storyToJson(story));
+        QCOMPARE(differences(&kept), QString());
+        // Marked as French, a run has the number of French, whatever it had.
+        const std::shared_ptr<Document> changed = back;
+        eachLine(story, [&](int i, QTextCursor &c) {
+            if (i > 2) return;
+            QTextCharFormat f;
+            f.setProperty(tp::Language, QStringLiteral("fr-FR"));
+            c.mergeCharFormat(f);
+        });
+        story = written(*changed);
+        QVERIFY2(story, qPrintable(err));
+        eachLine(story, [&](int i, QTextCursor &c) {
+            if (i > 2) return;
+            QCOMPARE(c.charFormat().stringProperty(tp::Language), QStringLiteral("fr-FR"));
+            QVERIFY(!c.charFormat().hasProperty(tp::LanguageNumber));
+        });
+}
+
+// Change Template keeps the language of text that moves into the new design, and the number a .pub file had for it.
+void PubFileTests::changeTemplateKeepsTheLanguageOfText()
+{
+        using namespace jp;
+        MainWindow w;
+        auto first = findTemplate(QStringLiteral("flyer-announce"))->build(TemplateOptions());
+        first->templateId = QStringLiteral("flyer-announce");
+        w.editor()->setDocument(std::move(first));
+        const QString words = QStringLiteral("Lale cvetaju pored reke.");
+        bool typed = false;
+        for (const auto &it : w.editor()->doc()->pages[0]->items) {
+            if (it->role != QLatin1String("body") || it->type() != ItemType::Text || typed) continue;
+            QTextCursor c(w.editor()->doc()->storyDoc(static_cast<TextItem *>(it.get())->storyId));
+            c.select(QTextCursor::Document);
+            QTextCharFormat f = c.charFormat();
+            f.setProperty(tp::Language, QStringLiteral("sr-RS"));
+            f.setProperty(tp::LanguageNumber, 0x081A);
+            c.insertText(words, f);
+            typed = true;
+        }
+        QVERIFY(typed);
+        QVERIFY(w.changeTemplate(findTemplate(QStringLiteral("flyer-event"))->build(TemplateOptions()), false));
+        bool found = false;
+        for (const auto &it : w.editor()->doc()->pages[0]->items) {
+            if (it->type() != ItemType::Text) continue;
+            const QTextCursor c = w.editor()->doc()->storyDoc(static_cast<TextItem *>(it.get())->storyId)->find(words);
+            if (c.isNull()) continue;
+            found = true;
+            QCOMPARE(c.charFormat().stringProperty(tp::Language), QStringLiteral("sr-RS"));
+            QCOMPARE(c.charFormat().intProperty(tp::LanguageNumber), 0x081A);
+        }
+        QVERIFY(found);
+}
+
 // The numbers of the languages: a number read is written again as itself or as the one its tag is written with, every tag is one the language box lists, and each language of the box that has a country
 // with a number gets one of the same language.
 void PubFileTests::languageCodesGoBothWays()
