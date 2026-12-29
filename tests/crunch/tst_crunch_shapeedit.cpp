@@ -14,6 +14,7 @@
 #include "office/package.h"
 #include "savedok.h"
 
+#include <functional>
 #include <QApplication>
 #include <QClipboard>
 #include <QElapsedTimer>
@@ -162,6 +163,20 @@ QByteArray marginsShapeBook()
     QString paragraphs;
     const char *words[] = {"one", "two", "three"};
     for (int i = 0; i < 3; ++i) paragraphs += QStringLiteral("<a:p><a:pPr marL=\"%1\"/>%2</a:p>").arg((i + 1) * 111111).arg(run.arg(QLatin1String(words[i])));
+    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1905000\"/></a:xfrm>"
+                                      "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr/><a:lstStyle/>%1</xdr:txBody></xdr:sp>")
+                          .arg(paragraphs);
+    return bookWithDrawing({worksheet(QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>"))}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1905000, sp)), {});
+}
+
+// A shape of two paragraphs whose words don't all look the same: "A bold plain sentence" (10.5 points, then bold and red, then slanted at 14 points), and "second line" (the word "second" underlined,
+// the rest with no settings of its own).
+QByteArray mixedShapeBook()
+{
+    const QString paragraphs = QStringLiteral("<a:p><a:r><a:rPr lang=\"en-US\" sz=\"1050\"/><a:t>A </a:t></a:r>"
+                                              "<a:r><a:rPr lang=\"en-US\" sz=\"1050\" b=\"1\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill><a:latin typeface=\"DejaVu Serif\"/></a:rPr><a:t>bold</a:t></a:r>"
+                                              "<a:r><a:rPr lang=\"en-US\" sz=\"1400\" i=\"1\"/><a:t> plain sentence</a:t></a:r></a:p>"
+                                              "<a:p><a:r><a:rPr lang=\"en-US\" u=\"sng\"/><a:t>second</a:t></a:r><a:r><a:t> line</a:t></a:r></a:p>");
     const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1905000\"/></a:xfrm>"
                                       "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr/><a:lstStyle/>%1</xdr:txBody></xdr:sp>")
                           .arg(paragraphs);
@@ -1455,6 +1470,107 @@ private Q_SLOTS:
         QCOMPARE(inMiddle, (QStringList{QStringLiteral("one=111111"), QStringLiteral("two=222222"), QStringLiteral("between=222222"), QStringLiteral("three=333333")}));
         const QStringList changed = marginsAfterEditing(QStringLiteral("one\n2\nthree"));
         QCOMPARE(changed, (QStringList{QStringLiteral("one=111111"), QStringLiteral("2=222222"), QStringLiteral("three=333333")}));
+    }
+
+    // The runs of the saved shape, each as its words and what it says of their look: "bold[b sz=1050 FF0000 DejaVu Serif]".
+    static QString runsOf(EditWindow &w)
+    {
+        QStringList paragraphs;
+        const QString drawing = QString::fromUtf8(drawingOf(w));
+        static const QRegularExpression paragraph(QStringLiteral("<a:p>(.*?)</a:p>"), QRegularExpression::DotMatchesEverythingOption);
+        static const QRegularExpression run(QStringLiteral("<a:r>(.*?)<a:t[^>]*>([^<]*)</a:t></a:r>"), QRegularExpression::DotMatchesEverythingOption);
+        static const QRegularExpression size(QStringLiteral(" sz=\"(\\d+)\"")), color(QStringLiteral("srgbClr val=\"(\\w+)\"")), face(QStringLiteral("latin typeface=\"([^\"]*)\""));
+        for (auto each = paragraph.globalMatch(drawing); each.hasNext();) {
+            QString out;
+            for (auto runs = run.globalMatch(each.next().captured(1)); runs.hasNext();) {
+                const QRegularExpressionMatch m = runs.next();
+                const QString look = m.captured(1);
+                QStringList says;
+                if (look.contains(QStringLiteral(" b=\"1\""))) says << QStringLiteral("b");
+                if (look.contains(QStringLiteral(" i=\"1\""))) says << QStringLiteral("i");
+                if (look.contains(QStringLiteral(" u=\"sng\""))) says << QStringLiteral("u");
+                if (const auto x = size.match(look); x.hasMatch()) says << QStringLiteral("sz=") + x.captured(1);
+                if (const auto x = color.match(look); x.hasMatch()) says << x.captured(1);
+                if (const auto x = face.match(look); x.hasMatch()) says << x.captured(1);
+                out += m.captured(2) + QLatin1Char('[') + says.join(QLatin1Char(' ')) + QLatin1Char(']');
+            }
+            paragraphs << out;
+        }
+        return paragraphs.join(QLatin1Char('\n'));
+    }
+    static QString runsAfterEditing(const std::function<void(CrunchWindow::ShapeTextChoices *)> &edit)
+    {
+        EditWindow w;
+        w.win.w.resize(1100, 700);
+        if (!w.open(mixedShapeBook()) || !w.settle()) return QStringLiteral("not opened");
+        w.win.w.objects()->layer()->select(liveId(w));
+        w.settle();
+        w.win.w.setShapeTextAsker([edit](CrunchWindow::ShapeTextChoices *x) {
+            edit(x);
+            return true;
+        });
+        w.win.w.act(QStringLiteral("object.editText"))->trigger();
+        w.settle();
+        QSignalSpy saved(&w.win.w, &CrunchWindow::saved);
+        if (!w.win.w.save() || !savedOk(saved)) return QStringLiteral("not saved");
+        return runsOf(w);
+    }
+
+    // The words that are not changed in the Edit Text box keep their look, each its own (#84): the paragraph took the look of its first word.
+    void theLookOfEachWordSurvivesAnEditInTheTextBox_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("runs");
+        const QString first = QStringLiteral("A [sz=1050]bold[b sz=1050 FF0000 DejaVu Serif] plain sentence[i sz=1400]"), second = QStringLiteral("\nsecond[u] line[]");
+        QTest::newRow("another word") << QStringLiteral("A bold plain phrase\nsecond line") << QStringLiteral("A [sz=1050]bold[b sz=1050 FF0000 DejaVu Serif] plain phrase[i sz=1400]") + second;
+        QTest::newRow("words on both sides") << QStringLiteral("The bold plain phrase\nsecond line") << QStringLiteral("The [sz=1050]bold[b sz=1050 FF0000 DejaVu Serif] plain phrase[i sz=1400]") + second;
+        QTest::newRow("the bold word itself") << QStringLiteral("A strong plain sentence\nsecond line") << QStringLiteral("A [sz=1050]strong[b sz=1050 FF0000 DejaVu Serif] plain sentence[i sz=1400]") + second;
+        QTest::newRow("a word taken out") << QStringLiteral("A bold sentence\nsecond line") << QStringLiteral("A [sz=1050]bold[b sz=1050 FF0000 DejaVu Serif] sentence[i sz=1400]") + second;
+        QTest::newRow("a word at the end") << QStringLiteral("A bold plain sentence\nsecond line here") << first + QStringLiteral("\nsecond[u] line here[]");
+        QTest::newRow("a line above") << QStringLiteral("new\nA bold plain sentence\nsecond line") << QStringLiteral("new[sz=1050]\n") + first + second;
+        // (a letter past the first plane is two characters, and stays whole)
+        QTest::newRow("a face for a word") << QStringLiteral("A \U0001F600 plain sentence\nsecond line") << QStringLiteral("A [sz=1050]\U0001F600[b sz=1050 FF0000 DejaVu Serif] plain sentence[i sz=1400]") + second;
+    }
+    void theLookOfEachWordSurvivesAnEditInTheTextBox()
+    {
+        QFETCH(QString, text);
+        QFETCH(QString, runs);
+        QCOMPARE(runsAfterEditing([text](CrunchWindow::ShapeTextChoices *x) { x->text = text; }), runs);
+    }
+
+    // The size, the weight, or the color picked in the box is every word's, and what was not picked stays as each word has it.
+    void whatIsPickedInTheTextBoxIsSetOnEveryWordAndNothingElseIs()
+    {
+        QCOMPARE(runsAfterEditing([](CrunchWindow::ShapeTextChoices *x) { x->sizePoints = 20; }),
+                 QStringLiteral("A [sz=2000]bold[b sz=2000 FF0000 DejaVu Serif] plain sentence[i sz=2000]\nsecond[u sz=2000] line[sz=2000]"));
+        QCOMPARE(runsAfterEditing([](CrunchWindow::ShapeTextChoices *x) { x->bold = true; }),
+                 QStringLiteral("A [b sz=1050]bold[b sz=1050 FF0000 DejaVu Serif] plain sentence[b i sz=1400]\nsecond[b u] line[b]"));
+        QCOMPARE(runsAfterEditing([](CrunchWindow::ShapeTextChoices *x) { x->colorHex = QStringLiteral("0000FF"); }),
+                 QStringLiteral("A [sz=1050 0000FF]bold[b sz=1050 0000FF DejaVu Serif] plain sentence[i sz=1400 0000FF]\nsecond[u 0000FF] line[0000FF]"));
+    }
+
+    // The same edit typed in place, over the shape: the bold word is still the bold one.
+    void theLookOfEachWordSurvivesATypedEdit()
+    {
+        EditWindow w;
+        w.win.w.resize(1100, 700);
+        QVERIFY(w.open(mixedShapeBook()) && w.settle());
+        ShapeTextEdit *e = editorOn(w);
+        QVERIFY(e);
+        QTextCursor c(e->document());
+        c.setPosition(int(QStringLiteral("A bold plain ").size()));
+        c.setPosition(c.position() + int(QStringLiteral("sentence").size()), QTextCursor::KeepAnchor);
+        e->setTextCursor(c);
+        QTest::keyClicks(e, QStringLiteral("phrase"));
+        QTest::keyClick(e, Qt::Key_Escape);
+        QVERIFY(w.settle());
+        QSignalSpy saved(&w.win.w, &CrunchWindow::saved);
+        QVERIFY(w.win.w.save());
+        QVERIFY(savedOk(saved));
+        const QString runs = runsOf(w);
+        QVERIFY2(runs.contains(QStringLiteral("bold[b sz=1050 FF0000 DejaVu Serif]")), qPrintable(runs));
+        QVERIFY2(runs.contains(QStringLiteral(" plain phrase[i sz=1400")), qPrintable(runs));
+        QVERIFY2(runs.contains(QStringLiteral("second[u")), qPrintable(runs));
     }
 
     // On a protected sheet a change to a locked object that is refused (turn, flip, fill, the words in the Edit Text box) is told, and leaves nothing in Undo and the workbook not changed; the box does not ask
