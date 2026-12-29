@@ -1499,18 +1499,25 @@ public:
         for (QWidget *c : w->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly)) sig += QStringLiteral("|%1").arg(c->sizeHint().width());
         const bool same = sig == r.sig;
         r.sig = sig;
+        QFont cf = w->font();
+        cf.setPointSizeF(cf.pointSizeF() * 0.74);
+        cf.setWeight(QFont::DemiBold);
+        cf.setLetterSpacing(QFont::PercentageSpacing, 108);
+        const QString text = (g ? g->title() : b->text()).toUpper();
+        const double adv = QFontMetricsF(cf).horizontalAdvance(text);
+        const int advInt = QFontMetrics(cf).horizontalAdvance(text);
+        const QFontInfo info(cf);
+        const double advWidget = QFontMetricsF(w->font()).horizontalAdvance(QLatin1Char('x'));
         if (r.hint >= 0 && hint != r.hint && same) {
-            QFont cf = w->font();
-            cf.setPointSizeF(cf.pointSizeF() * 0.74);
-            cf.setWeight(QFont::DemiBold);
-            cf.setLetterSpacing(QFont::PercentageSpacing, 108);
-            const QString text = (g ? g->title() : b->text()).toUpper();
-            const QFontMetricsF fm(cf);
-            qWarning("HINTCHANGE %s '%s' %d -> %d; font %s (%s, %g pt, px %d, weight %d, hinting %d, resolve %u); caption %g (int %d), x %g; polished %d, visible %d, width %d; events before: %s; now %d",
+            qWarning("HINTCHANGE %s '%s' %d -> %d; font %s (%s, %g pt, px %d); caption advance %g -> %g (int %d -> %d), caption font px %d -> %d pt %g -> %g, x %g -> %g; polished %d, visible %d, width %d; events before: %s; now %d",
                      g ? "group" : "button", qPrintable(text), r.hint, hint, qPrintable(w->font().toString()), qPrintable(QFontInfo(w->font()).family()), QFontInfo(w->font()).pointSizeF(), QFontInfo(w->font()).pixelSize(),
-                     w->font().weight(), int(w->font().hintingPreference()), unsigned(w->font().resolveMask()), fm.horizontalAdvance(text), QFontMetrics(cf).horizontalAdvance(text),
-                     QFontMetricsF(w->font()).horizontalAdvance(QLatin1Char('x')), int(w->testAttribute(Qt::WA_WState_Polished)), int(w->isVisible()), w->width(), qPrintable(eventNames(r.events)), int(e->type()));
+                     r.adv, adv, r.advInt, advInt, r.px, info.pixelSize(), r.pt, info.pointSizeF(), r.x, advWidget, int(w->testAttribute(Qt::WA_WState_Polished)), int(w->isVisible()), w->width(), qPrintable(eventNames(r.events)), int(e->type()));
         }
+        r.adv = adv;
+        r.advInt = advInt;
+        r.px = info.pixelSize();
+        r.pt = info.pointSizeF();
+        r.x = advWidget;
         r.hint = hint;
         r.events << int(e->type());
         if (r.events.size() > 6) r.events.removeFirst();
@@ -1521,6 +1528,8 @@ private:
     struct Rec {
         int hint = -1;
         QString sig;
+        double adv = 0, pt = 0, x = 0;
+        int advInt = 0, px = 0;
         QList<int> events;
     };
     static QString eventNames(const QList<int> &t)
