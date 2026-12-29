@@ -22,7 +22,8 @@ struct Mark {
     QString id;
 };
 
-// The attributes of a mark's own XML by local name (the prefix is whatever the file chose; nothing is looked up in a namespace). A tag that is not well formed gives what was read to its fault.
+// The attributes of a mark's own XML that carry the mark's own prefix (the one the file bound to the word-processing namespace for the mark itself: an attribute of another prefix, or none, is another
+// namespace's and counts for nothing here). An attribute given twice makes the mark locked. A tag that is not well formed gives what was read to its fault.
 Mark readMark(const Inline &a, int at)
 {
     Mark m;
@@ -30,6 +31,8 @@ Mark readMark(const Inline &a, int at)
     m.start = a.tag == QLatin1String("permStart");
     const QByteArray &raw = a.raw;
     qsizetype i = raw.indexOf(' ');
+    const qsizetype colon = raw.indexOf(':');
+    const QByteArray prefix = colon > 1 && colon < i ? raw.mid(1, colon - 1) : QByteArray();   // ("<w:permStart ..." gives "w")
     bool hasId = false, hasGroup = false, others = false;
     QString group;
     while (i >= 0 && i < raw.size()) {
@@ -37,15 +40,33 @@ Mark readMark(const Inline &a, int at)
         const qsizetype eq = raw.indexOf('=', i);
         if (eq < 0 || i >= raw.size() || raw[i] == '/' || raw[i] == '>') break;
         QByteArray name = raw.mid(i, eq - i).trimmed();
-        name = name.mid(name.indexOf(':') + 1);
+        const qsizetype sep = name.indexOf(':');
+        const bool own = !prefix.isEmpty() && sep > 0 && name.left(sep) == prefix;
+        if (name.startsWith("xmlns")) {
+            if (eq + 1 >= raw.size()) break;
+            i = raw.indexOf(raw[eq + 1], eq + 2) + 1;   // (a namespace declaration is no attribute of the mark)
+            if (i <= 0) break;
+            continue;
+        }
+        name = name.mid(sep + 1);
         qsizetype q = eq + 1;
         if (q >= raw.size() || (raw[q] != '"' && raw[q] != '\'')) break;
         const qsizetype close = raw.indexOf(raw[q], q + 1);
         if (close < 0) break;
         const QString value = QString::fromUtf8(raw.mid(q + 1, close - q - 1));
-        if (name == "id") { m.id = value; hasId = true; }
-        else if (name == "edGrp") { group = value; hasGroup = true; }
-        else if (name == "ed" || name == "colFirst" || name == "colLast" || name == "displacedByCustomXml") others = true;
+        if (!own) {
+            if (name == "id" || name == "edGrp" || name == "ed" || name == "colFirst" || name == "colLast" || name == "displacedByCustomXml") others = true;   // (another namespace's attribute of the name: the mark is locked)
+        } else if (name == "id") {
+            if (hasId) others = true;
+            m.id = value;
+            hasId = true;
+        } else if (name == "edGrp") {
+            if (hasGroup) others = true;
+            group = value;
+            hasGroup = true;
+        } else if (name == "ed" || name == "colFirst" || name == "colLast" || name == "displacedByCustomXml") {
+            others = true;
+        }
         i = close + 1;
     }
     m.everyone = m.start && hasId && hasGroup && group == QLatin1String("everyone") && !others;
