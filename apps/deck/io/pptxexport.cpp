@@ -2105,14 +2105,19 @@ public:
             if (now1.indent != was1.indent) set(lvl, "marL", QString::number(now1.indent >= 0 ? office::pointsToEmu(now1.indent) : qint64(457200) * i));
             if (now1.family != was1.family)
                 set(ensure(run, "latin", {"ea", "cs", "sym", "hlinkClick", "hlinkMouseOver", "rtl", "extLst"}), "typeface", now1.family.isEmpty() ? QStringLiteral("+mn-lt") : now1.family);
-            if (now1.bullet != was1.bullet || now1.bulletFont != was1.bulletFont) {
+            if (now1.bullet != was1.bullet || now1.bulletFont != was1.bulletFont || now1.numbering != was1.numbering || now1.pictureBullet != was1.pictureBullet
+                || (!now1.numbering.isEmpty() && now1.numberStart != was1.numberStart)) {
                 // (the bullet's own elements: all that name one go, and the new one stands where the schema puts it, after the bullet's font)
                 // (the font follows the text, or is a font of its own: one of the two; a bullet with a character is given its own font)
                 for (const char *n : {"buNone", "buAutoNum", "buChar", "buBlip", "buFontTx"}) {
                     if (!now1.bullet.isEmpty() || QLatin1String(n) != QLatin1String("buFontTx"))
                         for (QDomElement old = office::child(lvl, kA, QLatin1String(n)); !old.isNull(); old = office::child(lvl, kA, QLatin1String(n))) lvl.removeChild(old);
                 }
-                QDomElement mark = m_dom.createElementNS(kA, now1.bullet.isEmpty() ? QStringLiteral("a:buNone") : QStringLiteral("a:buChar"));
+                QDomElement mark = m_dom.createElementNS(kA, !now1.numbering.isEmpty() ? QStringLiteral("a:buAutoNum") : now1.bullet.isEmpty() ? QStringLiteral("a:buNone") : QStringLiteral("a:buChar"));
+                if (!now1.numbering.isEmpty()) {
+                    set(mark, "type", now1.numbering);
+                    if (now1.numberStart > 1) set(mark, "startAt", QString::number(now1.numberStart));
+                }
                 if (!now1.bullet.isEmpty()) {
                     set(mark, "char", now1.bullet);
                     QDomElement font = ensure(lvl, "buFont", {"buNone", "buAutoNum", "buChar", "buBlip", "tabLst", "defRPr", "extLst"});
@@ -2477,7 +2482,9 @@ void Exporter::writeNotesMaster()
         xml += QStringLiteral("<a:lvl%1pPr marL=\"%2\" algn=\"l\" defTabSz=\"914400\" rtl=\"0\" eaLnBrk=\"1\" latinLnBrk=\"0\" hangingPunct=\"1\"><a:defRPr sz=\"%3\" kern=\"1200\">"
                               "<a:solidFill>%4</a:solidFill><a:latin typeface=\"%5\"/><a:ea typeface=\"+mn-ea\"/><a:cs typeface=\"+mn-cs\"/></a:defRPr></a:lvl%1pPr>")
                    .arg(i + 1).arg(level.indent >= 0 ? office::pointsToEmu(level.indent) : qint64(457200) * i).arg(level.size > 0 ? qRound(level.size * 100) : 1200).arg(color, face);
-        if (!level.bullet.isEmpty()) {
+        if (!level.numbering.isEmpty()) {
+            xml.insert(xml.lastIndexOf(QLatin1String("<a:defRPr")), QStringLiteral("<a:buAutoNum type=\"%1\"%2/>").arg(esc(level.numbering), level.numberStart > 1 ? QStringLiteral(" startAt=\"%1\"").arg(level.numberStart) : QString()));
+        } else if (!level.bullet.isEmpty()) {
             const QString font = level.bulletFont.isEmpty() ? QStringLiteral("Arial") : esc(level.bulletFont);
             xml.insert(xml.lastIndexOf(QLatin1String("<a:defRPr")), QStringLiteral("<a:buFont typeface=\"%1\"%2/><a:buChar char=\"%3\"/>").arg(font, isSymbolFont(level.bulletFont) ? QStringLiteral(" pitchFamily=\"2\" charset=\"2\"") : QString(), esc(level.bullet)));
         }

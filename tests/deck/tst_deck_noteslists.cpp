@@ -396,6 +396,55 @@ private Q_SLOTS:
         QCOMPARE(firstBullet(), QString::fromUtf8("\u2713"));
     }
 
+    // A level that is numbered says so in the Notes Master view (its first number and the words), and one with a picture bullet says that; the Bullets command sets a character on it as one Undo
+    // step, replacing the number, and Undo brings the number back.
+    void aNumberedOrPictureLevelSaysWhichKindItIsAndABulletReplacesIt()
+    {
+        DeckWindow w;
+        Editor *ed = w.editor();
+        w.resize(1440, 900);
+        w.newSlide();
+        ed->setCurrentPage(0);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.act(QStringLiteral("view.notesMaster"))->trigger();
+        NotesPageView *v = w.notesPageView();
+        QTRY_VERIFY(v->isVisible() && v->viewport()->width() > 300);
+        deck::NotesLevel numbered, picture, bulleted;
+        numbered.numbering = QStringLiteral("arabicPeriod");
+        numbered.numberStart = 4;
+        picture.pictureBullet = true;
+        bulleted.bullet = QString::fromUtf8("\u2022");
+        v->setNotesLevelStyle(0, numbered);
+        v->setNotesLevelStyle(1, picture);
+        v->setNotesLevelStyle(2, bulleted);
+        QCOMPARE(v->levelWords(0), QStringLiteral("4. Level 1 text, numbered list"));
+        QCOMPARE(v->levelWords(1), QStringLiteral("Level 2 text, picture bullet"));
+        QCOMPARE(v->levelWords(2), QString::fromUtf8("\u2022 Level 3 text"));
+        QCOMPARE(v->levelWords(3), QStringLiteral("Level 4 text"));
+        auto levels = [&] { return deck::notesMasterOf(*ed->doc(), QSizeF(540, 720)).levels; };
+        QTest::mouseClick(v->viewport(), Qt::LeftButton, Qt::NoModifier, v->levelRect(0).center().toPoint());
+        QCOMPARE(v->selectedLevel(), 0);
+        ed->undoStack()->clear();
+        ed->setList(2);   // (another number: not a bullet, nothing changes)
+        QCOMPARE(ed->undoStack()->count(), 0);
+        ed->setList(1, 0, QString::fromUtf8("\u2713"));
+        QCOMPARE(levels()[0].bullet, QString::fromUtf8("\u2713"));
+        QVERIFY(levels()[0].numbering.isEmpty());
+        QCOMPARE(v->levelWords(0), QString::fromUtf8("\u2713 Level 1 text"));
+        QCOMPARE(ed->undoStack()->count(), 1);
+        ed->undoStack()->undo();
+        QCOMPARE(levels()[0].numbering, QStringLiteral("arabicPeriod"));
+        QCOMPARE(levels()[0].numberStart, 4);
+        QVERIFY(levels()[0].bullet.isEmpty());
+        // a picture bullet is replaced by a character the same way, and by none
+        QTest::mouseClick(v->viewport(), Qt::LeftButton, Qt::NoModifier, v->levelRect(1).center().toPoint());
+        QCOMPARE(v->selectedLevel(), 1);
+        ed->setList(0);
+        QVERIFY(!levels()[1].pictureBullet);
+        QCOMPARE(v->levelWords(1), QStringLiteral("Level 2 text"));
+    }
+
     // The Bullets button of the Notes Master view is a switch on the picked level's own bullet: pressed with the level bulleted it takes the bullet off, whether or not the text's caret is in a list.
     void theBulletsButtonTakesTheBulletOffThePickedLevelOfTheNotesMaster()
     {

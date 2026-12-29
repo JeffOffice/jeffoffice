@@ -798,12 +798,8 @@ void Reader::addToList(const ParaProps &para, int level, const QString &key, dou
     lf.setIndent(0);
     if (level > 0) lf.setProperty(tp::ListLevel, level);
     if (b.kind == Bullet::AutoNum) {
-        const Scheme s = schemeOf(b.text);
-        lf.setStyle(s.style);
-        lf.setNumberPrefix(s.prefix);
-        lf.setNumberSuffix(s.suffix);
-        if (start > 1) lf.setStart(start);
-        if (s.numberFormat) lf.setProperty(tp::NumberFormat, s.numberFormat);
+        const QTextListFormat numbered = numberedListFormat(b.text, start);
+        lf.merge(numbered);
     } else {
         lf.setStyle(QTextListFormat::ListDisc);
         if (b.kind == Bullet::Char && !b.text.isEmpty()) lf.setProperty(tp::BulletChar, b.text);
@@ -996,6 +992,18 @@ void Reader::paragraph(const QDomElement &p)
 }
 
 } // namespace
+
+QTextListFormat numberedListFormat(const QString &scheme, int start)
+{
+    const Scheme s = schemeOf(scheme);
+    QTextListFormat lf;
+    lf.setStyle(s.style);
+    lf.setNumberPrefix(s.prefix);
+    lf.setNumberSuffix(s.suffix);
+    if (start > 1) lf.setStart(start);
+    if (s.numberFormat) lf.setProperty(tp::NumberFormat, s.numberFormat);
+    return lf;
+}
 
 void readTextBody(const QDomElement &txBody, QTextDocument *doc, const DrawingContext &ctx, const TextStyleStack &styles)
 {

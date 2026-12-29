@@ -13,6 +13,7 @@
 #include <QDomDocument>
 #include <QDomElement>
 #include <QHash>
+#include <QTextListFormat>
 #include <QVector>
 #include <algorithm>
 #include <functional>
@@ -156,6 +157,8 @@ void joinConnectors(const ItemList &items);
 // above. The text box's a:bodyPr (insets, anchoring, a:normAutofit's
 // shrinking) is the shape's, read by readShape.
 void readTextBody(const QDomElement &txBody, QTextDocument *doc, const DrawingContext &ctx, const TextStyleStack &styles = {});
+// The list a numbering scheme of the standard (buAutoNum's type, "arabicPeriod") and its first number give: how a run of numbered paragraphs counts and what it prints round the number.
+QTextListFormat numberedListFormat(const QString &scheme, int start);
 // How many elements of runs' effect lists have been read on this thread since the program began: a count for tests of cost (a list is read as far as its first sixteen).
 qint64 textEffectElementsReadForTest();
 

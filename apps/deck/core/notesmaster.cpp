@@ -3,6 +3,8 @@
 
 #include "core/color.h"
 #include "core/deck.h"
+#include "office/drawingml.h"
+#include "text/textengine.h"
 #include "text/textprops.h"
 
 #include <QJsonArray>
@@ -134,7 +136,7 @@ QString bulletCharOf(const QTextListFormat &lf)
 bool NotesLevel::operator==(const NotesLevel &o) const
 {
     return std::abs(size - o.size) < 0.005 && family == o.family && sameColor(color, o.color) && std::abs(indent - o.indent) < 0.005 && bullet == o.bullet && bulletFont == o.bulletFont
-           && sameColor(themeColor, o.themeColor) && themeFont == o.themeFont;
+           && sameColor(themeColor, o.themeColor) && themeFont == o.themeFont && numbering == o.numbering && (numbering.isEmpty() || numberStart == o.numberStart) && pictureBullet == o.pictureBullet;
 }
 
 QColor shownColor(const NotesLevel &l) { return l.color.isValid() ? l.color : l.themeColor; }
@@ -143,6 +145,17 @@ QString shownFamily(const NotesLevel &l, const Document &d)
 {
     if (!l.family.isEmpty()) return l.family;
     return l.themeFont == QLatin1String("major") ? d.fonts.heading : QString();
+}
+
+QString shownMarker(const NotesLevel &l)
+{
+    if (!l.bullet.isEmpty()) return l.bullet;
+    if (l.numbering.isEmpty()) return QString();
+    QTextDocument doc;
+    QTextCursor c(&doc);
+    c.insertText(QStringLiteral("x"));
+    c.createList(office::numberedListFormat(l.numbering, l.numberStart));
+    return listMarkerText(doc.begin());
 }
 
 bool NotesMaster::operator==(const NotesMaster &o) const
@@ -219,6 +232,9 @@ QJsonObject notesMasterJson(const NotesMaster &m)
         if (!l.bullet.isEmpty() && !l.bulletFont.isEmpty()) lo[QStringLiteral("bulletFont")] = l.bulletFont;
         if (l.themeColor.isValid()) lo[QStringLiteral("themeColor")] = l.themeColor.name();
         if (!l.themeFont.isEmpty()) lo[QStringLiteral("themeFont")] = l.themeFont;
+        if (!l.numbering.isEmpty()) lo[QStringLiteral("numbering")] = l.numbering;
+        if (!l.numbering.isEmpty() && l.numberStart > 1) lo[QStringLiteral("numberStart")] = l.numberStart;
+        if (l.pictureBullet) lo[QStringLiteral("pictureBullet")] = true;
         levels.append(lo);
     }
     if (!levels.isEmpty()) o[QStringLiteral("levels")] = levels;
@@ -252,6 +268,11 @@ NotesMaster notesMasterFromJson(const QJsonObject &o, const NotesMaster &fallbac
         if (!l.bullet.isEmpty()) l.bulletFont = lo.value(QStringLiteral("bulletFont")).toString().left(255);
         if (const QColor t(lo.value(QStringLiteral("themeColor")).toString()); t.isValid()) l.themeColor = t;
         if (lo.value(QStringLiteral("themeFont")).toString() == QLatin1String("major")) l.themeFont = QStringLiteral("major");
+        if (l.bullet.isEmpty()) {
+            l.numbering = lo.value(QStringLiteral("numbering")).toString().left(kNotesNumberingLength);
+            l.numberStart = l.numbering.isEmpty() ? 1 : std::clamp(lo.value(QStringLiteral("numberStart")).toInt(1), 1, 32767);
+            l.pictureBullet = l.numbering.isEmpty() && lo.value(QStringLiteral("pictureBullet")).toBool();
+        }
         m.levels.append(l);
     }
     return m;
@@ -408,15 +429,18 @@ QTextCharFormat standardLookOf(const Document &d, const Page &page, int level, c
     return f;
 }
 
-// The bullet a paragraph has: its list's character ("" with none). A numbered list is not a bullet: *numbered says so and the paragraph is left as it is.
-QString bulletOf(const QTextBlock &b, bool *numbered)
+// Whether a paragraph has the mark a level's text style gives: its bullet character, its kind of number, its picture, or none (no list).
+bool hasMarker(const QTextBlock &b, const NotesLevel &l)
 {
-    *numbered = false;
     const QTextList *list = b.textList();
-    if (!list) return QString();
-    const QString ch = bulletCharOf(list->format());
-    *numbered = ch.isEmpty();
-    return ch;
+    if (!list) return l.bullet.isEmpty() && l.numbering.isEmpty() && !l.pictureBullet;
+    const QTextListFormat lf = list->format();
+    if (!l.numbering.isEmpty()) {
+        const QTextListFormat n = office::numberedListFormat(l.numbering, 1);
+        return bulletCharOf(lf).isEmpty() && lf.style() == n.style() && lf.numberPrefix() == n.numberPrefix() && lf.numberSuffix() == n.numberSuffix();
+    }
+    if (l.pictureBullet) return !lf.property(tp::BulletPicture).toByteArray().isEmpty();
+    return !l.bullet.isEmpty() && bulletCharOf(lf) == l.bullet;
 }
 
 QTextListFormat bulletList(const QString &ch, const QString &font, int level)
@@ -445,6 +469,23 @@ void giveBullet(const QTextBlock &b, const QString &ch, const QString &font, int
     QTextCursor c(b);
     c.setBlockFormat(bf);
     c.createList(bulletList(ch, font, level));
+}
+// A paragraph takes the mark of a level: its bullet, or its number, which counts on from the paragraph before when that is of the level and numbered the same way (a picture is not given).
+void giveMarker(const QTextBlock &b, const NotesLevel &l, int level)
+{
+    if (l.numbering.isEmpty()) return giveBullet(b, l.bullet, l.bulletFont, level);
+    if (QTextList *old = b.textList()) old->remove(b);
+    QTextBlockFormat bf = b.blockFormat();
+    bf.setLeftMargin(std::max(bf.leftMargin(), 18.0));
+    bf.setTextIndent(-18);
+    QTextCursor c(b);
+    c.setBlockFormat(bf);
+    QTextListFormat lf = office::numberedListFormat(l.numbering, l.numberStart);
+    lf.setProperty(tp::ListLevel, level);
+    lf.setIndent(0);
+    const QTextBlock before = b.previous();
+    if (QTextList *run = before.isValid() ? before.textList() : nullptr; run && noteLevelOf(before) == level && hasMarker(before, l)) run->add(b);
+    else c.createList(lf);
 }
 } // namespace
 
@@ -488,10 +529,11 @@ bool carryNotesStyles(Document &d, const NotesMaster &was, const NotesMaster &no
                 QTextCursor(b).setBlockFormat(bf);
                 changed = true;
             }
-            // (the bullet last: it moves the margin the indent above looks at; a numbered paragraph stays, and so does a bullet set by hand)
-            bool numbered = false;
-            if ((was1.bullet != now1.bullet || was1.bulletFont != now1.bulletFont) && bulletOf(b, &numbered) == was1.bullet && !numbered) {
-                giveBullet(b, now1.bullet, now1.bulletFont, level);
+            // (the mark last: it moves the margin the indent above looks at; a paragraph with a mark set by hand stays)
+            const bool marked = was1.bullet != now1.bullet || was1.bulletFont != now1.bulletFont || was1.numbering != now1.numbering || was1.pictureBullet != now1.pictureBullet
+                                || (!now1.numbering.isEmpty() && was1.numberStart != now1.numberStart);
+            if (marked && hasMarker(b, was1)) {
+                giveMarker(b, now1, level);
                 changed = true;
             }
         }
@@ -505,8 +547,7 @@ void giveNotesTypedLook(const Document &d, QTextCursor &c)
     const NotesLevel style = levelOf(notesMasterOf(d, QSizeF(540, 720)), level);
     if (!style.isSet()) return;
     c.mergeCharFormat(lookOf(style));
-    bool numbered = false;
-    if (!style.bullet.isEmpty() && bulletOf(c.block(), &numbered).isEmpty() && !numbered) giveBullet(c.block(), style.bullet, style.bulletFont, noteLevelOf(c.block()));
+    if ((!style.bullet.isEmpty() || !style.numbering.isEmpty()) && !c.block().textList()) giveMarker(c.block(), style, noteLevelOf(c.block()));
     if (style.indent >= 0) {
         QTextBlockFormat bf;
         bf.setLeftMargin(style.indent);
