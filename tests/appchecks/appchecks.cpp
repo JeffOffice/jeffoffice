@@ -92,6 +92,15 @@ struct CrashStack {
 
 namespace appchecks {
 
+bool harmlessWarning(const QString &message)
+{
+    // The offscreen display can't size native windows, a machine without the fonts says so once, and one without video drivers, a sound server, or a sound output (its server
+    // then has only a placeholder) says so when a sound is played; none is a fault of the program.
+    for (const char *start : {"Couldn't load va", "Couldn't resolve va", "PulseAudioService:", "Ignoring dummy output:"})
+        if (message.startsWith(QLatin1String(start))) return true;
+    return message.contains(QLatin1String("This plugin does not support")) || message.contains(QLatin1String("Populating font family aliases"));
+}
+
 namespace {
 
 #include "appchecks_weights.inc"
@@ -102,10 +111,7 @@ QtMessageHandler g_previous = nullptr;
 void handleMessage(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
     if (g_watch && (type == QtWarningMsg || type == QtCriticalMsg || type == QtFatalMsg)) {
-        // The offscreen display can't size native windows, a machine without the fonts says so once, and one without video drivers or a sound server
-        // (a CI machine) says so when a sound is played; none is a fault of the program.
-        const bool noMediaDevices = (message.startsWith(QLatin1String("Couldn't load va")) || message.startsWith(QLatin1String("Couldn't resolve va")) || message.startsWith(QLatin1String("PulseAudioService:")));
-        const bool harmless = message.contains(QLatin1String("This plugin does not support")) || message.contains(QLatin1String("Populating font family aliases")) || noMediaDevices;
+        const bool harmless = harmlessWarning(message);
         if (!harmless) g_watch->warnings << message;
         if (harmless) return;
     }
