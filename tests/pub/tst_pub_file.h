@@ -124,6 +124,8 @@ private Q_SLOTS:
     void pubWriterRoundTrip();
     void pubWriterTextArt();
     void pubTextArtPatternFill();
+    void pubTextArtKeepsAnOutlineAtItsDefaults_data();
+    void pubTextArtKeepsAnOutlineAtItsDefaults();
     void pubNegativeFocusShadesBackFirst();
     void pubWriterShapeText();
     void pubWriterShapes();

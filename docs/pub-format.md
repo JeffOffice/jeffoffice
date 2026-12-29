@@ -899,7 +899,9 @@ zero), `0x00C2` alignment (0 stretch, 1 center (default), 2 left, 3 right,
 4 letter justify, 5 word justify), `0x00C3` size and `0x00C4` spacing
 (16.16; defaults 36 pt and 1.0), and `0x00FF` settings: the high half marks
 which are set, the low half has bit 4 italic, 5 bold, 7 even height, 8 best
-fit, 10 stretch, 12 kern, 13 vertical, 14 Text Art.
+fit, 10 stretch, 12 kern, 13 vertical, 14 Text Art. Its outline is there
+unless `0x01FF` switches it off (use bit 0x00080000 set, 0x00000008 clear); a
+color or weight that isn't stored is the scheme's first color or 0.75 pt.
 
 How Publisher draws circle Text Art (146), measured on its PDFs of ten book
 covers that all hold `0x00FF = 0xFFFF5720` and no adjust value: the line runs
