@@ -766,15 +766,24 @@ static bool remakeFormats(QByteArray *part, const Tag &root, const QByteArray &p
     return true;
 }
 
+// The fonts of the list `open` starts, in their order. They are the ones the list itself has, as the reader counts them: a font inside another element of the list is not of the list.
+static std::vector<ChildAt> fontsOfList(const QByteArray &part, const Tag &open)
+{
+    std::vector<ChildAt> fonts;
+    if (open.selfClosing) return fonts;
+    for (const ChildAt &c : childrenAfter(part, open.end))
+        if (c.local == "font") fonts.push_back(c);
+    return fonts;
+}
+
 // The first font of the list written as `font`, where it stands. What the model does not hold of it (an outline, a shadow) stays, in the order the standard has for a font's settings.
 static bool remakeFirstFont(QByteArray *part, const Tag &root, const QByteArray &p, const FontSpec &font)
 {
     Tag open;
     if (!findStart(*part, "fonts", &open, root.end) || open.selfClosing) return false;
-    // (the first font the list itself has, as the reader counts them: one inside another element of the list is not of the list)
-    const std::vector<ChildAt> fonts = childrenAfter(*part, open.end);
-    const auto first = std::find_if(fonts.begin(), fonts.end(), [](const ChildAt &c) { return c.local == "font"; });
-    if (first == fonts.end()) return false;
+    const std::vector<ChildAt> fonts = fontsOfList(*part, open);
+    if (fonts.empty()) return false;
+    const auto first = fonts.begin();
     const QByteArray raw = part->mid(first->start, first->end - first->start);
     const QByteArray fresh = prefixed(fontXml(font), p);
     QByteArray openTag, freshTag, kept, made;
@@ -913,49 +922,29 @@ bool patchStyles(const QByteArray &xml, const SaveChanges &changes, QByteArray *
         // (in place: the nth font of the list keeps everything it says but its name)
         Tag open;
         if (!findStart(result, "fonts", &open, root.end) || open.selfClosing) return bad();
-        Tag close;
-        if (!findEnd(result, open, &close)) return bad();
-        QByteArray rebuilt = result.mid(open.end, close.start - open.end);
-        QByteArray out;
+        const std::vector<ChildAt> fonts = fontsOfList(result, open);
+        QByteArray renamedPart;
         qsizetype pos = 0;
-        quint32 index = 0;
-        for (;;) {
-            Tag font;
-            if (!xmlscan::nextTag(rebuilt, pos, &font)) break;
-            if (font.local != "font" || font.closing) {
-                out += rebuilt.mid(pos, font.end - pos);
-                pos = font.end;
-                continue;
-            }
-            Tag fontEnd = font;
-            QByteArray element;
-            if (font.selfClosing) {
-                element = rebuilt.mid(font.start, font.end - font.start);
+        for (const auto &[index, newName] : changes.renamedFonts) {   // (in the order of the list)
+            if (index >= fonts.size()) return bad();
+            const ChildAt &font = fonts[index];
+            QByteArray element = result.mid(font.start, font.end - font.start);
+            const QByteArray name = xmlscan::escapeAttribute(newName);
+            Tag fontTag, nameTag;
+            if (!xmlscan::nextTag(element, 0, &fontTag)) return bad();
+            if (findStart(element, "name", &nameTag, 0)) {
+                QByteArray tag = element.mid(nameTag.start, nameTag.end - nameTag.start);
+                setAttribute(&tag, "val", name);
+                element = element.left(nameTag.start) + tag + element.mid(nameTag.end);
+            } else if (fontTag.selfClosing) {
+                element = "<" + p + "font><" + p + "name val=\"" + name + "\"/></" + p + "font>";
             } else {
-                if (!findEnd(rebuilt, font, &fontEnd)) return bad();
-                element = rebuilt.mid(font.start, fontEnd.end - font.start);
+                element.insert(fontTag.end, "<" + p + "name val=\"" + name + "\"/>");
             }
-            const auto renamed = changes.renamedFonts.find(index);
-            if (renamed != changes.renamedFonts.end()) {
-                const QByteArray name = xmlscan::escapeAttribute(renamed->second);
-                Tag nameTag;
-                if (findStart(element, "name", &nameTag, 0)) {
-                    QByteArray tag = element.mid(nameTag.start, nameTag.end - nameTag.start);
-                    setAttribute(&tag, "val", name);
-                    element = element.left(nameTag.start) + tag + element.mid(nameTag.end);
-                } else if (font.selfClosing) {
-                    element = "<" + p + "font><" + p + "name val=\"" + name + "\"/></" + p + "font>";
-                } else {
-                    const qsizetype at = element.indexOf('>') + 1;
-                    element.insert(at, "<" + p + "name val=\"" + name + "\"/>");
-                }
-            }
-            out += rebuilt.mid(pos, font.start - pos) + element;
-            pos = font.selfClosing ? font.end : fontEnd.end;
-            ++index;
+            renamedPart += result.mid(pos, font.start - pos) + element;
+            pos = font.end;
         }
-        out += rebuilt.mid(pos);
-        result = result.left(open.end) + out + result.mid(close.start);
+        result = renamedPart + result.mid(pos);
     }
     if (changes.defaultFont && !remakeFirstFont(&result, root, p, *changes.defaultFont)) return bad();
     if (!changes.newFonts.isEmpty()) {

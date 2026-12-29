@@ -437,6 +437,8 @@ public:
     // Gives a workbook read from a file of another form (a text file, an older binary file, an OpenDocument file) the style tables of the XML form, as the file a save writes for it has them (the
     // Normal style, and the styles the older file named), so that named styles can be kept in it. Nothing is done for a workbook that has them.
     void makeStyleTables();
+    // Makes the plain font a list of fonts with nothing in it is read as, so that it can be changed where it stands and is written. Nothing is done for a list that has a font.
+    void makeFirstFont();
     // How many more styles can be made (styleNamed for a built-in one, addNamedStyle); 0 when the workbook has no place for styles.
     qint64 styleRoom() const;
     // Whether the workbook has room for `looks` more cell formats, each with a font, a fill, and a border of its own (the most a copy of looks from another workbook can add): asked before any is added.
