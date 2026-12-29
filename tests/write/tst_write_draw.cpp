@@ -148,6 +148,7 @@
 #include <QTemporaryDir>
 #include "app/shapestyletools.h"
 #include "../shapestylepopup.h"
+#include "../gallerytiles.h"
 #include "core/presets.h"
 #include <QTextCursor>
 #include <QTextDocument>
@@ -13444,6 +13445,33 @@ private Q_SLOTS:
             win.w.ribbon()->showTab(win.w.ribbon()->tab(QStringLiteral("Shape Format")));
             win.w.grab().save(shots + QStringLiteral("/jeffwrite-shape-format-tab.png"));
         }
+    }
+
+    // A change of the document's colors shows in the ribbon's rows of styles at once, and on coming back to them from another tab (they kept the old colors until the window was made again).
+    void theRowsOfStylesFollowTheDocumentsColors()
+    {
+        Win win;
+        win.w.resize(1900, 900);
+        win.w.setDocument(WriteDoc::blank(), QString());
+        WriteDoc *doc = win.w.document();
+        QTextCursor c(doc->story());
+        c.setPosition(0);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(240, 120)), PictureResult::Ok);
+        QVERIFY(setPicturePlace(*doc, 0, 150, 150));
+        win.w.view()->refresh();
+        win.w.view()->selectPicture(0);
+        win.w.ribbon()->buildAllTabs();
+        const QString wrong = gallerytiles::follows(
+            win.w.ribbon(), win.w.ribbon()->findChild<Gallery *>(QStringLiteral("shapeStyles")),
+            [&] {
+                applyThemeColors(*doc, office::builtinThemeColors().at(3));
+                win.w.view()->selectPicture(0);
+            },
+            [&] {
+                doc->undo();
+                win.w.view()->selectPicture(0);
+            });
+        QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
     }
 
     // A look's colors are colors of the document's theme, so the shape follows the theme when it is changed (as in JeffPub): drawn in the new colors, written as theme colors in a .docx, and as the

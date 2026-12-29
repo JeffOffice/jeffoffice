@@ -69,6 +69,7 @@ void WriteWindow::graphicsRibbonParts(RibbonParts &parts)
         g->setObjectName(QStringLiteral("graphicsStyles"));
         g->setTitle(tr("Graphic Styles"));
         g->setItemsProvider([this] { return pictureStyleItems(m_doc ? m_doc->flow().env.colors : builtinColorSchemes().value(0), QSize(60, 46), m_graphicSample); });
+        g->setDrawnWith([this] { return schemeKey(m_doc ? m_doc->flow().env.colors : builtinColorSchemes().value(0)); });
         connect(g, &Gallery::activated, this, [this](const QString &id) {
             const int i = id.toInt();
             if (i < 0 || i >= pictureStyleCount()) return;

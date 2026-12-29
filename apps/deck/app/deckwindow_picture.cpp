@@ -301,6 +301,7 @@ void DeckWindow::addCropParts(RibbonParts &parts)
         gal->setObjectName(QStringLiteral("pictureStyleGallery"));
         gal->setTitle(tr("Picture Styles"));
         gal->setItemsProvider([this] { return pictureStyleItems(m_ed->doc()->colors); });
+        gal->setDrawnWith([this] { return schemeKey(m_ed->doc()->colors); });
         connect(gal, &Gallery::activated, this, [this](const QString &id) {
             leaveCrop(m_ed);
             applyPictureStyleToSelection(m_ed, id.toInt());

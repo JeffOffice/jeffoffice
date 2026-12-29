@@ -51,6 +51,7 @@
 #include <QTemporaryDir>
 #include "app/shapestyletools.h"
 #include "../shapestylepopup.h"
+#include "../gallerytiles.h"
 #include "core/presets.h"
 #include "app/lossywarning.h"
 #include "core/removebg.h"
@@ -400,6 +401,34 @@ private Q_SLOTS:
                             }
                         QVERIFY2(seen >= 40, qPrintable(QStringLiteral("%1 on %2, scheme %3: %4 pixels seen").arg(jp::shapeStyleName(row, slot), background.name(), scheme.name).arg(seen)));
                     }
+    }
+
+    // A change of the document's colors shows in the ribbon's row of styles at once, and on coming back to it from another tab.
+    void theRowsOfStylesFollowThePublicationsColors()
+    {
+        jp::MainWindow w;
+        w.resize(1900, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        auto box = std::make_shared<jp::ShapeItem>();
+        box->shape = QStringLiteral("rect");
+        box->rect = QRectF(100, 100, 200, 120);
+        ed->addItem(box, true);
+        const QString id = box->id;
+        ed->select(id);
+        w.ribbon()->buildAllTabs();
+        w.refreshForTest();
+        const QString wrong = gallerytiles::follows(
+            w.ribbon(), w.ribbon()->findChild<jp::Gallery *>(QStringLiteral("shapeStyles")),
+            [&] {
+                ed->change(QStringLiteral("Color Scheme"), [&] { ed->doc()->colors = jp::builtinColorSchemes().at(5); });
+                ed->select(id);
+            },
+            [&] {
+                ed->undoStack()->undo();
+                ed->select(id);
+            });
+        QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
     }
 
     void shapeStylesGalleryChangesTheDrawnShapeAsOneStepAndTheFileKeepsIt()

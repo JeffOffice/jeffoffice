@@ -297,6 +297,7 @@ void DeckWindow::addTableParts(RibbonParts &parts)
         auto *gal = new Gallery(QSize(54, 42), 6);
         gal->setObjectName(QStringLiteral("tableStyles"));
         gal->setTitle(tr("Table Styles"));
+        gal->setDrawnWith([this] { return schemeKey(m_ed->doc()->colors); });
         gal->setItemsProvider([this] {
             QVector<GalleryItem> v;
             const TableStyles styles = tableStyles(*m_ed->doc());

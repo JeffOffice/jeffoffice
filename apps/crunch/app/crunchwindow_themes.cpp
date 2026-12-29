@@ -121,6 +121,7 @@ void CrunchWindow::onThemeChanged()
     m_tableSwatches.clear();
     refreshStripes();
     updateFormatState();
+    Gallery::refreshChanged(m_ribbon);
     m_view->viewport()->update();
 }
 

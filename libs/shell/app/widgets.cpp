@@ -678,7 +678,24 @@ bool Gallery::eventFilter(QObject *o, QEvent *e)
 void Gallery::reload()
 {
     m_stale = false;
+    if (m_drawnWith) m_lastDrawnWith = m_drawnWith();
     if (m_provider) setItems(m_provider());
+}
+
+QByteArray schemeKey(const ColorScheme &scheme)
+{
+    QByteArray key;
+    for (const QColor &c : scheme.c) key += QByteArray::number(c.rgba(), 16) + ' ';
+    return key;
+}
+
+bool Gallery::changed() const { return m_drawnWith && !m_items.isEmpty() && m_drawnWith() != m_lastDrawnWith; }
+
+void Gallery::refreshChanged(QWidget *window)
+{
+    if (!window) return;
+    for (Gallery *g : window->findChildren<Gallery *>())
+        if (g->isVisible() && g->changed()) g->refresh();
 }
 
 void Gallery::refresh()
@@ -700,7 +717,7 @@ void Gallery::refresh()
 void Gallery::showEvent(QShowEvent *e)
 {
     QFrame::showEvent(e);
-    if (m_stale) refresh();
+    if (m_stale || changed()) refresh();
     else if (m_items.isEmpty()) reload();
 }
 

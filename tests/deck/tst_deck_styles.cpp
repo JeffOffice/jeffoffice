@@ -7,6 +7,7 @@
 #include "core/themes.h"
 #include "render/shapes.h"
 #include "../withdialog.h"
+#include "../gallerytiles.h"
 
 #include <QMenu>
 #include <QToolButton>
@@ -1490,6 +1491,38 @@ private Q_SLOTS:
             ++tried;
         }
         QVERIFY(tried > 25 && tried < int(shapeLibrary().size()));
+    }
+
+    // A change of the document's colors shows in the ribbon's rows of styles at once, and on coming back to them from another tab (they kept the old colors until the window was made again).
+    void theRowsOfStylesFollowThePresentationsColors_data()
+    {
+        QTest::addColumn<QString>("gallery");
+        QTest::newRow("shapes") << QStringLiteral("shapeStyleGallery");
+        QTest::newRow("tables") << QStringLiteral("tableStyles");
+    }
+    void theRowsOfStylesFollowThePresentationsColors()
+    {
+        QFETCH(QString, gallery);
+        Rig r;
+        r.w.resize(1900, 900);
+        r.w.show();
+        const QString shape = r.addShape(QStringLiteral("Styled"))->id;
+        auto table = r.ed()->newTable(QRectF(40, 300, 200, 80), 2, 2);
+        r.ed()->addItem(table, false);
+        const QString id = gallery == QLatin1String("tableStyles") ? table->id : shape;
+        r.ed()->select(id);
+        r.w.ribbon()->buildAllTabs();
+        const QString wrong = gallerytiles::follows(
+            r.w.ribbon(), r.widget<Gallery>(qPrintable(gallery)),
+            [&] {
+                r.w.chooseColors(deck::colorSets().at(3));
+                r.ed()->select(id);
+            },
+            [&] {
+                r.ed()->undoStack()->undo();
+                r.ed()->select(id);
+            });
+        QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
     }
 };
 
