@@ -1493,7 +1493,13 @@ public:
         Rec &r = m_recs[w];
         if (r.events.isEmpty()) connect(w, &QObject::destroyed, this, [this, w] { m_recs.remove(w); });
         const int hint = w->sizeHint().width();
-        if (r.hint >= 0 && hint != r.hint) {
+        // what the hint legitimately depends on: the font, the text, and what the group holds; only a change with these unchanged is logged
+        QString sig = w->font().toString() + QLatin1Char('|') + (g ? g->title() : b->text()) + QLatin1Char('|') + QString::number(w->devicePixelRatioF());
+        if (b) sig += QStringLiteral("|%1x%2").arg(b->iconSize().width()).arg(b->iconSize().height());
+        for (QWidget *c : w->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly)) sig += QStringLiteral("|%1").arg(c->sizeHint().width());
+        const bool same = sig == r.sig;
+        r.sig = sig;
+        if (r.hint >= 0 && hint != r.hint && same) {
             QFont cf = w->font();
             cf.setPointSizeF(cf.pointSizeF() * 0.74);
             cf.setWeight(QFont::DemiBold);
@@ -1514,6 +1520,7 @@ public:
 private:
     struct Rec {
         int hint = -1;
+        QString sig;
         QList<int> events;
     };
     static QString eventNames(const QList<int> &t)
