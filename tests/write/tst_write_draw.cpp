@@ -3005,6 +3005,110 @@ private Q_SLOTS:
         QVERIFY(!isDrawnObjectAt(doc->story(), 7));
     }
 
+    // Insert > Shapes (a click, a drag, or the gallery) and Insert > Text Box put the shape in the header or the footer that is being edited, in line with its words, as one step of Undo each;
+    // it is kept in that part in .docx and .odt, and not in the text.
+    void aShapeAndATextBoxGoInAHeaderAndAFooterAndAreKeptInDocxAndOdt()
+    {
+        auto drawnIn = [](QTextDocument *d) {
+            QVector<int> at;
+            for (int i = 0; d && i < d->characterCount(); ++i)
+                if (isDrawnObjectAt(d, i)) at << i;
+            return at;
+        };
+        QByteArray docx, odt;
+        {
+            Win win;
+            write::WriteDoc *doc = win.w.document();
+            PageView *view = win.w.view();
+            view->refresh();
+            const QPointF origin = pageOrigin();
+            const double s = view->zoom() * 96.0 / 72.0;
+            auto viewAt = [&](double x, double y) { return (origin + QPointF(x * s, y * s)).toPoint(); };
+            QWidget *vp = view->viewport();
+            for (const bool footer : {false, true}) {
+                QVERIFY(view->enterHeaderFooter(0, footer, true));
+                win.w.refreshNow();
+                QTextDocument *story = view->headerFooterEdit().story;
+                QVERIFY(story);
+                QVERIFY(win.w.act(QStringLiteral("insert.textBox.simple"))->isEnabled());
+                QVERIFY(win.w.act(QStringLiteral("insert.textBox.draw"))->isEnabled());
+                // the gallery's click-in
+                QVERIFY(view->insertShapeObject(QStringLiteral("rightArrow")));
+                QCOMPARE(drawnIn(story).size(), 1);
+                QCOMPARE(pictureAt(*doc, story, drawnIn(story).first()).preset, QStringLiteral("rightArrow"));
+                QCOMPARE(view->selectedSidePicture(), drawnIn(story).first());
+                QVERIFY(doc->undo());
+                QCOMPARE(drawnIn(story).size(), 0);
+                QVERIFY(doc->redo());
+                QCOMPARE(drawnIn(story).size(), 1);
+                // a drag on the header
+                const double top = footer ? 740 : 50;
+                view->beginShapeDraw(QStringLiteral("ellipse"));
+                QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, viewAt(150, top));
+                QTest::mouseMove(vp, viewAt(180, top + 10));
+                QTest::mouseMove(vp, viewAt(210, top + 20));
+                QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, viewAt(210, top + 20));
+                QVERIFY(!view->drawingShape());
+                QCOMPARE(drawnIn(story).size(), 2);
+                const int ellipse = view->selectedSidePicture();
+                QVERIFY(ellipse >= 0);
+                const PictureInfo drawn = pictureAt(*doc, story, ellipse);
+                QCOMPARE(drawn.preset, QStringLiteral("ellipse"));
+                QVERIFY(!drawn.floating);
+                QVERIFY(std::abs(drawn.width - 60) < 1.5 && std::abs(drawn.height - 20) < 1.5);
+                // a text box: a design of the gallery, and one drawn
+                win.w.act(QStringLiteral("insert.textBox.plain"))->trigger();
+                QCOMPARE(drawnIn(story).size(), 3);
+                view->beginShapeDraw(QStringLiteral("textbox"));
+                QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, viewAt(300, top));
+                QTest::mouseMove(vp, viewAt(330, top + 10));
+                QTest::mouseMove(vp, viewAt(380, top + 20));
+                QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, viewAt(380, top + 20));
+                QCOMPARE(drawnIn(story).size(), 4);
+                // each one step of Undo
+                QVERIFY(doc->undo());
+                QCOMPARE(drawnIn(story).size(), 3);
+                QVERIFY(doc->undo());
+                QCOMPARE(drawnIn(story).size(), 2);
+                QVERIFY(doc->redo());
+                QVERIFY(doc->redo());
+                QCOMPARE(drawnIn(story).size(), 4);
+                // none of it is in the text
+                QCOMPARE(drawnIn(doc->story()).size(), 0);
+                view->leaveHeaderFooter();
+            }
+            QString err;
+            docx = doc->toDocx(&err);
+            odt = doc->toOdt(&err);
+        }
+        // the .docx has them in the header and footer parts, none in the text
+        office::Package pkg;
+        QVERIFY(pkg.read(docx));
+        int inParts = 0;
+        for (const QString &name : pkg.partNames()) {
+            const QString lower = name.toLower();
+            const int shapes = pkg.part(name).count("<wps:wsp");
+            if (lower.contains(QLatin1String("/header")) || lower.contains(QLatin1String("/footer"))) inParts += shapes;
+            else if (lower.endsWith(QLatin1String("document.xml"))) QCOMPARE(shapes, 0);
+        }
+        QCOMPARE(inParts, 8);
+        for (const bool fromOdt : {false, true}) {
+            QString err;
+            auto back = fromOdt ? WriteDoc::fromOdt(odt, &err) : WriteDoc::fromDocx(docx, &err);
+            QVERIFY2(back, qPrintable(err));
+            QCOMPARE(drawnIn(back->story()).size(), 0);
+            for (const bool footer : {false, true}) {
+                QTextDocument *story = back->editableHeaderFooter(0, footer, WriteDoc::kDefaultSlot);
+                QVERIFY2(story, fromOdt ? "odt" : "docx");
+                const QVector<int> at = drawnIn(story);
+                QVERIFY2(at.size() == 4, qPrintable(QStringLiteral("%1 %2: %3").arg(fromOdt ? "odt" : "docx").arg(footer).arg(at.size())));
+                QStringList presets;
+                for (const int p : at) presets << pictureAt(*back, story, p).preset;
+                QVERIFY2(presets.contains(QStringLiteral("rightArrow")) && presets.contains(QStringLiteral("ellipse")), qPrintable(presets.join(QLatin1Char(','))));
+            }
+        }
+    }
+
     void theShapesGalleryArmsADrawToolAndADragOnThePageDrawsTheShapeInOneStep()
     {
         Win win;

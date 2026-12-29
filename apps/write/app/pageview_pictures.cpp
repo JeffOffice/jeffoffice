@@ -1429,10 +1429,12 @@ bool PageView::insertShapeObject(const QString &preset)
     if (!m_doc) return false;
     m_doc->pictureNotice.clear();
     QTextCursor c = m_cursor;
+    if (m_hf.active && selectedSidePicture() >= 0) c.setPosition(c.selectionEnd());   // (one that is selected in a header or a footer is not put over)
     const PictureResult result = insertShape(*m_doc, c, preset);
     if (result == PictureResult::Ok) {
         m_cursor = c;
-        selectPicture(c.position() - 1);
+        if (m_hf.active) selectSidePicture(c.position() - 1);
+        else selectPicture(c.position() - 1);
         Q_EMIT contentChanged();
         return true;
     }
@@ -1496,10 +1498,12 @@ bool PageView::insertTextBoxObject(const TextBoxDesign &design)
     if (!m_doc) return false;
     m_doc->pictureNotice.clear();
     QTextCursor c = m_cursor;
+    if (m_hf.active && selectedSidePicture() >= 0) c.setPosition(c.selectionEnd());   // (one that is selected in a header or a footer is not put over)
     const PictureResult result = insertTextBox(*m_doc, c, design);
     if (result == PictureResult::Ok) {
         m_cursor = c;
-        selectPicture(c.position() - 1);
+        if (m_hf.active) selectSidePicture(c.position() - 1);
+        else selectPicture(c.position() - 1);
         Q_EMIT contentChanged();
         return true;
     }

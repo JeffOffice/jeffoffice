@@ -1634,11 +1634,12 @@ void PageView::mousePressEvent(QMouseEvent *e)
             return;
         }
     }
-    if (!m_shapeDraw.isEmpty() && e->button() == Qt::LeftButton && !m_hf.active && !m_note.active && !toolsBlocked()) {
-        // Insert > Shapes is waiting for a drag: it begins here, on the page, at a place of the text.
+    if (!m_shapeDraw.isEmpty() && e->button() == Qt::LeftButton && !m_note.active && !toolsBlocked()) {
+        // Insert > Shapes is waiting for a drag: it begins here, on the page, at a place of the text (or of the header or footer being edited).
         const Hit hit = hitAt(e->position().toPoint());
         const int at = positionAt(hit);
-        if (hit.page >= 0 && at >= 0 && !editsBlockedAt(m_doc->story(), at, at)) {   // (judged at the place the tool begins)
+        QTextDocument *story = m_hf.active ? m_hf.story : m_doc->story();
+        if (hit.page >= 0 && at >= 0 && !editsBlockedAt(story, at, at)) {   // (judged at the place the tool begins)
             m_toolDrag = {true, hit.page, at, hit.point, hit.point};
             viewport()->update();
             e->accept();
@@ -1970,10 +1971,11 @@ void PageView::finishShapeDraw(const QPoint &viewportPos, Qt::KeyboardModifiers 
     m_hoverCursorShape = -1;
     viewport()->setCursor(Qt::IBeamCursor);
     viewport()->update();
-    if (!m_doc || d.position < 0 || d.position >= m_doc->story()->characterCount() || editsBlockedAt(m_doc->story(), d.position, d.position)) return;
+    QTextDocument *story = m_doc ? (m_hf.active ? m_hf.story : m_doc->story()) : nullptr;
+    if (!story || d.position < 0 || d.position >= story->characterCount() || editsBlockedAt(story, d.position, d.position)) return;
     const Hit hit = hitAt(viewportPos);
     const QPointF to = hit.page == d.page ? hit.point : d.to;
-    QTextCursor c(m_doc->story());
+    QTextCursor c(story);
     c.setPosition(d.position);
     m_doc->pictureNotice.clear();
     // (Draw Text Box is the same drag with the Simple design's box: it is in front of the text, selected, and its words are typed at once.)
@@ -1982,9 +1984,10 @@ void PageView::finishShapeDraw(const QPoint &viewportPos, Qt::KeyboardModifiers 
     const PictureResult result = box ? insertTextBoxAt(*m_doc, c, d.from, to, modifiers & Qt::ShiftModifier) : insertShapeAt(*m_doc, c, preset, d.from, to, modifiers & Qt::ShiftModifier);
     if (result == PictureResult::Ok) {
         m_cursor = c;
-        selectPicture(d.position);
+        if (m_hf.active) selectSidePicture(d.position);
+        else selectPicture(d.position);
         Q_EMIT contentChanged();
-        if (box) {
+        if (box && !m_hf.active) {
             refresh();
             beginShapeTextEdit();
         }

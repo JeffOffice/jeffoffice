@@ -2054,21 +2054,23 @@ QByteArray shapeGraphic(const QString &preset, qint64 cx, qint64 cy, const Shape
 }
 
 // A shape or text box at the cursor from its graphic.
-PictureResult insertShapeGraphic(WriteDoc &doc, QTextCursor &c, const QByteArray &graphic, double width, double height, PictureWrap wrap, const QString &namePrefix, bool newerText = false)
+PictureResult insertShapeGraphic(WriteDoc &doc, QTextCursor &c, const QByteArray &graphic, double width, double height, PictureWrap wrap, const QString &namePrefix, bool newerText = false, bool allowSide = false)
 {
-    if (c.document() != doc.story()) {
+    // (A header or footer takes a shape in line with its words, as it takes a picture; a note takes none yet.)
+    const bool inSide = allowSide && c.document() != doc.story() && doc.isHeaderFooterStory(c.document());
+    if (c.document() != doc.story() && !inSide) {
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put in a header, a footer, or a note yet.");
         return PictureResult::Refused;
     }
     Model m;
-    m.floating = true;
-    m.wrap = wrap == PictureWrap::Inline ? PictureWrap::Square : wrap;
+    m.floating = !inSide;
+    m.wrap = inSide ? PictureWrap::Inline : wrap == PictureWrap::Inline ? PictureWrap::Square : wrap;
     m.wrapRawOf = m.wrap;
     m.cx = emuOf(width);
     m.cy = emuOf(height);
     const int id = doc.nextDrawingId(doc.story());
     m.docPr = {{"id", quote(QByteArray::number(id))}, {"name", quote(attribute(namePrefix + QStringLiteral(" %1").arg(id), 255))}};
-    m.distL = m.distR = 114300;
+    if (!inSide) m.distL = m.distR = 114300;
     if (m.wrap == PictureWrap::BehindText) m.relativeHeight = 251658240 - 1;
     m.frameProps = "<wp:cNvGraphicFramePr/>";
     m.declarations = {{"xmlns:wps", quote("http://schemas.microsoft.com/office/word/2010/wordprocessingShape")}, {"xmlns:w", quote("http://schemas.openxmlformats.org/wordprocessingml/2006/main")}};
@@ -2079,7 +2081,7 @@ PictureResult insertShapeGraphic(WriteDoc &doc, QTextCursor &c, const QByteArray
     atom.kind = Inline::RunAtom;
     atom.tag = QStringLiteral("drawing");
     atom.raw = drawingXml(m);
-    if (!insertDrawing(doc, c, atom)) {
+    if (!insertDrawing(doc, c, atom, nullptr, inSide)) {
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "A picture can't be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.");
         return PictureResult::Refused;
     }
@@ -2348,12 +2350,18 @@ PictureResult insertShape(WriteDoc &doc, QTextCursor &c, const QString &preset, 
     // (Only a line may be flat; any other shape is as large as a picture's least.)
     made = QSizeF(std::clamp(made.width(), isLine ? 0.0 : kLeastPictureSize, kMostPictureSize), std::clamp(made.height(), isLine ? 0.0 : kLeastPictureSize, kMostPictureSize));
     if (isLine && made.width() <= 0 && made.height() <= 0) made = usual;
+    // (In a header or a footer a shape is no wider than the column and no taller than a picture there may be.)
+    if (c.document() != doc.story() && doc.isHeaderFooterStory(c.document())) {
+        const double flat = made.height();
+        made = fitted(doc, c.selectionStart(), made, c.document());
+        if (isLine && flat <= 0) made.setHeight(0);
+    }
     // (A line is not filled; an arrow has its head at the end.)
     ShapeLook shown = look;
     if (isLine || isConnector) shown.fill.clear();
     const QByteArray ends = preset == QLatin1String("straightConnector1") || isConnector ? QByteArray("<a:tailEnd type=\"triangle\"/>") : QByteArray();
     const QByteArray graphic = shapeGraphic(preset, emuOf(made.width()), emuOf(made.height()), shown, ends, nullptr);
-    return insertShapeGraphic(doc, c, graphic, made.width(), made.height(), wrap, isLine ? QStringLiteral("Line") : isConnector ? QStringLiteral("Connector") : QStringLiteral("Shape"));
+    return insertShapeGraphic(doc, c, graphic, made.width(), made.height(), wrap, isLine ? QStringLiteral("Line") : isConnector ? QStringLiteral("Connector") : QStringLiteral("Shape"), false, true);
 }
 
 namespace {
@@ -2417,6 +2425,20 @@ PictureResult insertShapeAt(WriteDoc &doc, QTextCursor &c, const QString &preset
     const int at = c.hasSelection() ? c.selectionStart() : c.position();
     const bool line = isLinePreset(preset);
     const QSizeF size(std::abs(b.x() - a.x()), std::abs(b.y() - a.y()));
+    if (c.document() != doc.story()) {
+        // (In a header or a footer the shape is in line with the words, as large as the drag, where the caret is: it has no place on the page to be set at.)
+        QTextDocument *story = c.document();
+        const PictureResult put = insertShape(doc, c, preset, line ? QSizeF(std::max(size.width(), 1.0), size.height()) : size, ShapeLook(), PictureWrap::Inline);
+        if (put != PictureResult::Ok || !line || (b.x() >= a.x() && b.y() >= a.y())) return put;
+        // (A line drawn up or to the left is turned over.)
+        const PictureInfo now = pictureAt(doc, story, at);
+        const bool up = b.y() < a.y(), left = b.x() < a.x();
+        changePicture(doc, at, [&](Model &m) {
+            setConnectorFrame(m, QPointF(left ? now.width : 0, up ? now.height : 0), QPointF(left ? 0 : now.width, up ? 0 : now.height));
+            return true;
+        }, true, story);
+        return put;
+    }
     const PictureResult result = insertShape(doc, c, preset, line ? QSizeF(std::max(size.width(), 1.0), size.height()) : size, ShapeLook(), wrap);
     if (result != PictureResult::Ok) return result;
     const bool done = !g_failShapePlace && (line ? changePicture(doc, at, [&](Model &m) {
@@ -2859,9 +2881,10 @@ const QVector<TextBoxDesign> &textBoxDesigns()
 
 PictureResult insertTextBox(WriteDoc &doc, QTextCursor &c, const TextBoxDesign &design)
 {
-    const QSizeF size(std::clamp(design.size.width(), kLeastPictureSize, kMostPictureSize), std::clamp(design.size.height(), kLeastPictureSize, kMostPictureSize));
+    QSizeF size(std::clamp(design.size.width(), kLeastPictureSize, kMostPictureSize), std::clamp(design.size.height(), kLeastPictureSize, kMostPictureSize));
+    if (c.document() != doc.story() && doc.isHeaderFooterStory(c.document())) size = fitted(doc, c.selectionStart(), size, c.document());
     const QByteArray graphic = shapeGraphic(QStringLiteral("rect"), emuOf(size.width()), emuOf(size.height()), design.look, {}, &design);
-    return insertShapeGraphic(doc, c, graphic, size.width(), size.height(), design.wrap, QStringLiteral("Text Box"));
+    return insertShapeGraphic(doc, c, graphic, size.width(), size.height(), design.wrap, QStringLiteral("Text Box"), false, true);
 }
 
 

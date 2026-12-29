@@ -35,8 +35,11 @@ PictureResult insertTextBoxAt(WriteDoc &doc, QTextCursor &c, const QPointF &from
     TextBoxDesign design = textBoxDesigns().first();
     design.wrap = PictureWrap::InFrontOfText;
     design.size = QSizeF(std::abs(b.x() - a.x()), std::abs(b.y() - a.y()));
+    // (In a header or a footer the box is in line with the words, as large as the drag, where the caret is: it has no place on the page to be set at.)
+    const bool inSide = c.document() != doc.story();
+    if (inSide) design.wrap = PictureWrap::Inline;
     const PictureResult result = insertTextBox(doc, c, design);
-    if (result != PictureResult::Ok) return result;
+    if (result != PictureResult::Ok || inSide) return result;
     if (!setPictureBox(doc, at, design.size.width(), design.size.height(), a)) {
         // (The box was put in and could not be set at its place: it is taken out again, so nothing is left behind.)
         QTextCursor remove(doc.story());
