@@ -6,6 +6,7 @@
 #include "app/keytips.h"
 #include "app/printerpapers.h"
 #include "app/theme.h"
+#include "app/widgets.h"
 #include "../withdialog.h"
 #include "app/ribbon.h"
 #include "../printerpapersfake.h"
@@ -2014,6 +2015,47 @@ class RibbonPopupTests : public QObject {
     };
 
 private Q_SLOTS:
+    // A box put in a ribbon row takes the row's look, though its look was already worked out before it came there: its typing field is tall enough for a letter that goes below the line
+    // ("Georgia" was cut), at the usual text size and at a larger one (#181).
+    void theFieldsOfARibbonRowHoldWholeLetters()
+    {
+        const QString before = qApp->styleSheet();
+        const auto putBack = qScopeGuard([before] { qApp->setStyleSheet(before); });
+        installUiPolish();
+        qApp->setStyleSheet(modernStyleSheet());
+        for (const bool grid : {false, true})
+            for (const bool larger : {false, true}) {
+                QWidget win;
+                auto *lay = new QVBoxLayout(&win);
+                auto *group = new RibbonGroup(QStringLiteral("Font"));
+                lay->addWidget(group);
+                auto *font = new FontCombo();
+                auto *size = new SizeCombo();
+                auto *number = new MeasureSpin();
+                const QList<QWidget *> boxes{font, size, number};
+                for (QWidget *b : boxes) b->ensurePolished();
+                if (grid) {
+                    group->addGrid({{new QLabel(QStringLiteral("Font")), font, size}, {new QLabel(QStringLiteral("Width")), number}});
+                } else {
+                    group->addRow({font, size});
+                    group->addRow({number});
+                }
+                if (larger) {
+                    QFont f = group->font();
+                    f.setPointSizeF(f.pointSizeF() * 1.5);
+                    group->setFont(f);
+                }
+                win.show();
+                QVERIFY(QTest::qWaitForWindowExposed(&win));
+                for (QWidget *b : boxes) {
+                    const QLineEdit *field = b->findChild<QLineEdit *>();
+                    QVERIFY(field);
+                    QVERIFY2(field->height() >= field->fontMetrics().height(), qPrintable(QStringLiteral("%1 (grid %2, larger %3): the field is %4 tall and a line %5")
+                        .arg(QString::fromLatin1(b->metaObject()->className())).arg(grid).arg(larger).arg(field->height()).arg(field->fontMetrics().height())));
+                }
+            }
+    }
+
     // A group's wanted width that grows with no resize (a larger font, a text that arrives late) folds the groups that no longer fit, and never leaves one narrower than it wants.
     void aGroupThatGrowsWithoutAResizeIsFoldedNotSqueezed()
     {

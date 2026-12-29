@@ -473,6 +473,14 @@ static void fitNumberBox(QWidget *w)
     }
 }
 
+// Marks a control as one of a row: the style sheet takes the padding off its field. A control whose look was already worked out (its size was asked for as it was made) keeps that one, so it is worked out again.
+static void markRibbonRow(QWidget *w)
+{
+    w->setProperty("ribbonRow", true);
+    w->style()->unpolish(w);
+    w->style()->polish(w);
+}
+
 void RibbonGroup::addRow(const QList<QWidget *> &widgets)
 {
     if (!m_col || m_rows >= 3) beginColumn();
@@ -481,7 +489,7 @@ void RibbonGroup::addRow(const QList<QWidget *> &widgets)
     row->setContentsMargins(0, 0, 0, 0);
     for (QWidget *w : widgets) {
         w->setParent(this);
-        w->setProperty("ribbonRow", true);   // (the style sheet takes the padding off its fields)
+        markRibbonRow(w);
         fitNumberBox(w);
         w->setFixedHeight(ribbonRowHeight(w->fontMetrics()));   // a row is as tall as a small button, so three fit the body
         row->addWidget(w);
@@ -512,7 +520,7 @@ void RibbonGroup::addGrid(const QList<QList<QWidget *>> &rows)
         for (int c = 0; c < rows[r].size(); ++c) {
             QWidget *w = rows[r][c];
             w->setParent(this);
-            w->setProperty("ribbonRow", true);
+            markRibbonRow(w);
             fitNumberBox(w);
             w->setFixedHeight(ribbonRowHeight(w->fontMetrics()));
             // The first column names the rows, the first row the columns; check boxes and headings sit centered, fields fill their column.

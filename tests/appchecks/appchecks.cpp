@@ -1646,6 +1646,9 @@ QStringList checkRibbonLayout(Adapter &app)
                     if (auto *sb = qobject_cast<QAbstractSpinBox *>(c))
                         if (QLineEdit *le = sb->findChild<QLineEdit *>(); le && sb->fontMetrics().horizontalAdvance(le->text()) > le->width())
                             fails << cw + QStringLiteral(": its number \"%1\" is cut (the text area is %2 wide and the number %3)").arg(le->text()).arg(le->width()).arg(sb->fontMetrics().horizontalAdvance(le->text()));
+                    // the field one types in is as tall as a line, so that no letter is cut at its foot
+                    if (const QLineEdit *field = qobject_cast<QLineEdit *>(c) ? qobject_cast<QLineEdit *>(c) : c->findChild<QLineEdit *>(); field && field->height() < field->fontMetrics().height())
+                        fails << cw + QStringLiteral(": its field is %1 tall and a line of its text %2").arg(field->height()).arg(field->fontMetrics().height());
                     if (large) {
                         // the label's lines as they are drawn: each inside the button (the menu arrow beside the second), and the last above its bottom edge
                         auto *lb = static_cast<QToolButton *>(c);
