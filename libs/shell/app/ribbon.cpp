@@ -164,7 +164,7 @@ struct HintKey {
 
 class HintKeeper : public QObject {
 public:
-    explicit HintKeeper(QToolButton *b) : QObject(b) { b->installEventFilter(this); }
+    HintKeeper() = default;
     HintKey key;
     QSize size;
     bool valid = false;
@@ -191,7 +191,13 @@ QSize largeRibbonButtonHint(const QToolButton *b)
     HintKeeper *k = nullptr;
     for (QObject *c : b->children())
         if ((k = dynamic_cast<HintKeeper *>(c))) break;
-    if (!k) k = new HintKeeper(const_cast<QToolButton *>(b));
+    if (!k) {
+        // (made with no parent and given one at once: the parent hears of a child as it is added, and a listener that reads this hint then must find the keeper whole)
+        auto *button = const_cast<QToolButton *>(b);
+        k = new HintKeeper;
+        k->setParent(button);
+        button->installEventFilter(k);
+    }
     HintKey now;
     now.text = b->text();
     now.shown = ribbonShownText(b);
