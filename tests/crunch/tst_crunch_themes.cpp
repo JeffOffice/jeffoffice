@@ -20,6 +20,7 @@
 #include "io/zip.h"
 #include "../sheet/drawinghelpers.h"
 #include "../chartmenu.h"
+#include "../gallerytiles.h"
 #include "app/chartdialogs.h"
 #include "app/ribbon.h"
 #include "app/theme.h"
@@ -1390,6 +1391,32 @@ private Q_SLOTS:
             out.write(line.toUtf8());
             out.flush();
         }
+    }
+
+    // A change of the document's colors shows in the ribbon's rows of styles at once, and on coming back to them from another tab (they kept the old colors until the window was made again).
+    void theRowsOfStylesFollowTheWorkbooksColors()
+    {
+        EditWindow e;
+        e.win.w.resize(1900, 900);
+        QVERIFY(e.open(themedBook(ourTheme())));
+        QVERIFY(e.settle());
+        QTRY_VERIFY(e.win.w.objects()->shownSheet() == 0);
+        e.win.w.ribbon()->buildAllTabs();
+        QVERIFY(e.win.w.session()->hasTheme());
+        QVERIFY(e.win.w.insertShape(QStringLiteral("rect")));
+        QTRY_VERIFY(e.win.w.objects()->layer()->count() == 1);
+        auto pick = [&] { e.win.w.objects()->layer()->select(e.win.w.objects()->idsOf(0).front()); };
+        const QString wrong = gallerytiles::follows(
+            e.win.w.ribbon(), e.win.w.ribbon()->findChild<jp::Gallery *>(QStringLiteral("shapeStyles")),
+            [&] {
+                e.win.w.session()->applyTheme(jp::office::withThemeColors(e.win.w.session()->theme(), jp::office::builtinThemeColors().at(3)), QStringLiteral("Theme"));
+                pick();
+            },
+            [&] {
+                e.win.w.undoStack()->undo();
+                pick();
+            });
+        QVERIFY2(wrong.isEmpty(), qPrintable(wrong));
     }
 };
 

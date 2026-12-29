@@ -558,6 +558,14 @@ void DeckWindow::addShapeFormatParts(RibbonParts &parts)
         gal->setObjectName(QStringLiteral("shapeStyleGallery"));
         gal->setTitle(tr("Shape Styles"));
         gal->setItemsProvider([this] { return shapeStyleItems(); });
+        // (the looks take the fills, lines, and effects of the slide master's theme too, and its dark or light background)
+        gal->setDrawnWith([this] {
+            const Document *d = m_ed->doc();
+            const MasterPage *master = deck::themeMasterOf(*d, m_ed->currentPage(), m_ed->masterView());
+            QByteArray key = schemeKey(d->colors);
+            if (master) key += (deck::isDarkBackground(master->background) ? "dark " : "light ") + deck::themePartOf(*d, *master);
+            return key;
+        });
         connect(gal, &Gallery::activated, this, [this](const QString &id) {
             applyShapeStyle(id);
             m_canvas->setFocus();
@@ -588,6 +596,7 @@ void DeckWindow::addShapeFormatParts(RibbonParts &parts)
         gal->setObjectName(QStringLiteral("textArtStyleGallery"));
         gal->setTitle(tr("Text Art Styles"));
         gal->setItemsProvider([this] { return textArtStyleItems(); });
+        gal->setDrawnWith([this] { return schemeKey(m_ed->doc()->colors); });
         connect(gal, &Gallery::activated, this, [this](const QString &id) {
             applyTextStyle(id);
             m_canvas->setFocus();

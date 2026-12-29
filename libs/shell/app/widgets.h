@@ -103,6 +103,9 @@ struct GalleryItem {
     QString group;
 };
 
+// A color scheme's colors as one value: two schemes with the same colors give the same.
+JO_COMMON_EXPORT QByteArray schemeKey(const ColorScheme &scheme);
+
 class JO_COMMON_EXPORT Gallery : public QFrame {
     Q_OBJECT
 public:
@@ -114,6 +117,10 @@ public:
     void reload();   // refill the inline row from the provider
     // What the provider gives changed: the row is filled again, with its place and its scroll kept. Out of sight that waits until the gallery shows, and while a tile is pressed until it is let go.
     void refresh();
+    // What the provider's tiles are drawn with (the document's colors: schemeKey()). They are drawn again when it is no longer what they were drawn with: as the gallery comes into view, and
+    // for the galleries in view when their window calls refreshChanged().
+    void setDrawnWith(const std::function<QByteArray()> &fn) { m_drawnWith = fn; }
+    static void refreshChanged(QWidget *window);
     void setTitle(const QString &title);   // its name for screen readers
     // The items it offers (the provider's, else those set) and the choosing of one as a click does (for the command search).
     QVector<GalleryItem> items() const { return m_provider ? m_provider() : m_items; }
@@ -131,8 +138,11 @@ protected:
 private:
     void openMore();
     void scroll(int dir);
+    bool changed() const;
     QVector<GalleryItem> m_items;
     std::function<QVector<GalleryItem>()> m_provider;
+    std::function<QByteArray()> m_drawnWith;
+    QByteArray m_lastDrawnWith;
     QList<QAction *> m_footer;
     QListWidget *m_list;
     QSize m_itemSize;

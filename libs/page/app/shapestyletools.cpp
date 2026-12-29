@@ -98,6 +98,7 @@ Gallery *makeShapeStyleGallery(const std::function<ColorScheme()> &colors, const
     gal->setTitle(QCoreApplication::translate("jp::ShapeStyles", "Shape Styles"));
     gal->setObjectName(QStringLiteral("shapeStyles"));
     gal->setItemsProvider([colors] { return shapeStyleItems(colors()); });
+    gal->setDrawnWith([colors] { return schemeKey(colors()); });
     QObject::connect(gal, &Gallery::activated, gal, [apply](const QString &id) {
         int row = 0, slot = 0;
         if (shapeStyleFromId(id, &row, &slot)) apply(row, slot);

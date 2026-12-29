@@ -2067,6 +2067,7 @@ void CrunchWindow::objectFormatRibbonParts(RibbonParts &parts)
         gal->setObjectName(QStringLiteral("pictureStyleGallery"));
         gal->setTitle(tr("Picture Styles"));
         gal->setItemsProvider([this] { return pictureStyleItems(workbookColors()); });
+        gal->setDrawnWith([this] { return schemeKey(workbookColors()); });
         connect(gal, &Gallery::activated, this, [this](const QString &id) { applyPictureStyle(id.toInt()); });
         return gal;
     };
