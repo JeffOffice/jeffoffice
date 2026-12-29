@@ -1326,8 +1326,10 @@ void WriteWindow::refreshShapeEffectsMenus()
 void WriteWindow::refreshShapeUi()
 {
     const bool body = m_doc && !m_view->inHeaderFooter() && !m_view->inNote();
-    for (const write::TextBoxDesign &design : write::textBoxDesigns()) act(QStringLiteral("insert.textBox.") + design.id)->setEnabled(body);
-    act("insert.textBox.draw")->setEnabled(body);
+    // (A text box goes in a header or a footer, in line with its words; the rest of these go in the text only.)
+    const bool boxes = m_doc && !m_view->inNote();
+    for (const write::TextBoxDesign &design : write::textBoxDesigns()) act(QStringLiteral("insert.textBox.") + design.id)->setEnabled(boxes);
+    act("insert.textBox.draw")->setEnabled(boxes);
     act("insert.equation")->setEnabled(body);
     act("insert.drawingCanvas")->setEnabled(body);
     for (int i = 0; i < write::equationGallery().size(); ++i) act(QStringLiteral("insert.equation.design.%1").arg(i))->setEnabled(body);
