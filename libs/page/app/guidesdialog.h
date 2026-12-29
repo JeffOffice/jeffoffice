@@ -22,11 +22,12 @@ struct GridSettings {
     bool snapGrid = false;
     bool snapObjects = true;
     bool showGuides = false;
+    bool spacingForNewDocuments = false;   // a page of words: the spacing is also the person's for new documents (the dialog's own checkbox; never kept in the settings)
     bool forPage = false;   // a page of a document of words: its own wording, and no ruler guides to add
     RulerGuides guides;
     bool operator==(const GridSettings &o) const
     {
-        return spacing == o.spacing && showGrid == o.showGrid && snapGrid == o.snapGrid && snapObjects == o.snapObjects && showGuides == o.showGuides && guides.h == o.guides.h && guides.v == o.guides.v;
+        return spacing == o.spacing && spacingForNewDocuments == o.spacingForNewDocuments && showGrid == o.showGrid && snapGrid == o.snapGrid && snapObjects == o.snapObjects && showGuides == o.showGuides && guides.h == o.guides.h && guides.v == o.guides.v;
     }
 };
 
