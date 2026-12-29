@@ -961,10 +961,152 @@ private Q_SLOTS:
         textoptions::drive(cmd, [](QDialog *d) { QVERIFY2(field<QDoubleSpinBox>(d, "marginLeft")->text().contains(QStringLiteral("cm")), qPrintable(field<QDoubleSpinBox>(d, "marginLeft")->text())); }, false);
     }
 
-    // A .pub file has no place for columns, a box that doesn't break lines, or a centered block of words: the save says so, only when a box has one, and a .jpub keeps all three.
+    // The boxes with words of a .pub written from `doc`, by the words they begin with.
+    static QHash<QString, std::shared_ptr<jp::TextItem>> boxesThroughPub(const jp::Document &doc, const QString &path, std::shared_ptr<jp::Document> *back, QString *err)
+    {
+        QHash<QString, std::shared_ptr<jp::TextItem>> out;
+        if (!jp::exportPublisher(doc, path, err)) return out;
+        *back = jp::importPublisherFile(path, err);
+        if (!*back) return out;
+        for (const auto &it : (*back)->pages[0]->items)
+            if (auto t = std::dynamic_pointer_cast<jp::TextItem>(it)) out.insert((*back)->storyDoc(t->storyId)->toPlainText().section(QLatin1Char(' '), 0, 0), t);
+        return out;
+    }
+
+    // The columns of a text box and of a shape's words, and the space between them, are kept by a .pub, each box of a chain its own (#180).
+    void pubKeepsTheColumnsOfWords()
+    {
+        auto doc = Document::blank(QSizeF(612, 792));
+        struct Case { const char *word; int columns; double gap; };
+        const Case cases[] = {{"One", 1, 9}, {"Two", 2, 22}, {"Three", 3, 0}, {"Rectangle", 2, 14}, {"Oval", 2, 30}};
+        double y = 20;
+        for (const Case &c : cases) {
+            const QString story = doc->createStory(QLatin1String(c.word) + QStringLiteral(" and more words for the columns to hold"));
+            if (QLatin1String(c.word) == QLatin1String("Rectangle") || QLatin1String(c.word) == QLatin1String("Oval")) {
+                auto s = std::make_shared<ShapeItem>();
+                s->shape = QLatin1String(c.word) == QLatin1String("Oval") ? QStringLiteral("ellipse") : QStringLiteral("rect");
+                s->rect = QRectF(36, y, 400, 90);
+                s->columns = c.columns;
+                s->columnGap = c.gap;
+                s->storyId = story;
+                doc->pages[0]->items.push_back(s);
+            } else {
+                auto t = std::make_shared<TextItem>();
+                t->rect = QRectF(36, y, 400, 90);
+                t->columns = c.columns;
+                t->columnGap = c.gap;
+                t->storyId = story;
+                doc->pages[0]->items.push_back(t);
+            }
+            y += 110;
+        }
+        // (a chain of two boxes, two columns and then three)
+        QStringList chain{QStringLiteral("Chain")};
+        for (int i = 0; i < 200; ++i) chain << QStringLiteral("word");
+        auto first = std::make_shared<TextItem>(), second = std::make_shared<TextItem>();
+        first->rect = QRectF(36, y, 200, 60);
+        second->rect = QRectF(300, y, 280, 60);
+        first->storyId = second->storyId = doc->createStory(chain.join(QLatin1Char(' ')));
+        first->nextId = second->id;
+        first->columns = 2;
+        first->columnGap = 12;
+        second->columns = 3;
+        second->columnGap = 18;
+        doc->pages[0]->items.push_back(first);
+        doc->pages[0]->items.push_back(second);
+
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("columns.pub"));
+        QString err;
+        std::shared_ptr<Document> back;
+        const auto boxes = boxesThroughPub(*doc, path, &back, &err);
+        QVERIFY2(back, qPrintable(err));
+        for (const Case &c : cases) {
+            const auto t = boxes.value(QLatin1String(c.word));
+            QVERIFY2(t, c.word);
+            QVERIFY2(t->columns == c.columns, qPrintable(QStringLiteral("%1: %2 columns").arg(QLatin1String(c.word)).arg(t->columns)));
+            if (c.columns > 1) QVERIFY2(std::abs(t->columnGap - c.gap) < 0.01, qPrintable(QStringLiteral("%1: gap %2").arg(QLatin1String(c.word)).arg(t->columnGap)));
+        }
+        QList<std::pair<int, double>> linked;
+        for (const auto &it : back->pages[0]->items)
+            if (auto t = std::dynamic_pointer_cast<TextItem>(it); t && back->storyDoc(t->storyId)->toPlainText().startsWith(QLatin1String("Chain"))) linked << std::pair(t->columns, std::round(t->columnGap));
+        std::sort(linked.begin(), linked.end());
+        QCOMPARE(linked, (QList<std::pair<int, double>>{{2, 12.0}, {3, 18.0}}));
+        // The layout the file keeps of each box has the space plus 9524, as in the files of another program: 22 points, and the usual space of a box with one column.
+        const QByteArray quill = cfb::readStream(path, QStringLiteral("Quill/QuillSub/CONTENTS"));
+        for (const quint32 space : {quint32(22 * 12700), quint32(73152)}) {
+            QByteArray field("\x0a\x22", 2);
+            const quint32 value = qToLittleEndian(space + 9524);
+            field.append(reinterpret_cast<const char *>(&value), 4);
+            QVERIFY2(quill.contains(field), qPrintable(QString::number(space)));
+        }
+    }
+
+    // A damaged file can ask for any number of columns: the most a box takes is 63, and the page is still drawn.
+    void aPubFileWithTooManyColumnsOpens()
+    {
+        auto doc = Document::blank(QSizeF(612, 792));
+        auto t = std::make_shared<TextItem>();
+        t->rect = QRectF(36, 36, 400, 90);
+        t->columns = 2;
+        t->columnGap = 10;
+        t->storyId = doc->createStory(QStringLiteral("Words in columns"));
+        doc->pages[0]->items.push_back(t);
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("many.pub"));
+        QString err;
+        std::shared_ptr<Document> back;
+        QCOMPARE(boxesThroughPub(*doc, path, &back, &err).value(QStringLiteral("Words"))->columns, 2);
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        QByteArray bytes = file.readAll();
+        const QByteArray two = QByteArray::fromHex("8c00020000008d00");
+        QCOMPARE(bytes.count(two), 1);
+        for (const auto &[count, want] : {std::pair("8c00ffffff7f8d00", 63), std::pair("8c00ffffffff8d00", 1), std::pair("8c00000000008d00", 1)}) {
+            QByteArray changed = bytes;
+            changed.replace(two, QByteArray::fromHex(count));
+            QVERIFY(file.seek(0));
+            QCOMPARE(file.write(changed), qint64(changed.size()));
+            QVERIFY(file.flush());
+            back = importPublisherFile(path, &err);
+            QVERIFY2(back, qPrintable(err));
+            LayoutCache cache;
+            PaintContext ctx;
+            ctx.doc = back.get();
+            ctx.cache = &cache;
+            int found = 0;
+            for (const auto &it : back->pages[0]->items)
+                if (auto box = std::dynamic_pointer_cast<TextItem>(it)) {
+                    ++found;
+                    QCOMPARE(box->columns, want);
+                }
+            QCOMPARE(found, 1);
+            QVERIFY(!Renderer::renderToImage(ctx, 0, 0.5).isNull());
+        }
+    }
+
+    // The Event Flyer, whose body is in two columns, saved as a .pub: nothing is said of columns, and the body has them when the file is opened.
+    void theEventFlyerKeepsItsColumnsInAPub()
+    {
+        const auto doc = findTemplate(QStringLiteral("flyer-event"))->build(TemplateOptions());
+        const TextItem *body = nullptr;
+        for (const auto &it : doc->pages[0]->items)
+            if (it->type() == ItemType::Text && static_cast<TextItem *>(it.get())->columns == 2) body = static_cast<TextItem *>(it.get());
+        QVERIFY(body);
+        const QString word = doc->storyDoc(body->storyId)->toPlainText().section(QLatin1Char(' '), 0, 0);
+        QTemporaryDir dir;
+        QString err;
+        std::shared_ptr<Document> back;
+        const auto got = boxesThroughPub(*doc, dir.filePath(QStringLiteral("flyer.pub")), &back, &err).value(word);
+        QVERIFY2(got, qPrintable(err));
+        QCOMPARE(got->columns, 2);
+        QVERIFY(std::abs(got->columnGap - body->columnGap) < 0.01);
+    }
+
+    // A .pub save does not keep a box that doesn't break lines, or a centered block of words: it says so, only when a box has one, and a .jpub keeps both. Columns are kept.
     void aPubSaveNamesTheBoxSettingsItCantKeep()
     {
-        const QString key = QStringLiteral("text boxes and shapes whose words sit in columns");
+        const QString key = QStringLiteral("text boxes and shapes whose words don't break at the sides");
         auto lossesWith = [&](const std::function<void(TextItem &)> &set) {
             MainWindow w;
             auto box = std::static_pointer_cast<TextItem>(w.editor()->newTextBox(QRectF(72, 72, 400, 200), QStringLiteral("AAAA BBBB")));
@@ -973,7 +1115,7 @@ private Q_SLOTS:
             return w.pubLosses().join(QLatin1Char('\n'));
         };
         QVERIFY2(!lossesWith([](TextItem &) {}).contains(key, Qt::CaseInsensitive), "a plain box");
-        QVERIFY2(lossesWith([](TextItem &t) { t.columns = 2; }).contains(key, Qt::CaseInsensitive), "columns");
+        QCOMPARE(lossesWith([](TextItem &t) { t.columns = 2; }), lossesWith([](TextItem &) {}));
         QVERIFY2(lossesWith([](TextItem &t) { t.noWrap = true; }).contains(key, Qt::CaseInsensitive), "no wrap");
         QVERIFY2(lossesWith([](TextItem &t) { t.centerBlock = true; }).contains(key, Qt::CaseInsensitive), "center block");
     }

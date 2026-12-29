@@ -664,7 +664,7 @@ text box has one; a table has one per cell, in cell-list order):
 | 00, 01, 02, 03 | Top, left, bottom, right in layout units: 147 per inch, absolute, with the page center at 110185200 EMU. Starts round up, ends round down. |
 | 04, 05 | Width, height (EMU) |
 | 06, 07, 08, 09 | Margins: top, left, bottom, right |
-| 0a | 82676 for a text box, 0 for a cell |
+| 0a | For a text box, the space between its columns plus 9524 (82676 at the usual 73152; 81524 and 81914 in the 20 sample files of other programs, whose spaces are 72000 and 72390), 0 for a cell |
 | 12 | 0 for a text box, 219456000 for a cell |
 | 16 | 9525 for a text box, 0 for a cell |
 | 0b:1a 0, 11 0, 13:12 255, 14:0a, 18 0, 1a:02, 1d:8a {00:22 = -4} | Fixed |
@@ -691,6 +691,14 @@ Publisher drew such a run in Calibri (the file's first font), breaking the
 lines where Calibri's widths do (31 lines matched within a pixel), and
 JeffPub takes the style's font for it, else the table's first. Judged from
 Publisher's picture of one file, not tried with another font first.
+
+### Columns of a text box
+
+The tertiary properties (0xF122) of a text box's drawing hold the number of
+its columns (`0x008C`, left out for one column) and the space between them in
+EMU (`0x008D`, which a box with one column has too). JeffPub writes both, for a
+text box and for a rectangle with words; the words of any other shape go in a
+text box over it, which has them.
 
 ### Vertical text
 
