@@ -224,8 +224,9 @@ public:
         const QVector<QPair<int, int>> before = lineBands();
         if (before.size() < 3 || !w.view()->beginShapeTextEdit()) return out;
         out.lines = int(before.size());
-        const QVector<QPair<int, int>> during = lineBands();
         ShapeTextEdit *edit2 = w.view()->shapeEditor();
+        if (columns > 1) edit2->setSpellCheck(nullptr);   // (its red waves under the words are rows of red as well)
+        const QVector<QPair<int, int>> during = lineBands();
         out.columnsInUse = edit2->columnsInUse();
         QTest::keyClicks(edit2, QStringLiteral("x"));
         QTest::keyClick(edit2, Qt::Key_Backspace);
@@ -686,8 +687,10 @@ private Q_SLOTS:
         const LineOffsets o = measureLines(wrapped, 16.0, 0, 1.0, 2);
         qInfo("LINES write columns | %d rows (%d while typed in, %d after) | during baseline %d top %d | after baseline %d top %d", o.lines, o.duringLines, o.afterLines, o.during.baseline, o.during.top, o.after.baseline, o.after.top);
         QVERIFY2(o.lines >= 3, "fewer than three lines of red words were drawn, or no editor opened");
-        // (The editor is in the box's two columns, and the page's rows are back when it ends. The rows of red drawn while typed in are not compared here: the spelling marks under the words, in the same red, make more rows than the page's.)
+        // (The editor is in the box's two columns, with its spelling marks off, which are red as well; and the page's rows are back when it ends.)
         QCOMPARE(o.columnsInUse, 2);
+        QCOMPARE(o.duringLines, o.lines);
+        QVERIFY2(o.during.baseline <= 2 && o.during.top <= 2, qPrintable(QStringLiteral("a line sat %1 px (its letters' tops %2) from where the page draws it while typed in").arg(o.during.baseline).arg(o.during.top)));
         QCOMPARE(o.afterLines, o.lines);
         QVERIFY2(o.after.baseline <= 1 && o.after.top <= 2, qPrintable(QStringLiteral("a line moved %1 px when the words were put back").arg(o.after.baseline)));
     }

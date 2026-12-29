@@ -512,12 +512,18 @@ private Q_SLOTS:
         e.begin(std::move(d), frame, look);
         e.show();
         QVector<int> mine, page;
-        for (const ShapeTextEdit::DrawnLine &l : e.drawnLines()) mine << l.docPos;
-        for (const StoryLayout::LineInfo &l : pageLinesFor(e, look, frame)) page << l.docPos;
+        const QVector<ShapeTextEdit::DrawnLine> drawn = e.drawnLines();
+        const QVector<StoryLayout::LineInfo> pageLines = pageLinesFor(e, look, frame);
+        for (const ShapeTextEdit::DrawnLine &l : drawn) mine << l.docPos;
+        for (const StoryLayout::LineInfo &l : pageLines) page << l.docPos;
         QVERIFY(page.size() >= 5);
         QCOMPARE(mine, page);
         QCOMPARE(page[1] - page[0], 15);   // (three words to a line)
         QCOMPARE(e.columnsInUse(), columns);
+        for (int i = 0; columns > 1 && i < page.size() && i < drawn.size(); ++i) {   // (a box of one column is not drawn through the frame's axes)
+            QVERIFY2(std::abs(drawn[i].origin.x() - pageLines[i].rect.x() * k) < 1.0, qPrintable(QStringLiteral("line %1 across: %2 vs %3").arg(i).arg(drawn[i].origin.x()).arg(pageLines[i].rect.x() * k)));
+            QVERIFY2(std::abs(drawn[i].origin.y() - pageLines[i].baseline * k) < 1.0, qPrintable(QStringLiteral("line %1 down: %2 vs %3").arg(i).arg(drawn[i].origin.y()).arg(pageLines[i].baseline * k)));
+        }
         e.take();
     }
 
