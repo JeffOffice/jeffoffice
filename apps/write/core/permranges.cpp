@@ -81,6 +81,7 @@ bool isPermMark(const QTextCharFormat &cf)
 {
     if (!cf.hasProperty(prop::Atom)) return false;
     const QByteArray bytes = storedBytes(cf, prop::Atom);
+    if (!bytes.contains("perm")) return false;   // (the tag is looked for in the stored bytes before they are unpacked: most objects of a long story are no mark, and a keystroke rescans them all)
     const Inline a = unpackAtom(bytes);
     return a.kind == Inline::ParaAtom && a.role == Inline::Single && (a.tag == QLatin1String("permStart") || a.tag == QLatin1String("permEnd"));
 }
