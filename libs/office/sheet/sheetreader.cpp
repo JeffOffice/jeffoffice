@@ -3526,6 +3526,15 @@ void Workbook::seedMissingStyles()
     m_fontIndexMade = m_fillIndexMade = m_borderIndexMade = m_formatIndexMade = false;
 }
 
+void Workbook::makeFirstFont()
+{
+    seedMissingStyles();
+    if (!m_styles.fonts.isEmpty()) return;
+    m_styles.fonts.append(FontSpec());
+    m_fontsAdded.append(FontSpec());
+    m_fontIndex.emplace(hashOf(FontSpec()), 0u);
+}
+
 quint32 Workbook::fontPlace(const FontSpec &font)
 {
     seedMissingStyles();
@@ -3536,11 +3545,7 @@ quint32 Workbook::fontPlace(const FontSpec &font)
         return 0;
     }
     // (a list with nothing in it is read as the plain item at 0: the first made must not take that place from every cell format that names it)
-    if (m_styles.fonts.isEmpty()) {
-        m_styles.fonts.append(FontSpec());
-        m_fontsAdded.append(FontSpec());
-        m_fontIndex.emplace(hashOf(FontSpec()), 0u);
-    }
+    makeFirstFont();
     m_styles.fonts.append(font);
     m_fontsAdded.append(font);
     m_fontIndex.emplace(hashOf(font), quint32(m_styles.fonts.size() - 1));
@@ -3989,11 +3994,7 @@ quint32 Workbook::findOrAddFormat(quint32 base, const CellFormat &format)
         return base;
     }
     // (a list of fonts with nothing in it is read as the plain font at 0, which the new format names if it names none of its own: that font is made, so that it is written)
-    if (m_styles.fonts.isEmpty()) {
-        m_styles.fonts.append(FontSpec());
-        m_fontsAdded.append(FontSpec());
-        m_fontIndex.emplace(hashOf(FontSpec()), 0u);
-    }
+    makeFirstFont();
     m_styles.formats.append(format);
     m_styles.cellXfs.append(format.numFmtId);
     m_formatsAdded.append({base, format});

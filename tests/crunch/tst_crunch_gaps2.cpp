@@ -271,6 +271,10 @@ QByteArray stylesWith(const QByteArray &styleXfs, const QByteArray &cellXfs, con
            + "</cellStyles></styleSheet>";
 }
 
+// The plain format, and an element of another program with a font of its own inside, for a list of fonts.
+const QByteArray kPlainXf("numFmtId=\"0\" fontId=\"0\" fillId=\"0\" borderId=\"0\"");
+const QByteArray kFontInside("<x:kept xmlns:x=\"urn:test\"><font><sz val=\"7\"/><name val=\"Georgia\"/></font></x:kept>");
+
 // Cells A1 to F1, each with the cell format of its place in the row (A1 the first), and the column H and row 7 with the second format.
 QByteArray bookOfFormats(const QByteArray &styles, int formats)
 {
@@ -1216,6 +1220,38 @@ private Q_SLOTS:
         QCOMPARE(fonts(*again), after);
     }
 
+    // A style that keeps its font when Normal changes keeps the character set and the kind of face the font names, too (#613).
+    void aStyleThatKeepsItsFontKeepsItsCharacterSet()
+    {
+        QByteArray styles = stylesWith("<xf " + kPlainXf + "/><xf " + kPlainXf + "/>", "<xf " + kPlainXf + " xfId=\"0\"/><xf " + kPlainXf + " xfId=\"1\"/>",
+                                       "<cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/><cellStyle name=\"Normal 2\" xfId=\"1\"/>");
+        const QByteArray name("<name val=\"Calibri\"/>");
+        styles.insert(styles.indexOf(name) + name.size(), "<family val=\"2\"/><charset val=\"238\"/>");
+        EditWindow e;
+        QVERIFY(e.open(bookOfFormats(styles, 2)));
+        QVERIFY(e.settle());
+        auto kept = [](Window &win) {
+            auto hold = win.w.workbookLoader().hold();
+            const jp::office::sheet::Styles &st = win.w.loaded()->book->styles();
+            return st.font(st.styleXfs[1].font);
+        };
+        const jp::office::sheet::FontSpec before = kept(e.win);
+        QCOMPARE(before.charset, 238);
+        FormatChange c;
+        c.fontName = QStringLiteral("Arial");
+        c.fontSize = 8;
+        QVERIFY(e.win.w.session()->modifyCellStyle(QStringLiteral("Normal"), c).ok);
+        QVERIFY(e.settle());
+        QCOMPARE(baseFont(e.win), QStringLiteral("Arial 8"));
+        QVERIFY(kept(e.win) == before);
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY(savedOk(saved));
+        auto again = reopen(e.copyOfFile());
+        QVERIFY(again);
+        QVERIFY(kept(*again) == before);
+    }
+
     // A font list with little room left. The styles that keep their font share one new font. Where the first cell format needs a new font too, that is one more, and with no room for both the
     // change is refused as a whole, and no style is left with Normal's new font.
     void normalWithLittleRoomForFontsIsChangedWholeOrNotAtAll_data()
@@ -1339,6 +1375,79 @@ private Q_SLOTS:
         QVERIFY(again);
         QCOMPARE(baseFont(*again), QStringLiteral("Calibri 9"));
         QCOMPARE(fontAt(*again, QStringLiteral("A1")), QStringLiteral("Calibri 9"));
+    }
+
+    // A list of fonts with nothing in it is read as one plain font (#613). Normal is changed in such a file as in any other: the cells with no format of their own and the font the widths of columns
+    // are measured in follow it, Undo gives the plain font back, and the file keeps it.
+    void normalChangesInAFileWithNoFonts_data()
+    {
+        QTest::addColumn<QByteArray>("list");
+        QTest::newRow("one tag") << QByteArray("<fonts count=\"0\"/>");
+        QTest::newRow("nothing inside") << QByteArray("<fonts count=\"0\"></fonts>");
+        QTest::newRow("no list") << QByteArray();
+        QTest::newRow("a font inside another element") << QByteArray("<fonts>") + kFontInside + "</fonts>";
+    }
+    void normalChangesInAFileWithNoFonts()
+    {
+        QFETCH(QByteArray, list);
+        QByteArray styles = stylesWith("<xf " + kPlainXf + "/>", "<xf " + kPlainXf + " xfId=\"0\"/>", "<cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/>");
+        const QByteArray end("</fonts>");
+        const qsizetype at = styles.indexOf("<fonts>"), after = styles.indexOf(end) + end.size();
+        styles = styles.left(at) + list + styles.mid(after);
+        EditWindow e;
+        QVERIFY(e.open(bookOfFormats(styles, 1)));
+        QVERIFY(e.settle());
+        const QString plain = baseFont(e.win);
+        FormatChange c;
+        c.fontName = QStringLiteral("Arial");
+        c.fontSize = 8;
+        QVERIFY(e.win.w.session()->modifyCellStyle(QStringLiteral("Normal"), c).ok);
+        QVERIFY(e.settle());
+        const QString changed = QStringLiteral("Arial 8");
+        auto check = [&](Window &w, const QString &want) {
+            QCOMPARE(fontAt(w, QStringLiteral("A1")), want);
+            QCOMPARE(fontAt(w, QStringLiteral("F20")), want);   // (an empty cell)
+            QCOMPARE(baseFont(w), want);
+        };
+        check(e.win, changed);
+        if (QTest::currentTestFailed()) return;
+        e.win.w.undoStack()->undo();
+        QVERIFY(e.settle());
+        check(e.win, plain);
+        if (QTest::currentTestFailed()) return;
+        e.win.w.undoStack()->redo();
+        QVERIFY(e.settle());
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY(savedOk(saved));
+        QCOMPARE(partsOf(e.path).value(QStringLiteral("xl/styles.xml")).count("Georgia"), list.count("Georgia"));   // (what another program keeps in the list stays)
+        auto again = reopen(e.copyOfFile());
+        QVERIFY(again);
+        check(*again, changed);
+    }
+
+    // A font renamed in place is the one the list itself has at that place: a font inside another element of the list is not counted, and keeps its name (#613).
+    void replacingAFontRenamesTheListsOwnFonts()
+    {
+        const QByteArray bold = "numFmtId=\"0\" fontId=\"1\" fillId=\"0\" borderId=\"0\"";
+        EditWindow e;
+        QVERIFY(e.open(bookOfFormats(stylesWith("<xf " + kPlainXf + "/>", "<xf " + kPlainXf + " xfId=\"0\"/><xf " + bold + " xfId=\"0\"/>", "<cellStyle name=\"Normal\" xfId=\"0\" builtinId=\"0\"/>", kFontInside), 2)));
+        QVERIFY(e.settle());
+        qint64 cells = 0;
+        QVERIFY(e.win.w.session()->replaceCellFont(QStringLiteral("Calibri"), QStringLiteral("Arial"), &cells).ok);
+        QVERIFY(e.settle());
+        QCOMPARE(fontAt(e.win, QStringLiteral("A1")), QStringLiteral("Arial 11"));
+        QCOMPARE(fontAt(e.win, QStringLiteral("B1")), QStringLiteral("Arial 11 bold"));
+        QSignalSpy saved(&e.win.w, &CrunchWindow::saved);
+        QVERIFY(e.win.w.save());
+        QVERIFY(savedOk(saved));
+        const QByteArray part = partsOf(e.path).value(QStringLiteral("xl/styles.xml"));
+        QVERIFY(part.contains(kFontInside));
+        QCOMPARE(part.count("Calibri"), 0);
+        auto again = reopen(e.copyOfFile());
+        QVERIFY(again);
+        QCOMPARE(fontAt(*again, QStringLiteral("A1")), QStringLiteral("Arial 11"));
+        QCOMPARE(fontAt(*again, QStringLiteral("B1")), QStringLiteral("Arial 11 bold"));
     }
 
     // What the file says of the first font and the first cell format that this program does not hold stays in the file when Normal changes.

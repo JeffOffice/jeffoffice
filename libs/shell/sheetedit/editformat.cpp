@@ -1545,7 +1545,8 @@ EditSession::Outcome EditSession::modifyCellStyle(const QString &name, const For
         // (Normal is the base of the workbook: the cells with no format of their own have the first cell format, and the first font is what the widths of columns are measured in. The two are
         // changed where they stand, not cell by cell)
         // (only where the first cell format is Normal's: in a file whose first format follows another style, Normal is a style like the others, and its cells are changed one by one)
-        const bool normal = have && isNormalStyle(*have) && !styles.formats.isEmpty() && !styles.fonts.isEmpty() && styles.formats[0].xfId == place;
+        const bool normal = have && isNormalStyle(*have) && !styles.formats.isEmpty() && styles.formats[0].xfId == place;
+        if (normal) m_book->book->makeFirstFont();   // (a file can have a list of fonts with nothing in it)
         const bool ownFont = normal && before.font == 0 && change.touchesFont(), ownFormat = normal;
         FormatChange rest = change;
         if (normal) baseBefore = baseAfter = {styles.fonts[0], styles.formats[0]};
