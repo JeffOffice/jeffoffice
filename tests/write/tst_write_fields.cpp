@@ -114,6 +114,27 @@ QByteArray bookmark(int id, const QByteArray &name, const QByteArray &inner)
     return "<w:bookmarkStart w:id=\"" + QByteArray::number(id) + "\" w:name=\"" + name + "\"/>" + inner + "<w:bookmarkEnd w:id=\"" + QByteArray::number(id) + "\"/>";
 }
 
+// Range permissions: a part between a start and an end mark, as another program writes it.
+QByteArray permStart(int id, const QByteArray &attrs = QByteArray("w:edGrp=\"everyone\"")) { return "<w:permStart w:id=\"" + QByteArray::number(id) + "\" " + attrs + "/>"; }
+QByteArray permEnd(int id) { return "<w:permEnd w:id=\"" + QByteArray::number(id) + "\"/>"; }
+QByteArray protectedAs(const char *kind) { return "<w:documentProtection w:edit=\"" + QByteArray(kind) + "\" w:enforcement=\"1\"/>"; }
+// Where the marks are in a story (each is one object character), in order.
+QVector<int> markPlaces(QTextDocument *story)
+{
+    QVector<int> out;
+    const QString all = story->toPlainText();
+    for (int i = 0; i < all.size(); ++i)
+        if (all[i] == QChar::ObjectReplacementCharacter) out << i;
+    return out;
+}
+// The text with each mark shown as a bar, a line each.
+QStringList withBars(const WriteDoc &doc)
+{
+    QStringList out;
+    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) out << QString(b.text()).replace(QChar::ObjectReplacementCharacter, QLatin1Char('|'));
+    return out;
+}
+
 // What the paragraphs say, a line each, the marks left out.
 QStringList lines(const WriteDoc &doc)
 {
@@ -1975,6 +1996,356 @@ private Q_SLOTS:
         QVERIFY(doc->story()->toPlainText().contains(QStringLiteral("Openyes")));
         QVERIFY(view->readOnly());   // (the rest of the commands stay held)
         QVERIFY(doc->canUndo());
+    }
+
+    // ---- parts that everyone may edit (range permissions) in a document protected as read only or for comments
+
+    // "Closed one |open part| closed two" and a second paragraph that no part touches.
+    static QByteArray onePartBody(const QByteArray &attrs = QByteArray("w:edGrp=\"everyone\""))
+    {
+        return para(run("Closed one ") + permStart(1, attrs) + run("open part") + permEnd(1) + run(" closed two")) + para(run("Second paragraph"));
+    }
+
+    void typingWorksInAPartEveryoneMayEditAndIsRefusedEverywhereElse()
+    {
+        for (const char *kind : {"readOnly", "comments"}) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(makeDocx(onePartBody(), protectedAs(kind))), QString());
+            PageView *view = w.view();
+            WriteDoc *doc = w.document();
+            QVERIFY(view->readOnly() && view->partsOpen());
+            const QVector<int> marks = markPlaces(doc->story());
+            QCOMPARE(marks.size(), 2);
+            QTextCursor c(doc->story());
+            c.setPosition(marks[0] + 5);   // (inside "open part")
+            view->setCursor(c);
+            QTest::keyClicks(view, "XY");
+            QCOMPARE(withBars(*doc).value(0), QStringLiteral("Closed one |openXY part| closed two"));
+            QVERIFY(doc->canUndo());
+            // Outside: in the same paragraph before and after the part, and in the other paragraph, nothing is typed.
+            const QStringList before = withBars(*doc);
+            const QByteArray xmlBefore = documentXml(doc->toDocx());
+            for (const int at : {3, marks[1] + 4, int(doc->story()->characterCount()) - 2}) {
+                c.setPosition(at);
+                view->setCursor(c);
+                QTest::keyClicks(view, "Z");
+                QTest::keyClick(view, Qt::Key_Backspace);
+                QTest::keyClick(view, Qt::Key_Delete);
+            }
+            QCOMPARE(withBars(*doc), before);
+            QCOMPARE(documentXml(doc->toDocx()), xmlBefore);
+            QVERIFY(view->readOnly());
+        }
+    }
+
+    void aPartKeepsTheTextTypedAtItsEdgesAndNeverLosesItsMarks()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(onePartBody(), protectedAs("readOnly"))), QString());
+        PageView *view = w.view();
+        WriteDoc *doc = w.document();
+        const QVector<int> marks = markPlaces(doc->story());
+        QTextCursor c(doc->story());
+        auto place = [&](int at) { c.setPosition(at); view->setCursor(c); };
+        // Just after the start mark, and just before the end mark, are inside: what is typed there is part of the part.
+        place(marks[0] + 1);
+        QTest::keyClicks(view, "A");
+        place(marks[1] + 1);   // (the end mark moved one place along with the letter)
+        QCOMPARE(markPlaces(doc->story())[1], marks[1] + 1);
+        place(markPlaces(doc->story())[1]);
+        QTest::keyClicks(view, "B");
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("Closed one |Aopen partB| closed two"));
+        // Before the start mark and after the end mark are outside.
+        place(markPlaces(doc->story())[0]);
+        QTest::keyClicks(view, "C");
+        place(markPlaces(doc->story())[1] + 1);
+        QTest::keyClicks(view, "D");
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("Closed one |Aopen partB| closed two"));
+        // Backspace right after the start mark and Delete right before the end mark would take a mark: refused. So is a selection of the part with its marks.
+        place(markPlaces(doc->story())[0] + 1);
+        QTest::keyClick(view, Qt::Key_Backspace);
+        place(markPlaces(doc->story())[1]);
+        QTest::keyClick(view, Qt::Key_Delete);
+        c.setPosition(markPlaces(doc->story())[0]);
+        c.setPosition(markPlaces(doc->story())[1] + 1, QTextCursor::KeepAnchor);
+        view->setCursor(c);
+        QTest::keyClick(view, Qt::Key_Delete);
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("Closed one |Aopen partB| closed two"));
+        // The words inside, all selected, are replaced; the marks stay around what is typed.
+        c.setPosition(markPlaces(doc->story())[0] + 1);
+        c.setPosition(markPlaces(doc->story())[1], QTextCursor::KeepAnchor);
+        view->setCursor(c);
+        QTest::keyClicks(view, "new");
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("Closed one |new| closed two"));
+        QCOMPARE(markPlaces(doc->story()).size(), 2);
+    }
+
+    void aSelectionThatReachesOutsideAPartIsRefusedWhole()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(onePartBody(), protectedAs("readOnly"))), QString());
+        PageView *view = w.view();
+        WriteDoc *doc = w.document();
+        const QVector<int> marks = markPlaces(doc->story());
+        const QStringList before = withBars(*doc);
+        const std::pair<int, int> reaches[] = {{marks[0] + 3, marks[1] + 3}, {marks[0] - 2, marks[0] + 4}, {marks[0] - 2, marks[1] + 3}, {marks[0] + 2, int(doc->story()->characterCount()) - 1}};
+        for (const auto &r : reaches) {
+            QTextCursor c(doc->story());
+            c.setPosition(r.first);
+            c.setPosition(r.second, QTextCursor::KeepAnchor);
+            view->setCursor(c);
+            QTest::keyClicks(view, "Q");
+            QTest::keyClick(view, Qt::Key_Delete);
+            QTest::keyClick(view, Qt::Key_Backspace);
+            w.act(QStringLiteral("fmt.bold"))->trigger();
+            QCOMPARE(withBars(*doc), before);   // (no part of the selection is changed)
+            QVERIFY(!doc->canUndo());
+        }
+    }
+
+    void theLookOfTextInAPartCanBeChangedAndTakenBack()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(onePartBody(), protectedAs("comments"))), QString());
+        PageView *view = w.view();
+        WriteDoc *doc = w.document();
+        const QVector<int> marks = markPlaces(doc->story());
+        QTextCursor c(doc->story());
+        c.setPosition(marks[0] + 1);
+        c.setPosition(marks[1], QTextCursor::KeepAnchor);
+        view->setCursor(c);
+        const QByteArray original = documentXml(doc->toDocx());
+        w.act(QStringLiteral("fmt.bold"))->trigger();
+        QVERIFY(doc->canUndo());
+        QVERIFY(documentXml(doc->toDocx()) != original);
+        QTextCursor look(doc->story());
+        look.setPosition(marks[0] + 3);
+        QVERIFY(look.charFormat().fontWeight() >= QFont::DemiBold);
+        // Outside the part the same command is refused.
+        c.setPosition(0);
+        c.setPosition(5, QTextCursor::KeepAnchor);
+        view->setCursor(c);
+        const QByteArray bolded = documentXml(doc->toDocx());
+        w.act(QStringLiteral("fmt.italic"))->trigger();
+        QCOMPARE(documentXml(doc->toDocx()), bolded);
+        view->undo();
+        QCOMPARE(documentXml(doc->toDocx()), original);
+        view->redo();
+        QCOMPARE(documentXml(doc->toDocx()), bolded);
+    }
+
+    void typingInAPartIsOneUndoableStepAndUndoGoesNoFurtherBackThanTheEditsMade()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(onePartBody(), protectedAs("readOnly"))), QString());
+        PageView *view = w.view();
+        WriteDoc *doc = w.document();
+        const QByteArray original = documentXml(doc->toDocx());
+        view->undo();   // (nothing was done: nothing to take back)
+        QCOMPARE(documentXml(doc->toDocx()), original);
+        QTextCursor c(doc->story());
+        c.setPosition(markPlaces(doc->story())[0] + 2);
+        view->setCursor(c);
+        QTest::keyClicks(view, "abc");
+        QVERIFY(doc->canUndo());
+        const QByteArray typed = documentXml(doc->toDocx());
+        QVERIFY(typed != original);
+        for (int i = 0; i < 6 && doc->canUndo(); ++i) view->undo();
+        QCOMPARE(documentXml(doc->toDocx()), original);
+        QCOMPARE(markPlaces(doc->story()).size(), 2);
+        for (int i = 0; i < 6 && doc->canRedo(); ++i) view->redo();
+        QCOMPARE(documentXml(doc->toDocx()), typed);
+        // A refused edit leaves nothing to redo.
+        c.setPosition(2);
+        view->setCursor(c);
+        QTest::keyClicks(view, "no");
+        QVERIFY(!doc->canRedo());
+    }
+
+    void aPartForNamedPeopleOrOtherGroupsStaysLocked()
+    {
+        const char *const locked[] = {"w:ed=\"someone@example.com\"", "w:edGrp=\"editors\"", "w:ed=\"someone@example.com\" w:edGrp=\"everyone\"", "w:edGrp=\"everyone\" w:ed=\"\"", "",
+                                      "w:edGrp=\"everyone\" w:colFirst=\"0\" w:colLast=\"1\"", "w:edGrp=\"Everyone\"", "w:edGrp=\"everyone\" w:displacedByCustomXml=\"next\""};
+        for (const char *attrs : locked) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(makeDocx(onePartBody(attrs), protectedAs("readOnly"))), QString());
+            QCOMPARE(markPlaces(w.document()->story()).size(), 2);
+            QTextCursor c(w.document()->story());
+            c.setPosition(markPlaces(w.document()->story())[0] + 4);
+            w.view()->setCursor(c);
+            QTest::keyClicks(w.view(), "Z");
+            QVERIFY2(!w.document()->canUndo() && !w.document()->story()->toPlainText().contains(QLatin1Char('Z')), attrs);
+        }
+        // A named part inside a part everyone may edit is a hole in it.
+        const QByteArray body = para(run("a ") + permStart(1) + run("open ") + permStart(2, "w:ed=\"someone@example.com\"") + run("named") + permEnd(2) + run(" more") + permEnd(1));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(body, protectedAs("readOnly"))), QString());
+        const QVector<int> marks = markPlaces(w.document()->story());
+        QCOMPARE(marks.size(), 4);
+        QTextCursor c(w.document()->story());
+        for (const int at : {marks[1] + 1, marks[1] + 3, marks[2]}) {   // (inside the hole, and at its end mark)
+            c.setPosition(at);
+            w.view()->setCursor(c);
+            QTest::keyClicks(w.view(), "Z");
+        }
+        QVERIFY(!w.document()->canUndo());
+        c.setPosition(marks[2] + 3);   // (in " more", after the hole)
+        w.view()->setCursor(c);
+        QTest::keyClicks(w.view(), "W");
+        c.setPosition(marks[1]);   // (just before the hole's start mark is still the open part)
+        w.view()->setCursor(c);
+        QTest::keyClicks(w.view(), "Y");
+        QCOMPARE(withBars(*w.document()).value(0), QStringLiteral("a |open Y|named| mWore|"));
+    }
+
+    void marksThatAreMissingRepeatedNestedCrossedOrCountlessUnlockNothingMore()
+    {
+        struct Case { const char *name; QByteArray body; };
+        // The part's own text is "p"; "x" is outside every pair that is sound.
+        const Case cases[] = {
+            {"a start with no end", para(run("x ") + permStart(1) + run("p"))},
+            {"an end with no start", para(run("x ") + run("p") + permEnd(1))},
+            {"the same Id on two parts", para(run("x ") + permStart(1) + run("p") + permEnd(1) + run(" x ") + permStart(1) + run("p") + permEnd(1))},
+            {"two ends of one Id", para(run("x ") + permStart(1) + run("p") + permEnd(1) + permEnd(1))},
+            {"no Id", para(run("x ") + QByteArray("<w:permStart w:edGrp=\"everyone\"/>") + run("p") + QByteArray("<w:permEnd/>"))},
+        };
+        for (const Case &k : cases) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(makeDocx(k.body, protectedAs("readOnly"))), QString());
+            const QString text = w.document()->story()->toPlainText();
+            QTextCursor c(w.document()->story());
+            for (int at = 0; at < text.size(); ++at) {
+                c.setPosition(at);
+                w.view()->setCursor(c);
+                QTest::keyClick(w.view(), Qt::Key_Z);
+            }
+            QVERIFY2(!w.document()->canUndo() && w.document()->story()->toPlainText() == text, k.name);
+        }
+        // Crossed parts are both locked; nested parts that are sound stay open.
+        {
+            const PermRanges crossed = [] {
+                auto d = open(makeDocx(para(permStart(1) + run("ab") + permStart(2) + run("cd") + permEnd(1) + run("ef") + permEnd(2))));
+                return permRangesOf(d->story());
+            }();
+            QVERIFY(crossed.open.isEmpty() && crossed.held.size() == 2);
+            const PermRanges nested = [] {
+                auto d = open(makeDocx(para(permStart(1) + run("ab") + permStart(2) + run("cd") + permEnd(2) + run("ef") + permEnd(1))));
+                return permRangesOf(d->story());
+            }();
+            QCOMPARE(nested.open.size(), 2);
+            QVERIFY(permRangeOpen(nested, 1, 1) && !permRangeOpen(nested, 0, 0));
+        }
+        // Thousands of marks: read once, in bounded time, and past the limit nothing is open.
+        {
+            QByteArray many;
+            for (int i = 0; i < kMostPermMarks / 2 + 10; ++i) many += permStart(i) + run("p") + permEnd(i);
+            auto d = open(makeDocx(para(many)));
+            QVERIFY(d);
+            QVERIFY(permRangesOf(d->story()).tooMany);
+            QVERIFY(!permRangeOpen(permRangesOf(d->story()), 1, 1));
+            QByteArray fewer;
+            for (int i = 0; i < 200; ++i) fewer += permStart(i) + run("p") + permEnd(i);
+            auto e = open(makeDocx(para(fewer)));
+            const PermRanges ranges = permRangesOf(e->story());
+            QVERIFY(!ranges.tooMany);
+            QCOMPARE(ranges.open.size(), 200);
+        }
+    }
+
+    void withoutProtectionOrWithFormsProtectionThePartsChangeNothing()
+    {
+        // No protection: edits are made anywhere and the view does not hold anything.
+        {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(makeDocx(onePartBody())), QString());
+            QVERIFY(!w.view()->readOnly() && !w.view()->partsOpen());
+            QTextCursor c(w.document()->story());
+            c.setPosition(2);
+            w.view()->setCursor(c);
+            QTest::keyClicks(w.view(), "Z");
+            QVERIFY(w.document()->story()->toPlainText().contains(QLatin1Char('Z')));
+        }
+        // Protected for forms: parts are not part of that protection (the format lets them go with a read only or comments protection), so the text stays closed.
+        {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(makeDocx(onePartBody(), protectedAs("forms"))), QString());
+            QVERIFY(!w.view()->partsOpen());
+            QTextCursor c(w.document()->story());
+            c.setPosition(markPlaces(w.document()->story())[0] + 3);
+            w.view()->setCursor(c);
+            QTest::keyClicks(w.view(), "Z");
+            QVERIFY(!w.document()->canUndo());
+        }
+        // Protection stopped: the parts are no longer held to; protection started again: they are.
+        {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(makeDocx(onePartBody(), protectedAs("readOnly"))), QString());
+            QVERIFY(w.view()->partsOpen());
+            w.document()->setProtection(std::nullopt);
+            QVERIFY(!w.view()->partsOpen() && !w.view()->readOnly());
+            QTextCursor c(w.document()->story());
+            c.setPosition(2);
+            w.view()->setCursor(c);
+            QTest::keyClicks(w.view(), "Z");
+            QVERIFY(w.document()->story()->toPlainText().contains(QLatin1Char('Z')));
+        }
+    }
+
+    void thePartsAndTheirPlaceInTheTextSurviveASaveAndAReopen()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(onePartBody(), protectedAs("readOnly"))), QString());
+        QTextCursor c(w.document()->story());
+        c.setPosition(markPlaces(w.document()->story())[1]);
+        w.view()->setCursor(c);
+        QTest::keyClicks(w.view(), "!");
+        QCOMPARE(withBars(*w.document()).value(0), QStringLiteral("Closed one |open part!| closed two"));
+        const QByteArray saved = w.document()->toDocx();
+        const QByteArray xml = documentXml(saved);
+        const int start = xml.indexOf("<w:permStart w:id=\"1\" w:edGrp=\"everyone\"/>"), end = xml.indexOf("<w:permEnd w:id=\"1\"/>");
+        QVERIFY(start > 0 && end > start);
+        QVERIFY(xml.indexOf("open part!") > start && xml.indexOf("open part!") < end);
+        QVERIFY(xml.indexOf("Closed one") < start && xml.indexOf("closed two") > end);
+        // The saved file opens in a window, with the parts honored again.
+        WriteWindow again;
+        again.setNotifier([](const QString &, const QString &) {});
+        again.show();
+        again.setDocument(open(saved), QString());
+        QCOMPARE(withBars(*again.document()).value(0), QStringLiteral("Closed one |open part!| closed two"));
+        QVERIFY(again.view()->partsOpen());
+        c = QTextCursor(again.document()->story());
+        c.setPosition(markPlaces(again.document()->story())[0] + 2);
+        again.view()->setCursor(c);
+        QTest::keyClicks(again.view(), "Z");
+        QVERIFY(again.document()->story()->toPlainText().contains(QLatin1Char('Z')));
+        c.setPosition(2);
+        again.view()->setCursor(c);
+        QTest::keyClicks(again.view(), "Y");
+        QVERIFY(!again.document()->story()->toPlainText().contains(QLatin1Char('Y')));
     }
 
     void aReadOnlyOrCommentsDocumentRefusesToFillAndAnUnprotectedOneTakesAClick()
