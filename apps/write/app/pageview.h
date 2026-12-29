@@ -107,6 +107,10 @@ public:
     bool fillBlockedAtSelection() const { return fillBlockedAt(m_cursor.document(), m_cursor.selectionStart(), m_cursor.selectionEnd()); }
     // The tools that put something where a press lands (a shape, a table line) are held as above; in a document protected for forms each press is judged at the place it begins.
     bool toolsBlocked() const { return m_searchBlocks > 0 || (m_readOnly && !m_formsOnly); }
+    // For a command that changes whole paragraphs (alignment, indents, list, style) or a whole table: held unless every paragraph the selection touches (the table the caret is in, all of it) lies wholly inside open
+    // parts, as a document protected so that only parts may be edited has it. As editsBlockedAtSelection in any other case.
+    bool editsBlockedAtParagraphs() const;
+    bool editsBlockedAtTable() const;
     bool editsBlockedAtSelection() const { return editsBlockedAt(m_cursor.document(), m_cursor.selectionStart(), m_cursor.selectionEnd()); }
     // A document protected for filling in forms: the text is held read only, but the form fields can be filled in (typing, Space on a check box, a click on a drop-down, and Tab and
     // Shift+Tab from field to field), and so can a section the protection leaves out. Undo and Redo take back and do again the fills made since (and only those).

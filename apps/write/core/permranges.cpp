@@ -75,6 +75,7 @@ PermRanges permRangesOf(QTextDocument *story)
             }
         }
     }
+    for (const Mark &m : std::as_const(marks)) out.marks.push_back(m.at);
     // An Id that two starts or two ends carry is a mistake (or an attack): every part of it is locked.
     QHash<QString, int> starts, ends;
     for (const Mark &m : std::as_const(marks)) ++(m.start ? starts : ends)[m.id];
@@ -116,9 +117,30 @@ bool permRangeOpen(const PermRanges &ranges, int from, int to)
     for (const PermPart &p : ranges.open)
         if (from >= p.from && to <= p.to) { inside = true; break; }
     if (!inside) return false;
+    // A mark inside what changes goes with it (a mark of a part within a part too): refused.
+    const auto m = std::lower_bound(ranges.marks.cbegin(), ranges.marks.cend(), from);
+    if (m != ranges.marks.cend() && *m < to) return false;
     for (const PermPart &h : ranges.held)
         if (from <= h.to && to >= h.from) return false;
     return true;
+}
+
+} // namespace jp::write
+
+namespace jp::write {
+
+bool permParagraphsOpen(const PermRanges &ranges, QTextDocument *story, int from, int to)
+{
+    if (!story || ranges.tooMany) return false;
+    if (to < from) std::swap(from, to);
+    const QTextBlock first = story->findBlock(from), last = story->findBlock(to);
+    if (!first.isValid() || !last.isValid()) return false;
+    from = first.position();
+    to = last.position() + last.length() - 1;
+    auto isMark = [&](int at) { return std::binary_search(ranges.marks.cbegin(), ranges.marks.cend(), at); };
+    while (from < to && isMark(from)) ++from;
+    while (to > from && isMark(to - 1)) --to;
+    return permRangeOpen(ranges, from, to);
 }
 
 } // namespace jp::write

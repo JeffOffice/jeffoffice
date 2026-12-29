@@ -2370,6 +2370,52 @@ private Q_SLOTS:
         QVERIFY(look.charFormat().fontWeight() < QFont::DemiBold);
     }
 
+    // A 2 by 2 table whose first cell holds a part; the other cells are locked.
+    static QByteArray tableWithAPartInOneCell()
+    {
+        auto cell = [](const QByteArray &content) { return "<w:tc><w:tcPr><w:tcW w:w=\"2400\" w:type=\"dxa\"/></w:tcPr>" + para(content) + "</w:tc>"; };
+        auto row = [&](const QByteArray &a, const QByteArray &b) { return "<w:tr>" + cell(a) + cell(b) + "</w:tr>"; };
+        return para(run("before")) +
+               "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2400\"/><w:gridCol w:w=\"2400\"/></w:tblGrid>" +
+               row(permStart(1) + run("open") + permEnd(1), run("locked B")) + row(run("locked C"), run("locked D")) + "</w:tbl>" + para(run("after"));
+    }
+
+    void tableCommandsInAPartChangeNothingOutsideIt()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(tableWithAPartInOneCell(), protectedAs("readOnly"))), QString());
+        PageView *view = w.view();
+        WriteDoc *doc = w.document();
+        const QVector<int> marks = markPlaces(doc->story());
+        QCOMPARE(marks.size(), 2);
+        const QByteArray original = documentXml(doc->toDocx());
+        const QString text = doc->story()->toPlainText();
+        for (const char *id : {"table.deleteTable", "table.deleteRows", "table.deleteColumns", "table.insertAbove", "table.insertBelow", "table.insertLeft", "table.insertRight",
+                               "table.distributeRows", "table.distributeColumns"}) {
+            QTextCursor c(doc->story());
+            c.setPosition(marks[0] + 3);
+            view->setCursor(c);
+            QTRY_VERIFY2(w.act(QString::fromLatin1(id))->isEnabled(), id);   // (the command is offered: the window judges the place when it runs)
+            w.act(QString::fromLatin1(id))->trigger();
+            QVERIFY2(documentXml(doc->toDocx()) == original && doc->story()->toPlainText() == text, id);
+        }
+        QVERIFY(!doc->canUndo());
+        // (The same command does change a document that is not protected.)
+        WriteWindow free;
+        free.setNotifier([](const QString &, const QString &) {});
+        free.show();
+        free.setDocument(open(makeDocx(tableWithAPartInOneCell())), QString());
+        QTextCursor c(free.document()->story());
+        c.setPosition(markPlaces(free.document()->story())[0] + 3);
+        free.view()->setCursor(c);
+        const QByteArray plain = documentXml(free.document()->toDocx());
+        QTRY_VERIFY(free.act(QStringLiteral("table.deleteTable"))->isEnabled());
+        free.act(QStringLiteral("table.deleteTable"))->trigger();
+        QVERIFY(documentXml(free.document()->toDocx()) != plain);
+    }
+
     void aReadOnlyOrCommentsDocumentRefusesToFillAndAnUnprotectedOneTakesAClick()
     {
         const QByteArray tick = "<w:checkBox><w:sizeAuto/><w:default w:val=\"0\"/></w:checkBox>";
