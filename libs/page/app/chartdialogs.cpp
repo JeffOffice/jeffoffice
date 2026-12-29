@@ -1169,7 +1169,10 @@ FormatAxisDialog::FormatAxisDialog(const jp::office::ChartAxis &axis, const QStr
     for (const QCheckBox *box : {m_autoMin, m_autoMax, m_autoMajor, m_autoMinor, m_log}) connect(box, &QCheckBox::toggled, this, &FormatAxisDialog::showAutomatic);
     for (const QDoubleSpinBox *box : {m_min, m_max, m_major, m_minor, m_logBase}) connect(box, &QDoubleSpinBox::valueChanged, this, &FormatAxisDialog::showAutomatic);
     showAutomatic();
+    m_first = result();
 }
+
+bool FormatAxisDialog::changed() const { return !jp::office::sheet::sameAxisFormat(result(), m_first); }
 
 // Puts in the box of each automatic number what the chart uses for it.
 void FormatAxisDialog::showAutomatic()

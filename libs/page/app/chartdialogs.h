@@ -247,13 +247,15 @@ public:
     // `scale` says what the automatic numbers come to, so that their boxes show it; without it they show 0.
     FormatAxisDialog(const jp::office::ChartAxis &axis, const QString &title, QWidget *parent = nullptr, const AxisScaleFn &scale = {});
     jp::office::ChartAxis result() const;
+    // Whether what is set differs from what the box showed at first. What the axis has that the box has no choice for is not a change, though the result does not have it.
+    bool changed() const;
     // Why what is set can't be used (a sentence), or empty: the lowest value not under the highest, a unit that is not more than 0 when it is not automatic.
     QString problem() const;
     void accept() override;
 
 private:
     void showAutomatic();
-    jp::office::ChartAxis m_axis;
+    jp::office::ChartAxis m_axis, m_first;   // the axis as it was given, and the result before anything is set
     AxisScaleFn m_scale;
     QCheckBox *m_autoMin = nullptr, *m_autoMax = nullptr, *m_autoMajor = nullptr, *m_autoMinor = nullptr, *m_reversed = nullptr, *m_log = nullptr, *m_linked = nullptr, *m_rotate = nullptr, *m_unitLabel = nullptr;
     QDoubleSpinBox *m_min = nullptr, *m_max = nullptr, *m_major = nullptr, *m_minor = nullptr, *m_crossAt = nullptr, *m_angle = nullptr, *m_logBase = nullptr;

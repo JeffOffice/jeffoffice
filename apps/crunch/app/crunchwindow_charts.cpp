@@ -819,7 +819,7 @@ void CrunchWindow::formatAxisDialog(bool horizontal)
         Chart drawn = chart;
         drawn.drawTrendlines = true;   // (as the sheet draws it)
         FormatAxisDialog dialog(*now, horizontal ? tr("Format Horizontal Axis") : tr("Format Vertical Axis"), this, axisScaleOf(drawn, QSizeF(box.w, box.h) * 0.75, horizontal));
-        if (dialog.exec() != QDialog::Accepted) return;
+        if (dialog.exec() != QDialog::Accepted || !dialog.changed()) return;
         made = dialog.result();
     }
     if (const QString problem = axisFormatProblem(made); !problem.isEmpty()) {

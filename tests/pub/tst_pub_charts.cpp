@@ -319,6 +319,9 @@ private Q_SLOTS:
         ed->select(chartsOn(*ed->doc()).first()->id);
         w.chartActions()->refresh();
         QVERIFY(w.act(QStringLiteral("chartdesign.axisV"))->isEnabled());
+        const int steps = ed->undoStack()->count();
+        withDialog([&] { w.act(QStringLiteral("chartdesign.axisV"))->trigger(); }, QStringLiteral("formatAxisDialog"), [](QDialog *) {});
+        QCOMPARE(ed->undoStack()->count(), steps);   // (OK with nothing changed is no step)
         withDialog([&] { w.act(QStringLiteral("chartdesign.axisV"))->trigger(); }, QStringLiteral("formatAxisDialog"), [](QDialog *d) {
             auto box = [&](const char *name) { return d->findChild<QDoubleSpinBox *>(QString::fromLatin1(name)); };
             auto check = [&](const char *name) { return d->findChild<QCheckBox *>(QString::fromLatin1(name)); };

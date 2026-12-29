@@ -6,6 +6,7 @@
 #include <QCoreApplication>
 
 #include <algorithm>
+#include <tuple>
 
 namespace jp::office::sheet {
 
@@ -283,32 +284,20 @@ QString axisFormatProblem(const ChartAxis &axis)
     return QString();
 }
 
+// The parts of an axis a format pane sets, in one list for setting and for comparing them.
+template <typename Axis> static auto axisFormatOf(Axis &a)
+{
+    return std::tie(a.autoMin, a.autoMax, a.min, a.max, a.majorUnit, a.minorUnit, a.reversed, a.logBase, a.dispUnit, a.dispUnitCustom,
+                    a.dispUnitShowLabel, a.crosses, a.hasCrossesAt, a.crossesAt, a.format, a.formatLinked, a.majorTick, a.minorTick, a.labelPosition,
+                    a.hasRotation, a.labelRotation);
+}
+
 void setAxisFormat(Chart *chart, bool horizontal, bool secondary, const ChartAxis &from)
 {
-    ChartAxis *a = secondary ? secondaryAxis(chart, horizontal) : primaryAxis(chart, horizontal);
-    if (!a) return;
-    a->autoMin = from.autoMin;
-    a->autoMax = from.autoMax;
-    a->min = from.min;
-    a->max = from.max;
-    a->majorUnit = from.majorUnit;
-    a->minorUnit = from.minorUnit;
-    a->reversed = from.reversed;
-    a->logBase = from.logBase;
-    a->dispUnit = from.dispUnit;
-    a->dispUnitCustom = from.dispUnitCustom;
-    a->dispUnitShowLabel = from.dispUnitShowLabel;
-    a->crosses = from.crosses;
-    a->hasCrossesAt = from.hasCrossesAt;
-    a->crossesAt = from.crossesAt;
-    a->format = from.format;
-    a->formatLinked = from.formatLinked;
-    a->majorTick = from.majorTick;
-    a->minorTick = from.minorTick;
-    a->labelPosition = from.labelPosition;
-    a->hasRotation = from.hasRotation;
-    a->labelRotation = from.labelRotation;
+    if (ChartAxis *a = secondary ? secondaryAxis(chart, horizontal) : primaryAxis(chart, horizontal)) axisFormatOf(*a) = axisFormatOf(from);
 }
+
+bool sameAxisFormat(const ChartAxis &a, const ChartAxis &b) { return axisFormatOf(a) == axisFormatOf(b); }
 
 QByteArray chartTemplateFile(const Chart &chart)
 {

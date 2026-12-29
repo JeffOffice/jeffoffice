@@ -13564,6 +13564,14 @@ private Q_SLOTS:
         const int at = win.w.view()->selectedPicture();
         QVERIFY(at >= 0);
         QTRY_VERIFY(win.w.act("chartdesign.axisV")->isEnabled());
+        // OK with nothing changed is no step: Undo takes the chart away
+        withDialog([&] { win.w.act("chartdesign.axisV")->trigger(); }, QStringLiteral("formatAxisDialog"), [](QDialog *) {});
+        office::Chart none;
+        QVERIFY(win.w.document()->undo());
+        QVERIFY(!readChartAt(*win.w.document(), at, &none));
+        QVERIFY(win.w.document()->redo());
+        win.w.view()->selectPicture(at);
+        QTRY_VERIFY(win.w.act("chartdesign.axisV")->isEnabled());
         withDialog([&] { win.w.act("chartdesign.axisV")->trigger(); }, QStringLiteral("formatAxisDialog"), [](QDialog *d) {
             auto box = [&](const char *name) { return d->findChild<QDoubleSpinBox *>(QString::fromLatin1(name)); };
             auto check = [&](const char *name) { return d->findChild<QCheckBox *>(QString::fromLatin1(name)); };

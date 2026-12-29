@@ -799,7 +799,7 @@ void ChartDesign::formatAxis(bool horizontal)
     const ChartAxis *now = primaryAxis(chart, horizontal);
     if (!now) return;
     FormatAxisDialog dialog(*now, horizontal ? tr("Format Horizontal Axis") : tr("Format Vertical Axis"), m_host->chartParent(), axisScaleOf(chart, m_host->chartSize(), horizontal));
-    if (dialog.exec() != QDialog::Accepted) return;
+    if (dialog.exec() != QDialog::Accepted || !dialog.changed()) return;
     const ChartAxis made = dialog.result();
     if (const QString problem = axisFormatProblem(made); !problem.isEmpty()) {
         m_host->chartNotice(tr("Format Axis"), problem);
