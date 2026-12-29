@@ -2581,6 +2581,38 @@ private Q_SLOTS:
         }
     }
 
+    void onlyTheMarksOwnNamespaceNamesTheGroupOfAPart()
+    {
+        // The group is named by an attribute of another namespace, with no namespace, or twice (once for another group): the part stays locked.
+        const QByteArray variants[] = {"x:edGrp=\"everyone\" xmlns:x=\"urn:foreign\"", "edGrp=\"everyone\"", "w:edGrp=\"editors\" w:edGrp=\"everyone\"", "w:edGrp=\"everyone\" w:ed=\"someone\""};
+        for (const QByteArray &attrs : variants) {
+            WriteWindow w;
+            w.setNotifier([](const QString &, const QString &) {});
+            w.show();
+            w.setDocument(open(makeDocx(onePartBody(attrs), protectedAs("readOnly"))), QString());
+            PageView *view = w.view();
+            WriteDoc *doc = w.document();
+            const QVector<int> marks = markPlaces(doc->story());
+            QCOMPARE(marks.size(), 2);
+            const QByteArray original = documentXml(doc->toDocx());
+            QTextCursor c(doc->story());
+            c.setPosition(marks[0] + 4);
+            view->setCursor(c);
+            QTest::keyClicks(view, "Z");
+            QVERIFY2(documentXml(doc->toDocx()) == original, attrs.constData());
+        }
+        // (And the plain mark still opens its part.)
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(onePartBody(), protectedAs("readOnly"))), QString());
+        QTextCursor c(w.document()->story());
+        c.setPosition(markPlaces(w.document()->story())[0] + 4);
+        w.view()->setCursor(c);
+        QTest::keyClicks(w.view(), "Z");
+        QVERIFY(w.document()->story()->toPlainText().contains(QLatin1Char('Z')));
+    }
+
     void aReadOnlyOrCommentsDocumentRefusesToFillAndAnUnprotectedOneTakesAClick()
     {
         const QByteArray tick = "<w:checkBox><w:sizeAuto/><w:default w:val=\"0\"/></w:checkBox>";
