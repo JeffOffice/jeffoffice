@@ -54,6 +54,18 @@ Mark readMark(const Inline &a, int at)
 
 } // namespace
 
+namespace {
+
+bool isPermMark(const QTextCharFormat &cf)
+{
+    if (!cf.hasProperty(prop::Atom)) return false;
+    const QByteArray bytes = storedBytes(cf, prop::Atom);
+    const Inline a = unpackAtom(bytes);
+    return a.kind == Inline::ParaAtom && a.role == Inline::Single && (a.tag == QLatin1String("permStart") || a.tag == QLatin1String("permEnd"));
+}
+
+} // namespace
+
 PermRanges permRangesOf(QTextDocument *story)
 {
     PermRanges out;
@@ -63,9 +75,8 @@ PermRanges permRangesOf(QTextDocument *story)
         for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
             const QTextFragment f = it.fragment();
             const QTextCharFormat cf = f.charFormat();
-            if (!cf.hasProperty(prop::Atom)) continue;
+            if (!isPermMark(cf)) continue;
             const Inline a = unpackAtom(storedBytes(cf, prop::Atom));
-            if (a.kind != Inline::ParaAtom || a.role != Inline::Single || (a.tag != QLatin1String("permStart") && a.tag != QLatin1String("permEnd"))) continue;
             for (int k = 0; k < f.length(); ++k) {
                 if (marks.size() >= kMostPermMarks) {
                     out.tooMany = true;
@@ -141,6 +152,30 @@ bool permParagraphsOpen(const PermRanges &ranges, QTextDocument *story, int from
     while (from < to && isMark(from)) ++from;
     while (to > from && isMark(to - 1)) --to;
     return permRangeOpen(ranges, from, to);
+}
+
+} // namespace jp::write
+
+namespace jp::write {
+
+int removePermMarks(QTextDocument *story, int from, int to)
+{
+    if (!story || to <= from) return 0;
+    QVector<int> at;
+    for (QTextBlock b = story->findBlock(from); b.isValid() && b.position() < to; b = b.next())
+        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+            const QTextFragment f = it.fragment();
+            if (f.position() >= to || f.position() + f.length() <= from || !isPermMark(f.charFormat())) continue;
+            for (int k = 0; k < f.length(); ++k)
+                if (f.position() + k >= from && f.position() + k < to) at.push_back(f.position() + k);
+        }
+    for (int i = int(at.size()) - 1; i >= 0; --i) {
+        QTextCursor c(story);
+        c.setPosition(at[i]);
+        c.setPosition(at[i] + 1, QTextCursor::KeepAnchor);
+        c.removeSelectedText();
+    }
+    return int(at.size());
 }
 
 } // namespace jp::write

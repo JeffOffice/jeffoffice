@@ -2521,6 +2521,45 @@ private Q_SLOTS:
         QVERIFY(documentXml(free.document()->toDocx()) != plain);
     }
 
+    void aCopyOfAPartBringsNoMarksIntoWhereItIsPasted()
+    {
+        auto doc = open(makeDocx(onePartBody()));
+        QVERIFY(doc);
+        QCOMPARE(markPlaces(doc->story()).size(), 2);
+        QTextCursor c(doc->story());
+        c.setPosition(0);
+        c.setPosition(markPlaces(doc->story())[1] + 1, QTextCursor::KeepAnchor);   // (the end mark is in the copy)
+        const Clip clip = copySelection(*doc, c);
+        QTextCursor at(doc->story());
+        at.setPosition(doc->story()->characterCount() - 1);
+        QVERIFY(pasteClip(*doc, at, clip));
+        QVERIFY(doc->story()->toPlainText().contains(QStringLiteral("Closed one")));
+        QCOMPARE(markPlaces(doc->story()).size(), 2);
+        QVERIFY(doc->story()->toPlainText().count(QStringLiteral("Closed one")) == 2);
+    }
+
+    void aMarkOfAPartWithinAPartCannotBeDeletedByASelection()
+    {
+        // An outer part with another open part inside it: a selection of the outer part's words that takes the inner marks is refused.
+        const QByteArray body = para(run("A ") + permStart(1) + run("one ") + permStart(2) + run("two") + permEnd(2) + run(" three") + permEnd(1) + run(" z"));
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.show();
+        w.setDocument(open(makeDocx(body, protectedAs("readOnly"))), QString());
+        PageView *view = w.view();
+        WriteDoc *doc = w.document();
+        const QVector<int> marks = markPlaces(doc->story());
+        QCOMPARE(marks.size(), 4);
+        const QByteArray original = documentXml(doc->toDocx());
+        QTextCursor c(doc->story());
+        c.setPosition(marks[0] + 1);
+        c.setPosition(marks[2] + 3, QTextCursor::KeepAnchor);   // (from "one" to the middle of " three": both inner marks)
+        view->setCursor(c);
+        QTest::keyClick(view, Qt::Key_Delete);
+        QTest::keyClicks(view, "Q");
+        QCOMPARE(documentXml(doc->toDocx()), original);
+    }
+
     void aReadOnlyOrCommentsDocumentRefusesToFillAndAnUnprotectedOneTakesAClick()
     {
         const QByteArray tick = "<w:checkBox><w:sizeAuto/><w:default w:val=\"0\"/></w:checkBox>";

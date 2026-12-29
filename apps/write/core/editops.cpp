@@ -2,6 +2,7 @@
 #include "core/contentcontrolops.h"
 #include "core/fieldops.h"
 #include "core/editops.h"
+#include "core/permranges.h"
 #include "core/trackpolicy.h"
 #include "core/listpresets.h"
 #include "core/reviewops.h"
@@ -1906,6 +1907,7 @@ static void pasteInto(WriteDoc &doc, QTextCursor &c, const QTextDocumentFragment
     const QVector<Wrapper> wrappers = wrappersOpenAt(target, c.position());
     const int from = c.position();
     c.insertFragment(fragment);
+    if (fragment.toPlainText().contains(QChar::ObjectReplacementCharacter)) removePermMarks(d, from, c.position());   // (a range permission is not copied: the part it holds would no longer be one)
     QTextList *targetList = targetListId >= 0 ? qobject_cast<QTextList *>(d->object(targetListId)) : nullptr;
     const int to = c.position();
     *pastedFrom = from;

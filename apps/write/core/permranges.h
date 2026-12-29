@@ -34,6 +34,9 @@ bool permRangeOpen(const PermRanges &ranges, int from, int to);
 
 // Whether a change of every paragraph that the range from..to touches (a paragraph's alignment, indents, list, style, or a table that holds it) is left to the parts: each paragraph, as far as its text goes
 // (a mark at its start or end is no text), lies wholly inside one open part.
+// Takes every range permission mark out of the part of the story from..to (what a paste or a drop brought in: a mark is made only by the Restrict Editing pane, never copied). Returns how many went.
+int removePermMarks(QTextDocument *story, int from, int to);
+
 bool permParagraphsOpen(const PermRanges &ranges, QTextDocument *story, int from, int to);
 
 } // namespace jp::write
