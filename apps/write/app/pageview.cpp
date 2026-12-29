@@ -808,7 +808,7 @@ void PageView::paintEvent(QPaintEvent *e)
             d.found = m_findHighlights.isEmpty() ? nullptr : &m_findHighlights;
             if (m_doc && !m_hf.active && !m_note.active) d.controls = &controlMarks();
             if (m_doc && m_fieldShading && !m_hf.active && !m_note.active) d.fields = &fieldMarks();
-            if (m_doc && !m_readOnly && !m_partsOpen && !m_hf.active && !m_note.active) d.parts = &partMarks();
+            if (m_doc && !m_readOnly && !m_partsOpen && m_partsShaded && !m_hf.active && !m_note.active) d.parts = &partMarks();
             d.foundIn = m_findSide;
             d.pageCount = std::max(1, m_knownPages);
             if (m_hf.active) {
