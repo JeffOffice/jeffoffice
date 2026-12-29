@@ -322,7 +322,10 @@ private Q_SLOTS:
         // Change Chart Type: one kind for the whole chart.
         withDialog([&] { w.act(QStringLiteral("chartdesign.changeType"))->trigger(); }, QStringLiteral("changeTypeDialog"), [](QDialog *d) { static_cast<ChangeChartTypeDialog *>(d)->chooseKind(office::sheet::ChartKind::Line); });
         QCOMPARE(selectedChartInfo(ed).form, office::sheet::ChartForm::Line);
-        // Format Axis: a lowest value for the vertical axis.
+        // Format Axis: OK with nothing changed is no step, and a lowest value for the vertical axis.
+        const int steps = ed->undoStack()->count();
+        withDialog([&] { w.act(QStringLiteral("chartdesign.axisV"))->trigger(); }, QStringLiteral("formatAxisDialog"), [](QDialog *) {});
+        QCOMPARE(ed->undoStack()->count(), steps);
         withDialog([&] { w.act(QStringLiteral("chartdesign.axisV"))->trigger(); }, QStringLiteral("formatAxisDialog"), [](QDialog *d) {
             QVERIFY(d->findChild<QDoubleSpinBox *>(QStringLiteral("axisMax"))->value() > 0);   // (what the chart uses, though it is automatic)
             QVERIFY(d->findChild<QDoubleSpinBox *>(QStringLiteral("axisMajor"))->value() > 0);

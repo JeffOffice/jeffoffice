@@ -2456,6 +2456,75 @@ private Q_SLOTS:
         QCOMPARE(log.result().logBase, 5.0);
     }
 
+    // OK in Format Axis with nothing changed makes no step of Undo and leaves the workbook as saved, also when a box was changed and put back; a change is one step. A look the box has no
+    // choice for is not written over by it.
+    void formatAxisWithNothingChangedIsNoChange()
+    {
+        ChartAxis odd;
+        odd.kind = ChartAxis::Value;
+        odd.majorTick = QStringLiteral("other");
+        odd.format.clear();
+        odd.formatLinked = false;
+        FormatAxisDialog d(odd, QStringLiteral("Format Axis"));
+        QVERIFY(!d.changed());
+        d.findChild<QCheckBox *>(QStringLiteral("axisMaxAuto"))->setChecked(false);
+        QVERIFY(d.changed());
+        EditWindow e;
+        QVERIFY(e.open(bookWithAChart()));
+        QTRY_VERIFY(objectsShown(e, 1));
+        CrunchWindow &w = e.win.w;
+        w.objects()->layer()->select(0);
+        QTRY_VERIFY(w.act(QStringLiteral("chartdesign.axisV"))->isEnabled());
+        const auto format = [&](const char *command, const std::function<void(QDialog *)> &fill) { withDialog([&] { w.act(QString::fromLatin1(command))->trigger(); }, QStringLiteral("formatAxisDialog"), fill); };
+        const auto box = [](QDialog *of, const char *name) { return of->findChild<QDoubleSpinBox *>(QString::fromLatin1(name)); };
+        const auto check = [](QDialog *of, const char *name) { return of->findChild<QCheckBox *>(QString::fromLatin1(name)); };
+        const int steps = w.undoStack()->count();
+        for (const char *command : {"chartdesign.axisV", "chartdesign.axisH"}) format(command, [](QDialog *) {});
+        format("chartdesign.axisV", [&](QDialog *of) {   // (Automatic turned off, a number typed, and Automatic again)
+            check(of, "axisMaxAuto")->setChecked(false);
+            box(of, "axisMax")->setValue(100);
+            check(of, "axisMaxAuto")->setChecked(true);
+            check(of, "axisLog")->setChecked(true);
+            check(of, "axisLog")->setChecked(false);
+        });
+        QCOMPARE(w.undoStack()->count(), steps);
+        QVERIFY(!w.isModified());
+        format("chartdesign.axisV", [&](QDialog *of) {
+            check(of, "axisMaxAuto")->setChecked(false);
+            box(of, "axisMax")->setValue(100);
+        });
+        QCOMPARE(w.undoStack()->count(), steps + 1);
+        QVERIFY(w.isModified());
+        format("chartdesign.axisV", [&](QDialog *of) {   // (a number that is set, changed and put back)
+            box(of, "axisMax")->setValue(50);
+            box(of, "axisMax")->setValue(100);
+        });
+        QCOMPARE(w.undoStack()->count(), steps + 1);
+        QCOMPARE(primaryAxis(chartOf(e), false)->max, 100.0);
+    }
+
+    // A logarithmic scale asked for on numbers that have none is drawn as a linear one, so the box shows the units it is drawn with. It is kept, for numbers that come later.
+    void theFormatAxisBoxShowsTheUnitsOfAScaleThatCannotBeLogarithmic()
+    {
+        EditWindow e;
+        QVERIFY(e.open(bookWithAChart()));
+        QTRY_VERIFY(objectsShown(e, 1));
+        Chart chart = chartOf(e);
+        for (ChartPlot &p : chart.plots)
+            for (ChartSeries &s : p.series)
+                for (double &v : s.values) v = -v;
+        FormatAxisDialog d(*primaryAxis(chart, false), QStringLiteral("Format Axis"), nullptr, axisScaleOf(chart, QSizeF(300, 200), false));
+        auto box = [&](const char *name) { return d.findChild<QDoubleSpinBox *>(QString::fromLatin1(name)); };
+        const double lowest = box("axisMin")->value(), major = box("axisMajor")->value();
+        QVERIFY(lowest < 0 && major > 0);
+        d.findChild<QCheckBox *>(QStringLiteral("axisLog"))->setChecked(true);
+        QCOMPARE(box("axisMin")->value(), lowest);
+        QCOMPARE(box("axisMajor")->value(), major);
+        QVERIFY(!box("axisMajor")->text().isEmpty());
+        QCOMPARE(d.result().logBase, 10.0);
+        QVERIFY(d.changed());
+    }
+
     // The marks of a logarithmic scale are at the powers of its base, so its automatic units are empty boxes, not the base; they have their numbers again on a linear scale.
     void theFormatAxisBoxShowsNoUnitOfALogarithmicScale()
     {
