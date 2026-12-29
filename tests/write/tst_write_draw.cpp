@@ -4834,8 +4834,139 @@ private Q_SLOTS:
         QTest::keyClick(page.view->viewport(), Qt::Key_Right);
         QCOMPARE(page.box(0).topLeft(), QPointF(100, 100));
         page.view->setReadOnly(false);
+        page.view->selectPicture(0);   // (the held key moved the caret off it)
         QTest::keyClick(page.view->viewport(), Qt::Key_Right);
         QCOMPARE(page.box(0).left(), 110.0);
+    }
+
+    // A document held for forms (read only, with a part left open and the caret in it) moves nothing.
+    void anArrowKeyMovesNothingInADocumentProtectedForForms()
+    {
+        const QByteArray body = "<w:p><w:pPr><w:sectPr/></w:pPr><w:r><w:t>closed here</w:t></w:r></w:p><w:p><w:r><w:t>open there</w:t></w:r></w:p><w:sectPr><w:formProt w:val=\"false\"/></w:sectPr>";
+        SnapPage page({}, -1, body);
+        WriteDoc *doc = page.win.w.document();
+        QTextCursor c(doc->story());
+        c.setPosition(doc->story()->characterCount() - 1);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(30, 30)), PictureResult::Ok);
+        const int at = doc->story()->characterCount() - 2;
+        QVERIFY(setPicturePlace(*doc, at, 100, 100));
+        page.view->refresh();
+        page.win.w.refreshNow();
+        SnapOptions o;
+        o.snapGrid = true;
+        o.spacing = 10;
+        page.view->setObjectSnap(o);
+        page.view->setReadOnly(true);
+        page.view->setFormsOnly(true);
+        page.view->selectPicture(at);
+        QVERIFY(formsRangeOpen(*doc, doc->story(), at, at));
+        QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QCOMPARE(page.box(at).topLeft(), QPointF(100, 100));
+    }
+
+    // The words of a shape being typed keep the arrow keys.
+    void anArrowKeyWhileTheWordsOfAShapeAreTypedMovesTheCaretNotTheShape()
+    {
+        SnapPage page({QRectF(100, 100, 120, 60)}, 0);
+        SnapOptions o;
+        o.snapGrid = true;
+        o.spacing = 10;
+        page.view->setObjectSnap(o);
+        page.view->selectPicture(0);
+        QVERIFY(page.view->beginShapeTextEdit(QStringLiteral("ab")));
+        QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Down);
+        QCOMPARE(page.box(0).topLeft(), QPointF(100, 100));
+    }
+
+    // A run of presses ends when another object is picked, another key is pressed, or anything else is edited in between.
+    void aRunOfArrowKeysEndsWhenAnotherObjectIsPickedAnotherKeyIsPressedOrAnythingIsEdited()
+    {
+        SnapPage page({QRectF(100, 100, 40, 40), QRectF(300, 200, 60, 30)});
+        SnapOptions o;
+        o.snapGrid = true;
+        o.spacing = 10;
+        page.view->setObjectSnap(o);
+        WriteDoc *doc = page.win.w.document();
+        QWidget *vp = page.view->viewport();
+        page.view->selectPicture(0);
+        QTest::keyClick(vp, Qt::Key_Right);
+        QTest::keyClick(vp, Qt::Key_Right);
+        page.view->selectPicture(1);
+        QTest::keyClick(vp, Qt::Key_Right);   // (another object)
+        page.view->selectPicture(0);
+        QTest::keyClick(vp, Qt::Key_Right);   // (the first again, after another's step)
+        QVERIFY(doc->undo());
+        QCOMPARE(page.box(0).left(), 120.0);
+        QVERIFY(doc->undo());
+        QCOMPARE(page.box(1).left(), 300.0);
+        QVERIFY(doc->undo());
+        QCOMPARE(page.box(0).left(), 100.0);
+        // Another key between
+        page.view->selectPicture(0);
+        QTest::keyClick(vp, Qt::Key_Right);
+        QTest::keyClick(vp, Qt::Key_F13);
+        page.view->selectPicture(0);
+        QTest::keyClick(vp, Qt::Key_Right);
+        QCOMPARE(page.box(0).left(), 120.0);
+        QVERIFY(doc->undo());
+        QCOMPARE(page.box(0).left(), 110.0);
+        QVERIFY(doc->undo());
+        QCOMPARE(page.box(0).left(), 100.0);
+        // Another edit between
+        page.view->selectPicture(0);
+        QTest::keyClick(vp, Qt::Key_Right);
+        QVERIFY(setShapeRotation(*doc, 0, 10));
+        page.view->selectPicture(0);
+        QTest::keyClick(vp, Qt::Key_Right);
+        QCOMPARE(page.box(0).left(), 120.0);
+        QVERIFY(doc->undo());
+        QCOMPARE(page.box(0).left(), 110.0);
+        QVERIFY(doc->undo());
+        QVERIFY(doc->undo());
+        QCOMPARE(page.box(0).left(), 100.0);
+    }
+
+    // An object goes no farther than a drag takes it: the same limit, and a press at the limit changes nothing and adds no step.
+    void anArrowKeyStopsAtTheSameLimitAsADrag()
+    {
+        SnapPage page({QRectF(100, 100, 40, 40)});
+        SnapOptions o;
+        o.snapGrid = true;
+        o.spacing = 12;
+        page.view->setObjectSnap(o);
+        WriteDoc *doc = page.win.w.document();
+        QVERIFY(setPicturePlace(*doc, 0, kMostPictureOffset - 5, 100));
+        page.view->refresh();
+        page.view->selectPicture(0);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QCOMPARE(page.box(0).left(), double(kMostPictureOffset));
+        QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QCOMPARE(page.box(0).left(), double(kMostPictureOffset));
+        QVERIFY(doc->undo());
+        QCOMPARE(page.box(0).left(), double(kMostPictureOffset - 5));
+    }
+
+    // An object set in a table cell moves by the same step.
+    void anArrowKeyMovesAnObjectAnchoredInATableCell()
+    {
+        const QByteArray body = "<w:tbl><w:tblPr><w:tblW w:w=\"5000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"5000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"5000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:r><w:t>after</w:t></w:r></w:p>";
+        SnapPage page({}, -1, body);
+        WriteDoc *doc = page.win.w.document();
+        QTextCursor c(doc->story());
+        c.setPosition(1);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(30, 30)), PictureResult::Ok);
+        QVERIFY(setPicturePlace(*doc, 1, 200, 300));
+        page.view->refresh();
+        page.win.w.refreshNow();
+        SnapOptions o;
+        o.snapGrid = true;
+        o.spacing = 10;
+        page.view->setObjectSnap(o);
+        page.view->selectPicture(1);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Right);
+        QTest::keyClick(page.view->viewport(), Qt::Key_Down);
+        QCOMPARE(page.box(1).topLeft(), QPointF(210, 310));
     }
 
     // ---------------------------------------------------------------- Merge Shapes

@@ -292,7 +292,7 @@ bool PageView::distributeSelectedObjects(bool horizontal)
 
 bool PageView::nudgeSelectedObjects(int key, Qt::KeyboardModifiers modifiers)
 {
-    if (!m_doc || m_hf.active || m_note.active || m_shapeEditor || (modifiers & ~Qt::ControlModifier & ~Qt::KeypadModifier) || editsBlockedAtSelection()) return false;
+    if (!m_doc || m_hf.active || m_note.active || m_shapeEditor || (modifiers & ~Qt::ControlModifier & ~Qt::KeypadModifier) || editsBlocked() || editsBlockedAtSelection()) return false;
     const QVector<int> picked = selectedObjects();
     if (picked.isEmpty() || !pictureAt(*m_doc, m_doc->story(), picked.first()).floating) return false;
     const bool fine = modifiers & Qt::ControlModifier;
@@ -306,7 +306,7 @@ bool PageView::nudgeSelectedObjects(int key, Qt::KeyboardModifiers modifiers)
     }
     if (objects.isEmpty()) return false;
     endTypedRun();
-    if (m_nudgeKey != int(key | (fine ? Qt::ControlModifier : 0)) || m_nudgeObjects != picked || m_nudgeRevision != m_doc->story()->revision()) m_nudgeSession = 0;
+    if (m_nudgeKey != int(key | (fine ? Qt::ControlModifier : 0)) || m_nudgeObjects != picked || m_nudgeDoc != m_doc || m_nudgeStep != m_doc->lastStepSerial()) m_nudgeSession = 0;
     bool changed = false;
     {
         const WriteDoc::StepName name(*m_doc, tr("Move"));
@@ -332,7 +332,8 @@ bool PageView::nudgeSelectedObjects(int key, Qt::KeyboardModifiers modifiers)
     m_moreObjectsRevision = m_doc->story()->revision();
     m_nudgeKey = int(key | (fine ? Qt::ControlModifier : 0));
     m_nudgeObjects = picked;
-    m_nudgeRevision = m_doc->story()->revision();
+    m_nudgeDoc = m_doc;
+    m_nudgeStep = m_doc->lastStepSerial();
     Q_EMIT contentChanged();
     viewport()->update();
     Q_EMIT caretChanged();

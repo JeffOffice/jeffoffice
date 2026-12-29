@@ -1029,10 +1029,11 @@ private:
     int m_linkFrom = -1;          // the text box a Create Link waits for the next box of (its place in the text), or -1
     QVector<int> m_moreObjects;   // the objects added to the selection, and the revision of the text they were chosen in
     int m_moreObjectsRevision = -1;
-    quint64 m_nudgeSession = 0;   // the step of the run of arrow key presses that is going on, and what it moved (the key, the objects, and the text's revision after the last press)
+    quint64 m_nudgeSession = 0;   // the step of the run of arrow key presses that is going on, and what it moved (the key, the objects, and the last step of the history after the last press)
     int m_nudgeKey = 0;
     QVector<int> m_nudgeObjects;
-    int m_nudgeRevision = -1;
+    const WriteDoc *m_nudgeDoc = nullptr;
+    quint64 m_nudgeStep = 0;
     const WriteDoc *m_regroupDoc = nullptr;   // the document those numbers are of
     QVector<int> m_regroupIds;   // the numbers of the parts of the group Ungroup last took apart
     std::shared_ptr<const GroupLook> m_regroupLook;   // and what that group had besides its parts
