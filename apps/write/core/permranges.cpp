@@ -1,0 +1,124 @@
+#include "core/permranges.h"
+
+#include "core/writeprops.h"
+#include "wml/wml.h"
+
+#include <QHash>
+#include <QString>
+#include <QTextBlock>
+#include <QTextDocument>
+#include <algorithm>
+
+using namespace jp::office::wml;
+
+namespace jp::write {
+
+namespace {
+
+struct Mark {
+    int at = 0;
+    bool start = false;
+    bool everyone = false;   // (a start that names everyone and nothing narrower)
+    QString id;
+};
+
+// The attributes of a mark's own XML by local name (the prefix is whatever the file chose; nothing is looked up in a namespace). A tag that is not well formed gives what was read to its fault.
+Mark readMark(const Inline &a, int at)
+{
+    Mark m;
+    m.at = at;
+    m.start = a.tag == QLatin1String("permStart");
+    const QByteArray &raw = a.raw;
+    qsizetype i = raw.indexOf(' ');
+    bool hasId = false, hasGroup = false, others = false;
+    QString group;
+    while (i >= 0 && i < raw.size()) {
+        while (i < raw.size() && (raw[i] == ' ' || raw[i] == '\t' || raw[i] == '\r' || raw[i] == '\n')) ++i;
+        const qsizetype eq = raw.indexOf('=', i);
+        if (eq < 0 || i >= raw.size() || raw[i] == '/' || raw[i] == '>') break;
+        QByteArray name = raw.mid(i, eq - i).trimmed();
+        name = name.mid(name.indexOf(':') + 1);
+        qsizetype q = eq + 1;
+        if (q >= raw.size() || (raw[q] != '"' && raw[q] != '\'')) break;
+        const qsizetype close = raw.indexOf(raw[q], q + 1);
+        if (close < 0) break;
+        const QString value = QString::fromUtf8(raw.mid(q + 1, close - q - 1));
+        if (name == "id") { m.id = value; hasId = true; }
+        else if (name == "edGrp") { group = value; hasGroup = true; }
+        else if (name == "ed" || name == "colFirst" || name == "colLast" || name == "displacedByCustomXml") others = true;
+        i = close + 1;
+    }
+    m.everyone = m.start && hasId && hasGroup && group == QLatin1String("everyone") && !others;
+    return m;
+}
+
+} // namespace
+
+PermRanges permRangesOf(QTextDocument *story)
+{
+    PermRanges out;
+    if (!story) return out;
+    QVector<Mark> marks;
+    for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) {
+        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+            const QTextFragment f = it.fragment();
+            const QTextCharFormat cf = f.charFormat();
+            if (!cf.hasProperty(prop::Atom)) continue;
+            const Inline a = unpackAtom(storedBytes(cf, prop::Atom));
+            if (a.kind != Inline::ParaAtom || a.role != Inline::Single || (a.tag != QLatin1String("permStart") && a.tag != QLatin1String("permEnd"))) continue;
+            for (int k = 0; k < f.length(); ++k) {
+                if (marks.size() >= kMostPermMarks) {
+                    out.tooMany = true;
+                    return out;
+                }
+                marks.push_back(readMark(a, f.position() + k));
+            }
+        }
+    }
+    // An Id that two starts or two ends carry is a mistake (or an attack): every part of it is locked.
+    QHash<QString, int> starts, ends;
+    for (const Mark &m : std::as_const(marks)) ++(m.start ? starts : ends)[m.id];
+    struct Part { int from, to; bool open; };
+    QVector<Part> parts;
+    QHash<QString, QVector<int>> openStarts;   // the marks of starts that wait for their end, by Id
+    QVector<int> startOf;
+    const int last = std::max(0, story->characterCount() - 1);
+    for (int i = 0; i < marks.size(); ++i) {
+        const Mark &m = marks[i];
+        if (m.start) {
+            openStarts[m.id].push_back(i);
+            continue;
+        }
+        QVector<int> &waiting = openStarts[m.id];
+        if (waiting.isEmpty()) continue;   // (an end with no start holds nothing)
+        const Mark &s = marks[waiting.takeLast()];
+        parts.push_back({s.at + 1, m.at, s.everyone && starts.value(m.id) == 1 && ends.value(m.id) == 1});
+    }
+    for (auto it = openStarts.cbegin(); it != openStarts.cend(); ++it)
+        for (const int i : it.value()) parts.push_back({marks[i].at + 1, last, false});   // (a start with no end holds the text to the end)
+    // Parts that cross (one begins inside another and ends after it) are locked, both.
+    std::sort(parts.begin(), parts.end(), [](const Part &a, const Part &b) { return a.from != b.from ? a.from < b.from : a.to > b.to; });
+    QVector<int> stack;
+    for (int i = 0; i < parts.size(); ++i) {
+        while (!stack.isEmpty() && parts[stack.last()].to < parts[i].from) stack.removeLast();
+        if (!stack.isEmpty() && parts[i].to > parts[stack.last()].to) parts[i].open = parts[stack.last()].open = false;
+        stack.push_back(i);
+    }
+    for (const Part &p : std::as_const(parts)) (p.open ? out.open : out.held).push_back({p.from, p.to});
+    return out;
+}
+
+bool permRangeOpen(const PermRanges &ranges, int from, int to)
+{
+    if (ranges.tooMany) return false;
+    if (to < from) std::swap(from, to);
+    bool inside = false;
+    for (const PermPart &p : ranges.open)
+        if (from >= p.from && to <= p.to) { inside = true; break; }
+    if (!inside) return false;
+    for (const PermPart &h : ranges.held)
+        if (from <= h.to && to >= h.from) return false;
+    return true;
+}
+
+} // namespace jp::write

@@ -909,6 +909,8 @@ public:
     // The document is protected for filling in forms: the window holds it read only, but the text that the protection leaves out can be replaced.
     bool formsAllows(const QString &id) const;
     bool formsHeld() const { return m_readOnlyByProtection && m_protectKind == QLatin1String("forms"); }
+    // Held read only or for comments only, with the parts everyone may edit open (range permissions).
+    bool partsHeld() const { return m_readOnlyByProtection && (m_protectKind == QLatin1String("readOnly") || m_protectKind == QLatin1String("comments")); }
 private:
     QString m_titledKind;
     QTimer m_refreshTimer, m_recoverTimer, m_wordTimer, m_proofTimer;

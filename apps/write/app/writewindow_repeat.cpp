@@ -139,7 +139,7 @@ bool WriteWindow::refuseCommand(const QString &id, bool *openHere)
     // Held only by forms protection, and the caret and selection are where the protection leaves the text open: not held after all.
     const bool openByForms = held && formsAllows(id);
     // Repeat itself is held only as the command it repeats is (it checks that one again, where it acts now), so under forms protection it is let through, and never as an open place.
-    const bool repeatGoesOn = held && id == QLatin1String("edit.repeat") && formsHeld();
+    const bool repeatGoesOn = held && id == QLatin1String("edit.repeat") && (formsHeld() || partsHeld());
     if (held && !openByForms && !repeatGoesOn) {
         refuseReadOnlyChange();
         return true;
@@ -265,7 +265,7 @@ void WriteWindow::updateRepeatActions()
 {
     QAction *repeat = act("edit.repeat");
     if (!m_repeat || !repeat) return;
-    const bool open = m_doc && (mayEdit() || (formsHeld() && !searchBlocked()));   // (under forms protection Repeat is judged where it acts)
+    const bool open = m_doc && (mayEdit() || ((formsHeld() || partsHeld()) && !searchBlocked()));   // (under forms protection Repeat is judged where it acts)
     repeat->setEnabled(open && m_repeat->available());
     m_repeatCtrlY->setEnabled(open && m_repeat->ctrlYEnabled());
     repeat->setToolTip(jp::plainToolTip(m_repeat->tip()));

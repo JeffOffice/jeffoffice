@@ -48,7 +48,7 @@ bool WriteWindow::protectionAllows(const QString &id) const
 // bibliography, the table of contents, the index), and any command whose target is not the selection (moving paragraphs, notes, comments, content controls, the painter that acts at a later click).
 bool WriteWindow::formsAllows(const QString &id) const
 {
-    if (!formsHeld() || !m_view) return false;
+    if (!(formsHeld() || partsHeld()) || !m_view) return false;
     if (id == QLatin1String("edit.undo") || id == QLatin1String("edit.redo") || id == QLatin1String("edit.cut") || id.startsWith(QLatin1String("edit.paste"))) return true;
     static const char *const refused[] = {"fmt.fontDialog", "fmt.stopHighlighting", "para.dialog", "style.inspector", "style.inspectorPane", "style.manage", "style.modify", "style.new", "style.pane",
                                           "style.update", "list.define", "list.setValue", "outline.moveUp", "outline.moveDown", "outline.collapse", "outline.expand", "outline.close", "outline.level",
@@ -211,6 +211,7 @@ void WriteWindow::applyProtection()
         setReadOnly(false);
     }
     m_view->setFormsOnly(kind == QLatin1String("forms"));
+    m_view->setPartsOpen(partsHeld());
     if (kind == QLatin1String("trackedChanges") && m_doc && !m_doc->trackChanges()) m_doc->setTrackChanges(true);
     refreshReviewUi();
     if (kind != m_titledKind) updateTitle();
