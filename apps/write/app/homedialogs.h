@@ -35,7 +35,9 @@ using jp::translateDialog;
 
 // Restrict Editing. With none enforced: the kind of editing to allow (readOnly, comments, trackedChanges, or forms) and a password (twice), and Start Enforcing; `lockTracking` offers only tracked changes. With
 // one enforced: its kind, and Stop Protection (the password asked for in the box when the protection has one). Returns 0 for canceled, 1 for start (`edit` and `password` set), 2 for stop (`password` set).
-int restrictEditingDialog(QWidget *parent, bool enforced, const QString &currentEdit, bool hasPassword, bool lockTracking, QString *edit, QString *password);
+// `parts`, when given, adds two buttons (for the kinds that allow parts everyone may edit: read only and comments) that make the selection such a part (true) or take out the one the caret is in (false):
+// it does that and answers why not, or nothing when done; the answer is shown in the box.
+int restrictEditingDialog(QWidget *parent, bool enforced, const QString &currentEdit, bool hasPassword, bool lockTracking, QString *edit, QString *password, const std::function<QString(bool)> &parts = nullptr);
 // Track Changes Options: the name and initials that changes and comments are signed with, and how changes are drawn (`markup`: the looks and colors of insertions, deletions, moved text,
 // and changes of formatting, the change bars, and whether moves and formatting are tracked as such).
 bool trackOptionsDialog(QWidget *parent, QString *name, QString *initials, tp::RevisionMarkup *markup);

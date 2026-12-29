@@ -237,7 +237,7 @@ QString thesaurusDialog(QWidget *parent, const QString &word)
     return list->currentItem()->data(Qt::UserRole).toString();
 }
 
-int restrictEditingDialog(QWidget *parent, bool enforced, const QString &currentEdit, bool hasPassword, bool lockTracking, QString *edit, QString *password)
+int restrictEditingDialog(QWidget *parent, bool enforced, const QString &currentEdit, bool hasPassword, bool lockTracking, QString *edit, QString *password, const std::function<QString(bool)> &parts)
 {
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("restrictEditingDialog"));
@@ -277,6 +277,31 @@ int restrictEditingDialog(QWidget *parent, bool enforced, const QString &current
             kind->addItem(QCoreApplication::translate("jp::write::HomeDialogs", k.text), QString::fromLatin1(k.edit));
         }
         v->addWidget(kind);
+        if (parts && !lockTracking) {
+            auto *row = new QHBoxLayout();
+            auto *make = new QPushButton(QCoreApplication::translate("jp::write::HomeDialogs", "Leave Selection Open"), &dlg);
+            make->setObjectName(QStringLiteral("protectMakePart"));
+            auto *take = new QPushButton(QCoreApplication::translate("jp::write::HomeDialogs", "Close This Part"), &dlg);
+            take->setObjectName(QStringLiteral("protectRemovePart"));
+            row->addWidget(make);
+            row->addWidget(take);
+            v->addLayout(row);
+            // (Only read only and comments let a part be open to everyone.)
+            auto allowed = [=] {
+                const QString k = kind->currentData().toString();
+                make->setEnabled(k == QLatin1String("readOnly") || k == QLatin1String("comments"));
+                take->setEnabled(make->isEnabled());
+            };
+            QObject::connect(kind, &QComboBox::currentIndexChanged, &dlg, allowed);
+            allowed();
+            for (QPushButton *b : {make, take}) {
+                b->setAutoDefault(false);
+                QObject::connect(b, &QPushButton::clicked, &dlg, [=, &parts] {
+                    const QString why = parts(b == make);
+                    note->setText(why.isEmpty() ? QCoreApplication::translate("jp::write::HomeDialogs", "Choose what people may do in this document.") : why);
+                });
+            }
+        }
         v->addWidget(plainLabel(new QLabel(QCoreApplication::translate("jp::write::HomeDialogs", "Password (you can leave this empty)"), &dlg)));
         password1 = new QLineEdit(&dlg);
         password1->setObjectName(QStringLiteral("protectPassword"));
