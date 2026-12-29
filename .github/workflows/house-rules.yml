@@ -22,7 +22,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # The download of the code has hung on a hosted machine more than once, and the job then ended at its own limit with no
+      # rule checked. So the download has a short limit of its own, and one second try when the first does not finish.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        id: fetch
+        timeout-minutes: 3
+        continue-on-error: true
+        with:
+          fetch-depth: 0
+      - name: Second try at the download
+        if: steps.fetch.outcome != 'success'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        timeout-minutes: 4
         with:
           fetch-depth: 0
       # The checker and its word list come from the target branch, so that a pull request cannot loosen the rules it is judged by
