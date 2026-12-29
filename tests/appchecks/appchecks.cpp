@@ -1474,6 +1474,28 @@ QStringList checkCommandIcons(Adapter &app)
     return fails;
 }
 
+// What names a one-pixel shortfall next time: what the widget wants (hint and least), what the tab's layout kept for it, the sum of what the layout holds against the room, the pixel ratio, and the font's measured height.
+static QString layoutFacts(const jp::RibbonTab *tab, const QWidget *w)
+{
+    QLayout *l = tab->layout();
+    int sum = 0, shown = 0, kept = -1;
+    for (int i = 0; l && i < l->count(); ++i) {
+        QLayoutItem *it = l->itemAt(i);
+        if (it->widget() && it->widget()->isHidden()) continue;
+        if (it->widget() == w) kept = it->sizeHint().width();
+        if (it->widget()) {
+            sum += it->sizeHint().width();
+            ++shown;
+        }
+    }
+    const QMargins mg = l ? l->contentsMargins() : QMargins();
+    const int spacing = l ? l->spacing() : 0;
+    const int room = tab->width() - mg.left() - mg.right();
+    const QFontMetricsF fm(w->font());
+    return QStringLiteral("hint %1, least %2, kept by the layout %3; the layout holds %4 in %5 items and %6 of spacing against %7 of room; pixel ratio %8; font %9 pt, %10 tall, %11 wide for \"x\"")
+        .arg(w->sizeHint().width()).arg(w->minimumSizeHint().width()).arg(kept).arg(sum).arg(shown).arg(spacing * std::max(0, shown - 1)).arg(room).arg(w->devicePixelRatioF()).arg(w->font().pointSizeF()).arg(fm.height()).arg(fm.horizontalAdvance(QLatin1Char('x')));
+}
+
 QStringList checkRibbonLayout(Adapter &app)
 {
     QStringList fails;
@@ -1600,7 +1622,7 @@ QStringList checkRibbonLayout(Adapter &app)
                     fitReported = true;
                 }
                 if (g->height() < g->minimumSizeHint().height()) fails << gw + QStringLiteral(": the group is %1 tall and its rows need %2").arg(g->height()).arg(g->minimumSizeHint().height());
-                if (g->width() < g->minimumSizeHint().width()) fails << gw + QStringLiteral(": the title or the controls are cut (%1 wide, needs %2; its hint is %3, the tab is %4 wide with %5 groups collapsed)").arg(g->width()).arg(g->minimumSizeHint().width()).arg(g->sizeHint().width()).arg(page->width()).arg(page->collapsedCount());
+                if (g->width() < g->minimumSizeHint().width()) fails << gw + QStringLiteral(": the title or the controls are cut (%1 wide, needs %2; its hint is %3, the tab is %4 wide with %5 groups collapsed)").arg(g->width()).arg(g->minimumSizeHint().width()).arg(g->sizeHint().width()).arg(page->width()).arg(page->collapsedCount()) + QStringLiteral(" [") + layoutFacts(page, g) + QLatin1Char(']');
                 QList<QWidget *> shown;
                 for (QWidget *c : g->controls())
                     if (c->isVisibleTo(g)) shown << c;
@@ -1673,8 +1695,9 @@ QStringList checkRibbonLayout(Adapter &app)
                 const QRect br(b->mapTo(page, QPoint(0, 0)), b->size());
                 if (!body.contains(br) || b->sizeHint().width() > b->width()) {
                     const QString before = QStringLiteral("wanted %1, width %2, font %3 pt, pixel ratio %4").arg(b->sizeHint().width()).arg(b->width()).arg(b->font().pointSizeF()).arg(b->devicePixelRatioF());
+                    const QString facts = layoutFacts(page, b);
                     settleRibbon(r);   // (does a further pass change what the button wants or has?)
-                    fails << where + QStringLiteral("/") + page->groups()[i]->title() + QStringLiteral(" (collapsed): the button %1 is cut in the body %2 (%3; after another pass: wanted %4, width %5)").arg(rectText(br), rectText(body), before).arg(b->sizeHint().width()).arg(b->width());
+                    fails << where + QStringLiteral("/") + page->groups()[i]->title() + QStringLiteral(" (collapsed): the button %1 is cut in the body %2 (%3; after another pass: wanted %4, width %5; %6)").arg(rectText(br), rectText(body), before).arg(b->sizeHint().width()).arg(b->width()).arg(facts);
                 }
             }
         }
