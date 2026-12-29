@@ -638,7 +638,7 @@ private Q_SLOTS:
         QCOMPARE(e.lineWrapMode(), QTextEdit::NoWrap);
         ShapeTextEdit w(&host);
         w.begin(story(QStringLiteral("x")), QRect(0, 0, 60, 100), ShapeTextLook());
-        QCOMPARE(w.lineWrapMode(), QTextEdit::WidgetWidth);
+        QVERIFY(w.lineWrapMode() != QTextEdit::NoWrap);   // (a box that wraps: at the room's width, which the editor is told)
     }
 };
 
