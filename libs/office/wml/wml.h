@@ -188,6 +188,7 @@ struct SectionProps {
     int hyphenationZone = 360, consecutiveHyphenLimit = 0;   // w:hyphenationZone (twentieths of a point) and w:consecutiveHyphenLimit (0: none), the settings' own
     QString pageColor;                // and the page color (w:background): "RRGGBB", empty for none
     int defaultTabStop = 0;           // and the distance of the default tab stops (w:defaultTabStop, twentieths of a point; 0: not recorded, as in a record made before it)
+    int gridSpacing = 0;              // and the drawing grid's unit (w:drawingGridHorizontalSpacing, twentieths of a point; 0: the document has none, and the person's own is used)
     bool hasPgSz = false, hasPgMar = false, hasCols = false;   // stated in the file
     QByteArray attrs;                 // the attributes of w:sectPr (revision marks), as written
     // The attributes of w:pgSz (code...), w:pgMar, w:pgNumType (chapStyle, chapSep...), and w:cols that have no field here, as written.
@@ -539,6 +540,8 @@ QByteArray settingsWithConsecutiveHyphenLimit(const QByteArray &settings, int li
 QByteArray settingsWithCompatibilityMode(const QByteArray &settings, int mode);
 // The distance of the default tab stops (w:defaultTabStop, twentieths of a point), in the place the schema gives it.
 QByteArray settingsWithDefaultTabStop(const QByteArray &settings, int twips);
+// The drawing grid's unit (w:drawingGridHorizontalSpacing and w:drawingGridVerticalSpacing, both set to `twips`, kept between kMinGridTwips and kMostGridTwips), each in the place the schema gives it.
+QByteArray settingsWithDrawingGrid(const QByteArray &settings, int twips);
 // Words in capitals left whole (w:doNotHyphenateCaps).
 QByteArray settingsWithDoNotHyphenateCaps(const QByteArray &settings, bool on);
 // The settings with the page color shown (w:displayBackgroundShape), which a page color needs to be seen by the programs that read the file.
@@ -791,7 +794,10 @@ struct CompatOptions {
     // The two choices of Page Setup > Multiple pages that are not built: two pages to a sheet (w:printTwoOnOne) and a booklet of the reverse fold (w:bookFoldRevPrinting). They are only read, so that the
     // person can be told; the part keeps them as the file has them.
     bool twoPagesPerSheet = false, bookFoldReverse = false;
+    // The drawing grid's unit (w:drawingGridHorizontalSpacing, else w:drawingGridVerticalSpacing), in twentieths of a point, kept between kMinGridTwips and kMostGridTwips (a real file's is 120 to 720); 0: the part says none.
+    int gridSpacing = 0;
 };
+constexpr int kMinGridTwips = 20, kMostGridTwips = 14400;   // 1 point and 720 points
 CompatOptions readCompatOptions(const QByteArray &settings);
 
 // Reads a .docx (or .docm, .dotx) package. False, with a message, if it isn't a word processing document or is damaged beyond reading.

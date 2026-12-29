@@ -1026,6 +1026,15 @@ bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
             const QRegularExpressionMatch m = sheets.match(QString::fromLatin1(items));
             if (m.hasMatch() && m.captured(1).toInt() > 0) s += "<w:bookFoldPrintingSheets w:val=\"" + m.captured(1).toUtf8() + "\"/>";
         }
+        // The drawing grid's unit, kept as an item of ours (twentieths of a point; the reading of the settings keeps it in range).
+        {
+            static const QRegularExpression grid(QStringLiteral("JeffOfficeGridSpacing\" config:type=\"int\">(\\d{1,9})<"));
+            const QRegularExpressionMatch m = grid.match(QString::fromLatin1(items));
+            if (m.hasMatch() && m.captured(1).toInt() > 0) {
+                const QByteArray twips = QByteArray::number(m.captured(1).toInt());
+                s += "<w:drawingGridHorizontalSpacing w:val=\"" + twips + "\"/><w:drawingGridVerticalSpacing w:val=\"" + twips + "\"/>";
+            }
+        }
         bool ok = false;
         const qint64 tab = lengthToTwips(m_defaults.value(QStringLiteral("paragraph")).value(QStringLiteral("para:style:tab-stop-distance")), &ok);
         s += "<w:defaultTabStop w:val=\"" + num(ok && tab > 0 ? tab : 720) + "\"/>";

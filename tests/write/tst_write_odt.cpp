@@ -603,6 +603,54 @@ private Q_SLOTS:
         QVERIFY(off && !off->bookFold());
     }
 
+    // The drawing grid's unit is kept in an .odt as an item of ours, comes back, goes on to a .docx and back; a document with no grid gains none, and a hostile number is bounded.
+    void theDrawingGridSpacingSurvivesSavingAsOdtAndOpeningAgain()
+    {
+        QString err;
+        QStringList notes;
+        auto plain = WriteDoc::fromFile(makeOdt(kBody, kAuto), &err);
+        QVERIFY(plain);
+        QCOMPARE(plain->gridSpacing(), 0.0);
+        QVERIFY(!odtPart(plain->toOdt(&err, &notes), QStringLiteral("settings.xml")).contains("JeffOfficeGridSpacing"));
+        plain->setGridSpacing(18);
+        const QByteArray odt = plain->toOdt(&err, &notes);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        QCOMPARE(odtPart(odt, QStringLiteral("settings.xml")).count("JeffOfficeGridSpacing"), 1);
+        auto back = WriteDoc::fromFile(odt, &err);
+        QVERIFY(back);
+        QCOMPARE(back->gridSpacing(), 18.0);
+        // the file's own grid goes through another save, and a change replaces it (one item, not two)
+        auto again = WriteDoc::fromFile(back->toOdt(&err, &notes), &err);
+        QVERIFY(again);
+        QCOMPARE(again->gridSpacing(), 18.0);
+        again->setGridSpacing(24);
+        const QByteArray changed = again->toOdt(&err, &notes);
+        QCOMPARE(odtPart(changed, QStringLiteral("settings.xml")).count("JeffOfficeGridSpacing"), 1);
+        auto third = WriteDoc::fromFile(changed, &err);
+        QVERIFY(third);
+        QCOMPARE(third->gridSpacing(), 24.0);
+        // on to a .docx (both units, horizontal first) and from it to an .odt
+        const QByteArray docx = third->toDocx();
+        auto fromDocx = WriteDoc::fromDocx(docx, &err);
+        QVERIFY(fromDocx);
+        QCOMPARE(fromDocx->gridSpacing(), 24.0);
+        QCOMPARE(odtPart(fromDocx->toOdt(&err, &notes), QStringLiteral("settings.xml")).count("JeffOfficeGridSpacing"), 1);
+        // a hostile number is kept to 720 points
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(odt, parts));
+        QByteArray settings = parts.value(QStringLiteral("settings.xml"));
+        QVERIFY(settings.contains("config:type=\"int\">360<"));
+        settings.replace("config:type=\"int\">360<", "config:type=\"int\">999999999<");
+        parts[QStringLiteral("settings.xml")] = settings;
+        jp::ZipWriter z;
+        z.add(QStringLiteral("mimetype"), parts.value(QStringLiteral("mimetype")), false);
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it)
+            if (it.key() != QLatin1String("mimetype")) z.add(it.key(), it.value(), true);
+        auto big = WriteDoc::fromFile(z.finish(), &err);
+        QVERIFY2(big, qPrintable(err));
+        QCOMPARE(big->gridSpacing(), 720.0);
+    }
+
     void footnotesBelowTheTextSurviveSavingAsOdtAndOpeningAgain()
     {
         QString err;
