@@ -277,6 +277,8 @@ public:
     void setFieldShading(int mode);
     int fieldShading() const { return m_fieldShading; }
     const QVector<ControlMark> &fieldMarks();
+    // The parts everyone may edit, shown (shaded) while no protection holds the rest, so that the person sees what will stay open.
+    const QVector<ControlMark> &partMarks();
     // Edits the footnote whose mark is at the position (a double click on a mark), at the foot of its page; false where there is no mark.
     bool openNoteAt(int position);
     // An endnote is edited where the pages set it, in the text's own story: the caret is in its words (not in a footnote, a header, or a footer).
@@ -1088,6 +1090,7 @@ private:
     QVector<ControlMark> m_controlMarks;
     int m_fieldShading = 0;
     QVector<ControlMark> m_fieldMarks;
+    QVector<ControlMark> m_partMarks;
     QPointer<QTextDocument> m_fieldStory;
     int m_fieldRevision = -1, m_fieldCaret = -1;
     bool m_controlsDirty = true;

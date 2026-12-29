@@ -126,7 +126,7 @@ void paintCellFound(QPainter *p, const flow::MaterializedPage &page, const PageD
 }
 
 // The fields of the text of the page shaded light gray (Options > Display > Field shading), as the content controls' boxes are.
-void paintFieldShading(QPainter *p, flow::MaterializedPage &page, LayoutCache *layouts, const RenderOptions &opt, const PageDrawing &d)
+void paintFieldShading(QPainter *p, flow::MaterializedPage &page, LayoutCache *layouts, const RenderOptions &opt, const QVector<ControlMark> &marks, const QColor &color)
 {
     const QString bodyId = bodyStoryId(page);
     const Story *body = bodyId.isEmpty() ? nullptr : page.doc->story(bodyId);
@@ -139,13 +139,13 @@ void paintFieldShading(QPainter *p, flow::MaterializedPage &page, LayoutCache *l
         const LayoutCache::FrameLayout fl = layouts->textFrame(*page.doc, *box, page.number, opt);
         if (!fl.layout || fl.frame < 0) continue;
         p->save();
-        for (const ControlMark &mark : *d.fields) {
+        for (const ControlMark &mark : marks) {
             if (mark.from >= page.storyFrom + length) break;
             const int from = std::max(0, mark.from - page.storyFrom), to = std::min(length, mark.to + 1 - page.storyFrom);
             if (to <= from) continue;
             for (const QRectF &r : fl.layout->rangeRects(fl.frame, from, to)) {
                 const QRectF at = box->textTransform().mapRect(r);
-                if (at.width() >= 1.5) p->fillRect(at, QColor(0, 0, 0, 30));
+                if (at.width() >= 1.5) p->fillRect(at, color);
             }
         }
         p->restore();
@@ -426,7 +426,8 @@ void paintPage(QPainter *p, flow::MaterializedPage &page, LayoutCache *layouts, 
     }
     Renderer::paintPage(p, ctx, 0);
     if (d.controls && !d.output && !d.controls->isEmpty()) paintControlMarks(p, page, layouts, ctx.opt, d);
-    if (d.fields && !d.output && !d.fields->isEmpty()) paintFieldShading(p, page, layouts, ctx.opt, d);
+    if (d.fields && !d.output && !d.fields->isEmpty()) paintFieldShading(p, page, layouts, ctx.opt, *d.fields, QColor(0, 0, 0, 30));
+    if (d.parts && !d.output && !d.parts->isEmpty()) paintFieldShading(p, page, layouts, ctx.opt, *d.parts, QColor(40, 170, 90, 45));
     if (!d.output && (d.markKinds & tp::special::Anchor) && d.marks && !d.editedStory) paintAnchorMarks(p, page, layouts, ctx.opt);
     flow::TablePaint tables;
     tables.output = d.textOutput;

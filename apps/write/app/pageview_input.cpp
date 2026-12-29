@@ -2639,6 +2639,15 @@ const write::PermRanges &PageView::permRanges() const
     return m_perm.ranges;
 }
 
+const QVector<ControlMark> &PageView::partMarks()
+{
+    m_partMarks.clear();
+    if (!m_doc || m_partsOpen) return m_partMarks;
+    for (const write::PermPart &p : permRanges().open)
+        if (p.to > p.from && m_partMarks.size() < 20000) m_partMarks.push_back({p.from, p.to - 1, false, false, QString()});
+    return m_partMarks;
+}
+
 bool PageView::inOpenPart(int from, int to) const
 {
     return m_partsOpen && m_doc && write::permRangeOpen(permRanges(), from, to);
