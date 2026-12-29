@@ -574,6 +574,26 @@ private Q_SLOTS:
         e.take();
     }
 
+    // A story too long to lay out in columns on every key is set across the whole width instead: in one column, and with every word kept.
+    void aStoryPastTheLimitIsSetInOneColumnWithAllItsWords()
+    {
+        QWidget host;
+        host.resize(1000, 400);
+        const QRect frame(10, 10, 600, 300);
+        const ShapeTextLook look = columnLook(3);
+        QString text;
+        while (text.size() < 30000) text += QStringLiteral("abc defgh ij klmnop qrs tuvwxyz ");
+        ShapeTextEdit e(&host);
+        e.begin(columnStory(text), frame, look);
+        QCOMPARE(e.columnsInUse(), 1);
+        QCOMPARE(e.snapshot()->toPlainText(), text);
+        e.take();
+        // (A short one, in the same box, is in its columns.)
+        e.begin(columnStory(text.left(3000)), frame, look);
+        QCOMPARE(e.columnsInUse(), 3);
+        e.take();
+    }
+
     // Ordinary words (several to a line): the editor breaks its lines where the page does, in a box of one column and in one of two. Each column's room holds three and a half
     // words, so that no line is a near thing, and the insets are wide: the room is much narrower than the box.
     void ordinaryWordsBreakWhereThePageBreaks_data()

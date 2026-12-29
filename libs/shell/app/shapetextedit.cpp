@@ -76,6 +76,7 @@ constexpr int kOwnLineType = QTextFormat::UserProperty + 0x2a2;
 // 12 ms of every key, 8 ms more than Qt's own lines). Real shape paragraphs are a few hundred characters; a full page of text is about 3,000 in all.
 constexpr int kMaxPitchedParagraph = 4000;
 // The most letters of a story that are laid out in columns as the page does (real boxes hold a few thousand at the most; a longer story is set in one column while it is typed in).
+// A key in a story of 19,990 letters in three columns took 12 to 35 ms (a build with debug symbols, the story's start); that is under the 50 ms a key may take, so the limit stays.
 constexpr int kMaxColumnedLetters = 20000;
 
 // Every size a story holds (its default font, each run's, and each paragraph's end mark: what typing in an empty paragraph takes), changed by `map`. The places are collected first, and
