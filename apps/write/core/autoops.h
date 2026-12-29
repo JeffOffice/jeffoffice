@@ -6,6 +6,7 @@
 #include "text/autocorrect.h"
 
 #include <QString>
+#include <functional>
 #include <QTextCursor>
 
 namespace jp::write {
@@ -25,6 +26,8 @@ struct AutoOptions {
     bool quotes = true;    // straight quotes made curly
     bool format = true;    // dashes, fractions, ordinals, lists, *bold*, _underline_, and lines (AutoFormat)
     bool links = true;     // web and email addresses made links
+    // Asked of each range an automatic change would rewrite (the word or marks reached back to, not only the caret); true leaves that change out (a document protected so that only parts may be edited).
+    std::function<bool(int from, int to)> blocked;
     AutoFix *record = nullptr;   // where to note the AutoCorrect change of the word typed, if there is one (it is made empty first)
 };
 
