@@ -156,6 +156,16 @@ std::unique_ptr<WriteWindow> windowOn(const QByteArray &body, const QByteArray &
     return w;
 }
 
+// Closes every other window of the program (the commands under test open new ones, which the program owns), so none is left to work on in a later test.
+void closeWindowsBut(const QWidget *keep)
+{
+    const QList<QWidget *> all = QApplication::topLevelWidgets();
+    for (QWidget *t : all)
+        if (t != keep && qobject_cast<WriteWindow *>(t)) t->close();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCoreApplication::processEvents();
+}
+
 void caretAt(PageView *view, int position, int anchor = -1)
 {
     QTextCursor c(view->document()->story());
@@ -3071,6 +3081,11 @@ private Q_SLOTS:
                                 para(run("gamma delta"));
         auto w = windowOn(body, kFormsProtection);
         QVERIFY(w);
+        // (Some commands open windows of their own: they are closed however the test ends.)
+        struct Tidy {
+            const QWidget *keep;
+            ~Tidy() { closeWindowsBut(keep); }
+        } tidy{w.get()};
         bool accept = false;
         int answered = 0, answeredNow = 0, seen = 0;
         QTimer closer;
@@ -3402,6 +3417,9 @@ private Q_SLOTS:
             m->findChild<QLineEdit *>(QStringLiteral("fieldCode"))->setText(hostile[stage++].first);
             m->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
         });
+        // (What earlier tests left to do is done first: the counts are the box's own.)
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QCoreApplication::processEvents();
         timer.start();
         resetStoryScansForTest();
         resetFieldWorkForTest();
