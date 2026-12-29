@@ -401,6 +401,16 @@ QByteArray inlineShapeRecords(const QByteArray &sp, const QByteArray &anchor)
 const QVector<Prop> kSideLines = {{0x0540, 0x08000000}, {0x0542, 0x08000007}, {0x0580, 0x08000000}, {0x0582, 0x08000007},
                                   {0x05c0, 0x08000000}, {0x05c2, 0x08000007}, {0x0600, 0x08000000}, {0x0602, 0x08000007},
                                   {0x0640, 0x08000000}, {0x0642, 0x08000007}};
+
+// The columns of a text box, or of a rectangle with words: their number, given only where there is more than one, and the space between them (EMU), which a box with one column has too.
+constexpr int kMostColumns = 63;
+constexpr quint32 kColumnGap = 73152;
+template <class T> quint32 columnGap(const T &item) { return item.columns > 1 ? quint32(emu(std::clamp(item.columnGap, 0.0, 720.0))) : kColumnGap; }
+template <class T> QVector<Prop> columnProps(const T &item)
+{
+    if (item.columns <= 1) return {};
+    return {{0x008c, quint32(std::min(item.columns, kMostColumns))}, {0x008d, columnGap(item)}};
+}
 const QVector<Prop> kShadowFlags = {{0x0295, 0}, {0x0296, 0}, {0x0297, 0}, {0x0298, 0}, {0x0299, 0}, {0x029a, 0}};
 
 quint32 bgr(const QColor &c) { return quint32(c.red()) | (quint32(c.green()) << 8) | (quint32(c.blue()) << 16); }
@@ -882,7 +892,7 @@ private:
     // order) for the frame layout section, MCLD.
     // A vertical box's text runs along its height: its frame is recorded
     // turned a quarter turn, as Publisher records a spine.
-    struct Frame { QRectF r; QMarginsF m; bool cell = false; bool vertical = false; bool divided = false; };
+    struct Frame { QRectF r; QMarginsF m; bool cell = false; bool vertical = false; bool divided = false; quint32 columnGap = kColumnGap; };
     QVector<QVector<Frame>> m_frames;
     QVector<int> m_tableTextIds;
     QSet<int> m_notHyphenated;   // stories without automatic hyphenation
@@ -906,7 +916,7 @@ private:
     QByteArray m_text;
     QVector<Run> m_charRuns, m_paraRuns;
     bool m_droppedHighlight = false;   // some text has a highlight color, which .pub has no place for
-    int m_droppedBodyOptions = 0;      // boxes and shapes whose words sit in columns, don't break at the sides, are centered as a block, or make the shape fit them: .pub has no place for these
+    int m_droppedBodyOptions = 0;      // boxes and shapes whose words don't break at the sides, are centered as a block, or make the shape fit them
     QVector<quint32> m_storyLengths;
     QVector<int> m_textIds;
     // Text boxes: text id, place in its chain of linked boxes, sequence number.
@@ -1777,7 +1787,7 @@ QByteArray PubWriter::write(QStringList *skipped)
             for (const TextItem *box = t; box && !seen.contains(box->id);) {
                 seen.insert(box->id);
                 chainPos[box->id] = qMakePair(tid, int(frames.size()));
-                frames << Frame{box->rect, box->insets, false, box->vertical};
+                frames << Frame{box->rect, box->insets, false, box->vertical, false, columnGap(*box)};
                 Item *nx = box->nextId.isEmpty() ? nullptr : m_doc.item(box->nextId);
                 box = nx && nx->type() == ItemType::Text ? static_cast<const TextItem *>(nx) : nullptr;
             }
@@ -1842,7 +1852,7 @@ QByteArray PubWriter::write(QStringList *skipped)
                     ++skippedCount;
                     return;
                 }
-                if (t->columns > 1 || t->noWrap || t->centerBlock) ++m_droppedBodyOptions;
+                if (t->noWrap || t->centerBlock) ++m_droppedBodyOptions;
                 const quint32 seq = next++;
                 const int tid = pos->first;
                 m_textShapes << TextShape{tid, pos->second, seq};
@@ -1869,9 +1879,9 @@ QByteArray PubWriter::write(QStringList *skipped)
                 strokeProps(opt, t->stroke);
                 shadowProps(opt, t->fx.shadow);
                 rotationProp(opt, t);
-                QVector<Prop> topt = {{0x008d, 73152}, {0x017f, 0x00400040}, {0x01ff, t->stroke.inset ? 0x00400040u : 0x00400000u}, {0x057f, 0x00080000},
+                QVector<Prop> topt = {{0x008d, kColumnGap}, {0x017f, 0x00400040}, {0x01ff, t->stroke.inset ? 0x00400040u : 0x00400000u}, {0x057f, 0x00080000},
                                       {0x05bf, 0x00080000}, {0x05ff, 0x00080000}, {0x063f, 0x00080000}, {0x06ff, 0x00020002}};
-                topt << kSideLines << kShadowFlags;
+                topt << kSideLines << kShadowFlags << columnProps(*t);
                 tertiaryFillProps(topt, t->fill);
                 wrapProps(opt, t);
                 QByteArray sp = spRecord(202, 0x0a00, t) + escherProps(0xf00b, opt) + escherProps(0xf122, topt) + anchor(r);
@@ -1963,7 +1973,8 @@ QByteArray PubWriter::write(QStringList *skipped)
                     const double share = std::clamp(adj[0] * std::min(s->rect.width(), s->rect.height()) / std::max(1e-6, s->rect.width()), 0.0, 1.0);
                     if (std::abs(share * 21600 - 5400) > 0.5) opt << Prop{0x0147, quint32(std::lround(share * 21600))};
                 }
-                if (hasText && (s->columns > 1 || s->noWrap || s->centerBlock || s->growsBox)) ++m_droppedBodyOptions;
+                // (Words that go in a box over the shape: the box counts the first two.)
+                if ((hasText && (s->noWrap || s->centerBlock)) || (holdsText && s->growsBox)) ++m_droppedBodyOptions;
                 if (hasText) {
                     // Margins from the frame to JeffPub's text area.
                     QRectF tr = s->customPath.isEmpty() ? shapeTextRect(s->shape, s->rect.size(), s->adj) : QRectF(QPointF(), s->rect.size());
@@ -1977,11 +1988,12 @@ QByteArray PubWriter::write(QStringList *skipped)
                     opt << Prop{0x0080, quint32(stx->first)};
                     // (Turned words: text flow 1 down, 2 up, as a text box's.)
                     if (s->vertical) opt << Prop{0x0088, s->turnedBack ? quint32(2) : quint32(1)};
-                    m_frames[stx->second][0] = Frame{frame, m, false};
+                    m_frames[stx->second][0] = Frame{frame, m, false, false, false, columnGap(*s)};
                     m_textShapes << TextShape{stx->first, 0, seq};
                 }
                 QVector<Prop> topt = {{0x01ff, s->stroke.inset ? 0x00400040u : 0x00400000u}, {0x06ff, 0x00020002}};
                 topt << kSideLines << kShadowFlags;
+                if (hasText) topt << columnProps(*s);
                 if (!open) tertiaryFillProps(topt, s->fill);
                 wrapProps(opt, s);
                 QByteArray sp = spRecord(quint16(st), 0x0a00, s) + escherProps(0xf00b, opt) + escherProps(0xf122, topt) + anchor(box);
@@ -2007,6 +2019,10 @@ QByteArray PubWriter::write(QStringList *skipped)
                     const double d = s->stroke.textShift();
                     tb->insets = s->insets + QMarginsF(d, d, d, d);
                     tb->valign = s->valign;
+                    tb->columns = s->columns;
+                    tb->columnGap = s->columnGap;
+                    tb->noWrap = s->noWrap;
+                    tb->centerBlock = s->centerBlock;
                     // (Words that run turned are a text box's turned words in the file: the box is the text area, so it is the box that is turned.)
                     tb->vertical = s->vertical;
                     tb->turnedBack = s->turnedBack;
@@ -2014,7 +2030,7 @@ QByteArray PubWriter::write(QStringList *skipped)
                     tb->stroke = Stroke::none();
                     tb->wrap = s->wrap;
                     chainPos[tb->id] = qMakePair(stx->first, 0);
-                    m_frames[stx->second][0] = Frame{tb->rect, tb->insets, false};
+                    m_frames[stx->second][0] = Frame{tb->rect, tb->insets, false, false, false, columnGap(*tb)};
                     visit(tb);
                 }
                 return;
@@ -2512,7 +2528,7 @@ QByteArray PubWriter::write(QStringList *skipped)
     if (skipped && chartPictures) *skipped << QCoreApplication::translate("Export", "charts were saved as pictures, so their data can't be edited in a .pub file");
     if (skipped && equationsAsPictures) *skipped << QCoreApplication::translate("Export", "equations were saved to .pub as pictures, because .pub has no equations");
     if (skipped && m_droppedBodyOptions)
-        *skipped << QCoreApplication::translate("Export", "text boxes and shapes whose words sit in columns, don't break at the sides, are centered as a block, or make the shape fit them couldn't be saved to .pub");
+        *skipped << QCoreApplication::translate("Export", "text boxes and shapes whose words don't break at the sides, are centered as a block, or make the shape fit them couldn't be saved to .pub");
     if (skipped && m_droppedHighlight) *skipped << QCoreApplication::translate("Export", "text highlight colors couldn't be saved to .pub");
     if (skipped && droppedCells) *skipped << QCoreApplication::translate("Export", "%n table cell(s) couldn't be saved to .pub", nullptr, droppedCells);
     if (skipped && droppedHalves)
@@ -3077,7 +3093,7 @@ QByteArray PubWriter::write(QStringList *skipped)
                                         u32(0x04, quint32(emu(f.r.width())), 0x22), u32(0x05, quint32(emu(f.r.height())), 0x22),
                                         u32(0x06, quint32(emu(f.m.top())), 0x22), u32(0x07, quint32(emu(f.m.left())), 0x22),
                                         u32(0x08, quint32(emu(f.m.bottom())), 0x22), u32(0x09, quint32(emu(f.m.right())), 0x22),
-                                        u32(0x0a, f.cell ? 0 : 82676, 0x22), u16(0x0b, 0, 0x1a), u32(0x0d, f.cell && f.vertical ? 2700 : 0, 0x22), u32(0x11, 0, 0x22),
+                                        u32(0x0a, f.cell ? 0 : f.columnGap + 9524, 0x22), u16(0x0b, 0, 0x1a), u32(0x0d, f.cell && f.vertical ? 2700 : 0, 0x22), u32(0x11, 0, 0x22),
                                         u32(0x12, f.cell && !f.divided ? 219456000 : 0, 0x22), u16(0x13, 255, 0x12), flag(0x14, 0x0a), u32(0x15, f.cell && f.vertical ? 2 : 1, 0x22),
                                         u32(0x16, f.cell ? 0 : 9525, 0x22), u32(0x18, 0, 0x22), flag(0x1a, 0x02),
                                         rec(0x1d, {u32(0x00, 0xfffffffcu, 0x22)}, 0x8a)});

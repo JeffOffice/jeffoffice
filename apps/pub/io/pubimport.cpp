@@ -445,8 +445,9 @@ public:
         t->insets = QMarginsF(toPt(p["fo:padding-left"]), toPt(p["fo:padding-top"]), toPt(p["fo:padding-right"]), toPt(p["fo:padding-bottom"]));
         const QString va = str(p["draw:textarea-vertical-align"]);
         t->valign = va == "middle" ? VAlign::Middle : va == "bottom" ? VAlign::Bottom : VAlign::Top;
-        if (p["fo:column-count"]) t->columns = std::max(1, p["fo:column-count"]->getInt());
-        if (p["fo:column-gap"]) t->columnGap = toPt(p["fo:column-gap"]);
+        if (p["fo:column-count"]) t->columns = std::clamp(p["fo:column-count"]->getInt(), 1, 63);   // (a damaged file can ask for any number)
+        if (p["fo:column-gap"]) t->columnGap = std::clamp(toPt(p["fo:column-gap"]), 0.0, 720.0);   // the writer's limit too
+        else if (t->columns > 1) t->columnGap = 0;   // (none is given for columns that touch)
         // Text direction: 1 and 3 run top to bottom (turned 90 degrees clockwise),
         // 2 bottom to top (turned 270 degrees: the same as 90 turned a further 180 about the center).
         if (p["jp:text-flow"]) {
