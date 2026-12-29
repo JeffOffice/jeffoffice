@@ -543,7 +543,7 @@ void ShapeTextEdit::planColumns(int columnWidth, double availHeight)
         cut.column = column;
         cut.top = top;
         cut.dx = column * m_columnPitch;
-        cut.dy = li.baseline * k - (top + ql.ascent());
+        cut.dy = std::round(li.baseline * k - (top + ql.ascent()));   // (a column's lines are on whole pixels, as Qt puts a line)
         if (!m_cuts.isEmpty() && cut.top <= m_cuts.last().top) continue;
         m_cuts << cut;
         last = column;
@@ -1038,13 +1038,13 @@ bool ShapeTextEdit::turnedViewportEvent(QEvent *e)
         }
         if (!m_cuts.isEmpty()) {
             // (Each column is the story's lines from its first to just before the next column's, moved to where the page has them; the last goes on as far as the words do.)
-            const QTransform whole = p.transform();
             for (int i = 0; i < m_cuts.size(); ++i) {
-                p.setTransform(whole);
+                p.save();
                 p.translate(m_cuts[i].dx, m_cuts[i].dy);
                 const double from = i == 0 ? -1e7 : m_cuts[i].top, to = i + 1 < m_cuts.size() ? m_cuts[i + 1].top : 1e7;
                 p.setClipRect(QRectF(-1e7, from, 2e7, to - from), Qt::IntersectClip);
                 m_story->documentLayout()->draw(&p, ctx);
+                p.restore();
             }
             return true;
         }
