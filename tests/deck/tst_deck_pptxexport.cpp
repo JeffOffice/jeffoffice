@@ -1390,6 +1390,122 @@ private Q_SLOTS:
         }
     }
 
+    // A level that is numbered in the file has its scheme and first number read, shown (the first number of its paragraphs, counted per run of paragraphs of the level), and kept in the file; a
+    // bullet character set on it replaces the number, and a level with a picture bullet is kept as it is.
+    void aNumberedLevelIsReadShownAndKeptAndABulletReplacesIt()
+    {
+        QString err;
+        const QByteArray file = fileWithPlainNotes(styleOfLevelOne("<a:buFont typeface=\"+mj-lt\"/><a:buAutoNum type=\"romanLcPeriod\" startAt=\"3\"/><a:defRPr sz=\"1400\"/>"), &err);
+        QVERIFY2(!file.isEmpty(), qPrintable(err));
+        auto d = deck::importPresentation(file, &err);
+        QVERIFY2(d, qPrintable(err));
+        const deck::NotesMaster m = deck::notesMasterOf(*d, QSizeF(540, 720));
+        QVERIFY(!m.levels.isEmpty());
+        QCOMPARE(m.levels[0].numbering, QStringLiteral("romanLcPeriod"));
+        QCOMPARE(m.levels[0].numberStart, 3);
+        QVERIFY(m.levels[0].bullet.isEmpty());
+        QCOMPARE(deck::shownMarker(m.levels[0]), QStringLiteral("iii."));
+        // notes made here at the level, counted per run of its paragraphs: two, a paragraph of the next level, then another of the first
+        auto &page = *d->pages[0];
+        page.notesStoryId = d->createStory();
+        QTextDocument *story = d->storyDoc(page.notesStoryId);
+        QTextCursor c(story);
+        c.insertText(QStringLiteral("a"));
+        for (int level : {0, 1, 0}) {
+            c.insertBlock();
+            QTextBlockFormat bf;
+            bf.setProperty(jp::tp::ListLevel, level);
+            c.setBlockFormat(bf);
+            c.insertText(QStringLiteral("b"));
+        }
+        deck::NotesMaster none = m;
+        none.levels.clear();
+        deck::setNotesMaster(*d, none);
+        deck::carryNotesStyles(*d, none, m);
+        QVector<QString> marks;
+        for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) marks << (b.textList() ? jp::listMarkerText(b) : QString());
+        QCOMPARE(marks.size(), 4);
+        QCOMPARE(marks[0], QStringLiteral("iii."));
+        QCOMPARE(marks[1], QStringLiteral("iv."));
+        QVERIFY(marks[2].isEmpty());
+        QCOMPARE(marks[3], QStringLiteral("iii."));   // (a new run starts again)
+        QVERIFY(story->findBlockByNumber(0).textList() == story->findBlockByNumber(1).textList());
+        QVERIFY(story->findBlockByNumber(1).textList() != story->findBlockByNumber(3).textList());
+        // kept in the file as it was, with the level left alone
+        deck::setNotesMaster(*d, m);
+        Exported e;
+        QString why;
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err), &e, &why), qPrintable(why));
+        const QString same = QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")));
+        QVERIFY2(same.contains(QLatin1String("<a:buAutoNum type=\"romanLcPeriod\" startAt=\"3\"/>")), qPrintable(same.left(1500)));
+        // a bullet character replaces the number in the level and in the file
+        deck::NotesMaster bulleted = m;
+        bulleted.levels[0].numbering.clear();
+        bulleted.levels[0].numberStart = 1;
+        bulleted.levels[0].bullet = QString::fromUtf8("✓");
+        deck::setNotesMaster(*d, bulleted);
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err), &e, &why), qPrintable(why));
+        const QString replaced = QString::fromUtf8(e.zip.value(QStringLiteral("ppt/notesMasters/notesMaster1.xml")));
+        QVERIFY2(replaced.contains(QString::fromUtf8("<a:buChar char=\"✓\"/>")) && !replaced.contains(QLatin1String("buAutoNum")), qPrintable(replaced.left(1500)));
+        // a level numbered in a deck of our own (no file kept) is written with its number
+        auto own = deck::newPresentation();
+        deck::NotesMaster ownMaster = deck::notesMasterOf(*own, QSizeF(540, 720));
+        ownMaster.custom = true;
+        ownMaster.levels = {m.levels[0]};
+        deck::setNotesMaster(*own, ownMaster);
+        auto ownBack = deck::importPresentation(deck::exportPresentation(*own, &err), &err);
+        QVERIFY2(ownBack, qPrintable(err));
+        QCOMPARE(deck::notesMasterOf(*ownBack, QSizeF(540, 720)).levels.value(0).numbering, QStringLiteral("romanLcPeriod"));
+        QCOMPARE(deck::notesMasterOf(*ownBack, QSizeF(540, 720)).levels.value(0).numberStart, 3);
+    }
+
+    // A picture bullet of a level is known to be there and stays in the file as it is when another level changes (the picture is not drawn).
+    void aPictureBulletOfALevelStaysInTheFile()
+    {
+        QString err;
+        auto base = deck::newPresentation();
+        const QByteArray plain = deck::exportPresentation(*base, &err);
+        QByteArray style = "<p:notesStyle>";
+        for (int i = 0; i < 2; ++i)
+            style += "<a:lvl" + QByteArray::number(i + 1) + "pPr marL=\"" + QByteArray::number(342900 * i) + "\"><a:buFont typeface=\"Arial\"/>" + (i == 0 ? QByteArray("<a:buBlip><a:blip r:embed=\"rId9\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"/></a:buBlip>") : QByteArray("<a:buNone/>")) + "<a:defRPr sz=\"1200\"/></a:lvl" + QByteArray::number(i + 1) + "pPr>";
+        // (the picture is a part the notes master links to, as a file has it)
+        QMap<QString, QByteArray> parts;
+        QVERIFY(readZip(fileWithNotesStyle(style + "</p:notesStyle>", &err, plain), parts));
+        QImage image(4, 4, QImage::Format_ARGB32);
+        image.fill(Qt::red);
+        QByteArray png;
+        QBuffer buffer(&png);
+        buffer.open(QIODevice::WriteOnly);
+        QVERIFY(image.save(&buffer, "PNG"));
+        const QString relsName = QStringLiteral("ppt/notesMasters/_rels/notesMaster1.xml.rels");
+        QVERIFY(parts.contains(relsName));
+        parts[relsName].replace("</Relationships>", "<Relationship Id=\"rId9\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"../media/bullet1.png\"/></Relationships>");
+        parts[QStringLiteral("ppt/media/bullet1.png")] = png;
+        if (!parts[QStringLiteral("[Content_Types].xml")].contains("Extension=\"png\""))
+            parts[QStringLiteral("[Content_Types].xml")].replace("</Types>", "<Default Extension=\"png\" ContentType=\"image/png\"/></Types>");
+        ZipWriter zip;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it) zip.add(it.key(), it.value(), true);
+        const QByteArray file = zip.finish();
+        QVector<deck::NotesLevel> levels;
+        const QStringList same = savedNotesMaster(file, nullptr, &err, &levels);
+        QVERIFY2(!levels.isEmpty() && levels[0].pictureBullet && levels[0].numbering.isEmpty() && levels[0].bullet.isEmpty(), qPrintable(err));
+        const QStringList edited = savedNotesMaster(file, [](deck::NotesMaster *m) { m->levels.resize(2); m->levels[1].size = 22; }, &err);
+        QVERIFY(!same.isEmpty() && same.size() == edited.size());
+        int differ = 0;
+        for (int i = 0; i < same.size(); ++i) differ += same[i] != edited[i];
+        QCOMPARE(differ, 1);   // (the size of level 2 only)
+        QVERIFY(edited.join(QLatin1Char('\n')).contains(QLatin1String("buBlip")));
+        // (and the picture is still the file's: it is saved with the master)
+        auto d = deck::importPresentation(file, &err);
+        QVERIFY2(d, qPrintable(err));
+        Exported e;
+        QString why;
+        QVERIFY2(unpack(deck::exportPresentation(*d, &err), &e, &why), qPrintable(why));
+        const QStringList pictures = relationshipTargets(e, QStringLiteral("/ppt/notesMasters/notesMaster1.xml"), QStringLiteral("/image"));
+        QCOMPARE(pictures.size(), 1);
+        QCOMPARE(e.pkg.part(pictures[0]), png);
+    }
+
     // A note read from a file takes the notes master's new style where its look came from the master: the file's own style is in the note's runs, and a change of a level reaches them.
     void aNoteReadFromAFileTakesAChangedNotesMasterStyle_data()
     {

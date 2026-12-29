@@ -79,6 +79,8 @@ public:
     // The level (0 is the first) of the notes master's text styles the person picked in the notes place of the Notes Master view, or -1: the font, size, color, and indent commands change its style.
     int selectedLevel() const { return m_mode == Mode::NotesMaster ? m_level : -1; }
     void selectLevel(int level);
+    // The sample words of a level as the view draws them: its mark (a bullet, or the first number) and which kind of mark it has, in words when it is a number or a picture.
+    QString levelWords(int level) const;
     QRectF levelRect(int level) const;   // the row the level's sample words are drawn in (in the viewport)
     void setNotesLevelStyle(int level, const deck::NotesLevel &style);   // the notes master's text style of an outline level (0 is the first), one step
     void setHandoutCount(int perPage);

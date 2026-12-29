@@ -1056,6 +1056,15 @@ QVector<NotesLevel> readNotesLevels(const QDomElement &root, const office::Theme
             const QString font = office::attr(aChild(lvl, "buFont"), QStringLiteral("typeface"));
             l.bullet = ch;
             if (!font.isEmpty() && font != QLatin1String("Arial") && !font.startsWith(QLatin1Char('+'))) l.bulletFont = font.left(255);   // (Arial is what a level has with no font of its own)
+        } else if (aChild(lvl, "buNone").isNull()) {
+            // (an automatic number: its scheme and first number; a picture bullet is only known to be there, the file's own stays as it is)
+            if (const QDomElement num = aChild(lvl, "buAutoNum"); !num.isNull()) {
+                const QString type = office::attr(num, QStringLiteral("type"));
+                l.numbering = (type.isEmpty() ? QStringLiteral("arabicPeriod") : type).left(kNotesNumberingLength);
+                l.numberStart = int(std::clamp<qint64>(office::parseInt(office::attr(num, QStringLiteral("startAt")), 1), 1, 32767));
+            } else if (!aChild(lvl, "buBlip").isNull()) {
+                l.pictureBullet = true;
+            }
         }
         out.append(l);
     }

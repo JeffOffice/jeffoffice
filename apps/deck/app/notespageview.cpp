@@ -555,7 +555,7 @@ void NotesPageView::paintMaster(QPainter &p)
                     p.setFont(f);
                     p.setPen(deck::shownColor(st).isValid() ? deck::shownColor(st) : label);
                     const double indent = (st.indent >= 0 ? st.indent : 36.0 * i) * scale();
-                    p.drawText(row.adjusted(4 + indent, 0, -4, 0), Qt::AlignLeft | Qt::AlignVCenter, QFontMetricsF(f).elidedText(tr("Level %1 text").arg(i + 1), Qt::ElideRight, std::max(0.0, row.width() - 8 - indent)));
+                    p.drawText(row.adjusted(4 + indent, 0, -4, 0), Qt::AlignLeft | Qt::AlignVCenter, QFontMetricsF(f).elidedText(levelWords(i), Qt::ElideRight, std::max(0.0, row.width() - 8 - indent)));
                 }
                 p.setFont(font);
             }
@@ -720,6 +720,15 @@ void NotesPageView::selectLevel(int level)
     if (m_level >= 0) m_selected = int(deck::NotesPart::Body);
     viewport()->update();
     Q_EMIT levelPicked();
+}
+
+QString NotesPageView::levelWords(int level) const
+{
+    const deck::NotesMaster m = notesNow();
+    const deck::NotesLevel st = level < m.levels.size() ? m.levels[level] : deck::NotesLevel();
+    const QString words = !st.numbering.isEmpty() ? tr("Level %1 text, numbered list").arg(level + 1) : st.pictureBullet ? tr("Level %1 text, picture bullet").arg(level + 1) : tr("Level %1 text").arg(level + 1);
+    const QString marker = deck::shownMarker(st);
+    return marker.isEmpty() ? words : marker + QLatin1Char(' ') + words;
 }
 
 QRectF NotesPageView::levelRect(int level) const
