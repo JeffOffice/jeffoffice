@@ -105,7 +105,11 @@ QString makeOpenPart(WriteDoc &doc, QTextCursor &c)
     QTextDocument *d = c.document();
     if (d != doc.story()) return QCoreApplication::translate("jp::write::PermMake", "Only text in the main body can be left open, not a header, a footer, a note, or a text box.");
     if (!c.hasSelection()) return QCoreApplication::translate("jp::write::PermMake", "Select the text to leave open first.");
-    const int from = c.selectionStart(), to = c.selectionEnd();
+    const int from = c.selectionStart(), selectedTo = c.selectionEnd();
+    // A selection that takes in a paragraph break (a triple click, Shift+Down) ends at the start of the next paragraph or cell: the part ends with the text of the last paragraph selected instead.
+    const QTextBlock endBlock = d->findBlock(selectedTo);
+    const int to = selectedTo > from && endBlock.isValid() && endBlock.position() == selectedTo ? selectedTo - 1 : selectedTo;
+    if (to <= from) return QCoreApplication::translate("jp::write::PermMake", "Select the text to leave open first.");
     const Found found = scan(d);
     const PermRanges ranges = permRangesOf(d);
     if (ranges.tooMany || found.marks.size() > kMostPermMarks - 2 || found.most > 2000000000) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
@@ -119,7 +123,7 @@ QString makeOpenPart(WriteDoc &doc, QTextCursor &c)
     for (QTextBlock b = d->findBlock(from); b.isValid() && b.position() < to; b = b.next())
         if (isLocked(b)) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
     QTextCursor body = c;
-    if (!intoBody(body) || body.selectionStart() != from || body.selectionEnd() != to || formStructureCut(d, from, to)) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
+    if (!intoBody(body) || body.selectionStart() != from || body.selectionEnd() != selectedTo || formStructureCut(d, from, to)) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
     qint64 id = found.most;
     for (const int k : allCommentIds(doc)) id = std::max(id, qint64(k));
     ++id;
