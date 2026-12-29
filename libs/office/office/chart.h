@@ -420,8 +420,9 @@ qint64 chartSvgsMadeForTest();
 // leaves the usual. The picture is the same however they are set.
 QByteArray chartSvgTuned(const Chart &chart, const QSizeF &size, int separateLines, int segmentsPerPath, int separateMarkers = -1);
 
-// A number as a number format code shows it ("0.0%", "#,##0", "$#,##0.00;($#,##0.00)",
-// "mmm-yy"...); "General", or no code, shows it as short as it can be.
+// A number as a cell of that format code shows it ("0.0%", "#,##0", "$#,##0.00;($#,##0.00)",
+// "mmm-yy"...: calc/numfmt.h); "General", or no code, shows it as short as it can be, and so
+// does a code that can't show the number (a date before the first day).
 QString formatChartNumber(double value, const QString &formatCode);
 
 } // namespace jp::office
