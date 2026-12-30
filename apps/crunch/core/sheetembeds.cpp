@@ -7,6 +7,7 @@
 
 #include <QBuffer>
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QImageReader>
 #include <QPainter>
 
@@ -77,10 +78,25 @@ QImage SheetEmbeds::previewImage(const QByteArray &png)
     return jp::readPictureWithinLimits(reader);
 }
 
+std::shared_ptr<const QImage> SheetEmbeds::pictureOf(const ole::EmbeddedObject &object, Pictures *pictures)
+{
+    const bool png = !object.previewPng.isEmpty();
+    const QByteArray &bytes = png ? object.previewPng : object.otherPicture;
+    if (bytes.isEmpty()) return std::make_shared<const QImage>();
+    // (the kind is part of the key: the same bytes read as another kind are another picture, or none)
+    const QByteArray key = (png ? QByteArrayLiteral("preview") : object.otherPictureExt.toUtf8()) + ':' + QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
+    if (std::shared_ptr<const QImage> have = pictures->value(key).lock()) return have;
+    pictures->removeIf([](const Pictures::iterator &it) { return it.value().expired(); });   // (the names of pictures that are gone do not pile up)
+    auto made = std::make_shared<const QImage>(png ? previewImage(bytes) : otherPictureImage(bytes, object.otherPictureExt));
+    pictures->insert(key, made);
+    return made;
+}
+
 void SheetEmbeds::open(const std::shared_ptr<Workbook> &book)
 {
     m_book = book;
     m_sheets.clear();
+    m_pictures->clear();
     m_read = OleReadState();
     if (!m_book) return;
     m_sheets.resize(size_t(std::max(0, int(m_book->info().sheets.size()))));
@@ -247,14 +263,14 @@ jp::grid::LayerObject SheetEmbeds::layerObject(int, const std::shared_ptr<Item> 
     const std::weak_ptr<Item> weak = item;
     // (on the window's thread the picture is unpacked, once, and the words that say what the object is are taken; the job that draws holds copies of them alone, so that print and PDF, which
     // may draw on another thread, touch no object the window changes)
-    o.prepare = [weak](const jp::grid::RenderRequest &q) -> std::function<QImage()> {
+    o.prepare = [weak, pictures = m_pictures](const jp::grid::RenderRequest &q) -> std::function<QImage()> {
         const std::shared_ptr<Item> i = weak.lock();
         if (!i || !i->object || q.pixels.isEmpty() || q.inner.isEmpty()) return nullptr;
         if (!i->pictureRead) {
-            i->picture = i->object->previewPng.isEmpty() ? otherPictureImage(i->object->otherPicture, i->object->otherPictureExt) : previewImage(i->object->previewPng);
+            i->picture = pictureOf(*i->object, pictures.get());
             i->pictureRead = true;
         }
-        const QImage picture = i->picture;
+        const QImage picture = i->picture ? *i->picture : QImage();
         const QString words = picture.isNull() ? objects::kindWords(*i->object) : QString();
         const QSize pixels = q.pixels;
         const QRectF inner = q.inner;
@@ -378,7 +394,7 @@ void SheetEmbeds::apply(int sheet, int id, const EmbedState &state, bool deleted
     // (a package no file has, taken away: the steps of Undo that name it hold it, and when the stack lets them go it goes)
     if (deleted && !i->inFile) {
         i->object.reset();
-        i->picture = QImage();
+        i->picture.reset();
         i->pictureRead = false;
     }
     recompute(sheet, *i);
@@ -559,7 +575,7 @@ void SheetEmbeds::saved()
                 i->partName.clear();
                 i->fileObject.reset();
                 i->object.reset();
-                i->picture = QImage();
+                i->picture.reset();
                 i->pictureRead = false;
                 continue;
             }

@@ -3138,6 +3138,64 @@ private Q_SLOTS:
         QCOMPARE(crunch::SheetEmbeds::previewReads() - afterOpen, qint64(1));
     }
 
+    // Objects that show the same picture share one unpacked copy of it: 200 of them unpack it once. The picture goes when no object of the workbook holds it, an object given another picture shows
+    // that one, and the objects that shared the old one keep it.
+    void objectsWithTheSamePictureUnpackItOnce()
+    {
+        const auto jpegOf = [](const QImage &image) {
+            QByteArray bytes;
+            QBuffer buffer(&bytes);
+            buffer.open(QIODevice::WriteOnly);
+            image.save(&buffer, "JPEG", 100);
+            return bytes;
+        };
+        const QByteArray jpeg = jpegOf(quartersOf(80, 60));
+        QImage plain(80, 60, QImage::Format_RGB32);
+        plain.fill(QColor(200, 30, 200));
+        const QByteArray other = jpegOf(plain);
+        QVERIFY(!jpeg.isEmpty() && !other.isEmpty());
+        const int count = 200;
+        OldWindow o;
+        // (the window draws nothing of its own meanwhile: what is counted is what is drawn here)
+        o.win.w.view()->setUpdatesEnabled(false);
+        QVERIFY(o.open(oldBookWithOles(jpeg, 5, count, 64)));
+        crunch::SheetEmbeds *embeds = o.win.w.objects()->embeds();
+        QTRY_COMPARE(embeds->countOf(0), count);
+        const std::vector<int> ids = embeds->idsOf(0);
+        const auto drawnOf = [&](int id) {
+            const auto lo = embeds->layerObjectOf(0, id);
+            jp::grid::RenderRequest q;
+            q.pixels = QSize(80, 60);
+            q.units = QSizeF(80, 60);
+            q.inner = QRectF(0, 0, 80, 60);
+            const std::function<QImage()> job = lo && lo->prepare ? lo->prepare(q) : std::function<QImage()>();
+            return job ? job() : QImage();
+        };
+        const qint64 before = crunch::SheetEmbeds::previewReads();
+        const QImage first = drawnOf(ids.front());
+        QVERIFY(!first.isNull());
+        for (int id : ids) QCOMPARE(drawnOf(id), first);
+        QCOMPARE(crunch::SheetEmbeds::previewReads() - before, qint64(1));
+        // one is given another picture: it shows that one, and the rest still show theirs
+        jp::office::ole::EmbeddedObject changed = *embeds->objectOf(0, ids[1]);
+        changed.otherPicture = other;
+        embeds->apply(0, ids[1], *embeds->stateChanged(0, ids[1], changed, 0).embed, false, false);
+        const QColor shown = drawnOf(ids[1]).pixelColor(20, 15);
+        QVERIFY2(std::abs(shown.red() - 200) < 25 && std::abs(shown.green() - 30) < 25 && std::abs(shown.blue() - 200) < 25, qPrintable(shown.name()));
+        QCOMPARE(crunch::SheetEmbeds::previewReads() - before, qint64(2));
+        QCOMPARE(drawnOf(ids[2]), first);
+        QCOMPARE(crunch::SheetEmbeds::previewReads() - before, qint64(2));
+        // the only object that shows the other picture is given the first one again: the other is let go of, so that showing it once more unpacks it once more
+        jp::office::ole::EmbeddedObject back = changed;
+        back.otherPicture = jpeg;
+        embeds->apply(0, ids[1], *embeds->stateChanged(0, ids[1], back, 0).embed, false, false);
+        QCOMPARE(drawnOf(ids[1]), first);
+        QCOMPARE(crunch::SheetEmbeds::previewReads() - before, qint64(2));
+        embeds->apply(0, ids[1], *embeds->stateChanged(0, ids[1], changed, 0).embed, false, false);
+        QVERIFY(!drawnOf(ids[1]).isNull());
+        QCOMPARE(crunch::SheetEmbeds::previewReads() - before, qint64(3));
+    }
+
     // The objects of an old workbook are counted against one budget, the one the window holds them by (an object's bytes and the picture it keeps): one the budget does not hold is not carried, it stays as the
     // picture it was, and it is named among what is left out; never dropped in silence, at the open or after a copy as .xlsx.
     void anObjectOverTheBudgetStaysAPictureAndIsToldNotDroppedInSilence()
