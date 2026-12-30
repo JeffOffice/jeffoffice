@@ -61,6 +61,9 @@ public:
     void setMixed(bool on) { m_mixed = on; update(); }
     bool isMixed() const { return m_mixed; }
     void setExtraActions(const QList<QAction *> &actions) { m_extra = actions; }
+    // For a button that holds the last color chosen, not the color of what is selected: where More Colors… opens. Asked each time the drop-down opens; an invalid color (or no source)
+    // leaves it at the button's own color.
+    void setStartColorSource(std::function<QColor()> source) { m_startSource = std::move(source); }
     // Draw as a form field: a rounded box with a swatch, the color's name and
     // a chevron, the way dialogs show colors.
     void setWell(bool on);
@@ -88,6 +91,7 @@ private:
     ColorScheme m_iconScheme;   // the scheme the icon was made with
     bool m_explicit = false;
     ColorRef m_current;
+    std::function<QColor()> m_startSource;
     QList<QAction *> m_extra;
 };
 

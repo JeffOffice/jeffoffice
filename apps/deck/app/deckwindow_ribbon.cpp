@@ -115,14 +115,16 @@ void DeckWindow::ribbonControlParts(RibbonParts &parts)
         return b;
     };
     parts.widgets[QStringLiteral("textColor")] = [this, colorBtn]() -> QWidget * {
-        QWidget *b = colorBtn("baseline", tr("Font Color"), true, tr("Automatic"), [this](const ColorRef &c) { m_ed->setTextColor(c); }, ColorRef::rgb(QColor(0xC0, 0, 0)));
+        auto *b = colorBtn("baseline", tr("Font Color"), true, tr("Automatic"), [this](const ColorRef &c) { m_ed->setTextColor(c); }, ColorRef::rgb(QColor(0xC0, 0, 0)));
         b->setObjectName(QStringLiteral("textColor"));
+        b->setStartColorSource([this] { return selectedTextFillColor(); });   // (More Colors… opens at the text's color; the well keeps the last one chosen)
         return b;
     };
     parts.widgets[QStringLiteral("shapeFill")] = [this, colorBtn]() -> QWidget * {
         auto *b = colorBtn("paint-bucket", tr("Shape Fill"), true, tr("No Fill"),
                            [this](const ColorRef &c) { m_ed->forEachSelected(tr("Fill"), [c](Item *it) { it->fill = c.isNone() ? Fill() : Fill::solid(c, it->fill.transparency); }); },
                            ColorRef::scheme(Accent1));
+        b->setStartColorSource([this] { return selectedFillColor(); });
         b->setText(tr("Shape Fill"));
         b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         return b;
@@ -134,6 +136,7 @@ void DeckWindow::ribbonControlParts(RibbonParts &parts)
                 it->stroke.color = c;
             });
         }, ColorRef::scheme(Main));
+        b->setStartColorSource([this] { return selectedOutlineColor(); });
         b->setText(tr("Shape Outline"));
         b->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
         return b;

@@ -644,6 +644,8 @@ private:
     void fillTextOutlineMenu(QMenu *menu);
     void fillTextEffectsMenu(QMenu *menu);
     bool lettersSelected() const;
+    QColor selectedFillColor() const;
+    QColor selectedOutlineColor() const;
     QColor selectedTextFillColor() const;   // deckwindow_format.cpp: the colors More Colors… opens at (not valid: none to show)
     QColor selectedTextOutlineColor() const;
     void changeLetters(const QString &label, const std::function<void(QTextCharFormat &)> &runs, const std::function<void(Item &)> &art);
