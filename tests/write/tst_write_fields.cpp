@@ -4249,6 +4249,36 @@ private Q_SLOTS:
         QVERIFY(!d2->story()->toPlainText().contains(QLatin1Char('Q')));
     }
 
+    void aStepUndoneBeforeFormsProtectionStartsCannotBeRedoneUnderIt()
+    {
+        auto w = windowWithSelection(plainBody(), 0, 0);
+        WriteDoc *doc = w->document();
+        QTextCursor at(doc->story());
+        at.setPosition(doc->story()->toPlainText().indexOf(QLatin1String("Second")));
+        w->view()->setCursor(at);
+        QTest::keyClicks(w->view(), "Q");
+        QVERIFY(doc->story()->toPlainText().contains(QLatin1Char('Q')));
+        doc->undo();
+        QVERIFY(!doc->story()->toPlainText().contains(QLatin1Char('Q')));
+        doc->setProtection(office::wml::makeDocumentProtection(QStringLiteral("forms"), QString()));
+        w->view()->redo();
+        QVERIFY(!doc->story()->toPlainText().contains(QLatin1Char('Q')));
+    }
+
+    void aStepUndoneBeforeTrackedProtectionStartsIsNotDoneAgainUntracked()
+    {
+        auto w = windowWithSelection(plainBody(), 0, 0);
+        WriteDoc *doc = w->document();
+        QTextCursor at(doc->story());
+        at.setPosition(doc->story()->toPlainText().indexOf(QLatin1String("Second")));
+        w->view()->setCursor(at);
+        QTest::keyClicks(w->view(), "Q");
+        doc->undo();
+        doc->setProtection(office::wml::makeDocumentProtection(QStringLiteral("trackedChanges"), QString()));
+        w->view()->redo();
+        QVERIFY(!doc->story()->toPlainText().contains(QLatin1Char('Q')));
+    }
+
     void undoOfAMakeStepIsRefusedOnceProtectionHolds()
     {
         auto w = windowWithSelection(plainBody(), 6, 9);

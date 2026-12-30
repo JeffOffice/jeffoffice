@@ -214,6 +214,7 @@ void WriteWindow::applyProtection()
     const std::optional<office::wml::DocumentProtection> p = m_doc ? m_doc->protection() : std::nullopt;
     const QString kind = p && p->enforced ? p->edit : QString();
     const bool holds = kind == QLatin1String("readOnly") || kind == QLatin1String("comments") || kind == QLatin1String("forms");
+    const QString wasKind = m_protectKind;
     m_protectKind = holds || kind == QLatin1String("trackedChanges") ? kind : QString();
     if (holds && !m_readOnlyOwn) {
         m_readOnlyByProtection = true;
@@ -226,6 +227,7 @@ void WriteWindow::applyProtection()
     m_view->setFormsOnly(kind == QLatin1String("forms"));
     m_view->setPartsOpen(partsHeld());
     m_view->setPartsShaded(kind.isEmpty());
+    if (kind == QLatin1String("trackedChanges") && m_doc && wasKind != kind) m_doc->discardRedo();   // (a step taken back untracked is not done again under tracking)
     if (kind == QLatin1String("trackedChanges") && m_doc && !m_doc->trackChanges()) m_doc->setTrackChanges(true);
     refreshReviewUi();
     if (kind != m_titledKind) updateTitle();

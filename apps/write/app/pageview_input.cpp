@@ -2584,6 +2584,7 @@ void PageView::setFormsOnly(bool on)
 {
     if (m_formsOnly == on) return;
     m_formsOnly = on;
+    if (on && m_doc) m_doc->discardRedo();   // (a step taken back before the protection began is not done again under it)
     m_formFloor = m_doc ? m_doc->lastStepSerial() : 0;
 }
 
