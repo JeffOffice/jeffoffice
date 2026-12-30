@@ -1,5 +1,6 @@
 #include "core/findops.h"
 
+#include "text/dictionaries.h"
 #include "text/textprops.h"
 
 #include <QCoreApplication>
@@ -620,7 +621,15 @@ QPair<int, int> advancedMatch(const QString &text, int from, const AdvancedFind 
     return m.hasMatch() ? QPair<int, int>{int(m.capturedStart()), int(m.capturedEnd())} : QPair<int, int>{-1, -1};
 }
 
-bool FormatFilter::matchesChar(const QTextCharFormat &f) const
+int FormatFilter::alignmentOf(const QTextBlockFormat &bf)
+{
+    const Qt::Alignment al = bf.alignment() & Qt::AlignHorizontal_Mask;
+    return al == Qt::AlignHCenter ? 1 : (al == Qt::AlignRight || al == Qt::AlignTrailing) ? 2 : al == Qt::AlignJustify ? 3 : 0;
+}
+
+bool FormatFilter::matchesParagraph(const QTextBlockFormat &bf) const { return matchesStyle(bf.stringProperty(tp::StyleName)) && matchesAlignment(bf); }
+
+bool FormatFilter::matchesChar(const QTextCharFormat &f, const QString &documentLanguage) const
 {
     auto is = [](int want, bool have) { return want < 0 || (want != 0) == have; };
     if (!is(bold, f.fontWeight() >= QFont::Bold)) return false;
@@ -632,6 +641,12 @@ bool FormatFilter::matchesChar(const QTextCharFormat &f) const
         const QStringList families = f.fontFamilies().toStringList();
         const bool same = std::any_of(families.begin(), families.end(), [&](const QString &fam) { return fam.compare(font, Qt::CaseInsensitive) == 0; });
         if (!same) return false;
+    }
+    if (!language.isEmpty()) {
+        QString own = f.stringProperty(tp::Language);
+        if (own.isEmpty()) own = documentLanguage.isEmpty() ? QStringLiteral("en-US") : documentLanguage;
+        const QString a = jp::dict::listedTag(own), b = jp::dict::listedTag(language);
+        if (a.isEmpty() || b.isEmpty() ? own.compare(language, Qt::CaseInsensitive) != 0 : a != b) return false;
     }
     return true;
 }

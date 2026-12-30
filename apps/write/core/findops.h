@@ -13,6 +13,7 @@
 #include <functional>
 #include <QRegularExpression>
 #include <QString>
+#include <QTextBlockFormat>
 #include <QTextCharFormat>
 
 namespace jp::write {
@@ -102,10 +103,17 @@ struct FormatFilter {
     int bold = -1, italic = -1, underline = -1, strike = -1, highlighted = -1;
     QString font;    // the font family (compared without regard to case)
     QString style;   // the paragraph style's id
-    bool any() const { return bold >= 0 || italic >= 0 || underline >= 0 || strike >= 0 || highlighted >= 0 || !font.isEmpty() || !style.isEmpty(); }
-    // The character choices of the filter, and the paragraph's style (given by the caller, which knows the paragraph).
-    bool matchesChar(const QTextCharFormat &format) const;
+    int align = -1;  // the paragraph's alignment: 0 left, 1 centered, 2 right, 3 justified (alignmentOf)
+    QString language;   // the proofing language's tag (compared as the same language however it is written)
+    bool any() const { return bold >= 0 || italic >= 0 || underline >= 0 || strike >= 0 || highlighted >= 0 || !font.isEmpty() || !style.isEmpty() || align >= 0 || !language.isEmpty(); }
+    // The character choices of the filter (the run's language, where it has none of its own, is `documentLanguage`, empty for US English), and the paragraph's style (given by the caller, which knows the paragraph).
+    bool matchesChar(const QTextCharFormat &format, const QString &documentLanguage = QString()) const;
     bool matchesStyle(const QString &paragraphStyle) const { return style.isEmpty() || style == paragraphStyle; }
+    // The paragraph's alignment as the ribbon reads it (the paragraph's own, the style's under it already resolved into it): 0 left, 1 centered, 2 right, 3 justified.
+    static int alignmentOf(const QTextBlockFormat &paragraph);
+    bool matchesAlignment(const QTextBlockFormat &paragraph) const { return align < 0 || align == alignmentOf(paragraph); }
+    // The paragraph's style and alignment together.
+    bool matchesParagraph(const QTextBlockFormat &paragraph) const;
 };
 
 } // namespace jp::write
