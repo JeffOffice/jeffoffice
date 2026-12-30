@@ -336,7 +336,7 @@ QAction *MainWindow::act(const QString &id) const
 QAction *MainWindow::mk(const QString &id, const QString &text, const QString &iconName, const QKeySequence &key,
                         const std::function<void()> &fn, bool checkable)
 {
-    auto *a = new QAction(text, this);
+    auto *a = new QAction(jp::menuText(text), this);
     a->setObjectName(id);   // the command's id (KeyTips, automation, tests)
     if (!iconName.isEmpty()) a->setIcon(icon(iconName));
     if (!key.isEmpty()) {

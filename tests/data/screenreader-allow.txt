@@ -1,6 +1,1 @@
 # Controls a screen reader still meets with no name (tests/accessiblenames.h), by app|class|object name|the most that may be found. The numbers only go down.
-# menu actions: "Reset Picture & Size" of the picture menus (JeffWrite, JeffCrunch, JeffDeck): a menu draws and names its items itself, and Qt takes the lone "&" out. The command's text is not rewritten
-# (the command search finds its English and its id by that text), so the menu item reads with two spaces until it is written "&&" in its source (then the translations follow).
-JeffWrite|menu action|-|1
-JeffCrunch|menu action|-|1
-JeffDeck|menu action|-|1

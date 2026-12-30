@@ -14,6 +14,7 @@
 #include "app/widgets.h"
 #include "../testrunner.h"
 
+#include <QAccessible>
 #include <QAction>
 #include <QListWidget>
 #include <QMenu>
@@ -757,8 +758,7 @@ private Q_SLOTS:
         QCOMPARE(listed(w.box(), QStringLiteral("pie")).value(0), circle);
     }
 
-    // A command's text is left as it was written when it is put in a button or a menu: a lone "&" ("Date & Time") is not rewritten, so that the command's English (looked up by the text as shown)
-    // and the id of a command with no name of its own (made from its text) are the same in every language; the name it is listed by keeps the sign.
+    // A plain action given a lone "&" ("Date & Time") keeps the text it was given: the id of a command with no name of its own (made from its text) is the same in every language, and the name it is listed by keeps the sign.
     void aLoneAmpersandInACommandsTextIsLeftAsWritten()
     {
         CmdWindow w;
@@ -779,6 +779,75 @@ private Q_SLOTS:
             }
         QVERIFY(found);
         QCOMPARE(withoutMnemonic(QStringLiteral("&Open && Close & more &")), QStringLiteral("Open & Close & more &"));
+    }
+
+    // A command made with a lone "&" in its name ("Grow & Turn", made by each app's mk through jp::menuText) holds it doubled, so that a menu draws and names it with one "&", the ribbon shows
+    // and names it with one, and the command search lists it by that name and finds it by its English while a translation is loaded.
+    void aLoneAmpersandInACommandsNameReadsWithOneEverywhere()
+    {
+        QCOMPARE(menuText(QStringLiteral("Reset Picture & Size")), QStringLiteral("Reset Picture && Size"));
+        QCOMPARE(menuText(QStringLiteral("&File && Edit & more &")), QStringLiteral("&File && Edit && more &&"));
+        QCOMPARE(menuText(menuText(QStringLiteral("A & B"))), menuText(QStringLiteral("A & B")));   // (once only)
+        QCOMPARE(fromMenuText(menuText(QStringLiteral("A & B"))), QStringLiteral("A & B"));
+
+        const QVariant before = Settings::get().value(QStringLiteral("ui/language"));
+        Settings::get().setValue(QStringLiteral("ui/language"), QStringLiteral("id"));
+        installTranslations();
+        const auto restore = qScopeGuard([&] {
+            Settings::get().setValue(QStringLiteral("ui/language"), before);
+            installTranslations();
+        });
+        // (Indonesian keeps the lone "&" of this name in its translation)
+        const QString english = QStringLiteral("Grow & Turn");
+        const QString shown = QCoreApplication::translate("Animation", "Grow & Turn");
+        QVERIFY(shown.contains(QLatin1String(" & ")));
+        QVERIFY(shown != english);   // (a translation is loaded)
+        CmdWindow w;
+        auto *action = new QAction(menuText(shown), &w);
+        action->setObjectName(QStringLiteral("test.growTurn"));
+        action->setToolTip(QStringLiteral("Makes it grow"));   // (a command with no tip of its own has Qt's, made from its text, which would also lead to the English)
+        auto *idless = new QAction(menuText(shown), &w);   // (its id is made from its English)
+        idless->setToolTip(QStringLiteral("Makes it grow"));
+        w.ribbon()->tab(QStringLiteral("Layout"))->groups().first()->addSmall(action);
+        w.ribbon()->tab(QStringLiteral("Layout"))->groups().first()->addSmall(idless);
+        w.show();
+
+        // the menu: the item reads with one "&" (Qt's own reading of the text, as a screen reader is given it)
+        QMenu menu;
+        menu.addAction(action);
+        QAccessible::setActive(true);
+        QAccessibleInterface *menuInterface = QAccessible::queryAccessibleInterface(&menu);
+        QVERIFY(menuInterface && menuInterface->childCount() == 1);
+        QCOMPARE(menuInterface->child(0)->text(QAccessible::Name), shown);
+        QCOMPARE(withoutMnemonic(action->text()), shown);
+
+        // the ribbon: the button's shown text and name have one "&"
+        QToolButton *button = nullptr;
+        for (auto *b : w.findChildren<QToolButton *>())
+            if (b->defaultAction() == action) button = b;
+        QVERIFY(button);
+        QCOMPARE(ribbonShownText(button), shown);
+        QCOMPARE(button->accessibleName(), shown);
+
+        // the command search: listed by the name with one "&", found by the English (and by the translated words)
+        QCOMPARE(listed(w.box(), QStringLiteral("berputar")).value(0), shown);
+        QCOMPARE(listed(w.box(), QStringLiteral("grow")).value(0), shown);
+        bool found = false;
+        for (const Entry &e : collect(&w, Words()))
+            if (e.action == action) {
+                found = true;
+                QCOMPARE(e.name, shown);
+                QVERIFY2(e.english.contains(english), qPrintable(e.english.join(QLatin1Char('|'))));
+                QVERIFY(e.tip.isEmpty() || !e.tip.contains(QLatin1String("&&")));
+            }
+        QVERIFY(found);
+        found = false;
+        for (const Entry &e : collect(&w, Words()))
+            if (e.action == idless) {
+                found = true;
+                QVERIFY2(e.id.endsWith(QStringLiteral("/") + english), qPrintable(e.id));
+            }
+        QVERIFY(found);
     }
 
     void aTextAskedForInAnotherThreadIsNotNoted()

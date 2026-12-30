@@ -355,7 +355,7 @@ QWidget *WriteFileScreen::buildPrint()
     margins->setObjectName(QStringLiteral("printMargins"));
     margins->setAccessibleName(tr("Margins"));
     margins->setToolTip(tr("The margins of the document's pages, as Page Setup has them. A choice changes the document."));
-    for (const char *id : {"normal", "narrow", "moderate", "wide", "mirrored"}) margins->addItem(m_win->act(QStringLiteral("layout.margins.") + QLatin1String(id))->text(), QString::fromLatin1(id));
+    for (const char *id : {"normal", "narrow", "moderate", "wide", "mirrored"}) margins->addItem(jp::withoutMnemonic(m_win->act(QStringLiteral("layout.margins.") + QLatin1String(id))->text()), QString::fromLatin1(id));
     margins->addItem(tr("Custom…"), QStringLiteral("custom"));
     margins->addItem(tr("Different in parts of the document"), QStringLiteral("different"));
     // (shows the margins the document has now: the preset they are in every section, the numbers they share in the user's units, or that the sections differ; the last is shown, not chosen)

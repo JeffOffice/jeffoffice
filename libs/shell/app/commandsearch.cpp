@@ -104,7 +104,10 @@ QString nameOf(const QAction *a) { return cleaned(a->text()); }
 QStringList englishOf(const QString &shown)
 {
     QStringList out;
-    for (const QString &s : sourceTexts(shown))
+    // (a command's text has its "&" signs doubled for the menus: the text a translation was found for has them single)
+    QStringList found = sourceTexts(shown);
+    if (const QString single = fromMenuText(shown); single != shown) found << sourceTexts(single);
+    for (const QString &s : found)
         if (const QString c = cleaned(s); !c.isEmpty() && !out.contains(c)) out << c;
     return out;
 }

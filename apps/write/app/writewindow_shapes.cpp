@@ -1489,13 +1489,13 @@ void WriteWindow::refreshShapeUi()
         for (const auto &e : ends) {
             QAction *a = act(QStringLiteral("shape.arrows.") + QLatin1String(e.id));
             a->setEnabled(lineShape && !noLine);
-            a->setToolTip(jp::plainToolTip(noEnds.isEmpty() && noLine ? tr("This line has no outline to put an arrowhead on.") : noEnds.isEmpty() ? a->text() : noEnds));
+            a->setToolTip(jp::plainToolTip(noEnds.isEmpty() && noLine ? tr("This line has no outline to put an arrowhead on.") : noEnds.isEmpty() ? jp::withoutMnemonic(a->text()) : noEnds));
             a->setChecked(lineShape && e.on);
         }
         for (const int percent : kTransparencies) {
             QAction *a = act(QStringLiteral("shape.transparency.%1").arg(percent));
             a->setEnabled(solid);
-            a->setToolTip(jp::plainToolTip(solid ? a->text() : noClear));
+            a->setToolTip(jp::plainToolTip(solid ? jp::withoutMnemonic(a->text()) : noClear));
             a->setChecked(solid && std::abs(info.fillTransparency * 100.0 - percent) < 0.5);
         }
     }
