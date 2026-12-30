@@ -244,8 +244,20 @@ void ColorPopup::addRecent(const QColor &c)
 void ColorPopup::showBelow(QWidget *anchor)
 {
     adjustSize();
-    move(anchor->mapToGlobal(QPoint(0, anchor->height())));
+    // Below the anchor when the list fits there, else above it, and never past the edges of the screen it is on.
+    const QRect screen = anchor->screen() ? anchor->screen()->availableGeometry() : QRect(0, 0, 1920, 1080);
+    const QPoint below = anchor->mapToGlobal(QPoint(0, anchor->height()));
+    const QPoint above = anchor->mapToGlobal(QPoint(0, -height()));
+    QPoint at = below;
+    if (below.y() + height() > screen.bottom() + 1 && above.y() >= screen.top()) at = above;
+    at.setX(std::max(screen.left(), std::min(at.x(), screen.right() + 1 - width())));
+    at.setY(std::max(screen.top(), std::min(at.y(), screen.bottom() + 1 - height())));
+    move(at);
     show();
+    // (The frame the platform gives the list is known only now: what still passes the screen's right or bottom edge is moved back.)
+    const QRect shown = frameGeometry();
+    const QPoint back(std::min(0, screen.right() - shown.right()), std::min(0, screen.bottom() - shown.bottom()));
+    if (!back.isNull()) move(pos() + back);
     // The arrow keys move among the colors; the first has the focus.
     installArrowNavigation(this);
     if (auto *first = findChild<QToolButton *>(QStringLiteral("swatch"))) first->setFocus(Qt::PopupFocusReason);
