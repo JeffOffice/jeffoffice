@@ -320,6 +320,19 @@ void WriteWindow::createShapeActions()
             m_view->setFocus(Qt::OtherFocusReason);
         }, true);
     }
+    // Arrowheads of a line, an arrow, or a connector: the head end is its start and the tail end its end.
+    struct Arrows {
+        const char *id, *text;
+        bool atStart, atEnd;
+    };
+    for (const Arrows &r : {Arrows{"none", QT_TRANSLATE_NOOP("jp::WriteWindow", "No Arrow"), false, false}, Arrows{"end", QT_TRANSLATE_NOOP("jp::WriteWindow", "Arrow at End"), false, true},
+                            Arrows{"start", QT_TRANSLATE_NOOP("jp::WriteWindow", "Arrow at Start"), true, false}, Arrows{"both", QT_TRANSLATE_NOOP("jp::WriteWindow", "Arrows at Both Ends"), true, true}}) {
+        const bool atStart = r.atStart, atEnd = r.atEnd;
+        mk(QStringLiteral("shape.arrows.") + QLatin1String(r.id), QCoreApplication::translate("jp::WriteWindow", r.text), "move-right", QKeySequence(), [this, atStart, atEnd] {
+            m_view->changeSelectedPicture([=](write::WriteDoc &d, int position) { return write::setShapeLineEnds(d, position, atStart, atEnd); });
+            m_view->setFocus(Qt::OtherFocusReason);
+        }, true);
+    }
     struct Dash {
         const char *id, *text;
     };
@@ -1119,6 +1132,17 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
         }
         return m;
     };
+    parts.menus[QStringLiteral("shapeArrows")] = [this](QWidget *owner) {
+        auto *m = new QMenu(owner);
+        m->setToolTipsVisible(true);
+        auto *group = new QActionGroup(m);
+        for (const char *id : {"none", "end", "start", "both"}) {
+            QAction *a = act(QStringLiteral("shape.arrows.") + QLatin1String(id));
+            group->addAction(a);
+            m->addAction(a);
+        }
+        return m;
+    };
     parts.menus[QStringLiteral("equationGallery")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
         for (int i = 0; i < write::equationGallery().size(); ++i) m->addAction(act(QStringLiteral("insert.equation.design.%1").arg(i)));
@@ -1436,6 +1460,19 @@ void WriteWindow::refreshShapeUi()
     for (const double w : kWeights) act(QStringLiteral("shape.weight.%1").arg(w))->setChecked(drawn && std::abs(info.lineWeight - w) < 0.01);
     for (const char *id : {"solid", "dot", "sysDot", "dash", "dashDot", "lgDash"})
         act(QStringLiteral("shape.dash.") + QLatin1String(id))->setChecked(drawn && (info.lineDash.isEmpty() ? QLatin1String(id) == QLatin1String("solid") : info.lineDash == QLatin1String(id)));
+    {
+        // (Arrowheads are for a line, an arrow, or a connector. What is not offered says why in its tip.)
+        const bool lineShape = drawn && info.kind == write::DrawnKind::Line;
+        const QString noEnds = lineShape ? QString() : tr("Arrowheads are for a line, an arrow, or a connector.");
+        const bool noLine = lineShape && info.lineColor.isEmpty();
+        const struct { const char *id; bool on; } ends[] = {{"none", !info.arrowStart && !info.arrowEnd}, {"end", !info.arrowStart && info.arrowEnd}, {"start", info.arrowStart && !info.arrowEnd}, {"both", info.arrowStart && info.arrowEnd}};
+        for (const auto &e : ends) {
+            QAction *a = act(QStringLiteral("shape.arrows.") + QLatin1String(e.id));
+            a->setEnabled(lineShape && !noLine);
+            a->setToolTip(jp::plainToolTip(noEnds.isEmpty() && noLine ? tr("This line has no outline to put an arrowhead on.") : noEnds.isEmpty() ? a->text() : noEnds));
+            a->setChecked(lineShape && e.on);
+        }
+    }
     m_updatingFields = true;
     if (info.valid && (shape || info.kind == write::DrawnKind::Chart || info.kind == write::DrawnKind::Diagram))
         for (int i = 0; i + 1 < m_shapeFields.size(); i += 2) {

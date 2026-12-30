@@ -6710,6 +6710,81 @@ private Q_SLOTS:
         QTRY_VERIFY(!win.tabShown(QStringLiteral("Shape Format")));
     }
 
+    // The window's document saved as `ending` (.docx or .odt) and opened again in a window of its own; the first drawn object of the reopened one is found at `at`.
+    static std::unique_ptr<Win> shapeReopened(Win &win, const QString &folder, const QString &ending, int *at)
+    {
+        const QString file = QDir(folder).filePath(QStringLiteral("shape") + ending);
+        if (!win.w.saveTo(file)) return nullptr;
+        std::unique_ptr<Win> back(new Win);
+        if (!back->w.openFile(file)) return nullptr;
+        back->w.view()->refresh();
+        *at = -1;
+        const QTextDocument *story = back->w.document()->story();
+        for (int i = 0; i + 1 < story->characterCount() && *at < 0; ++i)
+            if (pictureAt(*back->w.document(), story, i).valid) *at = i;
+        return back;
+    }
+
+    // Shape Format > Arrows: for a line, an arrow, or a connector, no arrow, an arrow at the end, at the start, or at both ends; one step to Undo, drawn, kept in .docx and .odt, and shown checked.
+    void theArrowsMenuSetsTheHeadsOfALineAndKeepsThemInBothFormats()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Win win;
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("line")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(at >= 0);
+        write::WriteDoc *doc = win.w.document();
+        auto drawn = [&](Win &w) {
+            const ItemList items = objectsOfPage(*w.w.document());
+            return items.size() == 1 && items[0]->type() == ItemType::Line ? std::pair<Arrow, Arrow>{items[0]->stroke.startArrow, items[0]->stroke.endArrow} : std::pair<Arrow, Arrow>{Arrow::Oval, Arrow::Oval};
+        };
+        for (const char *id : {"none", "end", "start", "both"}) QTRY_VERIFY(win.w.act(QStringLiteral("shape.arrows.") + QLatin1String(id))->isEnabled());
+        QVERIFY(win.w.act("shape.arrows.none")->isChecked());
+        QCOMPARE(drawn(win), (std::pair<Arrow, Arrow>{Arrow::None, Arrow::None}));
+        struct Case {
+            const char *id;
+            bool start, end;
+        };
+        for (const Case &c : {Case{"end", false, true}, Case{"start", true, false}, Case{"both", true, true}}) {
+            const int before = int(doc->lastStepSerial());
+            win.w.act(QStringLiteral("shape.arrows.") + QLatin1String(c.id))->trigger();
+            QVERIFY(int(doc->lastStepSerial()) > before);
+            win.w.view()->refresh();
+            const write::PictureInfo info = pictureAt(*doc, doc->story(), at);
+            QCOMPARE(info.arrowStart, c.start);
+            QCOMPARE(info.arrowEnd, c.end);
+            QCOMPARE(drawn(win), (std::pair<Arrow, Arrow>{c.start ? Arrow::Triangle : Arrow::None, c.end ? Arrow::Triangle : Arrow::None}));
+            win.w.refreshNow();
+            QVERIFY(win.w.act(QStringLiteral("shape.arrows.") + QLatin1String(c.id))->isChecked());
+            QVERIFY(!win.w.act("shape.arrows.none")->isChecked());
+            for (const QString ending : {QStringLiteral(".docx"), QStringLiteral(".odt")}) {
+                int found = -1;
+                std::unique_ptr<Win> back = shapeReopened(win, dir.path(), ending, &found);
+                QVERIFY2(back && found >= 0, qPrintable(ending));
+                const write::PictureInfo kept = pictureAt(*back->w.document(), back->w.document()->story(), found);
+                QVERIFY2(kept.arrowStart == c.start && kept.arrowEnd == c.end, qPrintable(ending + QLatin1String(c.id)));
+                QCOMPARE(drawn(*back), (std::pair<Arrow, Arrow>{c.start ? Arrow::Triangle : Arrow::None, c.end ? Arrow::Triangle : Arrow::None}));
+            }
+            win.w.act("edit.undo")->trigger();
+            win.w.view()->refresh();
+            QVERIFY(!pictureAt(*doc, doc->story(), at).arrowStart && !pictureAt(*doc, doc->story(), at).arrowEnd);
+            QCOMPARE(drawn(win), (std::pair<Arrow, Arrow>{Arrow::None, Arrow::None}));
+        }
+        // Taking the heads off again.
+        win.w.act("shape.arrows.both")->trigger();
+        win.w.act("shape.arrows.none")->trigger();
+        QVERIFY(!pictureAt(*doc, doc->story(), at).arrowStart && !pictureAt(*doc, doc->story(), at).arrowEnd);
+        // A closed shape has no ends: the commands are off, and the tip says why.
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        win.w.refreshNow();
+        for (const char *id : {"none", "end", "start", "both"}) {
+            QAction *a = win.w.act(QStringLiteral("shape.arrows.") + QLatin1String(id));
+            QVERIFY(!a->isEnabled());
+            QVERIFY2(a->toolTip().contains(QStringLiteral("line, an arrow, or a connector")), qPrintable(a->toolTip()));
+        }
+    }
+
     // Select Objects (Home > Editing > Select): a click chooses the object under it, a drag draws a rectangle that chooses the objects wholly inside it, a click on nothing lets the choice go, no
     // text is selected on the way, and Esc goes back to the text.
     void selectObjectsChoosesObjectsByClickAndByRectangle()

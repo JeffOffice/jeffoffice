@@ -1090,6 +1090,8 @@ PictureInfo pictureAt(const WriteDoc &doc, const QTextDocument *story, int posit
             info.lineWeight = look->stroke.width;
             static const char *names[] = {"solid", "dot", "sysDot", "dash", "dashDot", "lgDash", "lgDashDot", "lgDashDotDot"};
             info.lineDash = QString::fromLatin1(names[std::clamp(int(look->stroke.dash), 0, 7)]);
+            info.arrowStart = look->stroke.startArrow != Arrow::None;
+            info.arrowEnd = look->stroke.endArrow != Arrow::None;
         }
         info.rotation = look->rotation;
         info.flipH = look->flipH;
@@ -3303,6 +3305,49 @@ bool setShapeLine(WriteDoc &doc, int position, const QString &rgb, double weight
     return changeSpPrOf(doc, position, false, [&](SpPr *sp, const Model &) {
         const QByteArray before = childRaw(*sp, SlotLine);
         const QByteArray now = lineElement(before, color, weight, dash);
+        if (before == now) return false;
+        setSlot(sp, SlotLine, "ln", now);
+        return true;
+    });
+}
+
+namespace {
+
+// The line of a shape with its arrowheads set: the head end is the line's start, the tail end its end. An end that is already an arrowhead keeps the kind it has; the rest of the line stays.
+QByteArray lineWithEnds(const QByteArray &old, bool atStart, bool atEnd)
+{
+    Attributes attrs;
+    QByteArray before, head, tail, after;
+    if (!old.isEmpty()) {
+        attrs = attributesOf(old.left(old.indexOf('>') + 1));
+        XmlTree t;
+        if (t.parse("<x " + declarations() + ">" + old + "</x>", nullptr)) {
+            const int ln = t.firstChild(t.root());
+            for (int c = ln >= 0 ? t.firstChild(ln) : -1; c >= 0; c = t.next(c)) {
+                const QByteArray name = t.localName(c);
+                const bool none = t.attr(c, "type") == QLatin1String("none");
+                if (name == "headEnd") head = none ? QByteArray() : t.raw(c);
+                else if (name == "tailEnd") tail = none ? QByteArray() : t.raw(c);
+                else if (name == "extLst") after += t.raw(c);
+                else before += t.raw(c);
+            }
+        }
+    }
+    if (!atStart) head.clear();
+    else if (head.isEmpty()) head = "<a:headEnd type=\"triangle\"/>";
+    if (!atEnd) tail.clear();
+    else if (tail.isEmpty()) tail = "<a:tailEnd type=\"triangle\"/>";
+    return "<a:ln" + written(attrs) + ">" + before + head + tail + after + "</a:ln>";
+}
+
+} // namespace
+
+bool setShapeLineEnds(WriteDoc &doc, int position, bool atStart, bool atEnd)
+{
+    return changeSpPrOf(doc, position, false, [&](SpPr *sp, const Model &) {
+        const QByteArray before = childRaw(*sp, SlotLine);
+        if (before.contains("<a:noFill/>") && !before.contains("solidFill")) return false;   // (a shape with no line has no ends to draw)
+        const QByteArray now = lineWithEnds(before, atStart, atEnd);
         if (before == now) return false;
         setSlot(sp, SlotLine, "ln", now);
         return true;

@@ -2764,12 +2764,24 @@
             },
             {
               "large": {
+                "id": "ribbon.shapeArrows",
+                "text": "Arrows",
+                "icon": "move-right"
+              },
+              "keytip": "SA",
+              "menu": "@shapeArrows"
+            },
+            {
+              "large": {
                 "id": "ribbon.shapeGradient",
                 "text": "Gradient",
                 "icon": "blend"
               },
               "keytip": "GR",
               "menu": "@shapeGradient"
+            },
+              "keytip": "ST",
+              "menu": "@shapeTransparency"
             },
             {
               "large": "shape.effects",
