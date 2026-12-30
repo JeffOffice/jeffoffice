@@ -127,6 +127,7 @@ struct WriteOutputOptions {
     std::optional<bool> background;   // the page's color is on the paper (unset: a PDF has it, a printer is not sent it)
     std::optional<bool> fieldCodes;   // every field's code is printed in place of its result (unset: as the window shows the fields, as Export to PDF does)
     bool drawings = true;       // shapes, text boxes, and pictures that float are printed (off: left out, the text laid out as if they were there)
+    bool docProperties = false; // the document's properties are printed on a page after its last (the document's own page numbers and count do not change)
 };
 
 class WriteWindow : public AppWindow, private ChartDesignHost {
@@ -344,7 +345,10 @@ public:
         QVector<int> sections;
         QVector<QSizeF> sizes;
         QHash<QPair<int, int>, QImage> images;   // (page, width in pixels)
+        int own = 0;   // the document's own pages: `count` is these and the pages of `tail`
+        std::shared_ptr<write::WriteDoc> tail;   // the page or pages that list the properties (none unless asked for)
     };
+    std::shared_ptr<write::WriteDoc> propertiesPages(int ownPages);
     PrintedView &printedView(const WriteOutputOptions &options);
     PrintedView m_printedView;
     int m_printedLayouts = 0;

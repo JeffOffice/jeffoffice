@@ -97,6 +97,8 @@ QCheckBox *makeBackgroundBox(QWidget *parent);
 // Field codes (printFieldCodes: each field's code in place of its result) and Drawings (printDrawings: floating shapes, text boxes, and pictures; on unless the person turns it off).
 QCheckBox *makeFieldCodesBox(QWidget *parent);
 QCheckBox *makeDrawingsBox(QWidget *parent);
+// Document properties (printDocProperties: a page after the last lists the title, the author, and the others that have a value; off unless the person turns it on).
+QCheckBox *makeDocPropertiesBox(QWidget *parent);
 
 // The way the paper turns: what each page says (`asSet` words it for the app), tall, or wide. The data of the entries are the values of PrintTurn.
 enum class PrintTurn { AsSet = -1, Tall = 1, Wide = 2 };

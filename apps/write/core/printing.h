@@ -30,6 +30,7 @@ QString printHiddenKey();
 QString printBackgroundKey();
 QString printFieldCodesKey();
 QString printDrawingsKey();
+QString printDocPropertiesKey();
 // How tracked changes are shown on the paper: as the screen shows them (`screenView`) with the markup, else not at all (the text as it stands, deletions left out).
 int printRevisionView(bool markup, int screenView);
 

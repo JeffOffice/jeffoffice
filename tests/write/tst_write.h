@@ -927,6 +927,8 @@ private Q_SLOTS:
     void theBackgroundColorIsOnThePaperWhenAskedFor();
     void thePrintPageRemembersWhatPrints();
     void fieldCodesPrintInPlaceOfTheirResultsAndTheDocumentIsNotChanged();
+    void documentPropertiesPrintOnAPageAfterTheLastAndNothingElseMoves();
+    void thePrintPageKeepsDocumentProperties();
     void drawingsOffLeavesFloatingObjectsOutAndKeepsTheTextWhereItWas();
     void drawingsOffLeavesOutATableInAFloatingTextBox();
     void thePrintPageKeepsFieldCodesAndDrawings();

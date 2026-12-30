@@ -96,6 +96,7 @@ QString printHiddenKey() { return QStringLiteral("print/hiddenText"); }
 QString printBackgroundKey() { return QStringLiteral("print/background"); }
 QString printFieldCodesKey() { return QStringLiteral("print/fieldCodes"); }
 QString printDrawingsKey() { return QStringLiteral("print/drawings"); }
+QString printDocPropertiesKey() { return QStringLiteral("print/docProperties"); }
 
 int printRevisionView(bool markup, int screenView) { return markup ? screenView : 0; }
 

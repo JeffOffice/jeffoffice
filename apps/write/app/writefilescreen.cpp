@@ -397,6 +397,8 @@ QWidget *WriteFileScreen::buildPrint()
     fieldCodes->setChecked(Settings::get().value(write::printFieldCodesKey(), false).toBool());
     QCheckBox *drawings = makeDrawingsBox(w);
     drawings->setChecked(Settings::get().value(write::printDrawingsKey(), true).toBool());
+    QCheckBox *docProperties = makeDocPropertiesBox(w);
+    docProperties->setChecked(Settings::get().value(write::printDocPropertiesKey(), false).toBool());
     auto *all = new QRadioButton(tr("All pages"), w);
     all->setObjectName(QStringLiteral("printRangeAll"));
     auto *current = new QRadioButton(tr("Current page"), w);
@@ -462,6 +464,7 @@ QWidget *WriteFileScreen::buildPrint()
     column.field(tr("Markup"), markup);
     column.checks(hiddenText, background);
     column.checks(fieldCodes, drawings);
+    column.checks(docProperties);
     left->addLayout(column.layout());
     left->addStretch(1);
     h->addLayout(left, 1);
@@ -542,6 +545,7 @@ QWidget *WriteFileScreen::buildPrint()
         o.background = background->isChecked();
         o.fieldCodes = fieldCodes->isChecked();
         o.drawings = drawings->isChecked();
+        o.docProperties = docProperties->isChecked();
         return o;
     };
     auto page = std::make_shared<int>(0);
@@ -674,6 +678,10 @@ QWidget *WriteFileScreen::buildPrint()
     connect(drawings, &QCheckBox::toggled, w, [=] {
         Settings::get().setValue(write::printDrawingsKey(), drawings->isChecked());
         paint();
+    });
+    connect(docProperties, &QCheckBox::toggled, w, [=] {
+        Settings::get().setValue(write::printDocPropertiesKey(), docProperties->isChecked());
+        restart();   // (the pages are counted again: one more comes after the last)
     });
     connect(orientation, &QComboBox::currentIndexChanged, w, [=] { paint(); });
     // (the sheet's layout decides whether an envelope is turned for its feed: the preview and the note follow it)

@@ -66,6 +66,15 @@ SheetSlot slotOnSheet(const QSizeF &sheet, const QSize &grid, int k, const QSize
     return slot;
 }
 
+// A page of the job: one of the document's, or (past its own pages) one of the pages that follow them.
+std::shared_ptr<flow::MaterializedPage> pageOfJob(WriteDoc &doc, const SheetLayout &layout, int index)
+{
+    if (!layout.tail || index < layout.ownPages) return doc.pager().materialize(index);
+    std::shared_ptr<flow::MaterializedPage> page = layout.tail->pager().materialize(index - layout.ownPages);
+    if (page) page->section = -1;   // (no section of the document's: its tray, its feed, and its marks are not asked)
+    return page;
+}
+
 // Where each of the pages is in the PDF paintSheets makes of them: the sheet (from 0, in the order the sheets are begun), its size, and the page's place on it.
 struct PagePlace {
     int sheet = -1;
@@ -82,7 +91,7 @@ QVector<PagePlace> placesOfPages(WriteDoc &doc, const QVector<int> &pages, const
     const bool shared = perSheet > 1 || (layout.paper.width() > 0 && layout.paper.height() > 0) || layout.turn != PrintTurn::AsSet;
     // (a blank sheet is made only when some page gives it its size)
     bool some = false;
-    for (int i = 0; !some && i < pages.size(); ++i) some = pages[i] >= 0 && doc.pager().materialize(pages[i]);
+    for (int i = 0; !some && i < pages.size(); ++i) some = pages[i] >= 0 && pageOfJob(doc, layout, pages[i]);
     int sheetNumber = 0;
     for (qsizetype first = 0; first < pages.size(); first += perSheet) {
         QVector<int> at;
@@ -91,7 +100,7 @@ QVector<PagePlace> placesOfPages(WriteDoc &doc, const QVector<int> &pages, const
         bool blank = true;
         for (qsizetype i = first; i < pages.size() && i < first + perSheet; ++i) {
             blank = blank && pages[i] < 0;
-            const std::shared_ptr<flow::MaterializedPage> page = pages[i] < 0 ? nullptr : doc.pager().materialize(pages[i]);
+            const std::shared_ptr<flow::MaterializedPage> page = pages[i] < 0 ? nullptr : pageOfJob(doc, layout, pages[i]);
             if (!page) continue;
             if (at.isEmpty() && !shared && layout.turnOf) turn = ((layout.turnOf(*page) % 360) + 360) % 360;
             at << int(i);
@@ -436,7 +445,7 @@ bool paintSheets(WriteDoc &doc, QPagedPaintDevice *device, const QVector<int> &p
         d.tagger = tagger;
         if (tagger) tagger->beginPage();
         paintPage(&p, page, &cache, d);
-        if (look && look->marks.any()) {
+        if (look && look->marks.any() && page.section >= 0) {
             if (tagger) tagger->tags().begin(&p, frameTag);   // (the marks are decoration)
             const MarkupCounts drawn = paintMarkupMarks(&p, page, &cache, doc, look->marks);
             if (tagger) tagger->tags().end(&p, frameTag);
@@ -450,7 +459,7 @@ bool paintSheets(WriteDoc &doc, QPagedPaintDevice *device, const QVector<int> &p
     if (printer && layout.trays)
         for (int i = 0; i < doc.sectionCount() && !anyTray; ++i) anyTray = doc.flow().section(i).firstPageTray || doc.flow().section(i).otherPageTray;
     auto chooseTray = [&](const flow::MaterializedPage *page) {
-        if (!anyTray || !page) return;
+        if (!anyTray || !page || page->section < 0) return;
         const flow::Section &sec = doc.flow().section(std::clamp(page->section, 0, doc.sectionCount() - 1));
         const bool first = page->firstOfSection;
         setPrinterTray(printer, first ? sec.firstPageTray : sec.otherPageTray);
@@ -467,7 +476,7 @@ bool paintSheets(WriteDoc &doc, QPagedPaintDevice *device, const QVector<int> &p
         // The sheet is the size of the first page on it (or the paper asked for, turned to the first page's way up), turned on its side for a grid that is wider than tall.
         QVector<std::shared_ptr<flow::MaterializedPage>> group;
         for (qsizetype i = first; i < pages.size() && i < first + perSheet; ++i) {
-            std::shared_ptr<flow::MaterializedPage> page = pages[i] < 0 ? nullptr : doc.pager().materialize(pages[i]);
+            std::shared_ptr<flow::MaterializedPage> page = pages[i] < 0 ? nullptr : pageOfJob(doc, layout, pages[i]);
             if (!page) continue;
             // The page's color is in a PDF (a reference PDF of such a file has it), and is not sent to a printer: paper is left white unless it is asked for (a job says which it wants).
             if (look && look->background.has_value() ? !*look->background : printer != nullptr) {
@@ -483,7 +492,7 @@ bool paintSheets(WriteDoc &doc, QPagedPaintDevice *device, const QVector<int> &p
         if (blank) {
             QSizeF size;
             for (int page : pages) {
-                std::shared_ptr<flow::MaterializedPage> other = page >= 0 ? doc.pager().materialize(page) : nullptr;
+                std::shared_ptr<flow::MaterializedPage> other = page >= 0 ? pageOfJob(doc, layout, page) : nullptr;
                 if (other) {
                     size = other->size;
                     break;
