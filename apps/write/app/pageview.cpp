@@ -2564,7 +2564,7 @@ SnapTargets PageView::snapTargetsOnPage(int page, const QVector<int> &except, co
     if (!m_snap.snapObjects) return t;
     QStringList skip;
     for (const int position : except) {
-        const int id = charFormatAt(m_doc->story(), position).intProperty(flow::fp::AnchorId);
+        const int id = charFormatAt(commandStory(), position).intProperty(flow::fp::AnchorId);
         if (id > 0) skip << QStringLiteral("flow-object-%1-%2-").arg(r->page->doc->pages[0]->id).arg(id);
     }
     std::vector<std::pair<double, QRectF>> found;

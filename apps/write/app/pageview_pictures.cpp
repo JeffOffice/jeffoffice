@@ -928,9 +928,16 @@ bool PageView::beginSidePictureDrag(QMouseEvent *e)
 {
     if (!m_doc || !m_hf.active || e->button() != Qt::LeftButton || (e->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier))) return false;
     const QPoint pos = e->position().toPoint();
-    const PictureHandle handle = pictureHandleAt(pos);
-    // (Only a handle starts a pull; a press on the picture itself selects it, as before.)
-    if (handle == PictureHandle::None || handle == PictureHandle::Body) return false;
+    PictureHandle handle = pictureHandleAt(pos);
+    // (A handle starts a size; the body of a floating object starts a move, as in the text. A press on any other picture selects it, as before.)
+    if (handle == PictureHandle::None) {
+        const int under = sidePictureAtPoint(pos);
+        if (under < 0 || !pictureAt(*m_doc, m_hf.story, under).floating) return false;
+        selectSidePicture(under);
+        handle = PictureHandle::Body;
+    } else if (handle == PictureHandle::Body && !pictureAt(*m_doc, m_hf.story, selectedSidePicture()).floating) {
+        return false;
+    }
     const int side = selectedSidePicture();
     QRectF r;
     if (side < 0 || editsBlockedAtSelection() || !sidePictureRect(side, &r)) return true;   // (a press on a handle keeps the picture selected)
@@ -943,7 +950,8 @@ bool PageView::beginSidePictureDrag(QMouseEvent *e)
     m_pictureDrag.scrollAtStart = QPoint(horizontalScrollBar()->value(), verticalScrollBar()->value());
     m_pictureDrag.start = m_pictureDrag.now = r;
     m_pictureDrag.info = pictureAt(*m_doc, m_hf.story, side);
-    m_pictureDragPage = -1;
+    m_pictureDrag.floating = handle == PictureHandle::Body && m_pictureDrag.info.floating;
+    m_pictureDragPage = m_pictureDrag.floating ? sidePage() : -1;
     return true;
 }
 
@@ -1110,8 +1118,14 @@ void PageView::endPictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifiers
     const WriteDoc::StepName stepName(*m_doc, d.handle == PictureHandle::Adjust ? tr("Adjust Shape") : d.handle == PictureHandle::Point ? (m_editWrap ? tr("Edit Wrap Points") : tr("Edit Points"))
                                               : d.handle == PictureHandle::Rotate ? tr("Rotate") : d.handle == PictureHandle::Body ? tr("Move") : tr("Resize"));
     if (m_hf.active) {
-        // (A header or footer picture's size, in one step; the picture stays selected.)
+        // (A header or footer picture's size, or the place of a floating one, in one step; the picture stays selected. The anchor stays in its story: only the offsets change.)
         selectSidePicture(d.position);
+        if (d.handle == PictureHandle::Body) {
+            if (!d.floating || m_pictureDragPage < 0 || m_pictureDragPage >= m_rects.size()) return;
+            const QRectF pr = m_rects[m_pictureDragPage].translated(-d.scrollAtStart.x(), -d.scrollAtStart.y());
+            changeSelectedPicture([&](WriteDoc &doc, int position) { return setPicturePlace(doc, position, (d.now.left() - pr.left()) / s, (d.now.top() - pr.top()) / s); });
+            return;
+        }
         changeSelectedPicture([&](WriteDoc &doc, int position) { return setPictureSize(doc, position, d.now.width() / s, d.now.height() / s); });
         return;
     }
