@@ -512,7 +512,9 @@ public:
     int barcodeFieldAtPoint(const QPoint &viewportPos);
     // The handle (or the picture itself) at a point of the window; and the point a handle is at.
     PictureHandle pictureHandleAt(const QPoint &viewportPos);
-    bool pictureHandlePoint(PictureHandle handle, QPointF *point);
+    bool pictureHandlePoint(PictureHandle handle, QPointF *point);   // (on the turned outline of a turned object)
+    // The pointer over a sizing handle of an object turned by `degrees`: the nearest of the four sizing pointers to the way the handle points.
+    static Qt::CursorShape sizeCursorFor(PictureHandle handle, double degrees);
     // How many times the rectangle of a picture has been worked out since the program began (a cost test).
     static qint64 pictureRectsComputedForTest();
     // The place in the text of the picture at a point of the window, -1 for none.
@@ -866,6 +868,7 @@ private:
     QVector<std::pair<int, QPointF>> adjustHandlePoints();
     bool rotateHandlePoint(QPointF *point);
     QPointF turnedAboutCenter(const QPointF &p, const QRectF &frame, double degrees) const;
+    double selectedTurn();   // the turn of the selected object, in degrees (that of the one being sized while a drag runs)
     bool beginPictureDrag(QMouseEvent *e);
     bool beginSidePictureDrag(QMouseEvent *e);
     void updatePictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifiers = Qt::NoModifier);

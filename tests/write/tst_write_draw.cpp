@@ -2676,6 +2676,122 @@ private Q_SLOTS:
         }
     }
 
+    // ---- Sizing a turned object by its handles
+
+    // A shape of 200 by 50 points at (150, 150), turned by `degrees`, and the window's point of one of its handles.
+    static QPoint turnedHandle(PageView &view, PageView::PictureHandle h)
+    {
+        QPointF at;
+        if (!view.pictureHandlePoint(h, &at)) qFatal("no handle");
+        return at.toPoint();
+    }
+
+    void aTurnedShapesHandlesAreOnItsTurnedOutlineAndNotOnTheUnturnedFrame()
+    {
+        for (const double degrees : {90.0, 30.0}) {
+            SnapPage page({QRectF(150, 150, 200, 50)});
+            QVERIFY(setShapeRotation(*page.win.w.document(), 0, degrees));
+            page.view->refresh();
+            page.view->selectPicture(0);
+            QRectF frame;
+            QTRY_VERIFY(page.view->pictureRect(0, &frame));
+            const QPoint unturned(int(frame.right()), int(frame.center().y()));
+            const double a = degrees * M_PI / 180.0;
+            const QPoint turned = QPoint(int(std::lround(frame.center().x() + frame.width() / 2 * std::cos(a))), int(std::lround(frame.center().y() + frame.width() / 2 * std::sin(a))));
+            QVERIFY(std::abs(turnedHandle(*page.view, PageView::PictureHandle::Right).x() - turned.x()) <= 1);
+            QVERIFY(std::abs(turnedHandle(*page.view, PageView::PictureHandle::Right).y() - turned.y()) <= 1);
+            QCOMPARE(page.view->pictureHandleAt(turned), PageView::PictureHandle::Right);
+            QVERIFY(page.view->pictureHandleAt(unturned) != PageView::PictureHandle::Right);
+            // The pointer over it follows the turned direction.
+            QCOMPARE(PageView::sizeCursorFor(PageView::PictureHandle::Right, 90), Qt::SizeVerCursor);
+            QCOMPARE(PageView::sizeCursorFor(PageView::PictureHandle::Right, 30), Qt::SizeFDiagCursor);
+            QCOMPARE(PageView::sizeCursorFor(PageView::PictureHandle::Top, 90), Qt::SizeHorCursor);
+            QCOMPARE(PageView::sizeCursorFor(PageView::PictureHandle::TopLeft, 0), Qt::SizeFDiagCursor);
+            QCOMPARE(PageView::sizeCursorFor(PageView::PictureHandle::TopLeft, 90), Qt::SizeBDiagCursor);
+            QTest::mouseMove(page.view->viewport(), turned);
+            QTRY_COMPARE(page.view->viewport()->cursor().shape(), PageView::sizeCursorFor(PageView::PictureHandle::Right, degrees));
+        }
+    }
+
+    void aTurnedShapeIsSizedAlongItsOwnSidesAndTheOppositeSideStaysPut()
+    {
+        for (const double degrees : {90.0, 30.0}) {
+            SnapPage page({QRectF(150, 150, 200, 50)});
+            WriteDoc *doc = page.win.w.document();
+            QVERIFY(setShapeRotation(*doc, 0, degrees));
+            page.view->refresh();
+            page.view->selectPicture(0);
+            QTRY_VERIFY(page.view->pictureHandleAt(turnedHandle(*page.view, PageView::PictureHandle::Right)) == PageView::PictureHandle::Right);
+            const QPoint leftWas = turnedHandle(*page.view, PageView::PictureHandle::Left);
+            const QPoint centerWas = turnedHandle(*page.view, PageView::PictureHandle::Body);
+            const QPoint from = turnedHandle(*page.view, PageView::PictureHandle::Right);
+            const double a = degrees * M_PI / 180.0, grow = 40;   // (points, along the object's own right)
+            const QPoint to = from + QPoint(int(std::lround(grow * page.pixels() * std::cos(a))), int(std::lround(grow * page.pixels() * std::sin(a))));
+            Drag d;
+            d.run(*page.view, from, to);
+            const PictureInfo now = pictureAt(*doc, doc->story(), 0);
+            QVERIFY2(std::abs(now.width - 240) < 1.0 && std::abs(now.height - 50) < 1.0, qPrintable(QStringLiteral("%1 x %2").arg(now.width).arg(now.height)));
+            QVERIFY(std::abs(now.rotation - degrees) < 0.01);
+            page.view->refresh();
+            QTRY_VERIFY(std::abs(turnedHandle(*page.view, PageView::PictureHandle::Left).x() - leftWas.x()) <= 1);
+            QVERIFY(std::abs(turnedHandle(*page.view, PageView::PictureHandle::Left).y() - leftWas.y()) <= 1);
+            // The middle went half the way along the turned side.
+            const QPoint centerNow = turnedHandle(*page.view, PageView::PictureHandle::Body);
+            QVERIFY(std::abs(centerNow.x() - (centerWas.x() + int(std::lround(20 * page.pixels() * std::cos(a))))) <= 1);
+            QVERIFY(std::abs(centerNow.y() - (centerWas.y() + int(std::lround(20 * page.pixels() * std::sin(a))))) <= 1);
+            // One step takes it back; the frame comes back with it.
+            QVERIFY(doc->undo());
+            const PictureInfo was = pictureAt(*doc, doc->story(), 0);
+            QVERIFY(std::abs(was.width - 200) < 0.01 && std::abs(was.height - 50) < 0.01 && std::abs(was.left - 150) < 0.01 && std::abs(was.top - 150) < 0.01);
+            QVERIFY(doc->redo());
+            // Saved and opened again, the frame is the same.
+            auto back = open(doc->toDocx());
+            const PictureInfo kept = pictureAt(*back, back->story(), 0), sized = pictureAt(*doc, doc->story(), 0);
+            QVERIFY(std::abs(kept.width - sized.width) < 0.01 && std::abs(kept.height - sized.height) < 0.01);
+            QVERIFY(std::abs(kept.left - sized.left) < 0.01 && std::abs(kept.top - sized.top) < 0.01);
+            QVERIFY(std::abs(kept.rotation - degrees) < 0.01);
+        }
+    }
+
+    void aTurnedShapesCornerWithShiftKeepsItsProportionsAndTheOppositeCornerStaysPut()
+    {
+        SnapPage page({QRectF(150, 150, 200, 50)});
+        WriteDoc *doc = page.win.w.document();
+        QVERIFY(setShapeRotation(*doc, 0, 30));
+        page.view->refresh();
+        page.view->selectPicture(0);
+        const QPoint cornerWas = turnedHandle(*page.view, PageView::PictureHandle::TopLeft);
+        const QPoint from = turnedHandle(*page.view, PageView::PictureHandle::BottomRight);
+        const double a = 30 * M_PI / 180.0;
+        const QPoint to = from + QPoint(int(std::lround(40 * page.pixels() * std::cos(a))), int(std::lround(40 * page.pixels() * std::sin(a))));
+        Drag d;
+        d.run(*page.view, from, to, Qt::ShiftModifier);
+        const PictureInfo now = pictureAt(*doc, doc->story(), 0);
+        QVERIFY(now.width > 220);
+        QVERIFY(std::abs(now.width / now.height - 4.0) < 0.05);
+        page.view->refresh();
+        QTRY_VERIFY(std::abs(turnedHandle(*page.view, PageView::PictureHandle::TopLeft).x() - cornerWas.x()) <= 1);
+        QVERIFY(std::abs(turnedHandle(*page.view, PageView::PictureHandle::TopLeft).y() - cornerWas.y()) <= 1);
+    }
+
+    void anUnturnedShapeIsSizedAsBeforeAndItsHandlesAreOnItsFrame()
+    {
+        SnapPage page({QRectF(150, 150, 200, 50)});
+        WriteDoc *doc = page.win.w.document();
+        page.view->selectPicture(0);
+        QRectF frame;
+        QTRY_VERIFY(page.view->pictureRect(0, &frame));
+        QCOMPARE(turnedHandle(*page.view, PageView::PictureHandle::Right), QPointF(frame.right(), frame.center().y()).toPoint());
+        QCOMPARE(turnedHandle(*page.view, PageView::PictureHandle::TopLeft), frame.topLeft().toPoint());
+        QCOMPARE(PageView::sizeCursorFor(PageView::PictureHandle::Right, 0), Qt::SizeHorCursor);
+        const QPoint from = turnedHandle(*page.view, PageView::PictureHandle::Left);
+        Drag d;
+        d.run(*page.view, from, from - QPoint(int(std::lround(30 * page.pixels())), 0));
+        const PictureInfo now = pictureAt(*doc, doc->story(), 0);
+        QVERIFY(std::abs(now.width - 230) < 1.0 && std::abs(now.height - 50) < 0.01);
+        QVERIFY(std::abs(now.left - 120) < 1.0 && std::abs(now.top - 150) < 0.01);
+    }
+
     // A turned object goes by its bounding box.
     void aTurnedShapeGoesByItsBoundingBox()
     {

@@ -708,17 +708,49 @@ bool PageView::pictureHandlePoint(PictureHandle handle, QPointF *point)
     if (position < 0) return false;
     if (m_pictureDrag.active) r = m_pictureDrag.now;
     else if (!pictureRect(position, &r)) return false;
+    QPointF at;
     switch (handle) {
-    case PictureHandle::TopLeft: *point = r.topLeft(); return true;
-    case PictureHandle::Top: *point = QPointF(r.center().x(), r.top()); return true;
-    case PictureHandle::TopRight: *point = r.topRight(); return true;
-    case PictureHandle::Right: *point = QPointF(r.right(), r.center().y()); return true;
-    case PictureHandle::BottomRight: *point = r.bottomRight(); return true;
-    case PictureHandle::Bottom: *point = QPointF(r.center().x(), r.bottom()); return true;
-    case PictureHandle::BottomLeft: *point = r.bottomLeft(); return true;
-    case PictureHandle::Left: *point = QPointF(r.left(), r.center().y()); return true;
+    case PictureHandle::TopLeft: at = r.topLeft(); break;
+    case PictureHandle::Top: at = QPointF(r.center().x(), r.top()); break;
+    case PictureHandle::TopRight: at = r.topRight(); break;
+    case PictureHandle::Right: at = QPointF(r.right(), r.center().y()); break;
+    case PictureHandle::BottomRight: at = r.bottomRight(); break;
+    case PictureHandle::Bottom: at = QPointF(r.center().x(), r.bottom()); break;
+    case PictureHandle::BottomLeft: at = r.bottomLeft(); break;
+    case PictureHandle::Left: at = QPointF(r.left(), r.center().y()); break;
     case PictureHandle::Body: *point = r.center(); return true;
     default: return false;
+    }
+    const double turn = selectedTurn();
+    *point = turn == 0 ? at : turnedAboutCenter(at, r, turn);
+    return true;
+}
+
+double PageView::selectedTurn()
+{
+    if (m_pictureDrag.active) return m_pictureDrag.info.rotation;
+    return selectedPicture() >= 0 ? shapeCache().info.rotation : 0.0;
+}
+
+Qt::CursorShape PageView::sizeCursorFor(PictureHandle handle, double degrees)
+{
+    double way = 0;   // (the way the handle points from the center, clockwise from the right, as the screen counts)
+    switch (handle) {
+    case PictureHandle::BottomRight: way = 45; break;
+    case PictureHandle::Bottom: way = 90; break;
+    case PictureHandle::BottomLeft: way = 135; break;
+    case PictureHandle::Left: way = 180; break;
+    case PictureHandle::TopLeft: way = 225; break;
+    case PictureHandle::Top: way = 270; break;
+    case PictureHandle::TopRight: way = 315; break;
+    default: break;
+    }
+    const double a = std::fmod(std::fmod(way + degrees, 180.0) + 180.0, 180.0);
+    switch (int(std::lround(a / 45.0)) % 4) {
+    case 1: return Qt::SizeFDiagCursor;
+    case 2: return Qt::SizeVerCursor;
+    case 3: return Qt::SizeBDiagCursor;
+    default: return Qt::SizeHorCursor;
     }
 }
 
@@ -872,7 +904,7 @@ PageView::PictureHandle PageView::pictureHandleAt(const QPoint &pos)
         if (pictureHandlePoint(h, &at) && std::abs(pos.x() - at.x()) <= kHandleSize / 2 + 1 && std::abs(pos.y() - at.y()) <= kHandleSize / 2 + 1) return h;
     }
     QRectF r;
-    if (pictureRect(selectedPicture(), &r) && r.contains(pos)) return PictureHandle::Body;
+    if (pictureRect(selectedPicture(), &r) && r.contains(turnedAboutCenter(pos, r, -selectedTurn()))) return PictureHandle::Body;
     return PictureHandle::None;
 }
 
@@ -998,7 +1030,9 @@ void PageView::updatePictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifi
 {
     PictureDrag &d = m_pictureDrag;
     if (!d.active) return;
-    const QPointF delta = QPointF(pos) - d.from;
+    QPointF delta = QPointF(pos) - d.from;
+    const double turn = d.handle == PictureHandle::Body || d.info.rotation == 0 ? 0.0 : d.info.rotation;   // (a turned object is sized along its own sides)
+    if (turn != 0) delta = turnedAboutCenter(delta, QRectF(), -turn);
     if (!d.moved && std::abs(delta.x()) < kDragStart && std::abs(delta.y()) < kDragStart) return;
     d.moved = true;
     const double s = scale(), least = kLeastPictureSize * s;
@@ -1053,6 +1087,10 @@ void PageView::updatePictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifi
             if (bottom) r.setBottom(std::min(std::max(d.start.bottom() + delta.y(), d.start.top() + least), d.start.top() + kMostPictureSize * s));
             snapDragBox(d, &r, false, left, right, top, bottom, modifiers);
         }
+    }
+    if (turn != 0) {
+        // (The sides that did not move stay where they were on the page: the frame is put about the turned place of the middle of the sized one.)
+        r = QRectF(QPointF(), r.size()).translated(turnedAboutCenter(r.center(), d.start, turn) - QPointF(r.width() / 2, r.height() / 2));
     }
     d.now = r;
     viewport()->update();
@@ -1140,7 +1178,7 @@ void PageView::endPictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifiers
         std::optional<QPointF> place;
         const bool movesLeft = d.handle == PictureHandle::Left || d.handle == PictureHandle::TopLeft || d.handle == PictureHandle::BottomLeft;
         const bool movesTop = d.handle == PictureHandle::Top || d.handle == PictureHandle::TopLeft || d.handle == PictureHandle::TopRight;
-        if (d.floating && (movesLeft || movesTop) && m_pictureDragPage >= 0 && m_pictureDragPage < m_rects.size()) {
+        if (d.floating && (movesLeft || movesTop || d.info.rotation != 0) && m_pictureDragPage >= 0 && m_pictureDragPage < m_rects.size()) {
             const QRectF pr = m_rects[m_pictureDragPage].translated(-d.scrollAtStart.x(), -d.scrollAtStart.y());
             place = QPointF((d.now.left() - pr.left()) / s, (d.now.top() - pr.top()) / s);
         }
@@ -1357,24 +1395,35 @@ void PageView::paintPictureHandles(QPainter &p)
     p.setRenderHint(QPainter::Antialiasing, false);
     const QColor accent = uiAccent();
     p.setBrush(Qt::NoBrush);
+    const PictureInfo info = pictureAt(*m_doc, m_doc->story(), position);
+    // (A turned object is outlined, and its handles are put, on its frame turned about the center.)
+    const double turn = info.rotation;
+    auto outline = [&](const QRectF &box) {
+        if (turn == 0) p.drawRect(box);
+        else p.drawPolygon(QPolygonF({turnedAboutCenter(box.topLeft(), box, turn), turnedAboutCenter(box.topRight(), box, turn), turnedAboutCenter(box.bottomRight(), box, turn),
+                                      turnedAboutCenter(box.bottomLeft(), box, turn)}));
+    };
     p.setPen(QPen(accent, 1.5));
-    p.drawRect(r);
+    if (turn != 0) p.setRenderHint(QPainter::Antialiasing, true);
+    outline(r);
     for (const int other : selectedObjects()) {
         QRectF o;
         if (other != position && pictureRect(other, &o)) p.drawRect(o);
     }
     if (m_pictureDrag.active && m_pictureDrag.moved) {
         p.setPen(QPen(accent, 1.5, Qt::DashLine));
-        p.drawRect(m_pictureDrag.now);
+        outline(m_pictureDrag.now);
+        p.setPen(QPen(accent, 1.5));
     }
-    const PictureInfo info = pictureAt(*m_doc, m_doc->story(), position);
     if (info.editable) {
         const QRectF b = m_pictureDrag.active ? m_pictureDrag.now : r;
         p.setBrush(Qt::white);
         p.setPen(QPen(accent, 1));
-        for (const QPointF &c : {b.topLeft(), QPointF(b.center().x(), b.top()), b.topRight(), QPointF(b.right(), b.center().y()), b.bottomRight(), QPointF(b.center().x(), b.bottom()), b.bottomLeft(),
-                                  QPointF(b.left(), b.center().y())})
+        for (const QPointF &c0 : {b.topLeft(), QPointF(b.center().x(), b.top()), b.topRight(), QPointF(b.right(), b.center().y()), b.bottomRight(), QPointF(b.center().x(), b.bottom()), b.bottomLeft(),
+                                  QPointF(b.left(), b.center().y())}) {
+            const QPointF c = turn == 0 ? c0 : turnedAboutCenter(c0, b, turn);
             p.drawRect(QRectF(c.x() - kHandleSize / 2, c.y() - kHandleSize / 2, kHandleSize, kHandleSize));
+        }
         if (m_editPoints || m_editWrap) {
             const QVector<QPointF> points = pointViewPositions();
             p.setRenderHint(QPainter::Antialiasing, true);
