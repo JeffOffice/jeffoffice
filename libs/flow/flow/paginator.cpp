@@ -422,7 +422,7 @@ Paginator::Run Paginator::layoutPageWith(int index, const PageStart &st, const Q
         countNotesBefore(st.pos, &footnotes, &endnotes);
         denseNotes = footnotes + endnotes > kDenseNotes;
     }
-    const bool tail = afterBreak || denseNotes || st.wrapped || st.skip > std::max(0, m_doc->exactLines);
+    const bool tail = afterBreak || denseNotes || st.intoCode > 0 || st.wrapped || st.skip > std::max(0, m_doc->exactLines);
     // How much of the paragraph the page lays out to begin with: a page that holds little of it (one with many notes) needs a few lines more than it
     // holds, not a page of them. (It is laid out again with more when that isn't enough.)
     const int heldBefore = index > 0 && index <= m_starts.size() - 1 ? std::max(1, m_starts[index].pos - m_starts[index - 1].pos) : kWindow;
@@ -520,6 +520,7 @@ Paginator::Run Paginator::layoutPageWith(int index, const PageStart &st, const Q
         span.end = stopBefore;
         span.firstBreakAfter = st.skip > 0 && !tail ? st.skip : -1;
         span.continued = tail;
+        span.codeShownBefore = st.intoCode;
         span.spaceBeforeContinued = afterBreak && breakFirst && m_doc->spaceBeforeAfterBreak;
         span.indentContinued = afterBreak && breakFirst;
         span.stopAtFrame = over;
@@ -797,6 +798,7 @@ Paginator::Run Paginator::layoutPageWith(int index, const PageStart &st, const Q
                 if (tail && l.block == firstBlock) {
                     l.line += st.skip;   // (the lines of the paragraph before are not laid out, but they are numbered)
                     l.lines += st.skip;
+                    if (l.pos == st.pos) l.intoCode += st.intoCode;   // (the code's lines before the page)
                 }
                 if (l.cut) l.lines = 1 << 28;   // (how many it has isn't known)
             }
@@ -1050,6 +1052,7 @@ Paginator::Run Paginator::layoutPageWith(int index, const PageStart &st, const Q
         run.hasNext = true;
         run.next.pos = L[c].pos;
         run.next.skip = L[c].line;
+        run.next.intoCode = L[c].intoCode;
         // (Lines of the paragraph that a wall narrowed are on this page, or on a page before it when this page began inside the same paragraph: the page after sets the rest
         // of it from its character, as this one did, and not by counting lines that a full-width layout of the whole paragraph breaks elsewhere.)
         run.next.wrapped = L[c].line > 0 && (!wrapped.isEmpty() || (st.wrapped && L[0].block == L[c].block));
@@ -1057,6 +1060,7 @@ Paginator::Run Paginator::layoutPageWith(int index, const PageStart &st, const Q
             run.next.piece = L[c].line;
             run.next.pieceAt = L[c].line != 0 ? m_offsOut : QVector<double>();
             run.next.skip = 0;
+            run.next.intoCode = 0;
             run.next.wrapped = false;
         }
         run.next.hard = hard;
@@ -1254,8 +1258,8 @@ void Paginator::invalidateFrom(int section)
     forgetFloats();
     int keep = 0;
     while (keep < m_starts.size() && m_starts[keep].section < section) ++keep;
-    keep = std::max(keep, 1);
-    if (keep >= m_starts.size()) return;
+    // (The first page starts where it does whatever changed, but where it ends is not known any more: with only one page known, that is all there is to find out again.)
+    keep = std::min(std::max(keep, 1), int(m_starts.size()));
     m_numberOf = -1;
     forgetLineCounts(keep);
     m_starts.resize(keep);
@@ -1305,7 +1309,9 @@ int Paginator::pageOfPosition(int position)
     position = anchorOfPosition(position);
     for (;;) {
         const auto it = std::upper_bound(m_starts.begin(), m_starts.end(), position, [](int pos, const PageStart &s) { return pos < s.pos; });
-        const int found = std::max(0, int(it - m_starts.begin()) - 1);
+        int found = std::max(0, int(it - m_starts.begin()) - 1);
+        // (The place of a field whose shown code goes on over pages is where the code begins.)
+        while (found > 0 && m_starts[found].pos == position && m_starts[found].intoCode > 0) --found;
         // (A page after an edit is only where it was until it's laid out again: the place may be another page's then.)
         if (m_pending && found > m_valid) {
             settle(found);
@@ -1451,6 +1457,8 @@ void Paginator::changed(int position, int removed, int added)
     const auto at = std::lower_bound(m_starts.begin(), m_starts.end(), from, [](const PageStart &s, int pos) { return s.pos < pos; });
     const int first = int(at - m_starts.begin());
     int holding = first < m_starts.size() && m_starts[first].pos == from ? first : first - 1;
+    // (A page that begins inside a field's shown code: the field is on the page the code begins on.)
+    while (holding > 0 && holding < m_starts.size() && m_starts[holding].intoCode > 0) --holding;
     holding = std::max(0, holding);
     // An edit in a cell of a row that goes over page breaks may change every part of the row: the pages that start in it all begin at its first paragraph, so the page that
     // holds the edit is the last of them. The row is laid out again from the page it began on.
@@ -1800,6 +1808,14 @@ std::unique_ptr<QTextDocument> Paginator::sliceOf(const Run &run, const PageStar
                 continue;
             }
             m_charsCopied += text.size();
+            // (The page begins inside a field's shown code: its copy has the rest of the code.)
+            if (b == firstBlock && L.first().intoCode > 0 && !text.isEmpty() && std::max(rel, skip) == skip) {
+                QTextCharFormat rest = frag.charFormat();
+                rest.setProperty(tp::FieldCodeText, StoryLayout::shownFieldCode(rest, L.first().intoCode));
+                dst.insertText(text.left(1), rest);
+                text.remove(0, 1);
+                if (text.isEmpty()) continue;
+            }
             if (frag.charFormat().boolProperty(tp::RaisedRef)) {
                 QTextCharFormat raised = frag.charFormat();
                 raised.setVerticalAlignment(QTextCharFormat::AlignSuperScript);

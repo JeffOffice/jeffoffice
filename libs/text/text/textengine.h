@@ -313,6 +313,9 @@ public:
         // paragraph of its own with no bullet, first-line indent, or drop cap, and its lines are numbered from
         // 0. Its lines before are not laid out again, which is its use for a paragraph of thousands of lines.
         bool continued = false;
+        // With `continued`, where the character at `from` is a field shown as its code (one character of the document, however long the code): how much of the code the
+        // lines before hold, in characters shown. The rest of it is laid out.
+        int codeShownBefore = 0;
         // The most characters of a paragraph that are laid out (from `from`, if it is continued); a longer one
         // is cut there, its lines are marked (LineBrief::cut), and nothing after it is laid out. If a cut
         // paragraph's lines don't reach the frame laying out stops at (stopAtFrame), the window was too small,
@@ -397,6 +400,7 @@ public:
         int line = 0;             // its place in its paragraph, from 0
         int lines = 0;            // the lines its paragraph has in all
         int pos = 0, end = 0;     // document positions: its first character, and just past its last
+        int intoCode = 0;         // the line begins inside a field's shown code, whose place `pos` is: the characters of the code that the lines before it hold (0: it doesn't)
         QRectF rect;              // frame-local, with the spacing under the text
         double below = 0;         // the spacing under the text
         bool cut = false;         // its paragraph goes on past the lines laid out (Span::window); `lines` is how many there are, and the last is cut short
@@ -407,6 +411,9 @@ public:
         bool hyphenEnd = false;   // the line ends where a word is broken (a soft hyphen of the text or a hyphenation point), so the page draws a hyphen at its end
     };
     QVector<LineBrief> lineBriefs() const;
+    // The code of a field as it is shown in place of the field (the text of a format's tp::FieldCodeText), and what is left of it after its first `from` characters: the same call on what is left
+    // changes nothing more.
+    static QString shownFieldCode(const QTextCharFormat &format, int from = 0);
     // The footnotes that go on in `frame` or after it from a frame before: with the story's text left of each.
     QVector<CarriedNote> carriedNotes(int frame) const;
     // Whether the last build's window (Span::window) cut a paragraph before its lines reached the frame it stops at: it needs to be larger.
@@ -469,7 +476,7 @@ public:
     struct InlineObject { int frame = -1; QRectF rect; QString json; int docPos = 0; };
     const QVector<InlineObject> &inlineObjects() const { return m_inline; }
 
-    struct Seg { int docPos, docLen, dispPos, dispLen; bool hidden = false; };   // hidden: text a word processor hides (it shows nothing, and belongs to the line that follows)
+    struct Seg { int docPos, docLen, dispPos, dispLen; bool hidden = false; bool code = false; };   // code: a field's code, shown in its place; hidden: text a word processor hides (it shows nothing, and belongs to the line that follows)
     struct Line { int frame = -1; int column = 0; QRectF rect; double below = 0; double pushed = 0; double band = 0; double above = 0; double edge = 0; };   // edge: where the text area begins in the line's column (bar tab stops are from there); below: the spacing under the text; pushed: how far wrapping moved it down; band: the height of its text that wrapping kept clear of objects; above: of a paragraph's first line, the space before the paragraph that is above it (none where the paragraph's was not kept)
     struct Block {
         int docStart = 0, docLen = 0;

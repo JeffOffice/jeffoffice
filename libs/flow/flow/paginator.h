@@ -126,6 +126,7 @@ public:
     struct PageStart {
         int pos = 0;            // the document position of the page's first line
         int skip = 0;           // the lines of that line's paragraph that the pages before hold
+        int intoCode = 0;       // the page begins inside a field's shown code, at `pos`: how much of it the pages before hold (StoryLayout::LineBrief::intoCode)
         // The page starts for a reason of its own (it is the document's first, or follows a page or section break), not for lack of room
         // on the one before: space before its first paragraph is kept.
         bool hard = true;
@@ -150,7 +151,7 @@ public:
         // What the page's counted lines do to the line numbers, noted when the page is laid out (not part of what makes two starts the same: an edit that only moves the numbers lays
         // out no page that it doesn't change).
         LineTally tally;
-        bool operator==(const PageStart &o) const { return blank == o.blank && pos == o.pos && skip == o.skip && hard == o.hard && section == o.section && piece == o.piece && pieceAt == o.pieceAt && foot == o.foot && end == o.end && carried == o.carried && firstOfSection == o.firstOfSection && wrapped == o.wrapped; }
+        bool operator==(const PageStart &o) const { return blank == o.blank && pos == o.pos && skip == o.skip && intoCode == o.intoCode && hard == o.hard && section == o.section && piece == o.piece && pieceAt == o.pieceAt && foot == o.foot && end == o.end && carried == o.carried && firstOfSection == o.firstOfSection && wrapped == o.wrapped; }
         bool operator!=(const PageStart &o) const { return !(*this == o); }
     };
 

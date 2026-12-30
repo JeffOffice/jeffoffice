@@ -30,6 +30,7 @@
 #include "app/spellpane.h"
 #include "app/writefindpane.h"
 #include "office/package.h"
+#include "core/items.h"
 #include "text/textengine.h"
 #include "text/textprops.h"
 #include "wml/wml.h"
@@ -1313,6 +1314,70 @@ private Q_SLOTS:
         QCOMPARE(unlinkFields(*doc, all), 2);
         toggleFieldCodes(*doc, c, true);
         QCOMPARE(shown(), QStringLiteral("a stale b old"));
+    }
+
+    // A code longer than a page goes on to the pages after: every word of it is on one page, once and in order, and the text after it follows.
+    void aCodeLongerThanAPageGoesOnToTheNextPages_data()
+    {
+        QTest::addColumn<QByteArray>("before");
+        QTest::addColumn<bool>("table");
+        QTest::newRow("the code begins the paragraph") << QByteArray() << false;
+        QTest::newRow("after words of the paragraph") << run("before ") << false;
+        QTest::newRow("in a document with a table") << run("before ") << true;
+    }
+    void aCodeLongerThanAPageGoesOnToTheNextPages()
+    {
+        QFETCH(QByteArray, before);
+        QFETCH(bool, table);
+        constexpr int kWords = 3000;
+        QByteArray code = "QUOTE \"";
+        for (int i = 0; i < kWords; ++i) code += "w" + QByteArray::number(i) + " ";
+        code += "\"";
+        const QByteArray row = "<w:tbl><w:tblPr/><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
+        auto doc = open(makeDocx((table ? row : QByteArray()) + para(before + field(code, "result") + run(" after")) + para(run("last"))));
+        QVERIFY(doc);
+        QCOMPARE(doc->pager().pageCount(), 1);
+        const auto textOf = [&](int page) {   // (what the page draws: the lines in its frames)
+            const auto m = doc->pager().materialize(page);
+            LayoutCache layouts;
+            QStringList out;
+            for (int k = 0; m && k < m->boxes.size(); ++k) {
+                Item *item = m->doc->item(m->boxes[k]);
+                if (!item || item->type() != ItemType::Text) continue;
+                const LayoutCache::FrameLayout fl = layouts.textFrame(*m->doc, *static_cast<TextItem *>(item), m->number, RenderOptions());
+                if (!fl.layout) continue;
+                for (const auto &line : fl.layout->lineInfo(fl.frame)) out << QString(line.text).remove(QChar(0x2060)).trimmed();
+            }
+            return out.join(QLatin1Char(' '));
+        };
+        doc->setFieldCodes(true, {});
+        const int pages = doc->pager().pageCount();
+        QVERIFY2(pages >= 4, qPrintable(QString::number(pages)));
+        QString all;
+        for (int p = 0; p < pages; ++p) {
+            const QString text = textOf(p);
+            QVERIFY(!text.trimmed().isEmpty());
+            all += text + QLatin1Char(' ');
+        }
+        const QStringList words = all.split(QRegularExpression(QStringLiteral("[^A-Za-z0-9]+")), Qt::SkipEmptyParts);
+        QStringList expected;
+        if (!before.isEmpty()) expected << QStringLiteral("before");
+        expected << QStringLiteral("QUOTE");
+        for (int i = 0; i < kWords; ++i) expected << QLatin1Char('w') + QString::number(i);
+        expected << QStringLiteral("after") << QStringLiteral("last");
+        QCOMPARE(words.size(), expected.size());
+        QCOMPARE(words, expected);
+        // The place before the code is on the page the code begins on; the place after it, on the page it ends on.
+        const StoryScan scan = scanStory(doc->story());
+        QCOMPARE(doc->pager().pageOfPosition(scan.fields[0].begin), 0);
+        QCOMPARE(doc->pager().pageOfPosition(doc->story()->lastBlock().position()), pages - 1);
+        // An edit before the code moves its pages, and hiding the codes brings the one page back.
+        QTextCursor c(doc->story()->lastBlock().previous());
+        c.insertText(QStringLiteral("more "));
+        QCOMPARE(doc->pager().pageCount(), pages);
+        QVERIFY(textOf(1).contains(QLatin1Char('w')));
+        doc->setFieldCodes(false, {});
+        QCOMPARE(doc->pager().pageCount(), 1);
     }
 
     void twoDocumentsShowTheCodesOfTheirOwnFields()

@@ -2095,6 +2095,8 @@ int StoryLayout::Block::docFromDisp(int d) const
     return docLen;
 }
 
+static QString joinedAtSlashes(const QString &text);
+
 // ---------- layout ----------
 namespace { std::atomic<qint64> g_lineHeightsMeasured{0}; }   // (see StoryLayout::lineHeightsMeasuredForTest)
 
@@ -3910,7 +3912,7 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
             b = joinedEnd(b, m_span.end);
             if (b != head) noteJoinedParagraphs(b.blockNumber() - head.blockNumber() + 1);
         }
-        const bool tail = first && m_span.continued && m_span.from > head.position();   // the rest of one that began before
+        const bool tail = first && m_span.continued && (m_span.from > head.position() || m_span.codeShownBefore > 0);   // the rest of one that began before
         if (!m_span.restartNotesAt.isEmpty() && std::binary_search(m_span.restartNotesAt.cbegin(), m_span.restartNotesAt.cend(), head.position())) footCount = endCount = 0;
         auto B = std::make_unique<Block>();
         B->docStart = head.position();
@@ -4052,7 +4054,8 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
             }
             QString field = cf.stringProperty(tp::Field);
             // The code of a field whose codes are shown stands in the mark's place, in braces.
-            if (env.wordLines && cf.hasProperty(tp::FieldCodeText) && tp::fieldCodesShown(cf, env.revisionView)) field = QStringLiteral("raw:") + cf.stringProperty(tp::FieldCodeText);
+            const bool codeShown = env.wordLines && cf.hasProperty(tp::FieldCodeText) && tp::fieldCodesShown(cf, env.revisionView);
+            if (codeShown) field = QStringLiteral("raw:");
             // A word processor's page reference has its result's text as the text of the fragment, and shows the page the bookmark is on in its place, all of it as one: where the page is
             // not known the fragment shows its own text.
             if (env.wordLines && field.startsWith(QLatin1String("pageref:"))) {
@@ -4091,18 +4094,11 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
                         continue;
                     }
                     // Multi-line values (an address) break lines inside the paragraph.
-                    QString v = ctx.resolve(field, cf.stringProperty(tp::Language));
+                    QString v = codeShown ? shownFieldCode(cf, first && m_span.continued && head.position() + rel + i == m_span.from ? m_span.codeShownBefore : 0) : ctx.resolve(field, cf.stringProperty(tp::Language));
                     v.replace(QLatin1String("\r\n"), QString(QChar::LineSeparator)).replace(QLatin1Char('\n'), QChar::LineSeparator);
                     // (A word processor's line does not break after a slash in what a link's field shows, its address, as in its text (not in a date's, whose slashes the word processor breaks at): a word joiner after it keeps Qt's rules from breaking there.)
-                    if (env.wordLines && cf.boolProperty(tp::LinkResult) && v.contains(QLatin1Char('/'))) {
-                        QString joined;
-                        for (int k = 0; k < v.size(); ++k) {
-                            joined += v[k];
-                            if (v[k] == QLatin1Char('/') && k + 1 < v.size() && !v[k + 1].isSpace() && v[k + 1] != QChar::LineSeparator) joined += QChar(0x2060);
-                        }
-                        v = joined;
-                    }
-                    B->map << Seg{rel + i, 1, int(B->disp.size()), int(v.size()), env.wordLines && v.isEmpty()};
+                    if (env.wordLines && cf.boolProperty(tp::LinkResult)) v = joinedAtSlashes(v);
+                    B->map << Seg{rel + i, 1, int(B->disp.size()), int(v.size()), env.wordLines && v.isEmpty(), codeShown};
                     if (!(env.wordLines && v.isEmpty() && !ranges.isEmpty())) ranges << QTextLayout::FormatRange{int(B->disp.size()), int(v.size()), env.wordLines ? withEastAsianFaces(rf, v) : rf};
                     if (!env.wordLines || cf.boolProperty(tp::MergeField)) B->fieldRanges << qMakePair(int(B->disp.size()), int(v.size()));
                     B->disp += v;
@@ -6211,6 +6207,26 @@ QVector<StoryLayout::LineInfo> StoryLayout::lineInfo(int frame) const
     return v;
 }
 
+// A line does not break after a slash of a link's address: a word joiner is after each (one that is there already is not put in again).
+static QString joinedAtSlashes(const QString &text)
+{
+    if (!text.contains(QLatin1Char('/'))) return text;
+    QString joined;
+    for (int k = 0; k < text.size(); ++k) {
+        joined += text[k];
+        if (text[k] == QLatin1Char('/') && k + 1 < text.size() && !text[k + 1].isSpace() && text[k + 1] != QChar::LineSeparator && text[k + 1] != QChar(0x2060)) joined += QChar(0x2060);
+    }
+    return joined;
+}
+
+QString StoryLayout::shownFieldCode(const QTextCharFormat &format, int from)
+{
+    QString code = format.stringProperty(tp::FieldCodeText);
+    code.replace(QLatin1String("\r\n"), QString(QChar::LineSeparator)).replace(QLatin1Char('\n'), QChar::LineSeparator);
+    if (format.boolProperty(tp::LinkResult)) code = joinedAtSlashes(code);
+    return from > 0 ? code.mid(from) : code;
+}
+
 QVector<StoryLayout::LineBrief> StoryLayout::lineBriefs() const
 {
     QVector<LineBrief> v;
@@ -6232,6 +6248,16 @@ QVector<StoryLayout::LineBrief> StoryLayout::lineBriefs() const
             b.cut = B->cut;
             b.hyphenEnd = l.textLength() > 0 && B->disp[l.textStart() + l.textLength() - 1] == QChar(0x00AD);
             if (B->cut && i + 1 == B->lines.size()) b.end = std::min(b.end, B->docStart + B->cutAt);
+            // (A field's shown code is one character of the document: a line that begins inside it is at the field, so far into the code, and one that ends inside it holds the field.)
+            for (const Seg &s : B->map) {
+                if (!s.code) continue;
+                if (l.textStart() > s.dispPos && l.textStart() < s.dispPos + s.dispLen) {
+                    b.pos = B->docStart + s.docPos;
+                    b.intoCode = l.textStart() - s.dispPos;
+                }
+                const int last = l.textStart() + l.textLength();
+                if (last > s.dispPos && last < s.dispPos + s.dispLen) b.end = std::max(b.end, B->docStart + s.docPos + s.docLen);
+            }
             v << b;
         }
     return v;
