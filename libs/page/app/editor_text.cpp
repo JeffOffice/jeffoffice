@@ -95,12 +95,13 @@ QTextBlockFormat Editor::currentBlockFormat() const
 
 QString Editor::currentStyleName() const { return currentBlockFormat().stringProperty(tp::StyleName); }
 
+// A caret inside a word, or right before it, takes the word; one right after it sets only what is typed next.
 static void selectWordIfCollapsed(QTextCursor &c)
 {
     if (c.hasSelection()) return;
     QTextCursor w = c;
     w.select(QTextCursor::WordUnderCursor);
-    if (w.hasSelection() && !w.selectedText().trimmed().isEmpty()) c = w;
+    if (w.hasSelection() && !w.selectedText().trimmed().isEmpty() && c.position() < w.selectionEnd()) c = w;
 }
 
 // Text formatted by hand tells which properties were: a change to its style does not reach those. These mark them in a range of runs (and the paragraphs' own
