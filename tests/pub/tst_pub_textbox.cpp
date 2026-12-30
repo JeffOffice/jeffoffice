@@ -1605,6 +1605,40 @@ private Q_SLOTS:
             shotOf(d, QStringLiteral("pub-text-options"));
         }, false);
     }
+
+    // A blank line selected by its paragraph mark (Shift+Right from its start) takes the size: the blank paragraph, not the one after it, is the one that changes.
+    void aSelectedBlankLineTakesTheSizeItself()
+    {
+        MainWindow w;
+        w.resize(1200, 800);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        Editor *ed = w.editor();
+        ed->setDocument(oneSlide());
+        auto box = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(72, 72, 400, 300), QStringLiteral("First.\n\n\nSecond.")));
+        ed->addItem(box);
+        ed->beginTextEdit(box->id, 0);
+        QVERIFY(ed->isEditingText());
+        QTextDocument *sd = ed->doc()->storyDoc(box->storyId);
+        QCOMPARE(sd->blockCount(), 4);
+        QTextCursor all = ed->cursor();
+        all.select(QTextCursor::Document);
+        ed->setCursor(all);
+        ed->setFontSize(16);
+        QTextCursor c = ed->cursor();
+        c.setPosition(sd->findBlockByNumber(1).position());
+        ed->setCursor(c);
+        w.canvas()->setFocus();
+        QTest::keyClick(w.canvas(), Qt::Key_Right, Qt::ShiftModifier);
+        QVERIFY(ed->cursor().hasSelection());
+        QCOMPARE(ed->cursor().selectionStart(), sd->findBlockByNumber(1).position());
+        QCOMPARE(ed->cursor().selectionEnd(), sd->findBlockByNumber(2).position());
+        ed->setFontSize(10);
+        QCOMPARE(sd->findBlockByNumber(1).charFormat().fontPointSize(), 10.0);
+        QCOMPARE(sd->findBlockByNumber(2).charFormat().fontPointSize(), 16.0);
+        QCOMPARE(sd->findBlockByNumber(3).charFormat().fontPointSize(), 16.0);
+        ed->endTextEdit();
+    }
 };
 
 JP_TEST_CLASS(PubTextBoxTests)
