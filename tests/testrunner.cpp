@@ -1,5 +1,6 @@
 // main() of every test program: see testrunner.h.
 #include "testrunner.h"
+#include "crashstack.h"
 #include "isolatesettings.h"
 
 #include <QElapsedTimer>
@@ -207,6 +208,7 @@ int main(int argc, char *argv[])
     if (!qEnvironmentVariableIsSet("QTEST_FUNCTION_TIMEOUT")) qputenv("QTEST_FUNCTION_TIMEOUT", "1500000");
     std::set_terminate(onTerminate);
     std::signal(SIGABRT, onAbortSignal);
+    jptest::crashstack::install();
     std::vector<Entry> &classes = registry();
     std::sort(classes.begin(), classes.end(), [](const Entry &a, const Entry &b) { return a.name < b.name; });
 
