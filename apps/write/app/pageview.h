@@ -628,6 +628,11 @@ public:
     // True, with the person told to select one place, when several ranges are selected: a paste has no one place to go.
     bool refusePasteAtRanges();
     void clearMoreRanges();
+    // Makes `ranges` (places in the body text, in any order) the selection: the first at or after the caret is the cursor's own, the rest are kept beside it. False when there is nothing to
+    // select or the view is not on the body text. Nothing is changed in the document (a protected one too).
+    bool selectRanges(const QVector<QPair<int, int>> &ranges);
+    // Select Text with Similar Formatting: selects every stretch of the body text that looks like the selection's first run (core/similarops.h); the person is told when the search was cut short.
+    void selectSimilarFormatting();
 
     // A dashed guide line across the pages at this row of the view (the vertical ruler shows it while an edge of the text area is dragged); -1 for none.
     void setGuideRow(int row)

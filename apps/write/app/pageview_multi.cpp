@@ -3,6 +3,7 @@
 #include "app/settings.h"
 #include "core/autoops.h"
 #include "core/editops.h"
+#include "core/similarops.h"
 
 #include <QTextBlock>
 #include <QTextDocument>
@@ -12,8 +13,8 @@
 namespace jp::write {
 
 namespace {
-// The most ranges kept: a person adds them one at a time with the mouse (real use is a handful).
-constexpr int kMostRanges = 2000;
+// The most ranges kept: a person adds them one at a time with the mouse (real use is a handful); Select Text with Similar Formatting stops at the same number.
+constexpr int kMostRanges = kMostSelectedRanges;
 }
 
 bool PageView::canHaveMoreRanges() const
@@ -41,6 +42,46 @@ void PageView::clearMoreRanges()
     if (m_more.isEmpty()) return;
     m_more.clear();
     viewport()->update();
+}
+
+bool PageView::selectRanges(const QVector<QPair<int, int>> &given)
+{
+    if (!m_doc || m_hf.active || m_note.active || m_shapeEditor || m_cursor.document() != m_doc->story()) return false;
+    const int end = editableEnd(m_doc->story());
+    QVector<QPair<int, int>> ranges;
+    for (const auto &r : given)
+        if (r.first >= 0 && r.first < r.second && r.second <= end && ranges.size() < kMostRanges) ranges.push_back(r);
+    if (ranges.isEmpty()) return false;
+    std::sort(ranges.begin(), ranges.end());
+    int main = 0;
+    const int caret = m_cursor.hasSelection() ? m_cursor.selectionStart() : m_cursor.position();
+    while (main < ranges.size() && ranges[main].first < caret) ++main;
+    if (main == ranges.size()) main = 0;   // (none at or after the caret: the first)
+    m_more.clear();
+    for (int i = 0; i < ranges.size(); ++i) {
+        if (i == main) continue;
+        QTextCursor c(m_doc->story());
+        c.setPosition(ranges[i].first);
+        c.setPosition(ranges[i].second, QTextCursor::KeepAnchor);
+        m_more.push_back(c);
+    }
+    m_multiHold = true;   // (the others stay through the move of the caret)
+    m_cursor.setPosition(ranges[main].first);
+    m_cursor.setPosition(ranges[main].second, QTextCursor::KeepAnchor);
+    caretMoved();
+    m_multiHold = false;
+    m_multiStashed = false;
+    viewport()->update();
+    return true;
+}
+
+void PageView::selectSimilarFormatting()
+{
+    if (!m_doc || m_hf.active || m_note.active || m_shapeEditor) return;
+    const SimilarText found = similarFormatting(*m_doc, m_cursor);
+    if (!selectRanges(found.ranges)) return;
+    if (found.tooMany) Q_EMIT notice(tr("Selected the first %1 places with this look. There are more.").arg(kMostRanges));
+    else if (found.tooLong) Q_EMIT notice(tr("The document is too long to search all of it, so some text with this look is not selected."));
 }
 
 // The press: the selection there is becomes one of the others, and the caret goes on to make the new one.
