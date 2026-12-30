@@ -9,6 +9,7 @@
 // chart's style (c:style, 2 when it has none) makes it: the colorful
 // style's gray lines and black text, series in the theme's accent colors.
 
+#include "calc/dates.h"
 #include "office/drawingml_color.h"
 #include "office/theme.h"
 
@@ -294,6 +295,7 @@ struct Chart {
     ChartLegend legend;
     ChartDataTable dataTable;
     int style = 2;                  // c:style, 1 to 48
+    calc::DateSystem dateSystem = calc::DateSystem::Date1900;   // c:date1904: the year its dates are counted from (its workbook's, for a chart that reads cells)
     bool drawTrendlines = false;    // the series' trendlines are drawn (and named in the legend); a program that has not asked for them draws a chart as it always has
     // What it is set in and drawn on, from the theme and the color map.
     QVector<QColor> palette;        // the colors series (and slices) take when the file gives none, in order
@@ -423,6 +425,7 @@ QByteArray chartSvgTuned(const Chart &chart, const QSizeF &size, int separateLin
 // A number as a cell of that format code shows it ("0.0%", "#,##0", "$#,##0.00;($#,##0.00)",
 // "mmm-yy"...: calc/numfmt.h); "General", or no code, shows it as short as it can be, and so
 // does a code that can't show the number (a date before the first day).
-QString formatChartNumber(double value, const QString &formatCode);
+// A date is counted from the year `dates` says.
+QString formatChartNumber(double value, const QString &formatCode, calc::DateSystem dates = calc::DateSystem::Date1900);
 
 } // namespace jp::office

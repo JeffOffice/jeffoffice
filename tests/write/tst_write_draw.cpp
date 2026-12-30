@@ -13719,6 +13719,11 @@ private Q_SLOTS:
     }
 
     // Edit Data after a visit, through the JeffWrite window (see tests/chartgrowthhelpers.h).
+    void datesCountedFrom1904AreShownAndKeptInWrite()
+    {
+        WriteSide a;
+        WriteScenarios::datesCountedFrom1904AreShownAndKept(a);
+    }
     void aWorkbookOverTheInflatedLimitIsRefusedInWordsInWrite()
     {
         WriteSide a;

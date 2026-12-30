@@ -26,6 +26,7 @@ public:
     // How many cells have been read through this since it was made (a count for tests of cost).
     qint64 reads() const { return m_reads; }
     QString formatCode(int sheet, quint32 row, quint32 col) const override;
+    jp::calc::DateSystem dateSystem() const override { return m_dateSystem; }
     bool rowHidden(int sheet, quint32 row) const override;
     bool columnHidden(int sheet, quint32 col) const override;
     void extent(int sheet, quint32 *rows, quint32 *cols) const override;

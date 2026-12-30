@@ -1983,6 +1983,11 @@ private Q_SLOTS:
     }
 
     // Edit Data after a visit, through the Deck window (see tests/chartgrowthhelpers.h).
+    void datesCountedFrom1904AreShownAndKeptInDeck()
+    {
+        DeckSide a;
+        DeckScenarios::datesCountedFrom1904AreShownAndKept(a);
+    }
     void aWorkbookOverTheInflatedLimitIsRefusedInWordsInDeck()
     {
         DeckSide a;

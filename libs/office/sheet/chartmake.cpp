@@ -504,6 +504,7 @@ Chart chartFromSeries(const QVector<ChartSeries> &series, const QVector<SeriesKi
         if (!like->palette.isEmpty()) c.palette = like->palette;
         c.originalPalette = like->originalPalette;
         c.styleBase = like->styleBase;
+        c.dateSystem = like->dateSystem;
     }
     const int count = std::min(int(series.size()), kMaxMadeSeries);
     // the plots: one for each kind of drawing (and each side), the areas first and the lines over the bars

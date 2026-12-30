@@ -71,7 +71,7 @@ public:
         w.writeNamespace(QString::fromLatin1(kCNs), QStringLiteral("c"));
         w.writeNamespace(QString::fromLatin1(kANs), QStringLiteral("a"));
         w.writeNamespace(QString::fromLatin1(kRNs), QStringLiteral("r"));
-        val("c:date1904", QStringLiteral("0"));
+        val("c:date1904", c.dateSystem == calc::DateSystem::Date1904 ? QStringLiteral("1") : QStringLiteral("0"));
         val("c:lang", QStringLiteral("en-US"));
         val("c:roundedCorners", QStringLiteral("0"));
         val("c:style", QString::number(std::clamp(c.style, 1, 48)));
