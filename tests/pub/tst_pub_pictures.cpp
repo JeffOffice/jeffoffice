@@ -2,6 +2,7 @@
 #include <QtEndian>
 #include <QPushButton>
 #include "../heldtext.h"
+#include "../withdialog.h"
 #include "core/svg.h"
 #include "render/pdfpage.h"
 #include "render/pictureguard.h"
@@ -652,6 +653,32 @@ private Q_SLOTS:
         for (QAction *a : dashes->actions())
             if (a->text() == jp::dashName(jp::Stroke::DashLine)) a->trigger();
         QCOMPARE(int(picture()->stroke.dash), int(jp::Stroke::DashLine));
+    }
+
+    // The border menu's More Outline Colors… opens the colors window at the border color of the picture selected (black when it has none).
+    void theBorderMenuOpensMoreColorsAtTheBordersColor()
+    {
+        jp::MainWindow w;
+        w.resize(1400, 900);
+        w.show();
+        jp::Editor *ed = w.editor();
+        auto pic = pictureForStyles(ed, Qt::red, 160, 80);
+        ed->select(QStringList{pic->id});
+        auto hexOf = [&]() {
+            QMenu border;
+            jp::fillPictureBorderMenu(&border, ed, &w);
+            QString hex;
+            for (QAction *a : border.actions())
+                if (a->text() == QStringLiteral("More Outline Colors…"))
+                    withDialog([a] { a->trigger(); }, QString(), [&hex](QDialog *dlg) {
+                        for (auto *l : dlg->findChildren<QLineEdit *>())
+                            if (l->maxLength() == 7) hex = l->text();
+                    }, false);
+            return hex.toUpper();
+        };
+        QCOMPARE(hexOf(), QStringLiteral("#000000"));   // (no border yet)
+        ed->doc()->item(pic->id)->stroke = jp::Stroke::line(jp::ColorRef::rgb(QColor(10, 120, 200)), 2);
+        QCOMPARE(hexOf(), QStringLiteral("#0A78C8"));
     }
 
     // Change Picture keeps the frame, the crop of a picture of the same proportions, and the formatting; Reset Picture takes the formatting and the crop off; Reset Picture & Size

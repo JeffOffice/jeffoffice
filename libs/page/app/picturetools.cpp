@@ -186,8 +186,17 @@ void fillPictureBorderMenu(QMenu *menu, Editor *ed, QWidget *dialogParent, const
     }));
     menu->addAction(grid);
     menu->addAction(QCoreApplication::translate("jp::PictureTools", "No Outline"), menu, [border] { border([](Stroke &st) { st.color = ColorRef::none(); }); });
-    menu->addAction(icon("palette"), QCoreApplication::translate("jp::PictureTools", "More Outline Colors…"), menu, [border, dialogParent] {
-        const QColor c = colorsDialog(dialogParent, Qt::black);
+    menu->addAction(icon("palette"), QCoreApplication::translate("jp::PictureTools", "More Outline Colors…"), menu, [border, dialogParent, ed] {
+        // (opens at the color the borders have when the pictures selected share one; black when they differ or none has a border)
+        QColor now;
+        bool one = true;
+        for (const Item *it : ed->selectedItems()) {
+            if (!holdsPicture(it) || it->stroke.isNone() || it->stroke.color.isNone()) continue;
+            const QColor c = it->stroke.color.resolve(ed->doc()->colors);
+            if (!now.isValid()) now = c;
+            else if (now != c) one = false;
+        }
+        const QColor c = colorsDialog(dialogParent, one && now.isValid() ? now : QColor(Qt::black));
         if (!c.isValid()) return;
         border([c](Stroke &st) {
             if (st.isNone() || st.width <= 0) st = Stroke::line(ColorRef::rgb(c), 2.25);
