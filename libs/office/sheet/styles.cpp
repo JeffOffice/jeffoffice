@@ -24,6 +24,15 @@ QString Styles::formatCode(quint32 xf, const QLocale &locale) const
     return builtin.isEmpty() ? QStringLiteral("General") : builtin;
 }
 
+QString Styles::fileFormatCode(quint32 xf) const
+{
+    const qint32 id = numFmtId(xf);
+    const auto it = numFmts.constFind(id);
+    if (it != numFmts.constEnd()) return it.value();
+    const QString builtin = jp::calc::builtinFormatCode(id);
+    return builtin.isEmpty() ? QStringLiteral("General") : builtin;
+}
+
 QString Styles::formatCode(quint32 xf) const
 {
     const qint32 id = numFmtId(xf);

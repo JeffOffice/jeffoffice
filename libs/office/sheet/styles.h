@@ -273,6 +273,8 @@ struct Styles {
     // Its code: the file's own for an id it defines, else the built-in one of that id (calc/numfmt.h), else "General". The built-in dates 14 and 22 are the system's short date: they
     // are in the order of the locale given (the person's, when none is).
     QString formatCode(quint32 xf, const QLocale &locale) const;
+    // As a file keeps it, the same for every person: the short date is "m/d/yyyy" (calc::builtinFormatCode), which a file that is opened shows in the order of the person's own short date.
+    QString fileFormatCode(quint32 xf) const;
     // With the person's own short date, from jp::systemLocale() (any thread).
     QString formatCode(quint32 xf) const;
 

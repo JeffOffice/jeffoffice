@@ -71,7 +71,7 @@ QString WorkbookChartCells::formatCode(int sheet, quint32 row, quint32 col) cons
 {
     const std::optional<Cell> c = cellAt(sheet, row, col);
     if (!c || !m_styles) return QStringLiteral("General");
-    const QString code = m_styles->formatCode(c->style, QLocale::c());   // (the file's code, not the person's: it is written into charts)
+    const QString code = m_styles->fileFormatCode(c->style);   // (the file's code, not the person's: it is written into charts)
     return code.isEmpty() ? QStringLiteral("General") : code;
 }
 
