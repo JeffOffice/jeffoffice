@@ -2918,6 +2918,7 @@ private:
             if (!odschart::parseStyles(content, m_limits, &store, error)) return false;
             jp::office::Chart chart;
             if (!odschart::chartFromOdf(content, store, &m_m.renames, &chart, error, notes)) return false;
+            chart.dateSystem = m_m.dateSystem;
             *part = jp::office::writeChartPart(chart, false);   // (as the file has it: no look it did not give)
             return !part->isEmpty();
         };

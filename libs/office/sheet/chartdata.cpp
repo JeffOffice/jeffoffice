@@ -434,6 +434,7 @@ int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells, QString
 {
     int budget = kMaxChartCells;
     int read = 0, position = 0, count = 0;
+    bool words = false;
     QString onlyName;
     for (ChartPlot &plot : chart->plots) {
         const bool scatter = plot.type == ChartType::Scatter;
@@ -484,6 +485,7 @@ int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells, QString
             const QString &catRef = scatter ? s.xRef : s.categoryRef;
             if (!catRef.isEmpty() && readChartRef(catRef, ownSheet, cells, std::max(0, std::min(kMaxChartSeriesCells, budget)), &d)) {
                 budget -= int(d.points.size());
+                words = true;
                 QStringList labels;
                 QVector<double> xs;
                 bool allNumbers = true;
@@ -492,7 +494,7 @@ int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells, QString
                 const bool byAxis = !scatter && s.categoryRefNumeric && axis && !axis->formatLinked && (axis->kind == ChartAxis::Category || axis->kind == ChartAxis::Date);
                 for (const ChartPoint &p : std::as_const(d.points)) {
                     if (p.hidden && chart->plotVisibleOnly) continue;
-                    const QString word = byAxis && p.isNumber ? formatChartNumber(p.number, axis->format) : p.text;
+                    const QString word = byAxis && p.isNumber ? formatChartNumber(p.number, axis->format, cells.dateSystem()) : p.text;
                     if (labelsCut && chartLabelIsCut(word, kChartMaxLabel)) *labelsCut << word;
                     labels << word.left(kChartMaxLabel);
                     xs.push_back(p.empty ? kNaN : p.isNumber ? p.number : kNaN);
@@ -511,6 +513,8 @@ int applyChartCells(Chart *chart, int ownSheet, const ChartCells &cells, QString
             }
         }
     }
+    // (a chart that reads cells counts its dates as their workbook does, whatever its part says; one that holds its own numbers, as its part says)
+    if (read > 0 || words) chart->dateSystem = cells.dateSystem();
     QString text;
     if (textOf(chart->title.ref, ownSheet, cells, &budget, &text, labelsCut)) chart->title.text = text;
     else if (chart->title.automatic && count == 1) chart->title.text = onlyName;

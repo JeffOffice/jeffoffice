@@ -1506,7 +1506,7 @@ private:
         qint64 chartBytes = 0;
         for (const ChartSpan &span : std::as_const(m_chartSpans)) {
             if (span.sheet < 0 || span.sheet >= m_sheets.size()) continue;
-            const XlsChartRead cr = readXlsChart(m_d, span.from, span.to, m_cx, m_sheets[span.sheet].name);
+            XlsChartRead cr = readXlsChart(m_d, span.from, span.to, m_cx, m_sheets[span.sheet].name);
             if (!cr.read) {
                 m_charts = true;
                 continue;
@@ -1520,6 +1520,7 @@ private:
                 continue;
             }
             ImportedChart ic;
+            if (m_date1904) cr.chart.dateSystem = DateSystem::Date1904;
             ic.part = office::writeChartPart(cr.chart, false);   // (as the file has it: no look it did not give)
             chartBytes += ic.part.size();
             if (cr.lost) m_chartParts = true;

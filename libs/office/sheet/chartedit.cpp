@@ -366,6 +366,7 @@ Chart chartWithLook(const Chart &target, const Chart &look)
     Chart out = look;
     // what is the target's own: the colors its series take, where it is drawn from, and the links its part has
     out.palette = target.palette;
+    out.dateSystem = target.dateSystem;
     out.pivotName = target.pivotName;
     out.pivotFmtId = target.pivotFmtId;
     out.pivotTable = target.pivotTable;

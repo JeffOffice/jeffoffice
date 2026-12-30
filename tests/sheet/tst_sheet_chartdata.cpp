@@ -4,6 +4,7 @@
 
 #include "core/fonts.h"
 #include "grid/chartcells.h"
+#include "office/chart_write.h"
 #include "office/theme.h"
 #include "sheet/chartdata.h"
 #include "sheet/chartedit.h"
@@ -29,10 +30,12 @@ public:
     };
     QVector<Sheet> sheets;
     QMap<QString, QString> bookNames;
+    DateSystem system = DateSystem::Date1900;
     mutable qint64 reads = 0, textCalls = 0, nameLookups = 0;
 
     FakeCells() { sheets.push_back(Sheet{QStringLiteral("Sheet1"), {}, {}, {}, {}, {}}); }
     int sheetCount() const override { return int(sheets.size()); }
+    DateSystem dateSystem() const override { return system; }
     int sheetIndex(const QString &name) const override
     {
         for (int i = 0; i < sheets.size(); ++i)
@@ -718,6 +721,50 @@ private Q_SLOTS:
         applyChartCells(&a, 0, f);
         QCOMPARE(a.plots[0].series[0].categories.value(1), QStringLiteral("n/a"));
         QVERIFY(a.plots[0].series[0].categoryNumbers.isEmpty());
+    }
+
+    // A date is counted from the year the chart's part says, and for a chart that reads cells from the year their workbook says, whatever the part says (#645).
+    void datesAreCountedFromTheYearTheFileSays()
+    {
+        const QStringList days = {"3/15/2024", "4/15/2024", "5/15/2024"}, months = {"Mar-24", "Apr-24", "May-24"};
+        const SeriesSpec spec{QString(), QStringLiteral("Sheet1!$A$2:$A$4"), QStringLiteral("Sheet1!$B$2:$B$4"), QStringLiteral("S"), {"43904", "43935", "43965"}, {43904, 43935, 43965}, QString(), true, QStringLiteral("m/d/yyyy")};
+        auto partOf = [&](const char *said, bool linked) {
+            QByteArray part = chartPart(QStringLiteral("barChart"), {spec}, QString(), true, QStringLiteral("gap"), QStringLiteral("mmm-yy"), linked);
+            return part.replace("<c:chart>", QByteArray(said) + "<c:chart>");
+        };
+        for (const char *said : {"<c:date1904 val=\"1\"/>", "<c:date1904/>"}) {
+            QCOMPARE(readIt(partOf(said, true)).plots[0].series[0].categories, days);
+            QCOMPARE(readIt(partOf(said, false)).plots[0].series[0].categories, months);
+        }
+        for (const char *said : {"", "<c:date1904 val=\"0\"/>"}) QCOMPARE(readIt(partOf(said, true)).plots[0].series[0].categories.first(), QStringLiteral("3/14/2020"));
+        // the numbers along the value axis and on the labels are dates of that year too
+        Chart drawn = readIt(partOf("<c:date1904 val=\"1\"/>", false));
+        drawn.plots[0].series[0].labels.value = true;
+        drawn.plots[0].series[0].format = QStringLiteral("yyyy-mm-dd");
+        const QByteArray svg = chartSvg(drawn, QSizeF(480, 288));
+        QVERIFY2(svg.contains(">2024-03-15<") && !svg.contains(">2020-"), svg.constData());
+        // what is written says it, and it is read back
+        const QByteArray written = writeChartPart(drawn);
+        QVERIFY(written.contains("<c:date1904 val=\"1\"/>"));
+        QCOMPARE(readIt(written).plots[0].series[0].categories, months);
+        QVERIFY(writeChartPart(readIt(partOf("", false))).contains("<c:date1904 val=\"0\"/>"));
+        // a chart made again as another kind, or given another chart's look, keeps it
+        QVERIFY(withKind(drawn, ChartKind::Line, defaultTheme()).dateSystem == DateSystem::Date1904);
+        QVERIFY(chartWithLook(drawn, readIt(partOf("", false))).dateSystem == DateSystem::Date1904);
+        // the cells: their workbook says the year, also when the part says another
+        FakeCells f = FakeCells::regional();
+        f.system = DateSystem::Date1904;
+        for (int i = 0; i < 3; ++i) f.set(0, QStringLiteral("A%1").arg(i + 2), Value::number(spec.categories[i].toDouble()));
+        Chart c = readIt(partOf("<c:date1904 val=\"0\"/>", false));
+        applyChartCells(&c, 0, f);
+        QCOMPARE(c.plots[0].series[0].categories, months);
+        QVERIFY(c.dateSystem == DateSystem::Date1904);
+        // a chart that reads no cells keeps the year of its part
+        Chart alone = drawn;
+        setChartRefs(&alone, QStringList());
+        f.system = DateSystem::Date1900;
+        applyChartCells(&alone, 0, f);
+        QVERIFY(alone.dateSystem == DateSystem::Date1904);
     }
 
     // A title linked to a cell, and a title named for the only series, follow the cells.

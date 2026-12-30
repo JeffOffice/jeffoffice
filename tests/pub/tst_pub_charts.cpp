@@ -480,6 +480,11 @@ private Q_SLOTS:
     }
 
     // Edit Data after a visit, through the Pub window (see tests/chartgrowthhelpers.h).
+    void datesCountedFrom1904AreShownAndKeptInPub()
+    {
+        PubSide a;
+        PubScenarios::datesCountedFrom1904AreShownAndKept(a);
+    }
     void aWorkbookOverTheInflatedLimitIsRefusedInWordsInPub()
     {
         PubSide a;

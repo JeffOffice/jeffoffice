@@ -102,11 +102,11 @@ calc::NumberFormat readFormat(const QString &format)
 }
 
 // A number as a cell of the same format shows it. One that the format can't show (a date before the first day), which fills a cell with "#", is the plain number: a chart has no cell to fill.
-QString formatWith(const calc::NumberFormat &format, double v)
+QString formatWith(const calc::NumberFormat &format, double v, calc::DateSystem dates)
 {
     if (!std::isfinite(v)) return QString();
-    calc::Formatted shown = format.format(v, calc::DateSystem::Date1900, kGeneralChars);
-    if (shown.failed) shown = calc::NumberFormat().format(v, calc::DateSystem::Date1900, kGeneralChars);
+    calc::Formatted shown = format.format(v, dates, kGeneralChars);
+    if (shown.failed) shown = calc::NumberFormat().format(v, dates, kGeneralChars);
     return shown.text;
 }
 
@@ -639,7 +639,7 @@ ChartSeries Reader::readSeries(const QDomElement &ser, const ChartPlot &plot, in
         s.categories = categories.strings;
     } else if (categories.numeric) {
         const calc::NumberFormat format = readFormat(categories.format);
-        for (double v : categories.numbers) s.categories << (std::isnan(v) ? QString() : formatWith(format, v).left(kChartMaxLabel));
+        for (double v : categories.numbers) s.categories << (std::isnan(v) ? QString() : formatWith(format, v, m_chart->dateSystem).left(kChartMaxLabel));
         s.categoryNumbers = categories.numbers;
         s.categoryFormat = categories.format;
     } else {
@@ -925,6 +925,7 @@ bool Reader::read(const QDomElement &root, QString *error)
         c.style = n > 100 ? n - 100 : n;
         if (c.style < 1 || c.style > 48) c.style = 2;
     }
+    if (flagOf(cChild(root, "date1904"), false)) c.dateSystem = calc::DateSystem::Date1904;   // (before the series: their dates are read as it says)
     c.font = readTxPr(cChild(root, "txPr"));
     if (const QDomElement pivot = cChild(root, "pivotSource"); !pivot.isNull()) {
         c.pivotName = cChild(pivot, "name").text().left(512);
@@ -1055,7 +1056,7 @@ bool Reader::read(const QDomElement &root, QString *error)
         for (ChartSeries &s : plot.series) {
             if (s.categoryNumbers.isEmpty()) continue;
             s.categories.clear();
-            for (double v : std::as_const(s.categoryNumbers)) s.categories << (std::isnan(v) ? QString() : formatWith(format, v).left(kChartMaxLabel));
+            for (double v : std::as_const(s.categoryNumbers)) s.categories << (std::isnan(v) ? QString() : formatWith(format, v, m_chart->dateSystem).left(kChartMaxLabel));
         }
     }
     c.blanksAs = valOf(cChild(chart, "dispBlanksAs"), QStringLiteral("gap"));
@@ -1180,9 +1181,9 @@ const ChartAxis *Chart::axis(qint64 id) const
     return nullptr;
 }
 
-QString formatChartNumber(double value, const QString &formatCode)
+QString formatChartNumber(double value, const QString &formatCode, calc::DateSystem dates)
 {
-    return formatWith(readFormat(formatCode), value);
+    return formatWith(readFormat(formatCode), value, dates);
 }
 
 ChartStockForm chartStockForm(const Chart &c)

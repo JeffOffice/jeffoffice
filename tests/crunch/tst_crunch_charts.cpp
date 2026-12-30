@@ -693,6 +693,53 @@ private Q_SLOTS:
         QCOMPARE(chartSvg(again, QSizeF(480, 288)), svg);
     }
 
+    // In a workbook that counts its dates from 1904, a chart shows the days its cells show, also for the days between them that no cell holds, and after it is saved and opened (#645).
+    void aChartInAWorkbookCountedFrom1904ShowsTheDaysOfItsCells()
+    {
+        EditWindow e;
+        QVERIFY(e.open(buildXlsx({worksheet(QString())}, QByteArray(), QStringLiteral("date1904=\"1\""))));
+        QVERIFY(e.settle());
+        typeStockTable(e, {{"Day", "H", "L", "C"}, {"11/12/2026", "9", "7", "8"}, {"11/13/2026", "9", "7", "8"}, {"11/16/2026", "9", "7", "8"}});
+        e.win.w.act(QStringLiteral("chart.stock.hlc"))->trigger();
+        QCOMPARE(e.win.w.objects()->layer()->count(), 1);
+        // (the days as the cells of that window show them: a copy may show the short date in another way)
+        auto daysOf = [](const CrunchWindow &w) {
+            QStringList days;
+            for (quint32 row = 1; row <= 3; ++row) days << w.objects()->cells()->text(0, row, 0);
+            return days;
+        };
+        const QStringList days = daysOf(e.win.w);
+        QVERIFY2(days.first().contains(QStringLiteral("2026")), qPrintable(days.first()));
+        const Chart made = chartOf(e);
+        QCOMPARE(chartAllSeries(made).first().categories, days);
+        const QByteArray svg = chartSvg(made, QSizeF(480, 288));
+        QVERIFY2(svg.contains(">11/14/2026<") && svg.contains(">11/15/2026<") && !svg.contains("/2022<"), svg.constData());
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        for (const char *kind : {"xlsx", "ods"}) {
+            const QString file = dir.filePath(QStringLiteral("first.") + QLatin1String(kind)), again = dir.filePath(QStringLiteral("again-%1.xlsx").arg(QLatin1String(kind)));
+            e.win.w.setSavePicker([&](const QString &, const QString &) { return file; });
+            QSignalSpy copied(&e.win.w, &CrunchWindow::copyExported);
+            QVERIFY(e.win.w.saveCopy());
+            QTRY_COMPARE_WITH_TIMEOUT(copied.count(), 1, 20000);
+            QVERIFY2(copied.first().at(1).toBool(), kind);
+            Window second;
+            QVERIFY2(second.open(file), kind);
+            QTRY_VERIFY2(second.w.objects()->layer()->count() == 1, kind);
+            const QStringList there = daysOf(second.w);
+            QVERIFY2(there.first().contains(QStringLiteral("2026")), qPrintable(there.first()));
+            QCOMPARE(chartAllSeries(second.w.objects()->chartNow(0, 0)).first().categories, there);
+            second.w.setSavePicker([&](const QString &, const QString &) { return again; });
+            QSignalSpy next(&second.w, &CrunchWindow::copyExported);
+            QVERIFY(second.w.saveCopy());
+            QTRY_COMPARE_WITH_TIMEOUT(next.count(), 1, 20000);
+            const QVector<SavedChart> saved = savedCharts(again);
+            QCOMPARE(saved.size(), 1);
+            QVERIFY2(saved[0].chart.dateSystem == jp::calc::DateSystem::Date1904, kind);
+            for (const QString &day : chartAllSeries(saved[0].chart).first().categories) QVERIFY2(day.contains(QStringLiteral("2026")), qPrintable(day));
+        }
+    }
+
     // ---- bubble charts: the ribbon commands, and the shapes of cells they are made from
 
     // The Bubble button and both of its forms make their kind from an x column, then a y and a size column for each series, with a header row of names.

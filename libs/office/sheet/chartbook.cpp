@@ -125,7 +125,9 @@ bool build(Chart &chart, bool point, QByteArray *workbook, const HeaderOf &sizeH
     };
     // The blank package, and what it holds, so that the cell formats added to it are numbered from its end.
     Package package;
-    if (!package.readLazy(blankWorkbookBytes())) return false;
+    BlankDefaults defaults;
+    defaults.date1904 = chart.dateSystem == jp::calc::DateSystem::Date1904;   // (its cells show the dates the chart does)
+    if (!package.readLazy(blankWorkbookBytes(defaults))) return false;
     Workbook book;
     Limits limits;
     if (!book.open(package, nullptr, limits)) return false;

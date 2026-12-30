@@ -815,13 +815,13 @@ QString ChartPainter::labelText(const ChartPlot &plot, const ChartSeries &s, int
     QStringList parts;
     if (l.series) parts << writable(s.name, kChartMaxLabel);
     if (l.category) {
-        if (plot.type == ChartType::Scatter && i < s.xValues.size()) parts << formatChartNumber(s.xValues[i], QString());
+        if (plot.type == ChartType::Scatter && i < s.xValues.size()) parts << formatChartNumber(s.xValues[i], QString(), m_chart.dateSystem);
         else if (i < s.categories.size() && !s.categories[i].isEmpty()) parts << writable(s.categories[i], kChartMaxLabel);
         else parts << QString::number(i + 1);
     }
     if (l.cells && i < s.labelCellsText.size() && !s.labelCellsText[i].isEmpty()) parts << writable(s.labelCellsText[i], kChartMaxLabel);
     const double v = i < s.values.size() ? s.values[i] : kNaN;
-    if (l.value && !std::isnan(v)) parts << formatChartNumber(v, l.format.isEmpty() ? s.format : l.format);
+    if (l.value && !std::isnan(v)) parts << formatChartNumber(v, l.format.isEmpty() ? s.format : l.format, m_chart.dateSystem);
     if (l.percent && total > 0 && !std::isnan(v)) parts << formatChartNumber(std::fabs(v) / total, l.format.contains(QLatin1Char('%')) ? l.format : QStringLiteral("0%"));
     if (l.bubbleSize && plot.bubbles) {
         const double size = bubbleSizeOf(s, i);
@@ -1822,9 +1822,9 @@ QString ChartPainter::valueText(double v, const ChartAxis &axis, const ChartSeri
 {
     if (std::fabs(v) < 1e-12) v = 0;
     if (axis.kind == ChartAxis::Value) v /= axis.dispUnitFactor();   // (display units)
-    if (!axis.formatLinked) return formatChartNumber(v, axis.format);
+    if (!axis.formatLinked) return formatChartNumber(v, axis.format, m_chart.dateSystem);
     if (percent) return formatChartNumber(v, QStringLiteral("0%"));
-    return formatChartNumber(v, first ? first->format : QString());
+    return formatChartNumber(v, first ? first->format : QString(), m_chart.dateSystem);
 }
 
 // A label broken at spaces into lines no wider than `width`, when its words each fit.
@@ -2295,7 +2295,7 @@ void ChartPainter::paintAxes(const QRectF &outer)
                 }
                 drawText(fitted(s.name, tableNameW - (t.keys ? 16 : 0) - 8), tableFont, color, QPointF(left + 4 + (t.keys ? 16 : 0), rowTop + 2), 0, 0);
                 for (int i = 0; i < m_n && i < s.values.size(); ++i)
-                    if (std::isfinite(s.values[i])) drawText(fitted(formatChartNumber(s.values[i], s.format), m_slot - 4), tableFont, color, QPointF(catAlong(catUnit(i)), rowTop + 2), 0.5, 0);
+                    if (std::isfinite(s.values[i])) drawText(fitted(formatChartNumber(s.values[i], s.format, m_chart.dateSystem), m_slot - 4), tableFont, color, QPointF(catAlong(catUnit(i)), rowTop + 2), 0.5, 0);
             }
         }
         if (catLabels && !tableOn) {
@@ -2796,7 +2796,7 @@ bool onDateScale(const Chart &chart, Chart *out, QVector<bool> *absent)
     QStringList labels;
     QVector<double> numbers;
     for (qsizetype k = 0; k < count; ++k) {
-        labels << formatChartNumber(first + double(k), format).left(kChartMaxLabel);
+        labels << formatChartNumber(first + double(k), format, chart.dateSystem).left(kChartMaxLabel);
         numbers << first + double(k);
     }
     for (qsizetype i = 0; i < days.size(); ++i) (*absent)[qsizetype(days[i] - first)] = false;

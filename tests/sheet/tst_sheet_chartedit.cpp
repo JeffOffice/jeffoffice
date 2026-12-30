@@ -1442,6 +1442,23 @@ private Q_SLOTS:
     }
     // ---- the small workbook behind a chart made here (sheet/chartbook.h)
 
+    // A chart whose dates are counted from 1904 is given a workbook that counts from 1904, so that its cells show the days the chart does (#645).
+    void aMadeWorkbookCountsDatesAsItsChartDoes()
+    {
+        using namespace jp::office::sheet;
+        for (const jp::calc::DateSystem system : {jp::calc::DateSystem::Date1900, jp::calc::DateSystem::Date1904}) {
+            Chart chart = chartOfData(ChartForm::Column, sampleChartData(ChartForm::Column), defaultTheme());
+            chart.dateSystem = system;
+            QByteArray bytes;
+            QVERIFY(chartMakeBook(chart, &bytes));
+            jp::office::Package package;
+            QVERIFY(package.readLazy(bytes));
+            Workbook book;
+            QVERIFY(book.open(package));
+            QVERIFY(book.info().dateSystem == system);
+        }
+    }
+
     // The layout is the one a workbook another program makes has: one sheet, "Sheet1", a space over the words, the series' names on top of their columns, a table over the block; the series name
     // absolute cells of it, with the values beside them.
     void aMadeChartIsLaidOutInAWorkbook()

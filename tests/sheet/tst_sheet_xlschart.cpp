@@ -427,6 +427,21 @@ private Q_SLOTS:
         QVERIFY(pkg.hasPart(QStringLiteral("/xl/charts/chart1.xml")));
     }
 
+    // The chart of a workbook that counts its dates from 1904 counts them so too (#645).
+    void aChartCountsItsDatesAsItsWorkbookDoes()
+    {
+        for (const bool from1904 : {false, true}) {
+            Book b = bookWith(chartBody(series(0, named(0, 1), 1), columnParents(group(bar()))));
+            if (from1904) b.globals(rec(0x0022, W().u16(1)));
+            Workbook wb;
+            QString why;
+            QVector<Chart> charts;
+            QVERIFY2(readCharts(b, &wb, 0, &charts, &why), qPrintable(why));
+            QCOMPARE(charts.size(), 1);
+            QVERIFY(charts[0].dateSystem == (from1904 ? jp::calc::DateSystem::Date1904 : jp::calc::DateSystem::Date1900));
+        }
+    }
+
     // Saved as the XML form, the chart is a chart part under a drawing of its sheet, with the references and the place.
     void aSavedWorkbookHoldsTheChart()
     {

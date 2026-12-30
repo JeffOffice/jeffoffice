@@ -48,6 +48,8 @@ public:
         Q_UNUSED(col);
         return QString();
     }
+    // The year the workbook counts its dates from.
+    virtual jp::calc::DateSystem dateSystem() const { return jp::calc::DateSystem::Date1900; }
     virtual bool rowHidden(int sheet, quint32 row) const = 0;
     virtual bool columnHidden(int sheet, quint32 col) const = 0;
     // The rows and columns the sheet's cells reach (a whole column is read as far as the rows go).

@@ -19,6 +19,7 @@
 #include <QClipboard>
 #include <QFile>
 #include <QMimeData>
+#include <QRegularExpression>
 #include <QDir>
 #include <QDialogButtonBox>
 #include <QLabel>
@@ -254,6 +255,28 @@ struct ChartSheetScenarios {
         }, false);
         QCOMPARE(shown, 1);   // (the sheet opened, not the grid of numbers)
         QCOMPARE(a.steps(), steps);
+    }
+
+    // A chart whose part says its dates are counted from 1904 shows the days of that count, and still does after our own save (#645).
+    static void datesCountedFrom1904AreShownAndKept(A &a)
+    {
+        a.made();
+        int changed = 0;
+        a.reopenChanged([&changed](const QByteArray &part) {
+            QString out = QString::fromUtf8(part);
+            changed += int(out.count(QStringLiteral("<c:date1904 val=\"0\"/>")));
+            out.replace(QStringLiteral("<c:date1904 val=\"0\"/>"), QStringLiteral("<c:date1904 val=\"1\"/>"));
+            static const QRegularExpression words(QStringLiteral("<c:cat>.*?</c:cat>"), QRegularExpression::DotMatchesEverythingOption);
+            out.replace(words, QStringLiteral("<c:cat><c:numLit><c:formatCode>yyyy-mm-dd</c:formatCode><c:ptCount val=\"3\"/><c:pt idx=\"0\"><c:v>43904</c:v></c:pt><c:pt idx=\"1\"><c:v>43905</c:v></c:pt>"
+                                              "<c:pt idx=\"2\"><c:v>43906</c:v></c:pt></c:numLit></c:cat>"));
+            out.replace(QStringLiteral("sourceLinked=\"0\""), QStringLiteral("sourceLinked=\"1\""));
+            return out.toUtf8();
+        });
+        QVERIFY(changed > 0);
+        const QStringList days = {QStringLiteral("2024-03-15"), QStringLiteral("2024-03-16"), QStringLiteral("2024-03-17")};
+        QCOMPARE(a.info().data.categories, days);
+        a.reopen();
+        QCOMPARE(a.info().data.categories, days);
     }
 
     // A workbook that is small as a file and inflates to more than a chart's workbook may is refused in words: no sheet and no grid opens, and the chart, its workbook, and the steps of Undo are as they were.
