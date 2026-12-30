@@ -486,6 +486,10 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Las secciones no se pueden guardar en este tipo de fichero.</translation>
     </message>
     <message>
+        <source>A click that stops the sounds that play is saved without that in this kind of file.</source>
+        <translation type="unfinished">Un clic que detiene los sonidos que se reproducen se guarda sin eso en este tipo de fichero.</translation>
+    </message>
+    <message>
         <source>Embedded objects past the %1 a file may have, or the size they may come to together, are saved as their pictures.</source>
         <translation type="unfinished">Los objetos incrustados que superen el %1 que puede tener un fichero, o el tamaño que alcancen en conjunto, se guardan como sus imágenes.</translation>
     </message>

@@ -1589,7 +1589,7 @@ Artículo de contraportada	4</translation>
 <context>
     <name>Canvas</name>
     <message>
-        <location filename="../libs/page/canvas/canvas.cpp" line="+185"/>
+        <location filename="../libs/page/canvas/canvas.cpp" line="+186"/>
         <source>Page</source>
         <translation>Página</translation>
     </message>
@@ -1929,11 +1929,11 @@ Artículo de contraportada	4</translation>
 <context>
     <name>Chart</name>
     <message>
-        <location filename="../libs/office/office/chart.cpp" line="+777"/>
+        <location filename="../libs/office/office/chart.cpp" line="+518"/>
         <location filename="../libs/office/sheet/chartbook.cpp" line="+94"/>
-        <location filename="../libs/office/sheet/chartdata.cpp" line="+445"/>
-        <location filename="../libs/office/sheet/chartedit.cpp" line="+1084"/>
-        <location filename="../libs/office/sheet/chartmake.cpp" line="+712"/>
+        <location filename="../libs/office/sheet/chartdata.cpp" line="+446"/>
+        <location filename="../libs/office/sheet/chartedit.cpp" line="+1078"/>
+        <location filename="../libs/office/sheet/chartmake.cpp" line="+724"/>
         <source>Series%1</source>
         <translation type="unfinished">Serie%1</translation>
     </message>
@@ -1948,16 +1948,16 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">El gráfico no contiene ningún dibujo.</translation>
     </message>
     <message>
-        <location line="+160"/>
-        <location filename="../libs/office/sheet/chartedit.cpp" line="-935"/>
-        <location filename="../libs/office/sheet/chartmake.cpp" line="-77"/>
+        <location line="+161"/>
+        <location filename="../libs/office/sheet/chartedit.cpp" line="-928"/>
+        <location filename="../libs/office/sheet/chartmake.cpp" line="-87"/>
         <location line="+9"/>
         <source>Chart Title</source>
         <translation type="unfinished">Título del gráfico</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../libs/office/sheet/chartedit.cpp" line="+40"/>
+        <location filename="../libs/office/sheet/chartedit.cpp" line="+43"/>
         <source>Axis Title</source>
         <translation type="unfinished">Título del eje</translation>
     </message>
@@ -2017,7 +2017,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Gráfico</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartedit.cpp" line="+86"/>
+        <location filename="../libs/office/sheet/chartedit.cpp" line="+87"/>
         <source>The lowest value has to be less than the highest.</source>
         <translation type="unfinished">El valor más bajo debe ser menor que el más alto.</translation>
     </message>
@@ -2037,13 +2037,13 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Una unidad no puede ser negativa.</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+42"/>
         <location line="+23"/>
         <source>This is not a chart template.</source>
         <translation type="unfinished">Esta no es una plantilla de gráfico.</translation>
     </message>
     <message>
-        <location line="+378"/>
+        <location line="+379"/>
         <source>Colorful</source>
         <translation type="unfinished">Multicolor</translation>
     </message>
@@ -2409,7 +2409,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Ecuación</translation>
     </message>
     <message>
-        <location line="+1159"/>
+        <location line="+1161"/>
         <source>Your Text Here</source>
         <translation type="unfinished">Escriba aquí el texto</translation>
     </message>
@@ -3935,7 +3935,7 @@ Artículo de contraportada	4</translation>
     <message>
         <location line="+126"/>
         <location filename="../apps/pub/app/dialogs.cpp" line="-1128"/>
-        <location filename="../apps/write/app/writefindpane.cpp" line="+259"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="+261"/>
         <source>Direction</source>
         <translation>Dirección</translation>
     </message>
@@ -6205,7 +6205,7 @@ Artículo de contraportada	4</translation>
     <message>
         <location filename="../libs/page/app/saveoptions.cpp" line="-15"/>
         <location filename="../apps/pub/app/mainwindow.cpp" line="+483"/>
-        <location filename="../apps/write/app/writewindow.cpp" line="+1072"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+1076"/>
         <source>Save</source>
         <translation type="unfinished">Guardar</translation>
     </message>
@@ -6940,7 +6940,7 @@ Artículo de contraportada	4</translation>
 <context>
     <name>DrawingWriter</name>
     <message>
-        <location filename="../libs/office/office/drawingml_write.cpp" line="+795"/>
+        <location filename="../libs/office/office/drawingml_write.cpp" line="+803"/>
         <location line="+162"/>
         <source>Placeholder</source>
         <translation type="unfinished">Marcador de posición</translation>
@@ -7019,7 +7019,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">Editar ecuación</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/editor_text.cpp" line="+1254"/>
+        <location filename="../libs/page/app/editor_text.cpp" line="+1261"/>
         <source>Typing mode</source>
         <translation type="unfinished">Modo de escritura</translation>
     </message>
@@ -7538,7 +7538,7 @@ Artículo de contraportada	4</translation>
         <translation type="unfinished">no es un PDF creado por este programa</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/pubexport.cpp" line="+2506"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="+2522"/>
         <source>the stored fonts that do not have every character the text now uses (%1); they are saved as they were, so the other program shows those characters in another font</source>
         <translation type="unfinished">las fuentes almacenadas que no tienen todos los caracteres que usa ahora el texto (%1); se guardan tal como estaban, así que el otro programa muestra esos caracteres con otra fuente</translation>
     </message>
@@ -7577,8 +7577,8 @@ Artículo de contraportada	4</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>text boxes and shapes whose words sit in columns, don&apos;t break at the sides, are centered as a block, or make the shape fit them couldn&apos;t be saved to .pub</source>
-        <translation type="unfinished">los cuadros de texto y las formas cuyas palabras van en columnas, no se ajustan a los lados, se centran como bloque o hacen que la forma se ajuste a ellas no se pudieron guardar en .pub</translation>
+        <source>text boxes and shapes whose words don&apos;t break at the sides, are centered as a block, or make the shape fit them couldn&apos;t be saved to .pub</source>
+        <translation type="unfinished">Los cuadros de texto y las formas cuyas palabras no se parten en los bordes, que están centrados como bloque o que hacen que la forma se ajuste a ellas no se pueden guardar en .pub</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -9011,13 +9011,13 @@ Save without a backup?</source>
 <context>
     <name>GuidesDialog</name>
     <message>
-        <location filename="../libs/page/app/guidesdialog.cpp" line="+54"/>
+        <location filename="../libs/page/app/guidesdialog.cpp" line="+56"/>
         <source>Grid and Guides</source>
         <translation type="unfinished">Cuadrícula y guías</translation>
     </message>
     <message>
-        <location line="-26"/>
-        <location line="+32"/>
+        <location line="-28"/>
+        <location line="+34"/>
         <source>Grid spacing</source>
         <translation type="unfinished">Espaciado de la cuadrícula</translation>
     </message>
@@ -9027,13 +9027,18 @@ Save without a backup?</source>
         <translation type="unfinished">Mostrar cuadrícula en la diapositiva</translation>
     </message>
     <message>
-        <location line="-31"/>
-        <location line="+32"/>
+        <location line="-32"/>
+        <location line="+33"/>
         <source>Snap objects to the grid</source>
         <translation type="unfinished">Ajustar objetos a la cuadrícula</translation>
     </message>
     <message>
-        <location line="-33"/>
+        <location line="-35"/>
+        <source>Use this spacing for new documents too</source>
+        <translation type="unfinished">Usar también este espaciado en los documentos nuevos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Show the drawing grid on the page</source>
         <translation type="unfinished">Mostrar la cuadrícula de dibujo en la página</translation>
     </message>
@@ -9048,7 +9053,7 @@ Save without a backup?</source>
         <translation type="unfinished">Mantenga pulsada la tecla Alt mientras arrastra para desactivar el ajuste.</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+31"/>
         <source>Snap objects to other objects</source>
         <translation type="unfinished">Ajustar objetos a otros objetos</translation>
     </message>
@@ -9449,7 +9454,7 @@ Open them with your email program to send.</source>
         <translation type="unfinished">El contenido de la publicación está dañado: %1</translation>
     </message>
     <message>
-        <location filename="../apps/pub/io/pubimport.cpp" line="+1326"/>
+        <location filename="../apps/pub/io/pubimport.cpp" line="+1333"/>
         <source>A %1 picture could not be displayed.</source>
         <translation type="unfinished">No se pudo mostrar una imagen %1.</translation>
     </message>
@@ -10431,7 +10436,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Página maestra &quot;%1&quot;</translation>
     </message>
     <message>
-        <location line="+195"/>
+        <location line="+196"/>
         <location line="+5"/>
         <source>Slide %1</source>
         <translation type="unfinished">Diapositiva %1</translation>
@@ -10553,7 +10558,12 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">No se pudo leer un sonido que reproduce un clic, así que ese clic se guarda sin él.</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+3"/>
+        <source>A click that stops the sounds that play is saved without that in this kind of file.</source>
+        <translation type="unfinished">Un clic que detiene los sonidos que se reproducen se guarda sin eso en este tipo de archivo.</translation>
+    </message>
+    <message>
+        <location line="+69"/>
         <source>Equations that can&apos;t be saved as formulas are saved as pictures.</source>
         <translation type="unfinished">Las ecuaciones que no se pueden guardar como fórmulas se guardan como imágenes.</translation>
     </message>
@@ -10683,7 +10693,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">No se puede usar el tamaño de diapositiva del archivo, por lo que las diapositivas miden 13,333 por 7,5 pulgadas.</translation>
     </message>
     <message>
-        <location line="+138"/>
+        <location line="+141"/>
         <source>Slide Master</source>
         <translation type="unfinished">Patrón de diapositivas</translation>
     </message>
@@ -12394,7 +12404,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>PptxExport</name>
     <message>
-        <location filename="../apps/deck/io/pptxexport.cpp" line="+871"/>
+        <location filename="../apps/deck/io/pptxexport.cpp" line="+878"/>
         <source>%1: a table, chart, or other frame that can&apos;t be read was left out.</source>
         <translation type="unfinished">%1: se omitió una tabla, un gráfico u otro marco que no se puede leer.</translation>
     </message>
@@ -12520,7 +12530,12 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">No se pueden escribir las imágenes ni otras formas de una página de notas, así que se omitieron.</translation>
     </message>
     <message>
-        <location line="+868"/>
+        <location line="+636"/>
+        <source>The picture bullets of the notes master can&apos;t be saved with it here, so the levels that had them are saved without a bullet.</source>
+        <translation type="unfinished">Las viñetas con imagen del patrón de notas no se pueden guardar aquí, así que los niveles que las tenían se guardan sin viñeta.</translation>
+    </message>
+    <message>
+        <location line="+343"/>
         <source>The presentation has more slide masters and layouts than a file can number.</source>
         <translation type="unfinished">La presentación tiene más patrones de diapositivas y diseños de los que un archivo puede numerar.</translation>
     </message>
@@ -12711,12 +12726,12 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+22"/>
-        <location line="+482"/>
+        <location line="+483"/>
         <source>the part is missing from the file</source>
         <translation type="unfinished">falta la parte en el archivo</translation>
     </message>
     <message>
-        <location line="-477"/>
+        <location line="-478"/>
         <location line="+25"/>
         <source>The comments of slide %1 can&apos;t be read: %2</source>
         <translation type="unfinished">No se pueden leer los comentarios de la diapositiva %1: %2</translation>
@@ -12733,12 +12748,12 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+458"/>
+        <location line="+459"/>
         <source>the part is not what the file says it is</source>
         <translation type="unfinished">la parte no es lo que el archivo indica</translation>
     </message>
     <message>
-        <location line="-448"/>
+        <location line="-449"/>
         <location line="+91"/>
         <source>Only the first %1 comments of slide %2 are read.</source>
         <translation type="unfinished">Solo se leen los primeros %1 comentarios de la diapositiva %2.</translation>
@@ -12750,7 +12765,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Solo se leen las primeras %1 respuestas a un comentario de la diapositiva %2.</translation>
     </message>
     <message>
-        <location line="+273"/>
+        <location line="+274"/>
         <source>%1 pictures and shapes on notes pages are left out: the file holds more of them than can be kept, or they are too large.</source>
         <translation type="unfinished">Se omiten %1 imágenes y formas de las páginas de notas: el archivo contiene más de las que se pueden conservar, o son demasiado grandes.</translation>
     </message>
@@ -12865,7 +12880,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">El número desde el que cuenta la primera diapositiva en el archivo es demasiado grande o demasiado pequeño, así que es %1.</translation>
     </message>
     <message>
-        <location line="+189"/>
+        <location line="+229"/>
         <source>The notes master of the file is too large to keep, or a part of it is missing. Only its places, its background color, and the words of its header, footer, and date are read.</source>
         <translation type="unfinished">El patrón de notas del archivo es demasiado grande para conservarlo, o falta una parte. Solo se leen sus marcadores de posición, su color de fondo y el texto de su encabezado, pie de página y fecha.</translation>
     </message>
@@ -12955,7 +12970,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Se ha omitido la diapositiva %1: %2</translation>
     </message>
     <message>
-        <location line="+77"/>
+        <location line="+93"/>
         <source>The notes of %1 were left out: the part %2 is read once.</source>
         <translation type="unfinished">Se han omitido las notas de %1: la parte %2 solo se lee una vez.</translation>
     </message>
@@ -12965,7 +12980,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">No se pueden leer las notas de %1: %2</translation>
     </message>
     <message>
-        <location line="+243"/>
+        <location line="+246"/>
         <source>The file has no presentation in it: %1</source>
         <translation type="unfinished">El archivo no contiene ninguna presentación: %1</translation>
     </message>
@@ -13123,18 +13138,18 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+28"/>
-        <location line="+240"/>
+        <location line="+265"/>
         <source>Printer</source>
         <translation>Impresora</translation>
     </message>
     <message>
-        <location line="-228"/>
-        <location line="+243"/>
+        <location line="-253"/>
+        <location line="+268"/>
         <source>Copies</source>
         <translation>Copias</translation>
     </message>
     <message>
-        <location line="-237"/>
+        <location line="-262"/>
         <source>Collated</source>
         <translation type="unfinished">Intercalada</translation>
     </message>
@@ -13177,12 +13192,12 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+185"/>
+        <location line="+210"/>
         <source>What prints</source>
         <translation type="unfinished">Qué se imprime</translation>
     </message>
     <message>
-        <location line="-184"/>
+        <location line="-209"/>
         <source>Print Markup</source>
         <translation type="unfinished">Imprimir marcas de revisión</translation>
     </message>
@@ -13193,8 +13208,13 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Print Markup puts the tracked changes and the comments on the paper as the screen shows them, the comments in the margin. Without Markup prints the text as if every change were accepted, with no comments.</source>
-        <translation type="unfinished">Imprimir marcas de revisión imprime los cambios controlados y los comentarios en el papel tal como se ven en pantalla, con los comentarios en el margen. Sin marcas de revisión imprime el texto como si todos los cambios se hubieran aceptado, sin comentarios.</translation>
+        <source>List of Markup</source>
+        <translation type="unfinished">Lista de revisiones</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Print Markup puts the tracked changes and the comments on the paper as the screen shows them, the comments in the margin. Without Markup prints the text as if every change were accepted, with no comments. List of Markup prints only a list of the changes and comments, with the page, the person, the date, and the words of each.</source>
+        <translation type="unfinished">Imprimir revisiones muestra los cambios con seguimiento y los comentarios en el papel tal como aparecen en pantalla, con los comentarios en el margen. Sin revisiones imprime el texto como si todos los cambios estuvieran aceptados, sin comentarios. Lista de revisiones imprime solo una lista de los cambios y comentarios, con la página, la persona, la fecha y las palabras de cada uno.</translation>
     </message>
     <message>
         <location line="+6"/>
@@ -13215,6 +13235,36 @@ Download it from %2 now? (%3, once.)</source>
         <location line="+2"/>
         <source>Print the color of the page. Paper is left white unless this is on.</source>
         <translation type="unfinished">Imprimir el color de la página. El papel queda blanco a menos que esta opción esté activada.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Field codes</source>
+        <translation type="unfinished">Códigos de campo</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Print the code of each field in place of what it shows. The document is not changed.</source>
+        <translation type="unfinished">Imprimir el código de cada campo en lugar de lo que muestra. El documento no se modifica.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Drawings</source>
+        <translation type="unfinished">Dibujos</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Print the shapes, text boxes, and pictures that float over the text. Turn this off to leave them out; the text stays where it is.</source>
+        <translation type="unfinished">Imprimir las formas, los cuadros de texto y las imágenes que flotan sobre el texto. Desactive esta opción para omitirlos; el texto permanece en su lugar.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Document properties</source>
+        <translation type="unfinished">Propiedades del documento</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Print a page after the last one that lists the document&apos;s properties, such as its title and author. The document is not changed.</source>
+        <translation type="unfinished">Imprimir una página después de la última con las propiedades del documento, como el título y el autor. El documento no se modifica.</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -13371,7 +13421,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>Printing</name>
     <message>
-        <location filename="../apps/write/core/printing.cpp" line="+111"/>
+        <location filename="../apps/write/core/printing.cpp" line="+120"/>
         <source>%1, landscape</source>
         <translation type="unfinished">%1, horizontal</translation>
     </message>
@@ -13498,8 +13548,8 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">(No hay sugerencias ortográficas)</translation>
     </message>
     <message>
-        <location filename="../libs/shell/app/spelling.cpp" line="+190"/>
-        <location line="+320"/>
+        <location filename="../libs/shell/app/spelling.cpp" line="+191"/>
+        <location line="+383"/>
         <source>The file is read-only.</source>
         <translation type="unfinished">El archivo es de solo lectura.</translation>
     </message>
@@ -13595,7 +13645,7 @@ Download it from %2 now? (%3, once.)</source>
 <context>
     <name>QCoreApplication</name>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1297"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1341"/>
         <source>Some of the shapes have text. Merging removes the text of every shape but the first one you selected. Merge anyway?</source>
         <translation type="unfinished">Algunas de las formas tienen texto. Combinar elimina el texto de todas las formas excepto la primera que seleccionó. ¿Combinar de todos modos?</translation>
     </message>
@@ -15595,7 +15645,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+7"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+8"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="+4"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+5"/>
         <source>Speech</source>
@@ -15742,7 +15792,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location line="+1"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="+7"/>
-        <location filename="../apps/write/app/ribbon_strings.cpp" line="+3"/>
+        <location filename="../apps/write/app/ribbon_strings.cpp" line="+4"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+4"/>
         <source>View</source>
         <translation type="unfinished">Vista</translation>
@@ -15808,7 +15858,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location filename="../libs/shell/app/commandsearch.cpp" line="-20"/>
-        <location filename="../libs/shell/app/ribbon.cpp" line="+984"/>
+        <location filename="../libs/shell/app/ribbon.cpp" line="+1116"/>
         <source>File</source>
         <translation type="unfinished">Archivo</translation>
     </message>
@@ -15824,8 +15874,8 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="-96"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-99"/>
-        <location filename="../apps/write/app/ribbon_strings.cpp" line="-106"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-100"/>
+        <location filename="../apps/write/app/ribbon_strings.cpp" line="-107"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-88"/>
         <source>Help</source>
         <translation type="unfinished">Ayuda</translation>
@@ -16199,13 +16249,18 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Reordenar animación</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+17"/>
+        <source>Slide Image</source>
+        <translation type="unfinished">Imagen de diapositiva</translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <source>Table Size</source>
         <translation type="unfinished">Tamaño de la tabla</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="+78"/>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-30"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-31"/>
         <source>Section</source>
         <translation type="unfinished">Sección</translation>
     </message>
@@ -16231,7 +16286,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Formas</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Slide Master</source>
         <translation type="unfinished">Patrón de diapositivas</translation>
     </message>
@@ -16343,6 +16398,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/write/app/ribbon_strings.cpp" line="+3"/>
         <source>Transparency</source>
         <translation type="unfinished">Transparencia</translation>
     </message>
@@ -16363,12 +16419,12 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/ribbon_strings.cpp" line="+8"/>
+        <location filename="../apps/write/app/ribbon_strings.cpp" line="+6"/>
         <source>Width:</source>
         <translation type="unfinished">Ancho:</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/ribbon_strings.cpp" line="-179"/>
+        <location filename="../apps/write/app/ribbon_strings.cpp" line="-180"/>
         <source>Accept</source>
         <translation type="unfinished">Aceptar</translation>
     </message>
@@ -16403,7 +16459,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Bordes y sombreado</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-169"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="-170"/>
         <location filename="../apps/write/app/ribbon_strings.cpp" line="-12"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="-146"/>
         <source>About</source>
@@ -16769,7 +16825,7 @@ Download it from %2 now? (%3, once.)</source>
         <translation>Seguimiento</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Watermark</source>
         <translation type="unfinished">Marca de agua</translation>
     </message>
@@ -16801,7 +16857,7 @@ Download it from %2 now? (%3, once.)</source>
     <message>
         <location filename="../apps/pub/app/ribbon_strings.cpp" line="-51"/>
         <location filename="../apps/deck/app/ribbon_strings.cpp" line="-56"/>
-        <location filename="../apps/write/app/ribbon_strings.cpp" line="-155"/>
+        <location filename="../apps/write/app/ribbon_strings.cpp" line="-156"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+16"/>
         <source>Chart</source>
         <translation type="unfinished">Gráfico</translation>
@@ -17213,8 +17269,8 @@ Download it from %2 now? (%3, once.)</source>
         <translation type="unfinished">Reglas superiores e inferiores</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+95"/>
-        <location filename="../apps/write/app/ribbon_strings.cpp" line="+100"/>
+        <location filename="../apps/deck/app/ribbon_strings.cpp" line="+96"/>
+        <location filename="../apps/write/app/ribbon_strings.cpp" line="+101"/>
         <location filename="../apps/crunch/app/ribbon_strings.cpp" line="+1"/>
         <source>Type</source>
         <translation>Tipo</translation>
@@ -17252,7 +17308,7 @@ Download it from %2 now? (%3, once.)</source>
     <name>ScreenReader</name>
     <message>
         <location filename="../libs/shell/app/accessibilitypane.cpp" line="+24"/>
-        <location filename="../apps/write/app/homedialogs.cpp" line="+517"/>
+        <location filename="../apps/write/app/homedialogs.cpp" line="+542"/>
         <source>Problems</source>
         <translation type="unfinished">Problemas</translation>
     </message>
@@ -17294,7 +17350,7 @@ Download it from %2 now? (%3, once.)</source>
     </message>
     <message>
         <location filename="../libs/page/app/proofingdialogs.cpp" line="-115"/>
-        <location filename="../apps/write/app/homedialogs.cpp" line="-316"/>
+        <location filename="../apps/write/app/homedialogs.cpp" line="-341"/>
         <location filename="../apps/crunch/app/crunchwindow_tabs2.cpp" line="+1144"/>
         <source>Synonyms</source>
         <translation type="unfinished">Sinónimos</translation>
@@ -17807,7 +17863,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+127"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2047"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2050"/>
         <source>The sheet has more merged ranges than any real file has.</source>
         <translation type="unfinished">La hoja tiene más rangos combinados que cualquier archivo real.</translation>
     </message>
@@ -17972,7 +18028,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Este archivo es un archivo compuesto, pero no contiene ningún libro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-1773"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-1776"/>
         <location line="+2"/>
         <location line="+5"/>
         <location line="+10"/>
@@ -17980,8 +18036,8 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">El archivo no contiene ningún libro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1675"/>
-        <location filename="../libs/office/sheet/xls.cpp" line="+2519"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1676"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="+2522"/>
         <source>There is no such sheet.</source>
         <translation type="unfinished">No existe esa hoja.</translation>
     </message>
@@ -17992,7 +18048,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">La parte de la hoja no está en el archivo.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xls.cpp" line="-2533"/>
+        <location filename="../libs/office/sheet/xls.cpp" line="-2536"/>
         <location line="+13"/>
         <source>This workbook is in a file format older than this program reads.</source>
         <translation type="unfinished">Este libro está en un formato de archivo más antiguo que los que lee este programa.</translation>
@@ -18049,12 +18105,12 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Las hojas del libro comparten datos, algo que no ocurre en ningún archivo real.</translation>
     </message>
     <message>
-        <location line="+238"/>
+        <location line="+240"/>
         <source>Two sheets of the workbook share data, which no real file&apos;s do.</source>
         <translation type="unfinished">Dos hojas del libro comparten datos, algo que no ocurre en ningún archivo real.</translation>
     </message>
     <message>
-        <location line="+102"/>
+        <location line="+103"/>
         <source>parts of charts</source>
         <translation type="unfinished">partes de gráficos</translation>
     </message>
@@ -18368,7 +18424,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location filename="../libs/office/sheet/oldsavecommon.cpp" line="-32"/>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1532"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="-1533"/>
         <location filename="../libs/office/sheet/xls.cpp" line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_copy.cpp" line="-5"/>
         <location filename="../apps/crunch/app/oldformat.cpp" line="+40"/>
@@ -18476,7 +18532,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">controles de formulario sin posición ni tamaño en la hoja</translation>
     </message>
     <message>
-        <location line="+674"/>
+        <location line="+677"/>
         <location line="+664"/>
         <location line="+48"/>
         <location filename="../libs/office/sheet/xlssave.cpp" line="-47"/>
@@ -18971,25 +19027,25 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">objetos de dibujo que el archivo no permite leer</translation>
     </message>
     <message>
-        <location line="+48"/>
-        <location line="+696"/>
+        <location line="+50"/>
+        <location line="+701"/>
         <source>drawing objects of a kind OpenDocument has no element for</source>
         <translation type="unfinished">objetos de dibujo de un tipo para el que OpenDocument no tiene elemento</translation>
     </message>
     <message>
-        <location line="-714"/>
+        <location line="-721"/>
         <source>hidden drawing objects</source>
         <translation type="unfinished">objetos de dibujo ocultos</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+24"/>
         <location line="+34"/>
-        <location line="+444"/>
+        <location line="+449"/>
         <source>drawing objects past the %1 a workbook may have</source>
         <translation type="unfinished">objetos de dibujo más allá de los %1 que puede tener un libro</translation>
     </message>
     <message>
-        <location line="-473"/>
+        <location line="-478"/>
         <source>drawing objects the drawing code does not read</source>
         <translation type="unfinished">objetos de dibujo que el código de dibujo no lee</translation>
     </message>
@@ -18999,7 +19055,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">objetos incrustados cuya imagen no se puede dibujar (guardados sin ella)</translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+108"/>
         <source>gradient fills of drawing objects (they are written as the first color)</source>
         <translation type="unfinished">rellenos de degradado de objetos de dibujo (se escriben como el primer color)</translation>
     </message>
@@ -19010,7 +19066,7 @@ Open it in your email program, add recipients and send.</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+154"/>
+        <location line="+158"/>
         <source>shadows and other effects of drawing objects</source>
         <translation type="unfinished">sombras y otros efectos de objetos de dibujo</translation>
     </message>
@@ -19172,7 +19228,7 @@ Open it in your email program, add recipients and send.</source>
         <translation type="unfinished">Automático</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/slideshow.cpp" line="+2805"/>
+        <location filename="../apps/deck/app/slideshow.cpp" line="+2808"/>
         <source>Screen %1</source>
         <translation type="unfinished">Pantalla %1</translation>
     </message>
@@ -23065,7 +23121,7 @@ Autoedición</translation>
 <context>
     <name>Widgets</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+901"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+928"/>
         <source>Standard</source>
         <translation type="unfinished">Estándar</translation>
     </message>
@@ -23148,7 +23204,7 @@ Autoedición</translation>
 <context>
     <name>WriteFindPane</name>
     <message>
-        <location filename="../apps/write/app/writefindpane.cpp" line="+417"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="+470"/>
         <source>A match longer than %1 characters was found, which is more than JeffWrite can work with at once. Nothing was changed.</source>
         <translation type="unfinished">Se encontró una coincidencia de más de %1 caracteres, lo que supera lo que JeffWrite puede procesar a la vez. No se modificó nada.</translation>
     </message>
@@ -24657,7 +24713,7 @@ Autoedición</translation>
     </message>
     <message>
         <location filename="../apps/pub/app/backstage.cpp" line="+2"/>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="+777"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="+802"/>
         <source>Translate (opens in your browser)</source>
         <translation type="unfinished">Traducir (se abre en el navegador)</translation>
     </message>
@@ -25345,7 +25401,7 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="-103"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-908"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-932"/>
         <source>From File…</source>
         <translation type="unfinished">Desde archivo…</translation>
     </message>
@@ -25505,7 +25561,7 @@ Origen: %3</translation>
 <context>
     <name>jp::ChartBook</name>
     <message>
-        <location filename="../libs/office/sheet/chartbook.cpp" line="+94"/>
+        <location filename="../libs/office/sheet/chartbook.cpp" line="+96"/>
         <source>%1 size</source>
         <translation type="unfinished">Tamaño de %1</translation>
     </message>
@@ -25563,7 +25619,7 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="+76"/>
-        <location filename="../libs/office/sheet/chartops.cpp" line="+223"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="+225"/>
         <source>This chart has no series.</source>
         <translation type="unfinished">Este gráfico no tiene series.</translation>
     </message>
@@ -25610,7 +25666,7 @@ Origen: %3</translation>
         <translation type="unfinished">Serie %1</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartops.cpp" line="-225"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="-227"/>
         <source>The file stores no numbers for this chart, so it is shown empty, and its numbers can&apos;t be typed in here.</source>
         <translation type="unfinished">El archivo no guarda números para este gráfico, así que se muestra vacío y no se pueden escribir sus números aquí.</translation>
     </message>
@@ -25636,7 +25692,7 @@ Origen: %3</translation>
     </message>
     <message>
         <location filename="../libs/office/sheet/chartembed.cpp" line="-495"/>
-        <location filename="../libs/office/sheet/chartops.cpp" line="+187"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="+189"/>
         <source>This chart follows a pivot table, so its numbers are the table&apos;s.</source>
         <translation type="unfinished">Este gráfico sigue una tabla dinámica, por lo que sus números son los de la tabla.</translation>
     </message>
@@ -26654,12 +26710,12 @@ Origen: %3</translation>
         <translation type="unfinished">Burbuja con efecto 3D</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartmake.cpp" line="-431"/>
+        <location filename="../libs/office/sheet/chartmake.cpp" line="-432"/>
         <source>A bubble chart needs at least two columns or rows of numbers: the x values first, then the y values of each series, each followed by its sizes. Select more cells.</source>
         <translation type="unfinished">Un gráfico de burbujas necesita al menos dos columnas o filas de números: primero los valores de x y luego los valores de y de cada serie, seguidos de sus tamaños. Seleccione más celdas.</translation>
     </message>
     <message>
-        <location line="+615"/>
+        <location line="+626"/>
         <source>A high-low-close chart needs exactly three series, in this order: high, low, and close. Select the cells again, with one column or row for each, in that order.</source>
         <translation type="unfinished">Un gráfico de máximo-mínimo-cierre necesita exactamente tres series, en este orden: máximo, mínimo y cierre. Seleccione las celdas de nuevo, con una columna o fila para cada una, en ese orden.</translation>
     </message>
@@ -26860,7 +26916,7 @@ Origen: %3</translation>
 <context>
     <name>jp::ColorButton</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="-1203"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="-1230"/>
         <source>Applies the color shown; Down arrow or F4 opens more colors.</source>
         <translation type="unfinished">Aplica el color mostrado; Flecha abajo o F4 abre más colores.</translation>
     </message>
@@ -28754,7 +28810,7 @@ Origen: %3</translation>
         <translation type="unfinished">El nombre %1 ahora representa las celdas seleccionadas.</translation>
     </message>
     <message>
-        <location line="+198"/>
+        <location line="+202"/>
         <source>That text is too long to put in. Copy less of it, and try again.</source>
         <translation type="unfinished">Ese texto es demasiado largo para insertarlo. Copie menos y vuelva a intentarlo.</translation>
     </message>
@@ -28764,9 +28820,9 @@ Origen: %3</translation>
         <translation type="unfinished">Cerrar la ventana cuando termine Buscar objetivo o el Resumen de escenarios.</translation>
     </message>
     <message>
-        <location line="-872"/>
+        <location line="-876"/>
         <location filename="../apps/crunch/app/crunchwindow_file.cpp" line="-311"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+1732"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="+2009"/>
         <location filename="../apps/crunch/app/crunchwindow_textinto.cpp" line="+29"/>
         <location filename="../apps/crunch/app/crunchwindow_themes.cpp" line="+39"/>
         <source>All Files (*)</source>
@@ -29462,7 +29518,7 @@ Origen: %3</translation>
         <translation>Elija dónde colocar el gráfico</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-170"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-174"/>
         <source>Top</source>
         <translation>Arriba</translation>
     </message>
@@ -29665,7 +29721,7 @@ Origen: %3</translation>
         <translation type="unfinished">Cortar</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+419"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="+423"/>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+40"/>
         <location line="+17"/>
         <location line="+14"/>
@@ -29680,7 +29736,7 @@ Origen: %3</translation>
         <translation type="unfinished">Pegar</translation>
     </message>
     <message>
-        <location line="-916"/>
+        <location line="-920"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-159"/>
         <location line="+1"/>
         <location line="+43"/>
@@ -29768,8 +29824,8 @@ Origen: %3</translation>
         <location filename="../libs/shell/sheetedit/sheetcontroller.cpp" line="-52"/>
         <location line="+6"/>
         <location filename="../apps/crunch/app/crunchwindow_edit.cpp" line="+306"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-606"/>
-        <location line="+809"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-595"/>
+        <location line="+802"/>
         <location filename="../apps/crunch/app/crunchwindow_ops.cpp" line="-246"/>
         <location line="+114"/>
         <location line="+73"/>
@@ -29958,7 +30014,7 @@ Origen: %3</translation>
     <message>
         <location line="-320"/>
         <location line="+392"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-187"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-191"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+269"/>
         <source>Bold</source>
         <translation type="unfinished">Negrita</translation>
@@ -30318,9 +30374,9 @@ Origen: %3</translation>
     <message>
         <location line="-538"/>
         <location line="+538"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-988"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-977"/>
         <location line="+26"/>
-        <location line="+1168"/>
+        <location line="+1161"/>
         <source>No Fill</source>
         <translation type="unfinished">Sin relleno</translation>
     </message>
@@ -31092,7 +31148,7 @@ Origen: %3</translation>
         <location filename="../apps/crunch/app/crunchwindow_cond.cpp" line="+0"/>
         <location filename="../apps/crunch/app/crunchwindow_find.cpp" line="+1"/>
         <location filename="../apps/crunch/app/crunchwindow_format.cpp" line="+0"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-268"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-272"/>
         <location filename="../apps/crunch/app/crunchwindow_tables.cpp" line="+11"/>
         <location line="+9"/>
         <source>Text</source>
@@ -32815,7 +32871,7 @@ Origen: %3</translation>
         <translation type="unfinished"> (Solo lectura)</translation>
     </message>
     <message>
-        <location line="+210"/>
+        <location line="+214"/>
         <source>Calculation stopped</source>
         <translation type="unfinished">Cálculo detenido</translation>
     </message>
@@ -33229,7 +33285,7 @@ El archivo no existe.</translation>
         <translation type="unfinished">Se guardó %1. Las filas, columnas, celdas y objetos eliminados antes de este guardado no se pueden deshacer ahora, ni tampoco lo que hizo antes de eso.</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-827"/>
+        <location filename="../apps/crunch/app/crunchwindow.cpp" line="-831"/>
         <location filename="../apps/crunch/app/crunchwindow_save.cpp" line="-129"/>
         <source>Save a Copy…</source>
         <translation type="unfinished">Guardar una copia…</translation>
@@ -35250,7 +35306,7 @@ No se puede leer el archivo.</translation>
         <translation type="unfinished">Esta hoja tiene un esquema. ¿Reemplazarlo por uno creado a partir de las fórmulas?</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-966"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-955"/>
         <location line="+26"/>
         <location line="+5"/>
         <location filename="../apps/crunch/app/crunchwindow_outline.cpp" line="-195"/>
@@ -37248,20 +37304,20 @@ No se puede leer el archivo.</translation>
     <message>
         <location line="+42"/>
         <location line="+26"/>
-        <location line="+1168"/>
+        <location line="+1161"/>
         <source>Shape Fill</source>
         <translation type="unfinished">Relleno de forma</translation>
     </message>
     <message>
-        <location line="-1188"/>
+        <location line="-1181"/>
         <location line="+26"/>
-        <location line="+1164"/>
+        <location line="+1157"/>
         <location line="+1"/>
         <source>No Outline</source>
         <translation type="unfinished">Sin contorno</translation>
     </message>
     <message>
-        <location line="-1021"/>
+        <location line="-1014"/>
         <source>Shape Effects</source>
         <translation type="unfinished">Efectos de forma</translation>
     </message>
@@ -37316,18 +37372,18 @@ No se puede leer el archivo.</translation>
         <translation type="unfinished">Aplicar a todas las imágenes de esta hoja</translation>
     </message>
     <message>
-        <location line="+176"/>
+        <location line="+182"/>
         <location line="+13"/>
         <location line="+8"/>
-        <location line="+112"/>
-        <location line="+87"/>
+        <location line="+115"/>
+        <location line="+89"/>
         <location line="+7"/>
-        <location line="+43"/>
+        <location line="+21"/>
         <source>Edit Text</source>
         <translation type="unfinished">Editar texto</translation>
     </message>
     <message>
-        <location line="-245"/>
+        <location line="-228"/>
         <source>This shape&apos;s text can&apos;t be edited here.</source>
         <translation type="unfinished">El texto de esta forma no se puede editar aquí.</translation>
     </message>
@@ -37338,12 +37394,12 @@ No se puede leer el archivo.</translation>
     </message>
     <message>
         <location line="-44"/>
-        <location line="+232"/>
+        <location line="+237"/>
         <source>Text goes in a shape or a text box. Pick one first.</source>
         <translation type="unfinished">El texto va en una forma o un cuadro de texto. Seleccione uno primero.</translation>
     </message>
     <message>
-        <location line="+61"/>
+        <location line="+39"/>
         <location line="+1"/>
         <source>Across</source>
         <translation>Horizontal</translation>
@@ -37378,13 +37434,13 @@ No se puede leer el archivo.</translation>
     <message>
         <location line="+2"/>
         <location line="+1"/>
-        <location line="+235"/>
+        <location line="+239"/>
         <location filename="../apps/crunch/app/crunchwindow_sparklines.cpp" line="+11"/>
         <source>Weight</source>
         <translation>Grosor</translation>
     </message>
     <message>
-        <location line="-233"/>
+        <location line="-237"/>
         <source>Wrap to the shape</source>
         <translation type="unfinished">Ajustar a la forma</translation>
     </message>
@@ -37400,7 +37456,7 @@ No se puede leer el archivo.</translation>
         <translation>Líneas</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+41"/>
         <location line="+108"/>
         <source>Selection Pane</source>
         <translation type="unfinished">Panel de selección</translation>
@@ -37411,7 +37467,7 @@ No se puede leer el archivo.</translation>
         <translation type="unfinished">Azul claro</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-1004"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-997"/>
         <source>Picture Style</source>
         <translation type="unfinished">Estilo de imagen</translation>
     </message>
@@ -37422,27 +37478,27 @@ No se puede leer el archivo.</translation>
     </message>
     <message>
         <location line="+35"/>
-        <location line="+959"/>
+        <location line="+952"/>
         <source>Reset Picture &amp; Size</source>
         <translation type="unfinished">Restablecer imagen y tamaño</translation>
     </message>
     <message>
-        <location line="-959"/>
-        <location line="+958"/>
+        <location line="-952"/>
+        <location line="+951"/>
         <source>Reset Picture</source>
         <translation type="unfinished">Restablecer imagen</translation>
     </message>
     <message>
         <location filename="../apps/crunch/app/crunchwindow_charts.cpp" line="+1034"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-929"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-922"/>
         <location line="+17"/>
         <location line="+8"/>
-        <location line="+897"/>
+        <location line="+890"/>
         <source>Change Picture</source>
         <translation type="unfinished">Cambiar imagen</translation>
     </message>
     <message>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-835"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-828"/>
         <location line="+7"/>
         <source>This picture can&apos;t be changed here.</source>
         <translation type="unfinished">Esta imagen no se puede cambiar aquí.</translation>
@@ -37454,12 +37510,12 @@ No se puede leer el archivo.</translation>
     </message>
     <message>
         <location line="+39"/>
-        <location line="+810"/>
+        <location line="+803"/>
         <source>Fit</source>
         <translation type="unfinished">Ajustar</translation>
     </message>
     <message>
-        <location line="-788"/>
+        <location line="-781"/>
         <source>Crop to Shape</source>
         <translation type="unfinished">Recortar a forma</translation>
     </message>
@@ -37469,13 +37525,13 @@ No se puede leer el archivo.</translation>
         <translation type="unfinished">Dirección del texto</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+94"/>
         <location line="+34"/>
         <source>Text Options</source>
         <translation type="unfinished">Opciones de texto</translation>
     </message>
     <message>
-        <location line="+350"/>
+        <location line="+337"/>
         <source>Hide All Objects</source>
         <translation type="unfinished">Ocultar todos los objetos</translation>
     </message>
@@ -38672,7 +38728,7 @@ No se puede leer el archivo.</translation>
     <message>
         <location line="-140"/>
         <location line="+144"/>
-        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-993"/>
+        <location filename="../apps/crunch/app/crunchwindow_objectformat.cpp" line="-986"/>
         <source>That picture is larger than %1 MB, which is as much as JeffCrunch keeps in a workbook.</source>
         <translation type="unfinished">Esa imagen es mayor que %1 MB, que es el máximo que JeffCrunch guarda en un libro.</translation>
     </message>
@@ -41382,7 +41438,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Abrir</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_actions.cpp" line="+383"/>
+        <location filename="../apps/deck/app/deckwindow_actions.cpp" line="+386"/>
         <location line="+189"/>
         <location filename="../apps/deck/app/deckwindow_compare.cpp" line="+41"/>
         <location filename="../apps/deck/app/deckwindow_design.cpp" line="+164"/>
@@ -41469,31 +41525,31 @@ No se puede abrir el archivo.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+294"/>
+        <location line="+298"/>
         <source>New Slide</source>
         <translation type="unfinished">Nueva diapositiva</translation>
     </message>
     <message>
-        <location line="-293"/>
-        <location line="+304"/>
+        <location line="-297"/>
+        <location line="+308"/>
         <location line="+6"/>
         <source>Duplicate Slide</source>
         <translation type="unfinished">Duplicar diapositiva</translation>
     </message>
     <message>
-        <location line="-309"/>
-        <location line="+359"/>
+        <location line="-313"/>
+        <location line="+363"/>
         <source>Delete Slide</source>
         <translation type="unfinished">Eliminar diapositiva</translation>
     </message>
     <message>
-        <location line="-358"/>
-        <location line="+369"/>
+        <location line="-362"/>
+        <location line="+373"/>
         <source>Hide Slide</source>
         <translation type="unfinished">Ocultar diapositiva</translation>
     </message>
     <message>
-        <location line="-368"/>
+        <location line="-372"/>
         <source>Reset</source>
         <translation type="unfinished">Restablecer</translation>
     </message>
@@ -41604,7 +41660,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Rehacer %1 (Ctrl+Y)</translation>
     </message>
     <message>
-        <location line="+143"/>
+        <location line="+147"/>
         <source> (Read-Only)</source>
         <translation type="unfinished"> (Solo lectura)</translation>
     </message>
@@ -41638,7 +41694,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Restablecer diapositiva</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_actions.cpp" line="-102"/>
+        <location filename="../apps/deck/app/deckwindow_actions.cpp" line="-105"/>
         <source>Copy Formatting</source>
         <translation type="unfinished">Copiar formato</translation>
     </message>
@@ -41751,7 +41807,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Viñetas</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+4"/>
         <source>Numbering</source>
         <translation>Numeración</translation>
     </message>
@@ -42321,12 +42377,12 @@ No se puede abrir el archivo.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+160"/>
+        <location line="+161"/>
         <source>Link</source>
         <translation type="unfinished">Vínculo</translation>
     </message>
     <message>
-        <location line="-159"/>
+        <location line="-160"/>
         <source>Date and Time</source>
         <translation type="unfinished">Fecha y hora</translation>
     </message>
@@ -42402,7 +42458,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Qué hace Pegar, según el origen del contenido</translation>
     </message>
     <message>
-        <location line="+84"/>
+        <location line="+86"/>
         <source>Remove Link</source>
         <translation type="unfinished">Quitar vínculo</translation>
     </message>
@@ -42429,7 +42485,7 @@ No se puede abrir el archivo.</translation>
     </message>
     <message>
         <location filename="../apps/deck/app/deckwindow.cpp" line="-185"/>
-        <location filename="../apps/deck/app/deckwindow_dialogs.cpp" line="-146"/>
+        <location filename="../apps/deck/app/deckwindow_dialogs.cpp" line="-148"/>
         <source>View</source>
         <translation type="unfinished">Vista</translation>
     </message>
@@ -43750,7 +43806,7 @@ No se puede abrir el archivo.</translation>
     </message>
     <message>
         <location line="-331"/>
-        <location filename="../apps/deck/app/deckwindow_notesmaster.cpp" line="+24"/>
+        <location filename="../apps/deck/app/deckwindow_notesmaster.cpp" line="+29"/>
         <source>Close Master View</source>
         <translation type="unfinished">Cerrar vista patrón</translation>
     </message>
@@ -45512,7 +45568,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">No se reemplazó ninguna fuente.</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow.cpp" line="-327"/>
+        <location filename="../apps/deck/app/deckwindow.cpp" line="-331"/>
         <location filename="../apps/deck/app/deckwindow_menu.cpp" line="-63"/>
         <source>Paste Options</source>
         <translation type="unfinished">Opciones de pegado</translation>
@@ -46200,7 +46256,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">presentación</translation>
     </message>
     <message>
-        <location filename="../apps/deck/app/deckwindow_notesmaster.cpp" line="-27"/>
+        <location filename="../apps/deck/app/deckwindow_notesmaster.cpp" line="-32"/>
         <source>Header</source>
         <translation type="unfinished">Encabezado</translation>
     </message>
@@ -46215,7 +46271,12 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Pie de página</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+18"/>
+        <source>Slide Image Frame</source>
+        <translation type="unfinished">Marco de imagen de diapositiva</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Header and Footer…</source>
         <translation type="unfinished">Encabezado y pie de página…</translation>
     </message>
@@ -46915,7 +46976,7 @@ No se puede abrir el archivo.</translation>
 <context>
     <name>jp::Editor</name>
     <message>
-        <location filename="../libs/page/app/editor.cpp" line="+317"/>
+        <location filename="../libs/page/app/editor.cpp" line="+318"/>
         <source>Publication1</source>
         <translation type="unfinished">Publicación1</translation>
     </message>
@@ -46990,10 +47051,10 @@ No se puede abrir el archivo.</translation>
     </message>
     <message numerus="yes">
         <location line="+15"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1534"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+1647"/>
         <location line="+33"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+6640"/>
-        <location filename="../apps/write/core/writedoc.cpp" line="+636"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+6784"/>
+        <location filename="../apps/write/core/writedoc.cpp" line="+639"/>
         <source>%n chart(s) could not keep their workbook, so only the numbers the chart shows are kept.</source>
         <translation type="unfinished">
             <numerusform>No se pudo conservar el libro de %n gráfico, así que solo se conservan los números que muestra el gráfico.</numerusform>
@@ -47041,7 +47102,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Volver a agrupar</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+41"/>
         <source>Arrange</source>
         <translation type="unfinished">Organizar</translation>
     </message>
@@ -47191,7 +47252,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Romper vínculo siguiente</translation>
     </message>
     <message>
-        <location line="+109"/>
+        <location line="+118"/>
         <source>Table Size</source>
         <translation type="unfinished">Tamaño de tabla</translation>
     </message>
@@ -47375,7 +47436,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Eliminar página maestra</translation>
     </message>
     <message>
-        <location filename="../libs/page/app/editor_text.cpp" line="-933"/>
+        <location filename="../libs/page/app/editor_text.cpp" line="-940"/>
         <source>Bold</source>
         <translation type="unfinished">Negrita</translation>
     </message>
@@ -47472,7 +47533,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Espaciado entre párrafos</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+46"/>
         <source>Multilevel List</source>
         <translation type="unfinished">Lista multinivel</translation>
     </message>
@@ -47492,19 +47553,19 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Disminuir sangría</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+61"/>
         <source>Remove List</source>
         <translation type="unfinished">Quitar lista</translation>
     </message>
     <message>
-        <location line="-117"/>
-        <location line="+117"/>
+        <location line="-123"/>
+        <location line="+123"/>
         <source>Bullets</source>
         <translation type="unfinished">Viñetas</translation>
     </message>
     <message>
-        <location line="-117"/>
-        <location line="+117"/>
+        <location line="-123"/>
+        <location line="+123"/>
         <source>Numbering</source>
         <translation>Numeración</translation>
     </message>
@@ -49015,7 +49076,7 @@ No se puede abrir el archivo.</translation>
 <context>
     <name>jp::FontCombo</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="+861"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="+888"/>
         <source>Font</source>
         <translation>Fuente</translation>
     </message>
@@ -49227,13 +49288,13 @@ No se puede abrir el archivo.</translation>
 <context>
     <name>jp::FormatAxisDialog</name>
     <message>
-        <location filename="../libs/page/app/chartdialogs.cpp" line="+969"/>
-        <location line="+50"/>
+        <location filename="../libs/page/app/chartdialogs.cpp" line="+990"/>
+        <location line="+51"/>
         <source>Automatic</source>
         <translation type="unfinished">Automático</translation>
     </message>
     <message>
-        <location line="-38"/>
+        <location line="-39"/>
         <source>Lowest value:</source>
         <translation type="unfinished">Valor más bajo:</translation>
     </message>
@@ -49258,7 +49319,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Valores en orden inverso</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+22"/>
         <source>Hundreds</source>
         <translation type="unfinished">Cientos</translation>
     </message>
@@ -49352,8 +49413,8 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Ninguno</translation>
     </message>
     <message>
-        <location line="-65"/>
-        <location line="+6"/>
+        <location line="-66"/>
+        <location line="+7"/>
         <source>Logarithmic scale, base</source>
         <translation>Escala logarítmica, base</translation>
     </message>
@@ -49414,7 +49475,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">En el extremo superior</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+50"/>
         <source>The major unit has to be more than 0, or Automatic.</source>
         <translation type="unfinished">La unidad principal debe ser mayor que 0, o Automático.</translation>
     </message>
@@ -50076,7 +50137,7 @@ No se puede abrir el archivo.</translation>
 <context>
     <name>jp::FormatChartPartDialog</name>
     <message>
-        <location filename="../libs/page/app/chartdialogs.cpp" line="-539"/>
+        <location filename="../libs/page/app/chartdialogs.cpp" line="-568"/>
         <source>Format Chart Part</source>
         <translation type="unfinished">Formato de elemento de gráfico</translation>
     </message>
@@ -50222,7 +50283,7 @@ No se puede abrir el archivo.</translation>
 <context>
     <name>jp::FormatChartTextDialog</name>
     <message>
-        <location line="+550"/>
+        <location line="+579"/>
         <source>Chart title</source>
         <translation type="unfinished">Título del gráfico</translation>
     </message>
@@ -51032,7 +51093,7 @@ No se puede abrir el archivo.</translation>
 <context>
     <name>jp::Gallery</name>
     <message>
-        <location filename="../libs/shell/app/widgets.cpp" line="-524"/>
+        <location filename="../libs/shell/app/widgets.cpp" line="-551"/>
         <source>Gallery</source>
         <translation type="unfinished">Galería</translation>
     </message>
@@ -51043,7 +51104,7 @@ No se puede abrir el archivo.</translation>
         <translation type="unfinished">Elija de la galería: las teclas de flecha permiten desplazarse por ella y Intro elige.</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+27"/>
         <source>Previous row</source>
         <translation type="unfinished">Fila anterior</translation>
     </message>
@@ -51061,7 +51122,7 @@ No se puede abrir el archivo.</translation>
 <context>
     <name>jp::GalleryButton</name>
     <message>
-        <location line="+263"/>
+        <location line="+289"/>
         <source>Opens a gallery to choose from: the arrow keys move in it, and Enter chooses.</source>
         <translation type="unfinished">Abre una galería para elegir: las teclas de dirección permiten desplazarse por ella y Entrar elige.</translation>
     </message>
@@ -52487,21 +52548,25 @@ No hay ningún tema de Ayuda llamado &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+8"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+225"/>
         <source>Title</source>
         <translation>Título</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+0"/>
         <source>Author</source>
         <translation>Autor</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+0"/>
         <source>Subject</source>
         <translation>Asunto</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+0"/>
         <source>Keywords</source>
         <translation>Palabras clave</translation>
     </message>
@@ -52512,6 +52577,7 @@ No hay ningún tema de Ayuda llamado &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+0"/>
         <source>Comments</source>
         <translation>Comentarios</translation>
     </message>
@@ -52527,11 +52593,13 @@ No hay ningún tema de Ayuda llamado &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+6"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+1"/>
         <source>Created</source>
         <translation type="unfinished">Creado</translation>
     </message>
     <message>
         <location line="+0"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+0"/>
         <source>Last modified</source>
         <translation type="unfinished">Última modificación</translation>
     </message>
@@ -52542,6 +52610,7 @@ No hay ningún tema de Ayuda llamado &quot;%1&quot;.</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+0"/>
         <source>Last modified by</source>
         <translation type="unfinished">Última modificación por</translation>
     </message>
@@ -52554,7 +52623,7 @@ No hay ningún tema de Ayuda llamado &quot;%1&quot;.</translation>
 <context>
     <name>jp::InsertChartDialog</name>
     <message>
-        <location filename="../libs/page/app/chartdialogs.cpp" line="-1280"/>
+        <location filename="../libs/page/app/chartdialogs.cpp" line="-1309"/>
         <source>New Chart</source>
         <translation type="unfinished">Nuevo gráfico</translation>
     </message>
@@ -54295,7 +54364,7 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="+37"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+833"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+822"/>
         <source>Page %1</source>
         <translation type="unfinished">Página %1</translation>
     </message>
@@ -54347,8 +54416,8 @@ Origen: %3</translation>
         <location line="+20"/>
         <location line="+8"/>
         <location line="+4"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1461"/>
-        <location line="+1334"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1450"/>
+        <location line="+1323"/>
         <source>Save as Picture</source>
         <translation type="unfinished">Guardar como imagen</translation>
     </message>
@@ -54459,7 +54528,7 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="+78"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1333"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1322"/>
         <source>Save as Web Page</source>
         <translation type="unfinished">Guardar como página web</translation>
     </message>
@@ -54482,7 +54551,7 @@ Origen: %3</translation>
     <message>
         <location line="-47"/>
         <location line="+204"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1180"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+1169"/>
         <source>Change Picture</source>
         <translation type="unfinished">Cambiar imagen</translation>
     </message>
@@ -54503,7 +54572,7 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-916"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-905"/>
         <source>An equation can&apos;t be put here.</source>
         <translation type="unfinished">No se puede insertar una ecuación aquí.</translation>
     </message>
@@ -54518,7 +54587,7 @@ Origen: %3</translation>
         <translation type="unfinished">Esta ecuación no se puede modificar.</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+788"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="+777"/>
         <source>Text Fit</source>
         <translation type="unfinished">Ajuste del texto</translation>
     </message>
@@ -54529,7 +54598,7 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-614"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-603"/>
         <source>Wrap Text</source>
         <translation type="unfinished">Ajustar texto</translation>
     </message>
@@ -54780,12 +54849,12 @@ Origen: %3</translation>
     <message>
         <location line="+1"/>
         <location line="+3"/>
-        <location line="+1054"/>
+        <location line="+1043"/>
         <source>Small Caps</source>
         <translation type="unfinished">Versalitas</translation>
     </message>
     <message>
-        <location line="-1052"/>
+        <location line="-1041"/>
         <location line="+3"/>
         <source>All Caps</source>
         <translation type="unfinished">Mayúsculas</translation>
@@ -54822,39 +54891,39 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+1278"/>
+        <location line="+1267"/>
         <source>Very Tight</source>
         <translation type="unfinished">Muy estrecho</translation>
     </message>
     <message>
-        <location line="-1278"/>
+        <location line="-1267"/>
         <location line="+304"/>
-        <location line="+974"/>
+        <location line="+963"/>
         <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+30"/>
         <source>Tight</source>
         <translation type="unfinished">Estrecho</translation>
     </message>
     <message>
-        <location line="-1278"/>
+        <location line="-1267"/>
         <location line="+452"/>
-        <location line="+826"/>
+        <location line="+815"/>
         <source>Normal</source>
         <translation type="unfinished">Normal</translation>
     </message>
     <message>
-        <location line="-1278"/>
-        <location line="+1278"/>
+        <location line="-1267"/>
+        <location line="+1267"/>
         <source>Loose</source>
         <translation type="unfinished">Amplio</translation>
     </message>
     <message>
-        <location line="-1278"/>
-        <location line="+1278"/>
+        <location line="-1267"/>
+        <location line="+1267"/>
         <source>Very Loose</source>
         <translation type="unfinished">Muy amplio</translation>
     </message>
     <message>
-        <location line="-1272"/>
+        <location line="-1261"/>
         <source>Character Spacing</source>
         <translation type="unfinished">Espaciado entre caracteres</translation>
     </message>
@@ -54882,14 +54951,14 @@ Origen: %3</translation>
         <location line="+283"/>
         <location line="+94"/>
         <location line="+80"/>
-        <location line="+479"/>
+        <location line="+468"/>
         <location filename="../apps/pub/app/mainwindow_formatpane.cpp" line="+0"/>
         <location filename="../apps/pub/app/mainwindow_ribbon.cpp" line="+113"/>
         <source>None</source>
         <translation type="unfinished">Ninguno</translation>
     </message>
     <message>
-        <location line="-933"/>
+        <location line="-922"/>
         <source>Bullets and Numbering…</source>
         <translation type="unfinished">Viñetas y numeración…</translation>
     </message>
@@ -54926,12 +54995,12 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="-244"/>
-        <location line="+1260"/>
+        <location line="+1249"/>
         <source>Center</source>
         <translation type="unfinished">Centrar</translation>
     </message>
     <message>
-        <location line="-1259"/>
+        <location line="-1248"/>
         <location line="+245"/>
         <source>Align Right</source>
         <translation type="unfinished">Alinear a la derecha</translation>
@@ -55304,24 +55373,24 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+655"/>
+        <location line="+644"/>
         <source>Align Top</source>
         <translation type="unfinished">Alinear arriba</translation>
     </message>
     <message>
-        <location line="-654"/>
-        <location line="+654"/>
+        <location line="-643"/>
+        <location line="+643"/>
         <source>Align Middle</source>
         <translation type="unfinished">Alinear al medio</translation>
     </message>
     <message>
-        <location line="-653"/>
-        <location line="+653"/>
+        <location line="-642"/>
+        <location line="+642"/>
         <source>Align Bottom</source>
         <translation type="unfinished">Alinear abajo</translation>
     </message>
     <message>
-        <location line="-652"/>
+        <location line="-641"/>
         <source>Distribute Horizontally</source>
         <translation type="unfinished">Distribuir horizontalmente</translation>
     </message>
@@ -55528,41 +55597,41 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+559"/>
+        <location line="+548"/>
         <source>Narrow</source>
         <translation type="unfinished">Estrecho</translation>
     </message>
     <message>
-        <location line="-559"/>
-        <location line="+559"/>
+        <location line="-548"/>
+        <location line="+548"/>
         <source>Moderate</source>
         <translation type="unfinished">Moderado</translation>
     </message>
     <message>
-        <location line="-559"/>
-        <location line="+559"/>
+        <location line="-548"/>
+        <location line="+548"/>
         <source>Wide</source>
         <translation type="unfinished">Ancho</translation>
     </message>
     <message>
-        <location line="-559"/>
+        <location line="-548"/>
         <source>Extra Wide</source>
         <translation type="unfinished">Extra ancho</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+561"/>
+        <location line="+550"/>
         <source>Margins</source>
         <translation>Márgenes</translation>
     </message>
     <message>
-        <location line="-558"/>
-        <location line="+550"/>
+        <location line="-547"/>
+        <location line="+539"/>
         <source>Custom Margins…</source>
         <translation type="unfinished">Márgenes personalizados…</translation>
     </message>
     <message>
-        <location line="-549"/>
+        <location line="-538"/>
         <source>Create New Page Size…</source>
         <translation type="unfinished">Crear nuevo tamaño de página…</translation>
     </message>
@@ -55821,12 +55890,12 @@ Origen: %3</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+899"/>
+        <location line="+888"/>
         <source>From Clipboard</source>
         <translation type="unfinished">Desde el Portapapeles</translation>
     </message>
     <message>
-        <location line="-859"/>
+        <location line="-848"/>
         <source>Click in text where the date goes, then choose Insert Date.</source>
         <translation type="unfinished">Haga clic en el texto donde va la fecha y elija Insertar fecha.</translation>
     </message>
@@ -56002,12 +56071,12 @@ Origen: %3</translation>
         <location line="+1"/>
         <location line="+8"/>
         <location line="+4"/>
-        <location line="+233"/>
+        <location line="+222"/>
         <source>Merge</source>
         <translation type="unfinished">Combinar</translation>
     </message>
     <message>
-        <location line="-238"/>
+        <location line="-227"/>
         <source>Merge to Printer…</source>
         <translation type="unfinished">Combinar en impresora…</translation>
     </message>
@@ -56193,23 +56262,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Establecer idioma de revisión…</translation>
     </message>
     <message>
-        <location line="+5"/>
-        <source>Do not check spelling</source>
-        <translation type="unfinished">No comprobar la ortografía</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Language</source>
         <translation>Idioma</translation>
     </message>
     <message>
-        <location line="-9"/>
-        <source>Mark selected text as:</source>
-        <translation type="unfinished">Marcar el texto seleccionado como:</translation>
-    </message>
-    <message>
-        <location line="+11"/>
+        <location line="+2"/>
         <location filename="../apps/pub/app/mainwindow_info.cpp" line="+29"/>
         <source>Run Design Checker</source>
         <translation type="unfinished">Ejecutar el comprobador de diseño</translation>
@@ -58146,7 +58204,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Se volvió a &quot;%1&quot;. Guarde la publicación para conservarlo.</translation>
     </message>
     <message>
-        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1442"/>
+        <location filename="../apps/pub/app/mainwindow_actions.cpp" line="-1431"/>
         <source>Info</source>
         <translation type="unfinished">Información</translation>
     </message>
@@ -58803,12 +58861,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">El resto de las notas no se imprime</translation>
     </message>
     <message>
-        <location line="+111"/>
+        <location line="+288"/>
         <source>Level %1 text</source>
         <translation type="unfinished">Texto del nivel %1</translation>
     </message>
     <message>
-        <location line="+132"/>
+        <location line="-39"/>
         <source>Edit Notes Master</source>
         <translation type="unfinished">Editar patrón de notas</translation>
     </message>
@@ -58828,7 +58886,17 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Restablecer patrón de documento</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+18"/>
+        <source>Level %1 text, numbered list</source>
+        <translation type="unfinished">Texto de nivel %1, lista numerada</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Level %1 text, picture bullet</source>
+        <translation type="unfinished">Texto de nivel %1, viñeta de imagen</translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>Notes Text Style</source>
         <translation type="unfinished">Estilo de texto de las notas</translation>
     </message>
@@ -58838,7 +58906,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Fondo de página</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+17"/>
+        <source>Slide Image Frame</source>
+        <translation type="unfinished">Marco de imagen de diapositiva</translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>Slides Per Page</source>
         <translation type="unfinished">Diapositivas por página</translation>
     </message>
@@ -61083,7 +61156,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="-10"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-124"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-143"/>
         <source>Shape Effects</source>
         <translation type="unfinished">Efectos de forma</translation>
     </message>
@@ -62028,7 +62101,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
 <context>
     <name>jp::PubExport</name>
     <message>
-        <location filename="../apps/pub/io/pubexport.cpp" line="-1755"/>
+        <location filename="../apps/pub/io/pubexport.cpp" line="-1760"/>
         <source>some fonts</source>
         <translation type="unfinished">algunas fuentes</translation>
     </message>
@@ -62038,7 +62111,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">%1, y más</translation>
     </message>
     <message>
-        <location line="+2570"/>
+        <location line="+2575"/>
         <source>the levels of list items (every item comes out on one level)</source>
         <translation type="unfinished">los niveles de los elementos de lista (todos los elementos salen en un mismo nivel)</translation>
     </message>
@@ -62623,7 +62696,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
 <context>
     <name>jp::ReviewPane</name>
     <message>
-        <location filename="../apps/write/app/reviewpane.cpp" line="+35"/>
+        <location filename="../apps/write/app/reviewpane.cpp" line="+40"/>
         <source>Inserted</source>
         <translation type="unfinished">Insertado</translation>
     </message>
@@ -62718,7 +62791,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Celda con formato</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+23"/>
         <location line="+29"/>
         <source>Comments</source>
         <translation>Comentarios</translation>
@@ -62883,7 +62956,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
 <context>
     <name>jp::RibbonGroup</name>
     <message>
-        <location line="-1031"/>
+        <location line="-1086"/>
         <source>%1 Settings</source>
         <translation type="unfinished">Configuración de %1</translation>
     </message>
@@ -63725,7 +63798,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="-93"/>
         <location line="+105"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1031"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1074"/>
         <source>Merge Shapes</source>
         <translation type="unfinished">Combinar formas</translation>
     </message>
@@ -63736,7 +63809,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+88"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1083"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1126"/>
         <source>Union</source>
         <translation type="unfinished">Unión</translation>
     </message>
@@ -63771,7 +63844,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1087"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+1130"/>
         <source>Merge</source>
         <translation type="unfinished">Combinar</translation>
     </message>
@@ -63888,7 +63961,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
 <context>
     <name>jp::SlideShow</name>
     <message>
-        <location filename="../apps/deck/app/slideshow.cpp" line="-2129"/>
+        <location filename="../apps/deck/app/slideshow.cpp" line="-2132"/>
         <location line="+105"/>
         <location line="+153"/>
         <source>Slide Show</source>
@@ -63900,7 +63973,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Fin de la presentación, haga clic para salir.</translation>
     </message>
     <message>
-        <location line="+552"/>
+        <location line="+555"/>
         <source>There is no earlier slide to go back to.</source>
         <translation type="unfinished">No hay una diapositiva anterior a la que volver.</translation>
     </message>
@@ -64173,7 +64246,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
 <context>
     <name>jp::SlideSizeDialog</name>
     <message>
-        <location filename="../apps/deck/app/deckdialogs.cpp" line="+245"/>
+        <location filename="../apps/deck/app/deckdialogs.cpp" line="+248"/>
         <source>Slide Size</source>
         <translation type="unfinished">Tamaño de diapositiva</translation>
     </message>
@@ -67268,7 +67341,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
 <context>
     <name>jp::WriteFileScreen</name>
     <message>
-        <location filename="../apps/write/app/writefilescreen.cpp" line="-666"/>
+        <location filename="../apps/write/app/writefilescreen.cpp" line="-691"/>
         <source>Back to document</source>
         <translation type="unfinished">Volver al documento</translation>
     </message>
@@ -67333,12 +67406,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="-210"/>
-        <location line="+600"/>
+        <location line="+625"/>
         <source>Export</source>
         <translation type="unfinished">Exportar</translation>
     </message>
     <message>
-        <location line="-599"/>
+        <location line="-624"/>
         <source>Close</source>
         <translation type="unfinished">Cerrar</translation>
     </message>
@@ -67414,12 +67487,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+42"/>
-        <location line="+99"/>
+        <location line="+105"/>
         <source>Margins</source>
         <translation type="unfinished">Márgenes</translation>
     </message>
     <message>
-        <location line="-98"/>
+        <location line="-104"/>
         <source>The margins of the document&apos;s pages, as Page Setup has them. A choice changes the document.</source>
         <translation type="unfinished">Los márgenes de las páginas del documento, tal como los define Configurar página. Una elección cambia el documento.</translation>
     </message>
@@ -67445,7 +67518,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Debido a las opciones de hoja de aquí (páginas por hoja, escalar al papel, girado o plegado de libro), el sobre se imprime tal como está diseñado, no girado según la forma en que se alimenta.</translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+65"/>
         <source>Which pages</source>
         <translation>Qué páginas</translation>
     </message>
@@ -67495,7 +67568,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Marcado</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+42"/>
         <source>Show</source>
         <translation>Mostrar</translation>
     </message>
@@ -67505,7 +67578,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation>Zoom</translation>
     </message>
     <message>
-        <location line="+248"/>
+        <location line="+265"/>
         <source>Save as E-book (EPUB)</source>
         <translation type="unfinished">Guardar como libro electrónico (EPUB)</translation>
     </message>
@@ -67520,7 +67593,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Se guarda con el nombre que aparece en sus comentarios y cambios registrados, y como el de la última persona que modificó un documento.</translation>
     </message>
     <message>
-        <location line="-427"/>
+        <location line="-452"/>
         <source>Print each copy of the whole document in turn (1, 2, 3, 1, 2, 3), not each page&apos;s copies together (1, 1, 2, 2, 3, 3).</source>
         <translation type="unfinished">Imprimir cada copia del documento completo por turno (1, 2, 3, 1, 2, 3), en lugar de las copias de cada página juntas (1, 1, 2, 2, 3, 3).</translation>
     </message>
@@ -67530,7 +67603,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Según indique cada sección</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+50"/>
         <source>All pages</source>
         <translation type="unfinished">Todas las páginas</translation>
     </message>
@@ -67631,12 +67704,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Haga que cada página quepa en el papel de la impresora, sea cual sea su tamaño.</translation>
     </message>
     <message>
-        <location line="+290"/>
+        <location line="+309"/>
         <source>The pages, or the ones you choose, as a PDF that looks the same everywhere.</source>
         <translation type="unfinished">Las páginas, o las que elija, como PDF que se ve igual en todas partes.</translation>
     </message>
     <message>
-        <location line="-309"/>
+        <location line="-328"/>
         <source>All pages in the range</source>
         <translation type="unfinished">Todas las páginas del intervalo</translation>
     </message>
@@ -67651,7 +67724,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Solo páginas pares</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+53"/>
         <source>Preview of the printed page</source>
         <translation type="unfinished">Vista previa de la página impresa</translation>
     </message>
@@ -67686,7 +67759,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Cuatro páginas</translation>
     </message>
     <message>
-        <location line="+63"/>
+        <location line="+67"/>
         <source>Enter page numbers, such as 1-3, 5.</source>
         <translation type="unfinished">Escriba los números de página, por ejemplo 1-3, 5.</translation>
     </message>
@@ -67711,7 +67784,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished"> (las secciones del documento establecen otro papel para algunas páginas)</translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location line="+153"/>
         <source>Export to PDF</source>
         <translation type="unfinished">Exportar a PDF</translation>
     </message>
@@ -67764,7 +67837,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
 <context>
     <name>jp::WriteFindPane</name>
     <message>
-        <location filename="../apps/write/app/writefindpane.cpp" line="-459"/>
+        <location filename="../apps/write/app/writefindpane.cpp" line="-512"/>
         <source>Find what</source>
         <translation>Buscar</translation>
     </message>
@@ -67915,6 +67988,21 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+12"/>
+        <source>Special in Replace</source>
+        <translation type="unfinished">Especial en Reemplazar</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Puts a code in Replace with that is swapped for the text on the clipboard.</source>
+        <translation type="unfinished">Coloca en Reemplazar un código que se sustituye por el texto del Portapapeles.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Clipboard Contents</source>
+        <translation type="unfinished">Contenido del Portapapeles</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Format</source>
         <translation>Formato</translation>
     </message>
@@ -67925,36 +68013,36 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+3"/>
-        <location line="+139"/>
+        <location line="+173"/>
         <source>Bold</source>
         <translation type="unfinished">Negrita</translation>
     </message>
     <message>
-        <location line="-139"/>
-        <location line="+140"/>
+        <location line="-173"/>
+        <location line="+174"/>
         <source>Italic</source>
         <translation type="unfinished">Cursiva</translation>
     </message>
     <message>
-        <location line="-140"/>
-        <location line="+141"/>
+        <location line="-174"/>
+        <location line="+175"/>
         <source>Underline</source>
         <translation>Subrayado</translation>
     </message>
     <message>
-        <location line="-140"/>
-        <location line="+141"/>
+        <location line="-174"/>
+        <location line="+175"/>
         <source>Strikethrough</source>
         <translation type="unfinished">Tachado</translation>
     </message>
     <message>
-        <location line="-141"/>
-        <location line="+142"/>
+        <location line="-175"/>
+        <location line="+176"/>
         <source>Highlighted</source>
         <translation type="unfinished">Resaltado</translation>
     </message>
     <message>
-        <location line="-131"/>
+        <location line="-165"/>
         <source>Font...</source>
         <translation type="unfinished">Fuente...</translation>
     </message>
@@ -67985,28 +68073,48 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+6"/>
+        <source>Language...</source>
+        <translation type="unfinished">Idioma...</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Find Language</source>
+        <translation type="unfinished">Buscar idioma</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Language:</source>
+        <translation type="unfinished">Idioma:</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Alignment</source>
+        <translation type="unfinished">Alineación</translation>
+    </message>
+    <message>
+        <location line="+18"/>
         <source>No Formatting</source>
         <translation type="unfinished">Sin formato</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+18"/>
         <source>Find Next</source>
         <translation type="unfinished">Buscar siguiente</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1446"/>
+        <location line="+1490"/>
         <source>Replace</source>
         <translation>Reemplazar</translation>
     </message>
     <message>
-        <location line="-1445"/>
-        <location line="+1669"/>
+        <location line="-1489"/>
+        <location line="+1732"/>
         <source>Replace All</source>
         <translation type="unfinished">Reemplazar todo</translation>
     </message>
     <message>
-        <location line="-1587"/>
+        <location line="-1650"/>
         <source>Not %1</source>
         <translation type="unfinished">No %1</translation>
     </message>
@@ -68021,12 +68129,22 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Estilo: %1</translation>
     </message>
     <message>
+        <location line="+3"/>
+        <source>Alignment: %1</source>
+        <translation type="unfinished">Alineación: %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Language: %1</source>
+        <translation type="unfinished">Idioma: %1</translation>
+    </message>
+    <message>
         <location line="+1"/>
         <source>Format: %1</source>
         <translation type="unfinished">Formato: %1</translation>
     </message>
     <message>
-        <location line="+370"/>
+        <location line="+371"/>
         <location line="+16"/>
         <source>Searching…</source>
         <translation type="unfinished">Buscando…</translation>
@@ -68156,7 +68274,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="-564"/>
         <location line="+35"/>
-        <location line="+615"/>
+        <location line="+657"/>
         <source>A section break, a field, or a note mark can be found but not replaced.</source>
         <translation type="unfinished">Se pueden encontrar un salto de sección, un campo o una marca de nota, pero no reemplazarlos.</translation>
     </message>
@@ -68166,13 +68284,15 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">El texto de un control de contenido que no se puede cambiar se puede encontrar, pero no reemplazar.</translation>
     </message>
     <message>
-        <location line="-25"/>
-        <location line="+29"/>
+        <location line="-29"/>
+        <location line="+6"/>
+        <location line="+27"/>
+        <location line="+4"/>
         <source>Text that is protected can be found but not replaced.</source>
         <translation type="unfinished">El texto protegido se puede buscar, pero no reemplazar.</translation>
     </message>
     <message>
-        <location line="-141"/>
+        <location line="-187"/>
         <source>Found in a text box in the footer of page %1.</source>
         <translation type="unfinished">Encontrado en un cuadro de texto del pie de página de la página %1.</translation>
     </message>
@@ -68197,7 +68317,22 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Este archivo está abierto solo para lectura, así que no se cambió nada.</translation>
     </message>
     <message>
-        <location line="+255"/>
+        <location line="+29"/>
+        <source>The clipboard has no text to put in place of ^c. Copy some text, then try again.</source>
+        <translation type="unfinished">El Portapapeles no tiene texto para colocar en lugar de ^c. Copie algo de texto y vuelva a intentarlo.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>The text on the clipboard is too long to use in Replace. Copy less text, then try again.</source>
+        <translation type="unfinished">El texto del Portapapeles es demasiado largo para usarlo en Reemplazar. Copie menos texto y vuelva a intentarlo.</translation>
+    </message>
+    <message>
+        <location line="+257"/>
+        <source>The text on the clipboard is too long to put in every match. Copy less text, or replace fewer matches.</source>
+        <translation type="unfinished">El texto del Portapapeles es demasiado largo para colocarlo en cada coincidencia. Copie menos texto o reemplace menos coincidencias.</translation>
+    </message>
+    <message>
+        <location line="+21"/>
         <source>JeffWrite made no replacements. &quot;%1&quot; was not found.</source>
         <translation type="unfinished">JeffWrite no realizó ningún reemplazo. No se encontró &quot;%1&quot;.</translation>
     </message>
@@ -68747,7 +68882,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
 <context>
     <name>jp::WriteWindow</name>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="-973"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="-977"/>
         <source>Document%1</source>
         <translation type="unfinished">Documento%1</translation>
     </message>
@@ -68778,7 +68913,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">%1 (%2)</translation>
     </message>
     <message>
-        <location line="+228"/>
+        <location line="+230"/>
         <source> (Protected)</source>
         <translation type="unfinished"> (Protegido)</translation>
     </message>
@@ -68851,6 +68986,11 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+1"/>
+        <source>Select Text with Similar Formatting</source>
+        <translation type="unfinished">Seleccionar texto con formato similar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <location filename="../apps/write/app/writewindow_ribbon.cpp" line="+324"/>
         <source>Extend Selection</source>
         <translation type="unfinished">Ampliar selección</translation>
@@ -68917,7 +69057,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1062"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-1105"/>
         <source>Align Left</source>
         <translation type="unfinished">Alinear a la izquierda</translation>
     </message>
@@ -69496,8 +69636,8 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="-2"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-161"/>
-        <location line="+269"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-162"/>
+        <location line="+289"/>
         <source>Line</source>
         <translation type="unfinished">Línea</translation>
     </message>
@@ -69595,7 +69735,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Posición</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-268"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-288"/>
         <source>Arrow</source>
         <translation type="unfinished">Flecha</translation>
     </message>
@@ -69650,7 +69790,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Llamadas</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+51"/>
         <source>Note</source>
         <translation type="unfinished">Nota</translation>
     </message>
@@ -69719,12 +69859,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+20"/>
-        <location line="+1211"/>
+        <location line="+1258"/>
         <source>Edit Points</source>
         <translation type="unfinished">Modificar puntos</translation>
     </message>
     <message>
-        <location line="-1208"/>
+        <location line="-1255"/>
         <source>Drag a point to reshape. Ctrl+click a point to delete it, or the outline to add one. Press Esc when done.</source>
         <translation type="unfinished">Arrastre un punto para cambiar la forma. Ctrl+clic en un punto para eliminarlo, o en el contorno para añadir uno. Presione Esc al terminar.</translation>
     </message>
@@ -69885,7 +70025,32 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">%1 pt</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+15"/>
+        <source>No Arrow</source>
+        <translation type="unfinished">Sin flecha</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Arrow at End</source>
+        <translation type="unfinished">Flecha al final</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Arrow at Start</source>
+        <translation type="unfinished">Flecha al principio</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Arrows at Both Ends</source>
+        <translation type="unfinished">Flechas en ambos extremos</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>%1%</source>
+        <translation type="unfinished">%1%</translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Solid</source>
         <translation type="unfinished">Continua</translation>
     </message>
@@ -70199,14 +70364,29 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         </translation>
     </message>
     <message>
-        <location line="+250"/>
+        <location line="+272"/>
         <source>Drag on the page to draw the shape; click to put in one of its usual size. Shift keeps it in proportion, and Esc stops.</source>
         <translation type="unfinished">Arrastre en la página para dibujar la forma; haga clic para insertar una de su tamaño habitual. Mayús mantiene la proporción y Esc cancela.</translation>
     </message>
     <message>
-        <location line="+85"/>
+        <location line="+87"/>
         <source>The text of the other shapes was removed.</source>
         <translation type="unfinished">Se eliminó el texto de las otras formas.</translation>
+    </message>
+    <message>
+        <location line="+131"/>
+        <source>Arrowheads are for a line, an arrow, or a connector.</source>
+        <translation type="unfinished">Las puntas de flecha son para una línea, una flecha o un conector.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Transparency is for a shape with a solid fill. A shape with no fill, or a gradient or picture fill, has none to set.</source>
+        <translation type="unfinished">La transparencia es para una forma con relleno sólido. Una forma sin relleno, o con relleno de degradado o de imagen, no tiene transparencia que ajustar.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>This line has no outline to put an arrowhead on.</source>
+        <translation type="unfinished">Esta línea no tiene contorno en el que poner una punta de flecha.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_objects.cpp" line="+28"/>
@@ -70230,7 +70410,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-503"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-666"/>
         <source>From Clipboard</source>
         <translation type="unfinished">Desde el Portapapeles</translation>
     </message>
@@ -70311,13 +70491,13 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+12"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+704"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+753"/>
         <location line="+13"/>
         <source>Object %1</source>
         <translation type="unfinished">Objeto %1</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-773"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-822"/>
         <source>Insert Equation</source>
         <translation type="unfinished">Insertar ecuación</translation>
     </message>
@@ -70491,7 +70671,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     <message>
         <location line="+7"/>
         <location filename="../apps/write/app/writewindow_shapes.cpp" line="+0"/>
-        <location line="+169"/>
+        <location line="+192"/>
         <source>No Outline</source>
         <translation type="unfinished">Sin contorno</translation>
     </message>
@@ -70551,7 +70731,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Este gráfico no se puede convertir en formas aquí.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-91"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-92"/>
         <location line="+1"/>
         <source>Crop to Shape</source>
         <translation type="unfinished">Recortar a forma</translation>
@@ -70592,12 +70772,12 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Sin relleno</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+11"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="+12"/>
         <source>Shape Outline</source>
         <translation type="unfinished">Contorno de forma</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+19"/>
         <source>Shape height</source>
         <translation type="unfinished">Alto de forma</translation>
     </message>
@@ -70777,7 +70957,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Alineación de celda</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow.cpp" line="+139"/>
+        <location filename="../apps/write/app/writewindow.cpp" line="+140"/>
         <source>This document has the most notes JeffWrite can hold (%1), so no more can be added.</source>
         <translation type="unfinished">Este documento tiene el número máximo de notas que admite JeffWrite (%1), por lo que no se pueden agregar más.</translation>
     </message>
@@ -70828,7 +71008,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <location filename="../apps/write/app/writewindow_graphics.cpp" line="+88"/>
         <location filename="../apps/write/app/writewindow_insert.cpp" line="+292"/>
         <location filename="../apps/write/app/writewindow_pictures.cpp" line="+164"/>
-        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-347"/>
+        <location filename="../apps/write/app/writewindow_shapes.cpp" line="-371"/>
         <location line="+80"/>
         <location filename="../apps/write/app/writewindow_themes.cpp" line="+44"/>
         <source>All Files (*)</source>
@@ -70852,7 +71032,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
         <translation type="unfinished">Cerrar</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_protect.cpp" line="+79"/>
+        <location filename="../apps/write/app/writewindow_protect.cpp" line="+87"/>
         <source>Checking the password…</source>
         <translation type="unfinished">Comprobando la contraseña…</translation>
     </message>
@@ -70895,7 +71075,7 @@ Su explorador web abrirá LibreTranslate, un servicio de traducción gratuito y 
     </message>
     <message>
         <location line="+1"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="+956"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+905"/>
         <source>Shrink by One Page</source>
         <translation type="unfinished">Reducir en una página</translation>
     </message>
@@ -71085,7 +71265,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="-202"/>
         <location line="+126"/>
         <location filename="../apps/write/app/writewindow_output.cpp" line="-26"/>
-        <location line="+569"/>
+        <location line="+574"/>
         <source>%1 couldn&apos;t save &quot;%2&quot;.
 %3%4</source>
         <translation type="unfinished">%1 no pudo guardar &quot;%2&quot;.
@@ -71260,7 +71440,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Comentarios</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-875"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-880"/>
         <source>PDF (*.pdf)</source>
         <translation type="unfinished">PDF (*.pdf)</translation>
     </message>
@@ -71407,12 +71587,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+14"/>
         <location line="+4"/>
-        <location line="+93"/>
+        <location line="+98"/>
         <source>Save as PDF</source>
         <translation type="unfinished">Guardar como PDF</translation>
     </message>
     <message>
-        <location line="-93"/>
+        <location line="-98"/>
         <source>%1 couldn&apos;t make &quot;%2&quot;.
 %3</source>
         <translation type="unfinished">%1 no pudo crear &quot;%2&quot;.
@@ -71421,12 +71601,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="-18"/>
         <location line="+50"/>
-        <location line="+62"/>
+        <location line="+67"/>
         <source>Print</source>
         <translation>Imprimir</translation>
     </message>
     <message>
-        <location line="-739"/>
+        <location line="-744"/>
         <source>Pages to include</source>
         <translation>Páginas que incluir</translation>
     </message>
@@ -71456,7 +71636,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">El documento &quot;%1&quot; está adjunto como PDF.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="-455"/>
+        <location line="+467"/>
         <source>Page %1</source>
         <translation type="unfinished">Página %1</translation>
     </message>
@@ -71474,7 +71655,27 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Correo electrónico</translation>
     </message>
     <message>
-        <location line="-242"/>
+        <location line="-510"/>
+        <source>Comment</source>
+        <translation type="unfinished">Comentario</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>List of Markup</source>
+        <translation type="unfinished">Lista de revisiones</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>This document has no tracked changes or comments.</source>
+        <translation type="unfinished">Este documento no tiene cambios con seguimiento ni comentarios.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>The list stops here: more changes and comments were left out.</source>
+        <translation type="unfinished">La lista termina aquí: se omitieron más cambios y comentarios.</translation>
+    </message>
+    <message>
+        <location line="+238"/>
         <source>page %1</source>
         <translation type="unfinished">página %1</translation>
     </message>
@@ -71746,7 +71947,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Hay más páginas de las que puede enviar un trabajo de impresión. Imprima menos páginas o menos copias.</translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+67"/>
         <source>Couldn&apos;t print &quot;%1&quot; to %2.</source>
         <translation type="unfinished">No se pudo imprimir &quot;%1&quot; en %2.</translation>
     </message>
@@ -71970,7 +72171,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <message>
         <location line="+47"/>
         <location line="+6"/>
-        <location filename="../apps/write/app/writewindow_styles.cpp" line="+155"/>
+        <location filename="../apps/write/app/writewindow_styles.cpp" line="+161"/>
         <source>Highlight</source>
         <translation type="unfinished">Resaltado</translation>
     </message>
@@ -72225,11 +72426,13 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/writewindow_info.cpp" line="-309"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="-1143"/>
         <source>Pages</source>
         <translation>Páginas</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+0"/>
         <source>Words</source>
         <translation>Palabras</translation>
     </message>
@@ -72895,7 +73098,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+30"/>
-        <location filename="../apps/write/app/writewindow_output.cpp" line="-443"/>
+        <location filename="../apps/write/app/writewindow_output.cpp" line="+695"/>
         <source>Author</source>
         <translation>Autor</translation>
     </message>
@@ -73254,7 +73457,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished"> pt</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_styles.cpp" line="-217"/>
+        <location filename="../apps/write/app/writewindow_styles.cpp" line="-223"/>
         <source>Styles Pane</source>
         <translation type="unfinished">Panel Estilos</translation>
     </message>
@@ -73311,12 +73514,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+182"/>
+        <location line="+188"/>
         <source>Paste Format</source>
         <translation type="unfinished">Pegar formato</translation>
     </message>
     <message>
-        <location line="-179"/>
+        <location line="-185"/>
         <source>There is no format to paste yet. Select text and press Ctrl+Shift+C to copy its format.</source>
         <translation type="unfinished">Aún no hay ningún formato para pegar. Seleccione texto y presione Ctrl+Mayús+C para copiar su formato.</translation>
     </message>
@@ -73381,7 +73584,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">(nada propio)</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+76"/>
         <source>Copy Formatting: select the text to paint. Press Esc to stop.</source>
         <translation type="unfinished">Copiar formato: seleccione el texto al que desea aplicar el formato. Presione Esc para detenerse.</translation>
     </message>
@@ -74338,7 +74541,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Se encontraron %1 cambios.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+19"/>
         <source>Protection is on.</source>
         <translation type="unfinished">La protección está activada.</translation>
     </message>
@@ -75166,7 +75369,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Este texto ahora se comprueba como %1. Deshacer lo revierte.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/writewindow_grid.cpp" line="+62"/>
+        <location filename="../apps/write/app/writewindow_grid.cpp" line="+64"/>
         <source>Drawing Grid</source>
         <translation type="unfinished">Cuadrícula de dibujo</translation>
     </message>
@@ -75822,8 +76025,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">(vacío)</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editformat.cpp" line="+75"/>
-        <location line="+1332"/>
+        <location filename="../libs/shell/sheetedit/editformat.cpp" line="+76"/>
+        <location line="+1366"/>
         <location line="+16"/>
         <source>This sheet is protected, so whether its cells are locked, and whether their formulas are hidden, can&apos;t be changed. Unprotect the sheet first (Review, Unprotect Sheet).</source>
         <translation type="unfinished">Esta hoja está protegida, por lo que no se puede cambiar si sus celdas están bloqueadas ni si sus fórmulas están ocultas. Desproteja primero la hoja (Revisar, Desproteger hoja).</translation>
@@ -75855,7 +76058,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="-78"/>
         <location line="+62"/>
         <location filename="../libs/shell/sheetedit/editdata.cpp" line="+492"/>
-        <location filename="../libs/shell/sheetedit/editformat.cpp" line="-1337"/>
+        <location filename="../libs/shell/sheetedit/editformat.cpp" line="-1371"/>
         <location line="+454"/>
         <location line="+141"/>
         <location line="+45"/>
@@ -75863,8 +76066,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+38"/>
         <location line="+46"/>
         <location line="+311"/>
-        <location line="+311"/>
-        <location line="+130"/>
+        <location line="+347"/>
+        <location line="+151"/>
         <location line="+81"/>
         <location line="+58"/>
         <location line="+42"/>
@@ -75873,7 +76076,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+1"/>
         <location filename="../libs/shell/sheetedit/editsession.cpp" line="-276"/>
         <location filename="../libs/shell/sheetedit/editsheets.cpp" line="+96"/>
-        <location line="+347"/>
+        <location line="+348"/>
         <location filename="../libs/shell/sheetedit/editsize.cpp" line="+305"/>
         <location line="+131"/>
         <location filename="../libs/shell/sheetedit/editstruct.cpp" line="+218"/>
@@ -75913,7 +76116,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Quitar reglas de la hoja</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editformat.cpp" line="-1671"/>
+        <location filename="../libs/shell/sheetedit/editformat.cpp" line="-1728"/>
         <source>This workbook has as many different formats as a workbook can hold (%1 cell formats). Give the cells a format the workbook already has, or clear the formats of some cells, and try again.</source>
         <translation type="unfinished">Este libro tiene tantos formatos distintos como puede contener un libro (%1 formatos de celda). Aplique a las celdas un formato que ya tenga el libro, o borre los formatos de algunas celdas, y vuelva a intentarlo.</translation>
     </message>
@@ -76116,24 +76319,25 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Combinando celdas</translation>
     </message>
     <message>
-        <location line="+188"/>
+        <location line="+222"/>
         <source>That style is used by too many cells to change at once (more than %1).</source>
         <translation type="unfinished">Ese estilo lo usan demasiadas celdas para cambiarlo a la vez (más de %1).</translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+107"/>
         <source>This workbook has no style called &quot;%1&quot;, and no place to keep it.</source>
         <translation type="unfinished">Este libro de cálculo no tiene un estilo llamado &quot;%1&quot; ni un lugar donde guardarlo.</translation>
     </message>
     <message>
-        <location line="+28"/>
-        <location line="+14"/>
+        <location line="+30"/>
+        <location line="+27"/>
         <source>This workbook can&apos;t take more formats.</source>
         <translation type="unfinished">Este libro de cálculo no puede aceptar más formatos.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+24"/>
         <location line="+2"/>
+        <location line="+1"/>
         <location line="+1"/>
         <location line="+1"/>
         <location line="+1"/>
@@ -76949,7 +77153,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Este libro no se abrió desde un archivo que JeffCrunch pueda sobrescribir.</translation>
     </message>
     <message>
-        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-806"/>
+        <location filename="../libs/shell/sheetedit/editsheets.cpp" line="-807"/>
         <source>A sheet&apos;s name can&apos;t be empty.</source>
         <translation type="unfinished">El nombre de una hoja no puede estar vacío.</translation>
     </message>
@@ -77070,7 +77274,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">La copia no incluye %1: todavía no se copian.</translation>
     </message>
     <message>
-        <location line="+108"/>
+        <location line="+109"/>
         <source>Insert Sheet</source>
         <translation type="unfinished">Insertar hoja</translation>
     </message>
@@ -83426,7 +83630,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">El libro no tiene hojas.</translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+82"/>
         <source>This workbook has more than %1 cells in all its sheets, which is too many to edit here.</source>
         <translation type="unfinished">Este libro tiene más de %1 celdas en todas sus hojas, que son demasiadas para editarlo aquí.</translation>
     </message>
@@ -84057,7 +84261,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
 <context>
     <name>jp::crunch::SheetEmbeds</name>
     <message>
-        <location filename="../apps/crunch/core/sheetembeds.cpp" line="+113"/>
+        <location filename="../apps/crunch/core/sheetembeds.cpp" line="+129"/>
         <location line="+26"/>
         <location line="+274"/>
         <location line="+90"/>
@@ -86395,8 +86599,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">macros</translation>
     </message>
     <message>
-        <location filename="../libs/office/odt/odtread.cpp" line="+1079"/>
-        <location filename="../libs/office/sheet/ods.cpp" line="+1684"/>
+        <location filename="../libs/office/odt/odtread.cpp" line="+1088"/>
+        <location filename="../libs/office/sheet/ods.cpp" line="+1685"/>
         <source>document properties that could not be read (the file&apos;s list of them is too large or damaged, or a value in it is too long): left out</source>
         <translation type="unfinished">No se pudieron leer las propiedades del documento (la lista de propiedades del archivo es demasiado grande o está dañada, o un valor de la lista es demasiado largo): se omitieron las propiedades</translation>
     </message>
@@ -86466,7 +86670,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">reglas de validación de datos con un mensaje más largo de lo que una regla admite (un título conserva sus primeros %1 caracteres y un mensaje sus primeros %2), que se recortan</translation>
     </message>
     <message>
-        <location line="-1150"/>
+        <location line="-1151"/>
         <source>The sheet has more columns defined than any real file has.</source>
         <translation type="unfinished">La hoja tiene más columnas definidas que cualquier archivo real.</translation>
     </message>
@@ -86556,8 +86760,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">controles de formulario que comparten un id con un control anterior (solo se conserva el primero)</translation>
     </message>
     <message>
-        <location line="+82"/>
-        <location filename="../libs/office/sheet/odsdraw_read.cpp" line="+133"/>
+        <location line="+83"/>
+        <location filename="../libs/office/sheet/odsdraw_read.cpp" line="+134"/>
         <source>drawing objects past the %1 a sheet may have</source>
         <translation type="unfinished">objetos de dibujo que superan los %1 que puede tener una hoja</translation>
     </message>
@@ -86778,7 +86982,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">objetos de dibujo de un tipo que este programa no lee</translation>
     </message>
     <message>
-        <location line="+150"/>
+        <location line="+152"/>
         <source>drawing objects the drawing code can&apos;t write</source>
         <translation type="unfinished">objetos de dibujo que el código de dibujo no puede escribir</translation>
     </message>
@@ -87047,7 +87251,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+38"/>
         <location line="+122"/>
         <location line="+34"/>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2913"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="+2904"/>
         <location line="+1800"/>
         <location line="+63"/>
         <source>The save was stopped.</source>
@@ -87082,18 +87286,18 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">No se pudo guardar la hoja.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4551"/>
+        <location filename="../libs/office/sheet/xlsxsave.cpp" line="-4542"/>
         <location line="+21"/>
         <source>The shared strings part is not in the form this program changes.</source>
         <translation type="unfinished">La parte de cadenas compartidas no tiene el formato que este programa modifica.</translation>
     </message>
     <message>
-        <location line="+551"/>
+        <location line="+562"/>
         <source>The styles part is not in the form this program changes.</source>
         <translation type="unfinished">La parte de estilos no tiene el formato que este programa modifica.</translation>
     </message>
     <message>
-        <location line="+404"/>
+        <location line="+384"/>
         <location line="+145"/>
         <location line="+3225"/>
         <location line="+5"/>
@@ -87375,7 +87579,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Los gráficos de una hoja cambiaron mientras se guardaba el libro.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/odssave.cpp" line="-1876"/>
+        <location filename="../libs/office/sheet/odssave.cpp" line="-1879"/>
         <location filename="../libs/office/sheet/xlsxbase.cpp" line="+119"/>
         <source>Some form controls were left out, because the workbook has more of them than this program keeps.</source>
         <translation type="unfinished">Se omitieron algunos controles de formulario, porque el libro tiene más de los que este programa conserva.</translation>
@@ -87542,7 +87746,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
 <context>
     <name>jp::office::sheet::Workbook</name>
     <message>
-        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1018"/>
+        <location filename="../libs/office/sheet/sheetreader.cpp" line="+1023"/>
         <source>Give the table style a name.</source>
         <translation type="unfinished">Asigne un nombre al estilo de tabla.</translation>
     </message>
@@ -87664,7 +87868,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">[Tabla: %1 filas por %2 columnas]</translation>
     </message>
     <message>
-        <location line="+619"/>
+        <location line="+626"/>
         <source>The file has no document in it.</source>
         <translation type="unfinished">El archivo no contiene ningún documento.</translation>
     </message>
@@ -90231,19 +90435,19 @@ No se pudo aplicar la contraseña al archivo.</translation>
 <context>
     <name>jp::write::Find</name>
     <message>
-        <location filename="../apps/write/core/findops.cpp" line="+24"/>
-        <location line="+226"/>
+        <location filename="../apps/write/core/findops.cpp" line="+25"/>
+        <location line="+257"/>
         <source>Type what to find.</source>
         <translation type="unfinished">Escriba lo que desea buscar.</translation>
     </message>
     <message>
-        <location line="-222"/>
-        <location line="+226"/>
+        <location line="-253"/>
+        <location line="+257"/>
         <source>The pattern is too long.</source>
         <translation type="unfinished">El patrón es demasiado largo.</translation>
     </message>
     <message>
-        <location line="-187"/>
+        <location line="-218"/>
         <source>A [ has no ] to close it.</source>
         <translation type="unfinished">Un [ no tiene un ] que lo cierre.</translation>
     </message>
@@ -90268,7 +90472,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Ese no es un patrón que JeffWrite pueda usar.</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+89"/>
         <source>That pattern uses something JeffWrite does not search with, at character %1.</source>
         <translation type="unfinished">Ese patrón usa algo con lo que JeffWrite no busca, en el carácter %1.</translation>
     </message>
@@ -90896,11 +91100,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+1"/>
+        <location line="+31"/>
         <source>Choose what people may do in this document.</source>
         <translation type="unfinished">Elija qué puede hacer la gente en este documento.</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+16"/>
         <source>Stop Protection</source>
         <translation type="unfinished">Detener protección</translation>
     </message>
@@ -90980,7 +91185,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Los cambios y comentarios se firman con este nombre e iniciales.</translation>
     </message>
     <message>
-        <location line="-316"/>
+        <location line="-341"/>
         <source>Column</source>
         <translation>Columna</translation>
     </message>
@@ -91050,7 +91255,17 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation>Contraseña para quitar la protección</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+20"/>
+        <source>Leave Selection Open</source>
+        <translation type="unfinished">Dejar abierta la selección</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Close This Part</source>
+        <translation type="unfinished">Cerrar esta parte</translation>
+    </message>
+    <message>
+        <location line="+21"/>
         <source>Password (you can leave this empty)</source>
         <translation>Contraseña (puede dejar este campo vacío)</translation>
     </message>
@@ -91305,7 +91520,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Mostrar formato</translation>
     </message>
     <message>
-        <location line="-434"/>
+        <location line="-459"/>
         <source>Word Count</source>
         <translation type="unfinished">Recuento de palabras</translation>
     </message>
@@ -92711,7 +92926,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     <name>jp::write::PageView</name>
     <message>
         <location filename="../apps/write/app/pagepaint.cpp" line="+290"/>
-        <location filename="../apps/write/app/pageview.cpp" line="+1929"/>
+        <location filename="../apps/write/app/pageview.cpp" line="+1931"/>
         <source>Footer</source>
         <translation>Pie de página</translation>
     </message>
@@ -92722,7 +92937,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation>Encabezado</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview.cpp" line="-1645"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-1647"/>
         <source>Place in this document: %1</source>
         <translation type="unfinished">Colocar en este documento: %1</translation>
     </message>
@@ -92732,18 +92947,18 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Ctrl+clic para seguir el vínculo</translation>
     </message>
     <message>
-        <location line="+573"/>
+        <location line="+574"/>
         <source>Section Break</source>
         <translation type="unfinished">Salto de sección</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location filename="../apps/write/app/pageview_input.cpp" line="+409"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="+410"/>
         <source>Page Break</source>
         <translation type="unfinished">Salto de página</translation>
     </message>
     <message>
-        <location line="+476"/>
+        <location line="+477"/>
         <source>Borders</source>
         <translation type="unfinished">Bordes</translation>
     </message>
@@ -92758,8 +92973,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Los números de este nivel de lista están seleccionados. Elija una fuente, un tamaño, un estilo o un color para cambiarlos. Pulse Esc para volver al texto.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageoutput.cpp" line="+231"/>
-        <location filename="../apps/write/app/pageview.cpp" line="-380"/>
+        <location filename="../apps/write/app/pageoutput.cpp" line="+240"/>
+        <location filename="../apps/write/app/pageview.cpp" line="-381"/>
         <source>Deleted: %1</source>
         <translation type="unfinished">Eliminado: %1</translation>
     </message>
@@ -92769,7 +92984,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">+%1 más</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1073"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1074"/>
         <location line="+785"/>
         <location line="+7"/>
         <source>Keep Source Formatting</source>
@@ -92897,34 +93112,34 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+1018"/>
+        <location line="+1027"/>
         <location filename="../apps/write/app/writewindow_options.cpp" line="-2"/>
         <source>Table</source>
         <translation type="unfinished">Tabla</translation>
     </message>
     <message>
-        <location line="-1005"/>
+        <location line="-1014"/>
         <source>How the pasted content is kept. Tap the %1 key after a paste to open it.</source>
         <translation type="unfinished">Cómo se conserva el contenido pegado. Pulse la tecla %1 después de pegar para abrirlo.</translation>
     </message>
     <message>
-        <location line="+63"/>
+        <location line="+64"/>
         <location line="+184"/>
-        <location line="+15"/>
+        <location line="+16"/>
         <location line="+6"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+253"/>
-        <location line="+35"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+257"/>
+        <location line="+37"/>
         <source>Typing</source>
         <translation type="unfinished">Escritura</translation>
     </message>
     <message>
-        <location line="-46"/>
+        <location line="-47"/>
         <location line="+17"/>
         <source>Delete</source>
         <translation type="unfinished">Eliminar</translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+63"/>
         <source>Control</source>
         <translation type="unfinished">Control</translation>
     </message>
@@ -92939,7 +93154,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Opciones de pegado. Use las teclas de flecha e Intro para elegir, o Esc para salir.</translation>
     </message>
     <message>
-        <location line="+198"/>
+        <location line="+203"/>
         <source>Overtype: typing replaces the letters after the caret. Press Insert to go back.</source>
         <translation type="unfinished">Sobrescribir: al escribir se reemplazan las letras situadas después del cursor. Pulse Insert para volver atrás.</translation>
     </message>
@@ -92949,7 +93164,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Insertar: al escribir, las letras situadas después del cursor se desplazan.</translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location line="+87"/>
         <source>Create Link</source>
         <translation type="unfinished">Crear vínculo</translation>
     </message>
@@ -92969,7 +93184,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Forma</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+49"/>
         <source>Split Cells</source>
         <translation type="unfinished">Dividir celdas</translation>
     </message>
@@ -93004,7 +93219,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Ancho de columna</translation>
     </message>
     <message>
-        <location line="+359"/>
+        <location line="+360"/>
         <source>Add Item</source>
         <translation type="unfinished">Agregar elemento</translation>
     </message>
@@ -93015,7 +93230,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-177"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-183"/>
         <source>Picture</source>
         <translation type="unfinished">Imagen</translation>
     </message>
@@ -93041,7 +93256,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Casilla de verificación</translation>
     </message>
     <message>
-        <location line="+117"/>
+        <location line="+184"/>
         <location line="+12"/>
         <source>What you typed doesn&apos;t fit this field&apos;s format.</source>
         <translation type="unfinished">Lo que escribió no coincide con el formato de este campo.</translation>
@@ -93095,7 +93310,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Arrastrar y soltar</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-1419"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-1522"/>
         <source>Select three or more objects first: click one, then hold Ctrl and click the others.</source>
         <translation type="unfinished">Seleccione tres o más objetos primero: haga clic en uno, luego mantenga pulsado Ctrl y haga clic en los demás.</translation>
     </message>
@@ -93105,7 +93320,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Los objetos solo pueden distribuirse cuando cada uno está colocado en un lugar de la misma página.</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+75"/>
         <source>Select two or more objects first: click one, then hold Ctrl and click the others.</source>
         <translation type="unfinished">Seleccione primero dos o más objetos: haga clic en uno y, después, mantenga pulsada la tecla Ctrl y haga clic en los demás.</translation>
     </message>
@@ -93155,7 +93370,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">No hay ningún grupo que restaurar. Reagrupar funciona después de Desagrupar, mientras sus objetos sigan ahí.</translation>
     </message>
     <message>
-        <location line="+607"/>
+        <location line="+645"/>
         <source>Adjust Shape</source>
         <translation type="unfinished">Ajustar forma</translation>
     </message>
@@ -93175,7 +93390,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Girar</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-799"/>
+        <location line="+799"/>
         <source>Move</source>
         <translation type="unfinished">Mover</translation>
     </message>
@@ -93190,7 +93406,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Recortar</translation>
     </message>
     <message>
-        <location line="+519"/>
+        <location line="+535"/>
         <source>This text box holds too many paragraphs to be typed in here.</source>
         <translation type="unfinished">Este cuadro de texto contiene demasiados párrafos para escribirlos aquí.</translation>
     </message>
@@ -93200,8 +93416,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Este cuadro de texto contiene más que palabras (una tabla, una imagen, un campo o una lista), así que sus palabras no se pueden editar aquí.</translation>
     </message>
     <message>
-        <location line="+106"/>
-        <location line="+35"/>
+        <location line="+110"/>
+        <location line="+36"/>
         <source>This text box can&apos;t hold that many words (at most 50,000 letters in 2,000 paragraphs), so they are not put in it yet. Take some out, and press Esc again.</source>
         <translation type="unfinished">Este cuadro de texto no puede contener tantas palabras (como máximo 50.000 letras en 2.000 párrafos), así que todavía no se han colocado en él. Quite algunas y pulse Esc de nuevo.</translation>
     </message>
@@ -93297,15 +93513,63 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Pegar celdas de hoja de cálculo</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_multi.cpp" line="+133"/>
+        <location filename="../apps/write/app/pageview_multi.cpp" line="+83"/>
+        <source>Selected the first %1 places with this look. There are more.</source>
+        <translation type="unfinished">Se seleccionaron los primeros %1 lugares con este aspecto. Hay más.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The document is too long to search all of it, so some text with this look is not selected.</source>
+        <translation type="unfinished">El documento es demasiado largo para buscar en todo él, así que no se selecciona parte del texto con este aspecto.</translation>
+    </message>
+    <message>
+        <location line="+90"/>
         <source>Select one place to paste into.</source>
         <translation type="unfinished">Seleccione un lugar donde pegar.</translation>
     </message>
 </context>
 <context>
+    <name>jp::write::PermMake</name>
+    <message>
+        <location filename="../apps/write/core/permmake.cpp" line="+126"/>
+        <source>Only text in the main body can be left open, not a header, a footer, a note, or a text box.</source>
+        <translation type="unfinished">Solo se puede dejar abierto el texto del cuerpo principal, no un encabezado, un pie de página, una nota ni un cuadro de texto.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+5"/>
+        <source>Select the text to leave open first.</source>
+        <translation type="unfinished">Seleccione primero el texto que va a dejar abierto.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+9"/>
+        <location line="+2"/>
+        <location line="+4"/>
+        <source>That text cannot be left open.</source>
+        <translation type="unfinished">Ese texto no se puede dejar abierto.</translation>
+    </message>
+    <message>
+        <location line="-13"/>
+        <location line="+3"/>
+        <source>That text overlaps a part that is already set.</source>
+        <translation type="unfinished">Ese texto se superpone a una parte que ya está establecida.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A part cannot reach from one table cell to another.</source>
+        <translation type="unfinished">Una parte no puede extenderse de una celda de tabla a otra.</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>The caret is not in a part everyone may edit.</source>
+        <translation type="unfinished">El cursor no está en una parte que todos puedan editar.</translation>
+    </message>
+</context>
+<context>
     <name>jp::write::Pictures</name>
     <message>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="-499"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="-509"/>
         <location line="+38"/>
         <source>That is not a picture JeffWrite can read.</source>
         <translation type="unfinished">JeffWrite no puede leer esa imagen.</translation>
@@ -93319,12 +93583,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+1"/>
         <location line="+37"/>
         <location line="+20"/>
-        <location line="+264"/>
+        <location line="+268"/>
         <source>That picture is too large to put in a document.</source>
         <translation type="unfinished">Esa imagen es demasiado grande para insertarla en un documento.</translation>
     </message>
     <message>
-        <location line="-303"/>
+        <location line="-307"/>
         <source>That is not a barcode JeffWrite can draw.</source>
         <translation type="unfinished">Ese no es un código de barras que JeffWrite pueda dibujar.</translation>
     </message>
@@ -93334,9 +93598,9 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">No hay ninguna imagen en el Portapapeles que JeffWrite pueda leer.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-991"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-4248"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1059"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+20"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-4323"/>
         <source>That shape can&apos;t be put here.</source>
         <translation type="unfinished">Esa forma no se puede colocar aquí.</translation>
     </message>
@@ -93362,8 +93626,8 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location filename="../apps/write/app/pageview_input.cpp" line="+0"/>
-        <location filename="../apps/write/app/pageview_pictures.cpp" line="+16"/>
-        <location filename="../apps/write/core/textboxops.cpp" line="+45"/>
+        <location filename="../apps/write/app/pageview_pictures.cpp" line="+18"/>
+        <location filename="../apps/write/core/textboxops.cpp" line="+49"/>
         <source>A text box can&apos;t be put here.</source>
         <translation type="unfinished">Un cuadro de texto no se puede colocar aquí.</translation>
     </message>
@@ -93378,21 +93642,21 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">No se puede abrir %1 como imagen.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/editops.cpp" line="+2502"/>
+        <location filename="../apps/write/core/editops.cpp" line="+2504"/>
         <source>Nothing is pasted, because the clipboard history let go of a picture, chart, or object in this copy to stay small. Copy it again.</source>
         <translation type="unfinished">No se pegó nada, porque el historial del portapapeles dejó de guardar una imagen, gráfico u objeto de esta copia para mantenerla pequeña. Cópielo de nuevo.</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="+4181"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="+4256"/>
         <source>Nothing is pasted, because a chart in this copy refers to a part that is not in the document it came from.</source>
         <translation type="unfinished">No se pegó nada, porque un gráfico de esta copia hace referencia a una parte que no está en el documento de origen.</translation>
     </message>
     <message>
         <location line="+162"/>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5803"/>
-        <location line="+392"/>
-        <location line="+2097"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-5946"/>
+        <location line="+397"/>
+        <location line="+2235"/>
         <location line="+2013"/>
         <location line="+170"/>
         <location line="+1698"/>
@@ -93400,25 +93664,25 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Las imágenes de este documento ya alcanzan el tamaño total máximo que JeffWrite admite en un documento, por lo que no se agrega esta.</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/pictureops.cpp" line="-5964"/>
-        <location line="+843"/>
-        <location line="+4385"/>
+        <location filename="../apps/write/core/pictureops.cpp" line="-6102"/>
+        <location line="+886"/>
+        <location line="+4480"/>
         <location line="+215"/>
         <location line="+266"/>
         <source>A picture can&apos;t be put in a header, a footer, or a note yet.</source>
         <translation type="unfinished">Todavía no se puede insertar una imagen en un encabezado, un pie de página o una nota.</translation>
     </message>
     <message>
-        <location line="-6075"/>
-        <location line="+391"/>
-        <location line="+841"/>
-        <location line="+4351"/>
+        <location line="-6218"/>
+        <location line="+396"/>
+        <location line="+884"/>
+        <location line="+4446"/>
         <location line="+515"/>
         <source>A picture can&apos;t be put here, or this document holds as many pictures and drawn objects as JeffWrite can show.</source>
         <translation type="unfinished">No se puede insertar una imagen aquí, o este documento ya contiene tantas imágenes y objetos de dibujo como JeffWrite puede mostrar.</translation>
     </message>
     <message>
-        <location line="-6152"/>
+        <location line="-6295"/>
         <source>A picture can&apos;t be put in a note yet.</source>
         <translation type="unfinished">Todavía no se puede insertar una imagen en una nota.</translation>
     </message>
@@ -93428,7 +93692,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Este documento contiene tantas imágenes y objetos de dibujo como JeffWrite puede mostrar. Guárdelo y vuelva a abrirlo para hacer más cambios.</translation>
     </message>
     <message>
-        <location line="+1645"/>
+        <location line="+1713"/>
         <source>Edit Points is not offered for a shape that is flipped.</source>
         <translation type="unfinished">Modificar puntos no está disponible para una forma que esté volteada.</translation>
     </message>
@@ -93446,12 +93710,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Modificar puntos no se ofrece para esta forma: está dibujada en más de una parte.</translation>
     </message>
     <message>
-        <location line="+299"/>
+        <location line="+300"/>
         <source>This text box holds more than words (a table, a picture, a field, or a list), so its words can&apos;t be edited here.</source>
         <translation type="unfinished">Este cuadro de texto contiene más que palabras (una tabla, una imagen, un campo o una lista), por lo que sus palabras no se pueden editar aquí.</translation>
     </message>
     <message>
-        <location line="+3726"/>
+        <location line="+3800"/>
         <source>Nothing is pasted, because this document already holds as many charts with data as JeffWrite keeps, or a chart&apos;s data is too large.</source>
         <translation type="unfinished">No se pegó nada, porque este documento ya contiene tantos gráficos con datos como admite JeffWrite, o los datos del gráfico son demasiado grandes.</translation>
     </message>
@@ -93512,7 +93776,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Esta imagen no se puede convertir en formas aquí.</translation>
     </message>
     <message>
-        <location filename="../libs/office/sheet/chartops.cpp" line="-346"/>
+        <location filename="../libs/office/sheet/chartops.cpp" line="-348"/>
         <location line="+79"/>
         <location line="+0"/>
         <source>Series %1</source>
@@ -93784,7 +94048,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Los márgenes, sangrías y tabulaciones del párrafo donde está el cursor. Arrastre un marcador para cambiarlos.</translation>
     </message>
     <message>
-        <location line="+234"/>
+        <location line="+235"/>
         <source>First Line Indent</source>
         <translation type="unfinished">Sangría de primera línea</translation>
     </message>
@@ -94672,7 +94936,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">Una celda nueva contiene cambios de otra persona. Resuélvalos primero y luego rechace la celda.</translation>
     </message>
     <message>
-        <location filename="../apps/write/app/pageview_input.cpp" line="-1207"/>
+        <location filename="../apps/write/app/pageview_input.cpp" line="-1216"/>
         <location filename="../apps/write/core/homeops.cpp" line="-62"/>
         <location line="+35"/>
         <source>To paste cells as new columns, click in a table that has room for them.</source>
@@ -94750,7 +95014,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
 <context>
     <name>jp::write::WriteDoc</name>
     <message>
-        <location filename="../apps/write/core/writedoc_headers.cpp" line="+1035"/>
+        <location filename="../apps/write/core/writedoc_headers.cpp" line="+1046"/>
         <location line="+18"/>
         <source>Edit</source>
         <translation>Modificar</translation>
@@ -94759,7 +95023,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
 <context>
     <name>odt</name>
     <message>
-        <location filename="../libs/office/odt/odtbody.cpp" line="+279"/>
+        <location filename="../libs/office/odt/odtbody.cpp" line="+289"/>
         <source>more spaces than are kept</source>
         <translation type="unfinished">más espacios de los que se conservan</translation>
     </message>
@@ -94804,7 +95068,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+3"/>
         <location line="+3"/>
         <location filename="../libs/office/odt/odtwritebody.cpp" line="+11"/>
-        <location line="+668"/>
+        <location line="+678"/>
         <source>charts that could not be read</source>
         <translation type="unfinished">gráficos que no se pudieron leer</translation>
     </message>
@@ -94825,7 +95089,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+43"/>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="-559"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="-569"/>
         <source>embedded objects past the %1 a document may have, or the size they may come to together (kept as their pictures)</source>
         <translation type="unfinished">objetos incrustados que superan los %1 que puede tener un documento, o el tamaño que alcanzarían en conjunto (se conservan como sus imágenes)</translation>
     </message>
@@ -94857,7 +95121,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+445"/>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="+2309"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="+2319"/>
         <source>tables nested too deeply</source>
         <translation type="unfinished">tablas anidadas a demasiada profundidad</translation>
     </message>
@@ -94872,7 +95136,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">una tabla con más filas repetidas de las que se conservan</translation>
     </message>
     <message>
-        <location filename="../libs/office/odt/odtread.cpp" line="-997"/>
+        <location filename="../libs/office/odt/odtread.cpp" line="-1006"/>
         <source>at least %1</source>
         <translation type="unfinished">al menos %1</translation>
     </message>
@@ -94953,7 +95217,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">El archivo no contiene texto.</translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+110"/>
         <location filename="../libs/office/sheet/ods.cpp" line="-22"/>
         <source>custom properties that can&apos;t be kept (too many, with no name or a name or value that is too long, or with a name this program keeps for itself): %1 left out</source>
         <translation type="unfinished">propiedades personalizadas que no se pueden conservar (demasiadas, sin nombre, con un nombre o valor demasiado largo, o con un nombre que este programa reserva para sí mismo): %1 omitidas</translation>
@@ -95041,7 +95305,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">propiedades personalizadas que no se pueden conservar (un tipo de valor que este formato no admite, como una lista, o más de %1): %2 omitidas</translation>
     </message>
     <message>
-        <location line="+175"/>
+        <location line="+182"/>
         <source>the number that line numbers start at (they start at 1)</source>
         <translation type="unfinished">el número con el que empiezan los números de línea (empiezan en 1)</translation>
     </message>
@@ -95087,7 +95351,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location line="+22"/>
-        <location filename="../libs/office/odt/odtwritebody.cpp" line="-2295"/>
+        <location filename="../libs/office/odt/odtwritebody.cpp" line="-2305"/>
         <source>drop caps (the first letters are saved as a paragraph of their own)</source>
         <translation type="unfinished">letras capitales (las primeras letras se guardan como un párrafo propio)</translation>
     </message>
@@ -95123,12 +95387,12 @@ No se pudo aplicar la contraseña al archivo.</translation>
     </message>
     <message>
         <location filename="../libs/office/odt/odtwritebody.cpp" line="+23"/>
-        <location line="+2192"/>
+        <location line="+2202"/>
         <source>content controls (the text in them is kept)</source>
         <translation type="unfinished">controles de contenido (el texto que contienen se conserva)</translation>
     </message>
     <message>
-        <location line="-1954"/>
+        <location line="-1964"/>
         <source>tracked changes to paragraph formatting (saved as they stand now)</source>
         <translation type="unfinished">cambios de formato de párrafo con control de cambios (se guardaron tal como están ahora)</translation>
     </message>
@@ -95138,9 +95402,9 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">campos de formulario (se conservan como el texto que muestran)</translation>
     </message>
     <message>
-        <location line="+446"/>
+        <location line="+455"/>
         <location line="+4"/>
-        <location line="+222"/>
+        <location line="+223"/>
         <location line="+226"/>
         <location line="+12"/>
         <location line="+13"/>
@@ -95151,7 +95415,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">dibujos, formas y gráficos</translation>
     </message>
     <message>
-        <location line="-834"/>
+        <location line="-835"/>
         <source>pictures with sharpen, soften, color temperature, or an artistic effect (saved as the finished picture, and the effect can&apos;t be changed or taken off again)</source>
         <translation type="unfinished">imágenes con enfocar, suavizar, temperatura de color o un efecto artístico (se guardan como la imagen terminada, y el efecto no se puede cambiar ni quitar después)</translation>
     </message>
@@ -95161,7 +95425,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">sombras, iluminados y otros efectos de formas y cuadros de texto</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+83"/>
         <location line="+24"/>
         <source>edited wrap points on shapes</source>
         <translation type="unfinished">puntos de ajuste de texto editados en formas</translation>
@@ -95205,7 +95469,7 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <translation type="unfinished">una tabla con más celdas de las que se conservan</translation>
     </message>
     <message>
-        <location filename="../apps/write/core/writedoc_export.cpp" line="+461"/>
+        <location filename="../apps/write/core/writedoc_export.cpp" line="+469"/>
         <source>tracked moves of text that holds comments (saved as already moved)</source>
         <translation type="unfinished">movimientos registrados de texto que contiene comentarios (guardados como ya movidos)</translation>
     </message>
@@ -95218,6 +95482,11 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+1"/>
         <source>table styles (the tables are saved without their style)</source>
         <translation type="unfinished">estilos de tabla (las tablas se guardan sin su estilo)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the parts everyone may edit when the document is protected (the text is saved without them)</source>
+        <translation type="unfinished">las partes que todos pueden editar cuando el documento está protegido (el texto se guarda sin ellas)</translation>
     </message>
 </context>
 <context>
@@ -95336,6 +95605,11 @@ No se pudo aplicar la contraseña al archivo.</translation>
         <location line="+2"/>
         <source>document protection (restricted editing and its password)</source>
         <translation type="unfinished">protección del documento (edición restringida y su contraseña)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>the parts everyone may edit when the document is protected (the text is saved without them)</source>
+        <translation type="unfinished">las partes que todos pueden editar cuando el documento está protegido (el texto se guarda sin ellas)</translation>
     </message>
     <message>
         <location line="+1"/>
