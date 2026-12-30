@@ -100,6 +100,12 @@ QString printDocPropertiesKey() { return QStringLiteral("print/docProperties"); 
 
 int printRevisionView(bool markup, int screenView) { return markup ? screenView : 0; }
 
+int printMarkupChoice(const QVariant &stored)
+{
+    if (stored.toString() == QLatin1String("2")) return kMarkupList;
+    return stored.isValid() && !stored.toBool() ? 0 : 1;
+}
+
 QString paperDescription(const QSizeF &points)
 {
     const bool wide = points.width() > points.height();

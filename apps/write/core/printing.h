@@ -3,6 +3,7 @@
 
 #include <QSizeF>
 #include <QString>
+#include <QVariant>
 #include <QVector>
 #include <optional>
 
@@ -33,6 +34,11 @@ QString printDrawingsKey();
 QString printDocPropertiesKey();
 // How tracked changes are shown on the paper: as the screen shows them (`screenView`) with the markup, else not at all (the text as it stands, deletions left out).
 int printRevisionView(bool markup, int screenView);
+// What the markup setting holds: 1 (Print Markup), 0 (Without Markup), or 2 (List of Markup). The setting began as a yes or no, and those are read as 1 and 0.
+constexpr int kMarkupList = 2;
+int printMarkupChoice(const QVariant &stored);
+// The most entries a printed list of the markup holds (real documents have a few hundred changes and comments at most); the rest are left out, and the list says so.
+constexpr int kMostMarkupListed = 2000;
 
 // The pages (from 0) that text such as "1-3, 5" names, once each, in the order given. A part that names no page of the document is passed by: backwards
 // ranges are read forwards, "8-" goes to the last page and "-2" from the first, and a page past the last is not one. Empty when none is named.

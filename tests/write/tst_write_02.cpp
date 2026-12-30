@@ -1124,6 +1124,141 @@ void WriteTests::thePrintPageKeepsDocumentProperties()
     QVERIFY(!w.document()->isModified());
 }
 
+namespace {
+// A document under review with a second reviewer's insertion on a later page.
+QByteArray bobsInsertion()
+{
+    return paragraphs(150) + "<w:p><w:r><w:t>Late words. </w:t></w:r><w:ins w:id=\"7\" w:author=\"Bob\" w:date=\"2020-02-02T00:00:00Z\"><w:r><w:t>bobsaddition</w:t></w:r></w:ins></w:p>";
+}
+} // namespace
+
+// List of Markup: only a list of the changes and comments prints, in place of the document's pages, with the page, the kind, the person, the date, and the words of each.
+void WriteTests::listOfMarkupPrintsOnlyAListOfTheChangesAndComments()
+{
+    const PrintKeysGuard keys;
+    QTemporaryDir dir;
+    ReviewedWindow r(bobsInsertion());
+    WriteWindow &w = r.w;
+    office::PackageProps props = w.document()->packageProps();
+    props.creator = QStringLiteral("Ada Lovelace");
+    w.document()->setPackageProps(props);
+    w.document()->setModified(false);
+    const QByteArray before = w.document()->toDocx();
+    const bool couldUndo = w.document()->canUndo();
+    WriteOutputOptions normal, list;
+    list.markupList = true;
+    const PrintedPages body = printedWith(w, dir.filePath(QStringLiteral("body.pdf")), normal);
+    const PrintedPages listed = printedWith(w, dir.filePath(QStringLiteral("list.pdf")), list);
+    QVERIFY(body.pages >= 3);
+    QVERIFY(body.text.contains(QStringLiteral("Kept words stay")));
+    QVERIFY(listed.pages >= 1 && listed.pages < body.pages);
+    // Each kind, person, and what was said; none of the document's own words.
+    for (const QString &word : {QStringLiteral("Inserted"), QStringLiteral("Deleted"), QStringLiteral("Comment"), QStringLiteral("Ann"), QStringLiteral("Bob"), QStringLiteral("Please check"),
+                                QStringLiteral("added words"), QStringLiteral("removed words"), QStringLiteral("bobsaddition"), QStringLiteral("Page 1"), QLocale().toString(QDateTime(QDate(2020, 2, 2), QTime(0, 0), QTimeZone::UTC).toLocalTime().date(), QLocale::ShortFormat)})
+        QVERIFY2(listed.text.contains(word), qPrintable(word + QStringLiteral(" / ") + listed.text.left(600)));
+    QVERIFY2(!listed.text.contains(QStringLiteral("Kept words stay")) && !listed.text.contains(QStringLiteral("Late words")) && !listed.text.contains(QStringLiteral("Count")), qPrintable(listed.text.left(600)));
+    QVERIFY(listed.text.contains(QChar(0x2026)));   // (the long deleted words are cut)
+    // Bob's is on a later page than the first.
+    QVERIFY(listed.text.indexOf(QStringLiteral("Page 1")) < listed.text.indexOf(QStringLiteral("bobsaddition")));
+    const QRegularExpressionMatch bobs = QRegularExpression(QStringLiteral("Page (\\d+),\\s*Inserted,\\s*Bob")).match(listed.text);
+    QVERIFY2(bobs.hasMatch() && bobs.captured(1).toInt() >= 2, qPrintable(listed.text.left(600)));
+    // In document order: Ann's insertion, then her deletion, then Bob's.
+    QVERIFY(listed.text.indexOf(QStringLiteral("added words")) < listed.text.indexOf(QStringLiteral("removed words")) && listed.text.indexOf(QStringLiteral("removed words")) < listed.text.indexOf(QStringLiteral("bobsaddition")));
+    // The preview counts the list's pages, and draws them.
+    QCOMPARE(w.outputPageCount(list), listed.pages);
+    QCOMPARE(w.outputPageCount(normal), body.pages);
+    QVERIFY(!w.outputPageImage(list, 0, 300).isNull());
+    QVERIFY(w.outputPageImage(list, listed.pages, 300).isNull());
+    // With Document properties on, the properties page follows the list.
+    WriteOutputOptions both = list;
+    both.docProperties = true;
+    const PrintedPages withProps = printedWith(w, dir.filePath(QStringLiteral("both.pdf")), both);
+    QCOMPARE(withProps.pages, listed.pages + 1);
+    QVERIFY(withProps.text.contains(QStringLiteral("Ada Lovelace")) && withProps.text.indexOf(QStringLiteral("bobsaddition")) < withProps.text.indexOf(QStringLiteral("Ada Lovelace")));
+    // Export to PDF is as it was (the document's pages), and the document is not changed.
+    QString why;
+    QVERIFY(pageTexts(w.pdfBytes({0, 1}, &why, false)).size() == 2);
+    QVERIFY(!w.document()->isModified());
+    QCOMPARE(w.document()->canUndo(), couldUndo);
+    QCOMPARE(w.document()->toDocx(), before);
+}
+
+// A document with no changes and no comments prints one page that says so.
+void WriteTests::listOfMarkupOfADocumentWithNoMarkupSaysSo()
+{
+    const PrintKeysGuard keys;
+    QTemporaryDir dir;
+    WriteWindow w;
+    w.setDocument(threePagesDoc(), QString());
+    w.document()->setModified(false);
+    w.view()->paginateAll();
+    WriteOutputOptions list;
+    list.markupList = true;
+    const PrintedPages listed = printedWith(w, dir.filePath(QStringLiteral("list.pdf")), list);
+    QCOMPARE(listed.pages, 1);
+    QVERIFY2(listed.text.contains(QStringLiteral("no tracked changes or comments")), qPrintable(listed.text));
+    QVERIFY(!listed.text.contains(QStringLiteral("bodyone")));
+    QCOMPARE(w.outputPageCount(list), 1);
+    QVERIFY(!w.document()->isModified());
+}
+
+// The list stops at kMostMarkupListed entries and ends with a line that says more were left out.
+void WriteTests::listOfMarkupLeavesOutEntriesPastTheLimitAndSaysSo()
+{
+    const PrintKeysGuard keys;
+    QTemporaryDir dir;
+    // (Ann's insertion, her deletion, and a comment, then one more than the limit leaves room for, each an insertion of Bob's)
+    QByteArray many = "<w:p>";
+    for (int i = 0; i < write::kMostMarkupListed; ++i)
+        many += "<w:ins w:id=\"" + QByteArray::number(100 + i) + "\" w:author=\"Bob\" w:date=\"2020-02-02T00:00:00Z\"><w:r><w:t>capins</w:t></w:r></w:ins><w:r><w:t> x </w:t></w:r>";
+    many += "</w:p>";
+    ReviewedWindow r(many);
+    WriteWindow &w = r.w;
+    WriteOutputOptions list;
+    list.markupList = true;
+    const PrintedPages listed = printedWith(w, dir.filePath(QStringLiteral("list.pdf")), list);
+    QVERIFY(listed.pages > 5);
+    QCOMPARE(listed.text.count(QStringLiteral("capins")), write::kMostMarkupListed - 3);   // (the comment, and Ann's two, come first)
+    QVERIFY(listed.text.contains(QStringLiteral("were left out")));
+    QVERIFY(w.outputPageCount(list) == listed.pages);
+}
+
+// The Print page has List of Markup as a third choice of the markup box, keeps it in the setting, and its Save as PDF follows it; a setting kept as yes or no is read as before.
+void WriteTests::thePrintPageKeepsListOfMarkup()
+{
+    const PrintKeysGuard keys;
+    QTemporaryDir dir;
+    ReviewedWindow r;
+    WriteWindow &w = r.w;
+    w.resize(1300, 1100);
+    w.show();
+    auto page = [&]() {
+        w.act("file.print")->trigger();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        return w.findChild<QComboBox *>(QStringLiteral("printMarkup"));
+    };
+    QComboBox *box = page();
+    QVERIFY(box);
+    QCOMPARE(box->count(), 3);
+    QCOMPARE(box->itemText(2), QStringLiteral("List of Markup"));
+    QCOMPARE(box->currentData().toInt(), 1);
+    box->setCurrentIndex(2);
+    QCOMPARE(Settings::get().value(write::printMarkupKey()).toInt(), write::kMarkupList);
+    box = page();
+    QCOMPARE(box->currentData().toInt(), write::kMarkupList);
+    const QByteArray chosen = printToPdf(w, dir.filePath(QStringLiteral("chosen.pdf")), [](QWidget *) {});
+    const QString text = pageTexts(chosen).join(QLatin1Char('\n'));
+    QVERIFY2(text.contains(QStringLiteral("Please check")) && !text.contains(QStringLiteral("Kept words stay")), qPrintable(text.left(300)));
+    // The yes and no it used to keep.
+    Settings::get().setValue(write::printMarkupKey(), false);
+    QCOMPARE(page()->currentData().toInt(), 0);
+    Settings::get().setValue(write::printMarkupKey(), true);
+    QCOMPARE(page()->currentData().toInt(), 1);
+    QCOMPARE(write::printMarkupChoice(QVariant()), 1);
+    QCOMPARE(write::printMarkupChoice(QStringLiteral("false")), 0);
+    QCOMPARE(write::printMarkupChoice(QStringLiteral("2")), write::kMarkupList);
+}
+
 // Drawings: off, the shapes, text boxes, and pictures that float are left out of the pages and the preview, while the text is laid out round them as before (the same lines and pages).
 void WriteTests::drawingsOffLeavesFloatingObjectsOutAndKeepsTheTextWhereItWas()
 {

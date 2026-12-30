@@ -123,6 +123,7 @@ struct WriteOutputOptions {
     jp::PrintTurn turn = jp::PrintTurn::AsSet;   // the paper turned tall or wide, whichever way each page is (its page is scaled to fit); as set: each page's own way
     bool openAfter = false;     // a PDF file: opened in the system's viewer once saved (Open the PDF after saving)
     bool markup = true;         // tracked changes as the screen shows them, and the comments in the margin; else the text as it stands, with no comments
+    bool markupList = false;    // only a list of the tracked changes and comments is printed, in place of the pages (markup is on, as the pages the list names are laid out)
     bool hidden = false;        // text formatted as hidden is printed
     std::optional<bool> background;   // the page's color is on the paper (unset: a PDF has it, a printer is not sent it)
     std::optional<bool> fieldCodes;   // every field's code is printed in place of its result (unset: as the window shows the fields, as Export to PDF does)
@@ -348,7 +349,9 @@ public:
         int own = 0;   // the document's own pages: `count` is these and the pages of `tail`
         std::shared_ptr<write::WriteDoc> tail;   // the page or pages that list the properties (none unless asked for)
     };
-    std::shared_ptr<write::WriteDoc> propertiesPages(int ownPages);
+    std::shared_ptr<write::WriteDoc> blankTail();
+    std::shared_ptr<write::WriteDoc> propertiesPages(int ownPages, std::shared_ptr<write::WriteDoc> after = nullptr);
+    std::shared_ptr<write::WriteDoc> markupListPages();
     PrintedView &printedView(const WriteOutputOptions &options);
     PrintedView m_printedView;
     int m_printedLayouts = 0;

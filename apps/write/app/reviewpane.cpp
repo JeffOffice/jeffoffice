@@ -29,7 +29,12 @@ namespace {
 
 constexpr int kMostListed = 2000;   // (the changes and comments the lists make rows for; a document with more has the rest reached by Next and Previous)
 
-QString kindName(const write::Revision &r)
+QString dateText(const QDateTime &d) { return d.isValid() ? QLocale().toString(d.toLocalTime(), QLocale::ShortFormat) : QString(); }
+
+} // namespace
+
+// The word for a kind of change, in the lists of changes (the Reviewing pane, and the printed list of markup).
+QString revisionKindName(const write::Revision &r)
 {
     switch (r.kind) {
     case write::Revision::Insertion: return QCoreApplication::translate("jp::ReviewPane", "Inserted");
@@ -54,10 +59,6 @@ QString kindName(const write::Revision &r)
     }
     return QString();
 }
-
-QString dateText(const QDateTime &d) { return d.isValid() ? QLocale().toString(d.toLocalTime(), QLocale::ShortFormat) : QString(); }
-
-} // namespace
 
 ReviewPane::ReviewPane(WriteWindow *win, QWidget *parent) : QWidget(parent), m_win(win)
 {
@@ -250,7 +251,7 @@ void ReviewPane::rebuild()
         if (++listed > kMostListed) break;
         auto *item = new QTreeWidgetItem(m_changes);
         const QString words = write::revisionText(sr.story, r, 60);
-        item->setText(0, words.isEmpty() ? kindName(r) : kindName(r) + QStringLiteral(": ") + words);
+        item->setText(0, words.isEmpty() ? revisionKindName(r) : revisionKindName(r) + QStringLiteral(": ") + words);
         item->setText(1, r.author);
         item->setText(2, dateText(r.date));
         item->setData(0, Qt::UserRole, r.from);

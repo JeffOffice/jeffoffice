@@ -9,6 +9,8 @@
 #include "app/pdfproperties.h"
 #include "app/printpage.h"
 #include "app/settings.h"
+#include "app/reviewpane.h"
+#include "core/commentops.h"
 #include "core/labelops.h"
 #include "core/shrinkops.h"
 
@@ -58,6 +60,7 @@
 #include <QVBoxLayout>
 #include <QStandardPaths>
 #include <algorithm>
+#include <limits>
 #include <QStatusBar>
 #include <QTemporaryFile>
 #include <memory>
@@ -143,7 +146,7 @@ write::PrintLook WriteWindow::printLook(const WriteOutputOptions &options, const
 WriteWindow::PrintedView &WriteWindow::printedView(const WriteOutputOptions &options)
 {
     const write::PageView::ReviewMarks marks = m_view->reviewMarks();
-    QString key = QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11|%12").arg(quintptr(m_doc.get())).arg(m_doc ? m_doc->story()->revision() : -1).arg(options.markup).arg(options.hidden)
+    QString key = QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11|%12").arg(quintptr(m_doc.get())).arg(m_doc ? m_doc->story()->revision() : -1).arg(options.markup + 2 * options.markupList).arg(options.hidden)
                             .arg(m_doc ? m_doc->revisionView() : 0).arg(marks.changeBars + 2 * marks.formatBars + 4 * marks.comments + 8 * marks.deletions + 16 * marks.carets)
                             .arg(m_doc && m_doc->showsHiddenText()).arg(m_view->cursor().position()).arg(m_view->currentPage())
                             .arg(options.fieldCodes.has_value() ? int(*options.fieldCodes) : 2 + (m_doc && m_doc->allFieldCodesShown())).arg(options.drawings).arg(m_doc ? m_doc->shownFieldCodes().size() : 0);
@@ -165,10 +168,18 @@ WriteWindow::PrintedView &WriteWindow::printedView(const WriteOutputOptions &opt
         v.sizes << m_doc->pager().page(i).size;
     }
     v.own = v.count;
-    // The page or pages of the properties come after the document's own: they are counted, sized, and drawn like the others.
-    if (options.docProperties && options.range != WriteOutputOptions::Range::Selection) {
-        v.tail = propertiesPages(v.own);
-        for (int i = 0, n = v.tail ? v.tail->pager().pageCount() : 0; i < n; ++i) {
+    const bool whole = options.range != WriteOutputOptions::Range::Selection;
+    // The list of the markup is printed in place of the document's pages (the page numbers in it are the document's): its pages are the tail, and none of the document's own are.
+    if (options.markupList && whole) {
+        v.tail = markupListPages();
+        v.count = v.own = v.current = 0;
+        v.sections.clear();
+        v.sizes.clear();
+    }
+    // The page or pages of the properties come after the document's own (or after the list): they are counted, sized, and drawn like the others.
+    if (options.docProperties && whole) v.tail = propertiesPages(std::max(1, m_view->pageCount()), v.tail);
+    if (v.tail) {
+        for (int i = 0, n = v.tail->pager().pageCount(); i < n; ++i) {
             v.sections << -1;
             v.sizes << v.tail->pager().page(i).size;
             ++v.count;
@@ -179,9 +190,8 @@ WriteWindow::PrintedView &WriteWindow::printedView(const WriteOutputOptions &opt
     return v;
 }
 
-// The page or pages that list the document's properties: its name for a heading, then each property that has a value, with the labels the Info page has. Plain text in the
-// document's own default font, on paper of the first section's size; no header or footer, no page number.
-std::shared_ptr<write::WriteDoc> WriteWindow::propertiesPages(int ownPages)
+// A document for the pages that follow (or replace) the document's own: the first section's paper and margins, the document's default font, and no header or footer.
+std::shared_ptr<write::WriteDoc> WriteWindow::blankTail()
 {
     if (!m_doc) return nullptr;
     auto tail = write::WriteDoc::blank();
@@ -198,6 +208,16 @@ std::shared_ptr<write::WriteDoc> WriteWindow::propertiesPages(int ownPages)
     props.gutter = 0;
     tail->setSectionProps(0, props);
     tail->putFontParts(m_doc->fontParts());
+    return tail;
+}
+
+// The page or pages that list the document's properties: its name for a heading, then each property that has a value, with the labels the Info page has. Plain text in the
+// document's own default font, on paper of the first section's size; no header or footer, no page number. With `after`, they are added to those pages, from a new page.
+std::shared_ptr<write::WriteDoc> WriteWindow::propertiesPages(int ownPages, std::shared_ptr<write::WriteDoc> after)
+{
+    if (!m_doc) return nullptr;
+    auto tail = after ? after : blankTail();
+    if (!tail) return nullptr;
     const office::PackageProps p = m_doc->packageProps();
     auto date = [](const QDateTime &d) { return d.isValid() ? QLocale().toString(d.toLocalTime(), QStringLiteral("MMM d, yyyy h:mm AP")) : QString(); };
     const write::WriteDoc::TextCounts counts = m_doc->textCounts();
@@ -206,14 +226,93 @@ std::shared_ptr<write::WriteDoc> WriteWindow::propertiesPages(int ownPages)
         {QCoreApplication::translate("jp::InfoPage", "Created"), date(p.created)}, {QCoreApplication::translate("jp::InfoPage", "Last modified"), date(p.modified)}, {QCoreApplication::translate("jp::InfoPage", "Last modified by"), p.lastModifiedBy},
         {tr("Pages"), QLocale().toString(std::max(1, ownPages))}, {tr("Words"), QLocale().toString(counts.words)}};
     QTextCursor c(tail->story());
+    c.movePosition(QTextCursor::End);
     QTextCharFormat bold;
     bold.setFontWeight(QFont::Bold);
+    QTextBlockFormat plain = c.blockFormat();
+    plain.setPageBreakPolicy(QTextFormat::PageBreak_Auto);
+    if (after) {
+        QTextBlockFormat fresh = plain;
+        fresh.setPageBreakPolicy(QTextFormat::PageBreak_AlwaysBefore);
+        c.insertBlock(fresh);
+    }
     c.insertText(displayName(), bold);
     for (const auto &row : rows) {
         if (row.second.trimmed().isEmpty()) continue;
-        c.insertBlock();
+        c.insertBlock(plain);
         c.insertText(row.first + QStringLiteral(": "), bold);
         c.insertText(row.second, QTextCharFormat());
+    }
+    return tail;
+}
+
+// The list of the markup: a heading, then an entry for each tracked change and each comment, in the order they come in the document, each with its page, its kind (the words the
+// Reviewing pane has), the person, the date, and the words concerned (cut short when long). Pages are those of the document as it is laid out now (with its markup).
+std::shared_ptr<write::WriteDoc> WriteWindow::markupListPages()
+{
+    if (!m_doc) return nullptr;
+    auto tail = blankTail();
+    if (!tail) return nullptr;
+    struct Entry {
+        qint64 place;   // where in the document: a place in the text, or past it for the notes, headers, and footers
+        int page;       // from 0; -1 where the entry is not in the text
+        QString kind, who, when, words;
+    };
+    auto cut = [](QString words) {
+        constexpr int kMostWords = 160;   // (characters of the words an entry quotes)
+        words = words.simplified();
+        return words.size() > kMostWords ? words.left(kMostWords).trimmed() + QChar(0x2026) : words;
+    };
+    auto dateText = [](const QDateTime &d) { return d.isValid() ? QLocale().toString(d.toLocalTime(), QLocale::ShortFormat) : QString(); };
+    auto pageAt = [this](int position) { return std::max(0, m_doc->pager().pageOfPosition(position)); };
+    QVector<Entry> entries;
+    for (const write::StoryRevision &sr : write::documentRevisions(*m_doc, write::kMostMarkupListed + 1)) {
+        const write::Revision &r = sr.revision;
+        if (r.partner) continue;   // (a move is one entry)
+        Entry e{std::numeric_limits<qint64>::max(), -1, revisionKindName(r), r.author, dateText(r.date), cut(write::revisionText(sr.story, r, 200))};
+        int at = -1;
+        if (sr.container == QLatin1String("body")) at = r.from;
+        else if (sr.container.startsWith(QLatin1String("box:"))) at = sr.container.mid(4).toInt();
+        if (at >= 0) {
+            e.place = at;
+            e.page = pageAt(at);
+        }
+        entries << e;
+    }
+    for (const write::Comment &cm : write::comments(*m_doc)) {
+        if (entries.size() > 2 * write::kMostMarkupListed) break;
+        const int at = cm.from >= 0 ? cm.from : cm.reference;
+        entries << Entry{at >= 0 ? at : std::numeric_limits<qint64>::max(), at >= 0 ? pageAt(at) : -1, tr("Comment"), cm.author, dateText(cm.date), cut(cm.text)};
+    }
+    std::stable_sort(entries.begin(), entries.end(), [](const Entry &a, const Entry &b) { return a.place < b.place; });
+    const bool more = entries.size() > write::kMostMarkupListed;
+    if (more) entries.resize(write::kMostMarkupListed);
+    QTextCursor c(tail->story());
+    QTextCharFormat bold;
+    bold.setFontWeight(QFont::Bold);
+    QTextBlockFormat plain = c.blockFormat();
+    c.insertText(tr("List of Markup"), bold);
+    if (entries.isEmpty()) {
+        c.insertBlock(plain);
+        c.insertText(tr("This document has no tracked changes or comments."), QTextCharFormat());
+        return tail;
+    }
+    for (const Entry &e : std::as_const(entries)) {
+        c.insertBlock(plain);
+        QStringList head;
+        if (e.page >= 0) head << tr("Page %1").arg(e.page + 1);
+        head << e.kind;
+        if (!e.who.isEmpty()) head << e.who;
+        if (!e.when.isEmpty()) head << e.when;
+        c.insertText(head.join(QStringLiteral(", ")), bold);
+        if (!e.words.isEmpty()) {
+            c.insertText(QString(QChar::LineSeparator), QTextCharFormat());
+            c.insertText(e.words, QTextCharFormat());
+        }
+    }
+    if (more) {
+        c.insertBlock(plain);
+        c.insertText(tr("The list stops here: more changes and comments were left out."), QTextCharFormat());
     }
     return tail;
 }
