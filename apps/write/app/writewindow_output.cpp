@@ -143,10 +143,15 @@ write::PrintLook WriteWindow::printLook(const WriteOutputOptions &options, const
 WriteWindow::PrintedView &WriteWindow::printedView(const WriteOutputOptions &options)
 {
     const write::PageView::ReviewMarks marks = m_view->reviewMarks();
-    const QString key = QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11|%12").arg(quintptr(m_doc.get())).arg(m_doc ? m_doc->story()->revision() : -1).arg(options.markup).arg(options.hidden)
+    QString key = QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11|%12").arg(quintptr(m_doc.get())).arg(m_doc ? m_doc->story()->revision() : -1).arg(options.markup).arg(options.hidden)
                             .arg(m_doc ? m_doc->revisionView() : 0).arg(marks.changeBars + 2 * marks.formatBars + 4 * marks.comments + 8 * marks.deletions + 16 * marks.carets)
                             .arg(m_doc && m_doc->showsHiddenText()).arg(m_view->cursor().position()).arg(m_view->currentPage())
                             .arg(options.fieldCodes.has_value() ? int(*options.fieldCodes) : 2 + (m_doc && m_doc->allFieldCodesShown())).arg(options.drawings).arg(m_doc ? m_doc->shownFieldCodes().size() : 0);
+    // (the properties page: asked for or not, and the properties it would list, which a change of them does not show in the text's revision)
+    if (options.docProperties && m_doc) {
+        const office::PackageProps props = m_doc->packageProps();
+        key += QStringLiteral("|P%1").arg(qHash(QStringList{displayName(), props.title, props.subject, props.creator, props.keywords, props.comments, props.lastModifiedBy, props.created.toString(Qt::ISODate), props.modified.toString(Qt::ISODate)}.join(QLatin1Char('\x1f'))));
+    }
     if (m_printedView.key == key || !m_doc) return m_printedView;
     ++m_printedLayouts;
     m_printedView = PrintedView();
@@ -159,9 +164,58 @@ WriteWindow::PrintedView &WriteWindow::printedView(const WriteOutputOptions &opt
         v.sections << m_doc->pager().page(i).start.section;
         v.sizes << m_doc->pager().page(i).size;
     }
+    v.own = v.count;
+    // The page or pages of the properties come after the document's own: they are counted, sized, and drawn like the others.
+    if (options.docProperties && options.range != WriteOutputOptions::Range::Selection) {
+        v.tail = propertiesPages(v.own);
+        for (int i = 0, n = v.tail ? v.tail->pager().pageCount() : 0; i < n; ++i) {
+            v.sections << -1;
+            v.sizes << v.tail->pager().page(i).size;
+            ++v.count;
+        }
+    }
     // (the key of the view as the live window has it, which is what the next ask comes with)
     v.key = key;
     return v;
+}
+
+// The page or pages that list the document's properties: its name for a heading, then each property that has a value, with the labels the Info page has. Plain text in the
+// document's own default font, on paper of the first section's size; no header or footer, no page number.
+std::shared_ptr<write::WriteDoc> WriteWindow::propertiesPages(int ownPages)
+{
+    if (!m_doc) return nullptr;
+    auto tail = write::WriteDoc::blank();
+    if (!tail) return nullptr;
+    const office::wml::SectionProps first = m_doc->sectionProps(0);
+    office::wml::SectionProps props = tail->sectionProps(0);
+    props.pageW = first.pageW;
+    props.pageH = first.pageH;
+    props.orient = first.orient;
+    props.top = first.top;
+    props.bottom = first.bottom;
+    props.left = first.left;
+    props.right = first.right;
+    props.gutter = 0;
+    tail->setSectionProps(0, props);
+    tail->putFontParts(m_doc->fontParts());
+    const office::PackageProps p = m_doc->packageProps();
+    auto date = [](const QDateTime &d) { return d.isValid() ? QLocale().toString(d.toLocalTime(), QStringLiteral("MMM d, yyyy h:mm AP")) : QString(); };
+    const write::WriteDoc::TextCounts counts = m_doc->textCounts();
+    const QVector<QPair<QString, QString>> rows = {
+        {QCoreApplication::translate("jp::InfoPage", "Title"), p.title}, {QCoreApplication::translate("jp::InfoPage", "Subject"), p.subject}, {QCoreApplication::translate("jp::InfoPage", "Author"), p.creator}, {QCoreApplication::translate("jp::InfoPage", "Keywords"), p.keywords}, {QCoreApplication::translate("jp::InfoPage", "Comments"), p.comments},
+        {QCoreApplication::translate("jp::InfoPage", "Created"), date(p.created)}, {QCoreApplication::translate("jp::InfoPage", "Last modified"), date(p.modified)}, {QCoreApplication::translate("jp::InfoPage", "Last modified by"), p.lastModifiedBy},
+        {tr("Pages"), QLocale().toString(std::max(1, ownPages))}, {tr("Words"), QLocale().toString(counts.words)}};
+    QTextCursor c(tail->story());
+    QTextCharFormat bold;
+    bold.setFontWeight(QFont::Bold);
+    c.insertText(displayName(), bold);
+    for (const auto &row : rows) {
+        if (row.second.trimmed().isEmpty()) continue;
+        c.insertBlock();
+        c.insertText(row.first + QStringLiteral(": "), bold);
+        c.insertText(row.second, QTextCharFormat());
+    }
+    return tail;
 }
 
 QVector<int> WriteWindow::outputPages(const WriteOutputOptions &options)
@@ -286,7 +340,21 @@ QImage WriteWindow::outputPageImage(const WriteOutputOptions &options, int index
         // (the page as the print will have it: its markup, its hidden text; laid out and drawn once, and kept)
         PrintedView &printed = printedView(options);
         const QPair<int, int> at(index, pageWidth);
-        if (!printed.images.contains(at)) {
+        if (!printed.images.contains(at) && index >= printed.own && printed.tail) {
+            ++m_printedLayouts;
+            const auto materialized = printed.tail->pager().materialize(index - printed.own);
+            if (materialized && materialized->size.width() > 0) {
+                QImage made(pageWidth, std::max(1, int(std::lround(pageWidth * materialized->size.height() / materialized->size.width()))), QImage::Format_RGB32);
+                made.fill(Qt::white);
+                QPainter p(&made);
+                p.setRenderHint(QPainter::Antialiasing);
+                p.scale(pageWidth / materialized->size.width(), pageWidth / materialized->size.width());
+                LayoutCache cache;
+                write::paintPage(&p, *materialized, &cache, write::PageDrawing());
+                p.end();
+                printed.images.insert(at, made);
+            }
+        } else if (!printed.images.contains(at)) {
             ++m_printedLayouts;
             HiddenTextOff held(m_doc.get(), m_view, &options, false);
             printed.images.insert(at, m_view->pageImage(index, pageWidth, options.drawings));
@@ -1141,6 +1209,11 @@ bool WriteWindow::printOutput(const WriteOutputOptions &options, bool asked)
     layout.perSheet = options.perSheet;
     layout.paper = options.scaleTo;
     layout.turn = options.turn;
+    if (options.range != WriteOutputOptions::Range::Selection) {
+        const PrintedView &printed = printedView(options);
+        layout.tail = printed.tail;
+        layout.ownPages = printed.own;
+    }
     // An envelope that goes into the printer another way than its page is laid is turned on its sheet to match (each envelope page by the feed mark of its own section).
     {
         QVector<int> sectionOfPage;

@@ -749,7 +749,7 @@ struct PrintKeysGuard {
     QVector<QPair<QString, QVariant>> kept;
     PrintKeysGuard()
     {
-        for (const QString &key : {write::printMarkupKey(), write::printHiddenKey(), write::printBackgroundKey(), write::printFieldCodesKey(), write::printDrawingsKey()}) {
+        for (const QString &key : {write::printMarkupKey(), write::printHiddenKey(), write::printBackgroundKey(), write::printFieldCodesKey(), write::printDrawingsKey(), write::printDocPropertiesKey()}) {
             kept.push_back({key, Settings::get().value(key)});
             Settings::get().remove(key);
         }
@@ -1008,6 +1008,119 @@ void WriteTests::fieldCodesPrintInPlaceOfTheirResultsAndTheDocumentIsNotChanged(
     QCOMPARE(shownOnScreen.pages, results.pages);
     QVERIFY(shownOnScreen.text.contains(QStringLiteral("RESULTWORD")));
     QVERIFY(w.document()->allFieldCodesShown());
+    QVERIFY(!w.document()->isModified());
+}
+
+namespace {
+// Three pages (page breaks), with a footer that says how many pages the document has.
+std::unique_ptr<write::WriteDoc> threePagesDoc()
+{
+    const QByteArray body = "<w:p><w:r><w:t>bodyone</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>bodytwo</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>bodythree</w:t></w:r></w:p>";
+    const QByteArray sect = "<w:sectPr><w:footerReference w:type=\"default\" r:id=\"rIdfooter1\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr>";
+    const QByteArray footer = headerPart("ftr", {"<w:r><w:t xml:space=\"preserve\">Count </w:t></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> NUMPAGES </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>"});
+    return open(makeDocxWithParts(body, sect, {{QStringLiteral("/word/footer1.xml"), footer}}));
+}
+// The text of each page of a PDF.
+QStringList pageTexts(const QByteArray &bytes)
+{
+    QStringList out;
+    const jp::PdfDocument doc(bytes);
+    for (int i = 0; doc.isValid() && i < doc.pageCount(); ++i) out << doc.text(i);
+    return out;
+}
+} // namespace
+
+// Document properties: on, one more page follows the last, headed with the file's name and listing the properties that have a value; the pages before it are as they were, and the document's
+// own count (a field in the body) is not changed. The preview has the page too, and the document is not changed.
+void WriteTests::documentPropertiesPrintOnAPageAfterTheLastAndNothingElseMoves()
+{
+    const PrintKeysGuard keys;
+    QTemporaryDir dir;
+    WriteWindow w;
+    w.setDocument(threePagesDoc(), dir.filePath(QStringLiteral("Quarterly.docx")));
+    office::PackageProps props = w.document()->packageProps();
+    props.title = QStringLiteral("Plan of Titles");
+    props.creator = QStringLiteral("Ada Lovelace");
+    props.comments = QStringLiteral("remark ").repeated(400);
+    w.document()->setPackageProps(props);
+    w.document()->setModified(false);
+    w.view()->paginateAll();
+    const QByteArray before = w.document()->toDocx();
+    WriteOutputOptions off, on;
+    on.docProperties = true;
+    QVERIFY(!off.docProperties);
+    printedWith(w, dir.filePath(QStringLiteral("off.pdf")), off);
+    printedWith(w, dir.filePath(QStringLiteral("on.pdf")), on);
+    QFile offFile(dir.filePath(QStringLiteral("off.pdf"))), onFile(dir.filePath(QStringLiteral("on.pdf")));
+    QVERIFY(offFile.open(QIODevice::ReadOnly) && onFile.open(QIODevice::ReadOnly));
+    const QStringList without = pageTexts(offFile.readAll()), with = pageTexts(onFile.readAll());
+    QCOMPARE(without.size(), 3);
+    QVERIFY2(with.size() >= 4, qPrintable(QString::number(with.size())));
+    // The document's pages are the same either way, and its count is its own (3), not the job's.
+    for (int i = 0; i < 3; ++i) QCOMPARE(with[i], without[i]);
+    QVERIFY2(without[0].contains(QStringLiteral("Count 3")) && with[2].contains(QStringLiteral("Count 3")), qPrintable(without[0]));
+    for (const QString &page : without) QVERIFY(!page.contains(QStringLiteral("Ada Lovelace")) && !page.contains(QStringLiteral("Plan of Titles")));
+    // After them: the file's name, the properties with a value (and the long one wrapped over the page, or more), and none that has no value.
+    const QString last = with.mid(3).join(QLatin1Char('\n'));
+    QVERIFY2(last.contains(QStringLiteral("Quarterly")) && last.contains(QStringLiteral("Plan of Titles")) && last.contains(QStringLiteral("Ada Lovelace")), qPrintable(last.left(400)));
+    QVERIFY(last.contains(QStringLiteral("Title")) && last.contains(QStringLiteral("Author")) && last.contains(QStringLiteral("Pages")) && last.contains(QStringLiteral("Words")));
+    QVERIFY(last.count(QStringLiteral("remark")) >= 300);
+    QVERIFY(!last.contains(QStringLiteral("Keywords")) && !last.contains(QStringLiteral("Subject")));
+    QVERIFY(!last.contains(QStringLiteral("Count")) && !last.contains(QStringLiteral("bodyone")));
+    // The preview has the page too (and not without the choice), and the pages before are the same pictures.
+    QCOMPARE(w.outputPageCount(off), 3);
+    QCOMPARE(w.outputPageCount(on), with.size());
+    QVERIFY(w.outputPageImage(off, 3, 300).isNull());
+    const QImage extra = w.outputPageImage(on, 3, 300);
+    QVERIFY(!extra.isNull());
+    QVERIFY(w.outputPageSize(on, 3).width() > 0);
+    QVERIFY(w.outputPageImage(on, 0, 300) == w.outputPageImage(off, 0, 300));
+    // The document is as it was.
+    QVERIFY(!w.document()->isModified());
+    QVERIFY(!w.document()->canUndo());
+    QCOMPARE(w.document()->toDocx(), before);
+    QCOMPARE(w.document()->packageProps().title, QStringLiteral("Plan of Titles"));
+    // Export to PDF is not changed by it.
+    QString why;
+    const QByteArray exported = w.pdfBytes({0, 1, 2}, &why, false);
+    QCOMPARE(pageTexts(exported).size(), 3);
+}
+
+// The Print page has Document properties (off at first), keeps it in the settings, and its Save as PDF follows it.
+void WriteTests::thePrintPageKeepsDocumentProperties()
+{
+    const PrintKeysGuard keys;
+    QTemporaryDir dir;
+    WriteWindow w;
+    w.setDocument(threePagesDoc(), dir.filePath(QStringLiteral("Quarterly.docx")));
+    office::PackageProps props = w.document()->packageProps();
+    props.creator = QStringLiteral("Ada Lovelace");
+    w.document()->setPackageProps(props);
+    w.document()->setModified(false);
+    w.view()->paginateAll();
+    w.resize(1300, 1100);
+    w.show();
+    auto page = [&]() {
+        w.act("file.print")->trigger();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    };
+    page();
+    auto *box = w.findChild<QCheckBox *>(QStringLiteral("printDocProperties"));
+    QVERIFY(box);
+    QVERIFY(!box->isChecked());
+    QCOMPARE(box->text(), QStringLiteral("Document properties"));
+    const QByteArray plain = printToPdf(w, dir.filePath(QStringLiteral("plain.pdf")), [](QWidget *) {});
+    QCOMPARE(pageTexts(plain).size(), 3);
+    page();
+    w.findChild<QCheckBox *>(QStringLiteral("printDocProperties"))->setChecked(true);
+    QCOMPARE(Settings::get().value(write::printDocPropertiesKey()).toBool(), true);
+    // A page opened again has what was chosen, and its Save as PDF has the page.
+    page();
+    QVERIFY(w.findChild<QCheckBox *>(QStringLiteral("printDocProperties"))->isChecked());
+    const QByteArray chosen = printToPdf(w, dir.filePath(QStringLiteral("chosen.pdf")), [](QWidget *) {});
+    const QStringList texts = pageTexts(chosen);
+    QCOMPARE(texts.size(), 4);
+    QVERIFY(texts.last().contains(QStringLiteral("Ada Lovelace")));
     QVERIFY(!w.document()->isModified());
 }
 

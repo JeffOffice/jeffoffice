@@ -207,6 +207,14 @@ QCheckBox *makeDrawingsBox(QWidget *parent)
     return box;
 }
 
+QCheckBox *makeDocPropertiesBox(QWidget *parent)
+{
+    auto *box = new QCheckBox(QCoreApplication::translate("Print", "Document properties"), parent);
+    box->setObjectName(QStringLiteral("printDocProperties"));
+    box->setToolTip(QCoreApplication::translate("Print", "Print a page after the last one that lists the document's properties, such as its title and author. The document is not changed."));
+    return box;
+}
+
 QComboBox *makeOrientationBox(QWidget *parent, const QString &asSet)
 {
     auto *orientation = new QComboBox(parent);
