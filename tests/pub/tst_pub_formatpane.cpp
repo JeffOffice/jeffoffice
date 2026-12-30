@@ -2760,6 +2760,40 @@ private Q_SLOTS:
         QCOMPARE(warnings, 0);
         QVERIFY(!some.isNull());
     }
+    // A color list opened by a field near the bottom or the right edge of the screen is wholly on the screen, so its last entry can be reached (the screen is the one the widget reports).
+    void aColorListOpenedAtTheScreenEdgeStaysOnTheScreen_data()
+    {
+        QTest::addColumn<bool>("atRight");
+        QTest::newRow("bottom edge") << false;
+        QTest::newRow("right edge") << true;
+    }
+
+    void aColorListOpenedAtTheScreenEdgeStaysOnTheScreen()
+    {
+        QFETCH(bool, atRight);
+        QWidget host;
+        auto *b = new jp::ColorButton(QStringLiteral("color-fill"), QStringLiteral("Color"), true, QString(), &host);
+        b->setWell(true);
+        b->move(0, 0);
+        host.resize(200, 40);
+        host.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&host));
+        const QRect avail = host.screen()->availableGeometry();
+        // the field sits 40 pixels above the bottom (or 40 pixels from the right edge): below it the list has no room
+        host.move(atRight ? QPoint(avail.right() - 40, avail.top() + 10) : QPoint(avail.left() + 10, avail.bottom() - 40 - host.height()));
+        // (the window's frame may offset it a few pixels)
+        QTRY_VERIFY((host.mapToGlobal(QPoint(0, 0)) - (atRight ? QPoint(avail.right() - 40, avail.top() + 10) : QPoint(avail.left() + 10, avail.bottom() - 40 - host.height()))).manhattanLength() < 40);
+        b->setFocus();
+        QTest::keyClick(b, Qt::Key_F4);
+        auto *pop = b->findChild<jp::ColorPopup *>();
+        QVERIFY(pop);
+        const auto close = qScopeGuard([&] { pop->close(); });
+        QTRY_VERIFY(pop->isVisible());
+        QVERIFY2(pop->height() < avail.height() && pop->width() < avail.width(), "the list must fit the screen for this check to mean anything");
+        const QRect shown = pop->frameGeometry();   // (with whatever frame the platform gives a list)
+        QVERIFY2(avail.contains(shown), qPrintable(QStringLiteral("list %1,%2 %3x%4 is not inside the screen %5,%6 %7x%8")
+                                                       .arg(shown.x()).arg(shown.y()).arg(shown.width()).arg(shown.height()).arg(avail.x()).arg(avail.y()).arg(avail.width()).arg(avail.height())));
+    }
 };
 
 JP_TEST_CLASS(PubFormatPaneTests)
