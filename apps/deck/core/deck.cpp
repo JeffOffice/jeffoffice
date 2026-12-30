@@ -864,10 +864,11 @@ int duplicateSlide(Document &d, int index, int *workbooksLeft, int *notesLeft)
 void applyLayout(Document &d, Page &slide, const MasterPage &layout)
 {
     slide.masterId = layout.id;
-    QSet<const Item *> taken;
+    QSet<const Item *> taken, placed;
     for (const auto &it : slide.items) {
         if (placeholderType(*it).isEmpty()) continue;
         if (Item *place = matchIn(layout, *it, taken)) {
+            placed.insert(it.get());
             if (it->type() == ItemType::Picture) fitPictureToPlace(static_cast<PictureItem &>(*it), place->rect, placeholderType(*place) == QLatin1String("pic"));
             else it->rect = place->rect;
             it->rotation = place->rotation;
@@ -886,6 +887,26 @@ void applyLayout(Document &d, Page &slide, const MasterPage &layout)
                     givePara(sd, paraLook(ls->begin()));
             }
         }
+    }
+    // A placeholder the new layout has no place for goes when it is empty, and stays where it is, as an ordinary box, when it holds something.
+    // (The footers follow the footer options, not the layout's places.)
+    for (auto at = slide.items.begin(); at != slide.items.end();) {
+        Item &it = **at;
+        const QString type = placeholderType(it);
+        if (type.isEmpty() || isFooterType(type) || placed.contains(&it)) {
+            ++at;
+            continue;
+        }
+        const bool text = it.type() == ItemType::Text;
+        const QTextDocument *sd = text ? d.storyDoc(static_cast<TextItem &>(it).storyId) : nullptr;
+        if (text && (!sd || sd->isEmpty())) {
+            d.removeStory(static_cast<TextItem &>(it).storyId);
+            at = slide.items.erase(at);
+            continue;
+        }
+        it.role.clear();
+        if (text) static_cast<TextItem &>(it).prompt.clear();
+        ++at;
     }
     // The new layout's places that nothing filled get empty placeholders.
     const FooterOptions footers = footerOptions(d), filled = forLayout(d, footers, &layout);
