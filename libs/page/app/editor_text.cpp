@@ -110,7 +110,7 @@ static void markDirectChars(QTextCursor c, const QTextCharFormat &what)
 {
     QTextDocument *d = c.document();
     const int s = c.selectionStart(), e = c.selectionEnd();
-    for (QTextBlock b = d->findBlock(s); b.isValid() && b.position() <= e; b = b.next()) {
+    for (QTextBlock b = d->findBlock(s); b.isValid() && (b.position() < e || b.position() == s); b = b.next()) {
         struct Run {
             int at, len;
             QTextCharFormat f;
@@ -165,9 +165,23 @@ void Editor::mergeCharFormat(const QTextCharFormat &f, const QString &label)
     if (isEditingText()) {
         QTextCursor c = m_cursor;
         selectWordIfCollapsed(c);
-        if (c.hasSelection()) c.mergeCharFormat(f);
-        m_cursor.mergeCharFormat(f);   // also affects text typed next
+        // (A selection that ends where a paragraph starts holds the mark before it; the mark's format in the text is the next paragraph's own, so that one is left out.)
+        auto withoutNextMark = [](QTextCursor t) {
+            if (t.hasSelection() && t.selectionEnd() > t.selectionStart() && t.document()->findBlock(t.selectionEnd()).position() == t.selectionEnd()) {
+                const int s = t.selectionStart(), e = t.selectionEnd();
+                t.setPosition(s);
+                t.setPosition(e - 1, QTextCursor::KeepAnchor);
+            }
+            return t;
+        };
+        if (c.hasSelection()) withoutNextMark(c).mergeCharFormat(f);
+        if (m_cursor.hasSelection()) withoutNextMark(m_cursor).mergeCharFormat(f);   // also affects text typed next
+        else m_cursor.mergeCharFormat(f);
         if (!c.hasSelection() || c.selectionStart() == c.block().position()) c.mergeBlockCharFormat(f);
+        // (A paragraph whose mark is selected takes the format itself: the format of the mark in the text is the next paragraph's own.)
+        if (c.hasSelection())
+            for (QTextBlock b = c.document()->findBlock(c.selectionStart()); b.isValid() && b.position() + b.length() <= c.selectionEnd(); b = b.next())
+                if (b.position() >= c.selectionStart()) QTextCursor(b).mergeBlockCharFormat(f);
         if (c.hasSelection()) markDirectChars(c, f);
         if (!m_cursor.hasSelection()) {
             QTextCharFormat typed = m_cursor.charFormat();
