@@ -2876,6 +2876,173 @@ private Q_SLOTS:
         }
     }
 
+    // ---- parts for table columns (w:colFirst and w:colLast on the start mark)
+
+    // A 3 by 3 table (cells a1 to c3, each with the text given for it), then a paragraph.
+    static QByteArray gridTable(const QByteArray &a, const QByteArray &b, const QByteArray &c)
+    {
+        return para(run("before")) + "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2400\"/><w:gridCol w:w=\"2400\"/><w:gridCol w:w=\"2400\"/></w:tblGrid>" + a + b + c +
+               "</w:tbl>" + para(run("after"));
+    }
+    static QByteArray gridCell(const QByteArray &content, int span = 1)
+    {
+        return "<w:tc><w:tcPr><w:tcW w:w=\"2400\" w:type=\"dxa\"/>" + (span > 1 ? "<w:gridSpan w:val=\"" + QByteArray::number(span) + "\"/>" : QByteArray()) + "</w:tcPr>" + para(content) + "</w:tc>";
+    }
+    static QByteArray gridRow(const QByteArray &x, const QByteArray &y, const QByteArray &z) { return "<w:tr>" + gridCell(x) + gridCell(y) + gridCell(z) + "</w:tr>"; }
+    static QByteArray columnBody(const QByteArray &attrs, const QByteArray &text = QByteArray("t"))
+    {
+        return gridTable(gridRow(run("a1 " + text), permStart(1, attrs) + run("a2 " + text), run("a3 " + text)), gridRow(run("b1 " + text), run("b2 " + text), run("b3 " + text)),
+                         gridRow(run("c1 " + text), run("c2 " + text) + permEnd(1), run("c3 " + text)));
+    }
+    static const QByteArray kMiddleColumn() { return "w:edGrp=\"everyone\" w:colFirst=\"1\" w:colLast=\"1\""; }
+    // Types a letter with the caret just inside the cell whose text begins with `cell`; true when the story changed.
+    static bool typeInCell(WriteWindow &w, const QString &cell)
+    {
+        QTextDocument *story = w.document()->story();
+        const QTextCursor found = story->find(cell);
+        if (found.isNull()) return false;
+        const QString before = story->toPlainText();
+        QTextCursor c(story);
+        c.setPosition(found.selectionEnd());
+        w.view()->setCursor(c);
+        QTest::keyClicks(w.view(), "Q");
+        return story->toPlainText() != before;
+    }
+    static std::unique_ptr<WriteWindow> windowOnColumns(const QByteArray &body, const char *kind = "readOnly")
+    {
+        auto w = std::make_unique<WriteWindow>();
+        w->setNotifier([](const QString &, const QString &) {});
+        w->show();
+        w->setDocument(open(makeDocx(body, protectedAs(kind))), QString());
+        return w;
+    }
+
+    void aPartForTheMiddleColumnOpensOnlyThatColumnsCells()
+    {
+        for (const char *kind : {"readOnly", "comments"}) {
+            auto w = windowOnColumns(columnBody(kMiddleColumn()), kind);
+            QVERIFY(w->view()->readOnly() && w->view()->partsOpen());
+            QCOMPARE(markPlaces(w->document()->story()).size(), 2);
+            QVERIFY(typeInCell(*w, QStringLiteral("b2")));
+            QVERIFY(lines(*w->document()).contains(QStringLiteral("b2Q t")));
+            QVERIFY(w->document()->canUndo());
+            for (const char *refused : {"a1", "a3", "b1", "b3", "c1", "c3"}) QVERIFY2(!typeInCell(*w, QString::fromLatin1(refused)), refused);
+            QVERIFY(!typeInCell(*w, QStringLiteral("before")));
+            QVERIFY(!typeInCell(*w, QStringLiteral("after")));
+            // Deleting and pasting are judged the same way.
+            QTextCursor c(w->document()->story());
+            c.setPosition(w->document()->story()->find(QStringLiteral("b1")).selectionStart() + 3);
+            w->view()->setCursor(c);
+            const QString before = w->document()->story()->toPlainText();
+            QTest::keyClick(w->view(), Qt::Key_Backspace);
+            QTest::keyClick(w->view(), Qt::Key_Delete);
+            QCOMPARE(w->document()->story()->toPlainText(), before);
+            QVERIFY(w->view()->hasOpenParts());
+        }
+    }
+
+    void aColumnPartEditsInsideItsCellsAndDeletesAndReplacesThere()
+    {
+        auto w = windowOnColumns(columnBody(kMiddleColumn(), "cat"));
+        WriteDoc *doc = w->document();
+        QTextCursor c(doc->story());
+        const QTextCursor b2 = doc->story()->find(QStringLiteral("b2 cat"));
+        c.setPosition(b2.selectionEnd());
+        w->view()->setCursor(c);
+        QTest::keyClick(w->view(), Qt::Key_Backspace);
+        QVERIFY(lines(*doc).contains(QStringLiteral("b2 ca")));
+        QTest::keyClicks(w->view(), "t");
+        QVERIFY(lines(*doc).contains(QStringLiteral("b2 cat")));
+        // Replace All changes the open cells (the part of a2 after the start mark, b2, and c2 up to the end mark) and no other cell.
+        w->showFindPane(true);
+        WriteFindPane *pane = w->findPane();
+        search(pane, "cat", "dog");
+        pane->replaceAll();
+        const QStringList now = lines(*doc);
+        for (const char *expect : {"a1 cat", "a2 dog", "a3 cat", "b1 cat", "b2 dog", "b3 cat", "c1 cat", "c2 dog", "c3 cat"}) QVERIFY2(now.contains(QString::fromLatin1(expect)), expect);
+    }
+
+    void aColumnPartKeepsItsMarksOnSaveAndTheSameCellsOpenAfterReopening()
+    {
+        auto w = windowOnColumns(columnBody(kMiddleColumn()));
+        QVERIFY(typeInCell(*w, QStringLiteral("b2")));
+        const QByteArray xml = documentXml(w->document()->toDocx());
+        QVERIFY(xml.contains("<w:permStart w:id=\"1\" w:edGrp=\"everyone\" w:colFirst=\"1\" w:colLast=\"1\"/>"));
+        QVERIFY(xml.contains("<w:permEnd w:id=\"1\"/>"));
+        auto again = std::make_unique<WriteWindow>();
+        again->setNotifier([](const QString &, const QString &) {});
+        again->show();
+        again->setDocument(open(w->document()->toDocx()), QString());
+        QCOMPARE(markPlaces(again->document()->story()).size(), 2);
+        QVERIFY(typeInCell(*again, QStringLiteral("b2")));
+        QVERIFY(!typeInCell(*again, QStringLiteral("b1")));
+        QVERIFY(!typeInCell(*again, QStringLiteral("b3")));
+        QCOMPARE(documentXml(again->document()->toDocx()).count("w:colFirst=\"1\" w:colLast=\"1\""), 1);
+    }
+
+    void aMergedCellOverTheEdgeOfAColumnPartStaysClosed()
+    {
+        // The middle row is a cell over columns 0 and 1, then one over column 2; the part is for column 1 only (and, in the second case, for columns 1 and 2, which a cell over 1 and 2 fills).
+        const QByteArray overEdge = gridTable(gridRow(run("a1 t"), permStart(1, kMiddleColumn()) + run("a2 t"), run("a3 t")),
+                                              "<w:tr>" + gridCell(run("b12 t"), 2) + gridCell(run("b3 t")) + "</w:tr>", gridRow(run("c1 t"), run("c2 t") + permEnd(1), run("c3 t")));
+        auto w = windowOnColumns(overEdge);
+        QVERIFY(typeInCell(*w, QStringLiteral("a2")));
+        QVERIFY(typeInCell(*w, QStringLiteral("c2")));
+        QVERIFY(!typeInCell(*w, QStringLiteral("b12")));
+        QVERIFY(!typeInCell(*w, QStringLiteral("b3")));
+        const QByteArray inside = gridTable(gridRow(run("a1 t"), permStart(1, "w:edGrp=\"everyone\" w:colFirst=\"1\" w:colLast=\"2\"") + run("a2 t"), run("a3 t")),
+                                            "<w:tr>" + gridCell(run("b1 t")) + gridCell(run("b23 t"), 2) + "</w:tr>", gridRow(run("c1 t"), run("c2 t") + permEnd(1), run("c3 t")));
+        auto v = windowOnColumns(inside);
+        QVERIFY(typeInCell(*v, QStringLiteral("b23")));
+        QVERIFY(typeInCell(*v, QStringLiteral("c3")) == false);   // (c3 is after the end mark)
+        QVERIFY(!typeInCell(*v, QStringLiteral("b1")));
+    }
+
+    void aMalformedColumnPairKeepsThePartLocked()
+    {
+        const char *const bad[] = {"w:edGrp=\"everyone\" w:colFirst=\"1\"", "w:edGrp=\"everyone\" w:colLast=\"1\"", "w:edGrp=\"everyone\" w:colFirst=\"x\" w:colLast=\"1\"",
+                                   "w:edGrp=\"everyone\" w:colFirst=\"-1\" w:colLast=\"1\"", "w:edGrp=\"everyone\" w:colFirst=\"2\" w:colLast=\"1\"", "w:edGrp=\"everyone\" w:colFirst=\"1\" w:colLast=\"3\"",
+                                   "w:edGrp=\"everyone\" w:colFirst=\"1.0\" w:colLast=\"1\"", "w:edGrp=\"everyone\" w:colFirst=\"\" w:colLast=\"1\"", "w:edGrp=\"everyone\" w:colFirst=\"1\" w:colLast=\"99999999999\"",
+                                   "w:edGrp=\"everyone\" w:colFirst=\"1\" w:colFirst=\"1\" w:colLast=\"1\"", "w:edGrp=\"everyone\" w:colFirst=\"1\" w:colLast=\"1\" w:ed=\"someone@example.com\"",
+                                   "w:edGrp=\"editors\" w:colFirst=\"1\" w:colLast=\"1\"", "w:edGrp=\"everyone\" x:colFirst=\"1\" x:colLast=\"1\" xmlns:x=\"urn:foreign\""};
+        for (const char *attrs : bad) {
+            auto w = windowOnColumns(columnBody(attrs));
+            QCOMPARE(markPlaces(w->document()->story()).size(), 2);
+            for (const char *cell : {"a2", "b2", "c2", "b1"}) QVERIFY2(!typeInCell(*w, QString::fromLatin1(cell)), attrs);
+        }
+    }
+
+    void aColumnPartOverTooManyCellsStaysLocked()
+    {
+        // 1,700 rows of 3 cells are 5,100 cells between the marks: past kMostPermPartCells, so nothing opens; a part over a few rows does.
+        auto build = [](int rows) {
+            QByteArray all;
+            for (int r = 0; r < rows; ++r) {
+                const QByteArray n = QByteArray::number(r);
+                all += gridRow(run("x" + n), (r == 0 ? permStart(1, kMiddleColumn()) : QByteArray()) + run("m" + n) + (r == rows - 1 ? permEnd(1) : QByteArray()), run("z" + n));
+            }
+            return gridTable(all, QByteArray(), QByteArray());
+        };
+        auto few = windowOnColumns(build(5));
+        QVERIFY(typeInCell(*few, QStringLiteral("m2")));
+        auto many = windowOnColumns(build(kMostPermPartCells / 3 + 1));
+        QVERIFY(!typeInCell(*many, QStringLiteral("m2")));
+    }
+
+    void aColumnPartWithAMarkOutsideTheTableOpensNothing()
+    {
+        const QByteArray row = gridRow(run("a1 t"), run("a2 t"), run("a3 t")) + gridRow(run("b1 t"), run("b2 t"), run("b3 t"));
+        const QByteArray cells = gridTable(row, QByteArray(), QByteArray());
+        // Both marks in paragraphs round the table, and a start in the table with the end after it: the text between them is not open, nor are the cells.
+        const QByteArray roundIt = para(permStart(1, kMiddleColumn()) + run("before")) + cells.mid(cells.indexOf("<w:tbl>"), cells.indexOf("</w:tbl>") + 8 - cells.indexOf("<w:tbl>")) + para(run("after") + permEnd(1));
+        auto w = windowOnColumns(roundIt);
+        for (const char *cell : {"before", "a2", "b2", "after"}) QVERIFY2(!typeInCell(*w, QString::fromLatin1(cell)), cell);
+        const QByteArray endsOutside = para(run("before")) + "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2400\"/><w:gridCol w:w=\"2400\"/></w:tblGrid><w:tr>" +
+                                       gridCell(run("a1 t")) + gridCell(permStart(1, kMiddleColumn()) + run("a2 t")) + "</w:tr></w:tbl>" + para(run("after") + permEnd(1));
+        auto v = windowOnColumns(endsOutside);
+        for (const char *cell : {"before", "a2", "after"}) QVERIFY2(!typeInCell(*v, QString::fromLatin1(cell)), cell);
+    }
+
     void aMatchThatReachesOverTheEdgeOfAPartIsNotReplaced()
     {
         const QByteArray body = para(run("Closed one ") + permStart(1) + run("open part") + permEnd(1) + run(" closed two"));

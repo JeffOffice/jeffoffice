@@ -1,5 +1,6 @@
 #include "core/permranges.h"
 
+#include "core/tableops.h"
 #include "core/writeprops.h"
 #include "wml/wml.h"
 
@@ -19,6 +20,8 @@ struct Mark {
     int at = 0;
     bool start = false;
     bool everyone = false;   // (a start that names everyone and nothing narrower)
+    bool column = false;     // (a start that names everyone and the table columns colFirst..colLast, both well formed)
+    int colFirst = 0, colLast = 0;
     QString id;
 };
 
@@ -33,7 +36,8 @@ Mark readMark(const Inline &a, int at)
     qsizetype i = raw.indexOf(' ');
     const qsizetype colon = raw.indexOf(':');
     const QByteArray prefix = colon > 1 && colon < i ? raw.mid(1, colon - 1) : QByteArray();   // ("<w:permStart ..." gives "w")
-    bool hasId = false, hasGroup = false, others = false;
+    bool hasId = false, hasGroup = false, others = false, hasFirst = false, hasLast = false, badColumns = false;
+    int first = 0, last = 0;
     QString group;
     while (i >= 0 && i < raw.size()) {
         while (i < raw.size() && (raw[i] == ' ' || raw[i] == '\t' || raw[i] == '\r' || raw[i] == '\n')) ++i;
@@ -64,12 +68,25 @@ Mark readMark(const Inline &a, int at)
             if (hasGroup) others = true;
             group = value;
             hasGroup = true;
-        } else if (name == "ed" || name == "colFirst" || name == "colLast" || name == "displacedByCustomXml") {
+        } else if (name == "colFirst" || name == "colLast") {
+            bool &has = name == "colFirst" ? hasFirst : hasLast;
+            if (has) others = true;
+            has = true;
+            // (digits only, as many as no real table has columns for: anything else keeps the mark locked)
+            bool ok = !value.isEmpty() && value.size() <= 4;
+            for (const QChar ch : value) ok = ok && ch >= QLatin1Char('0') && ch <= QLatin1Char('9');
+            if (!ok) badColumns = true;
+            else (name == "colFirst" ? first : last) = value.toInt();
+        } else if (name == "ed" || name == "displacedByCustomXml") {
             others = true;
         }
         i = close + 1;
     }
-    m.everyone = m.start && hasId && hasGroup && group == QLatin1String("everyone") && !others;
+    const bool base = m.start && hasId && hasGroup && group == QLatin1String("everyone") && !others;
+    m.everyone = base && !hasFirst && !hasLast;
+    m.column = base && hasFirst && hasLast && !badColumns && first <= last;
+    m.colFirst = first;
+    m.colLast = last;
     return m;
 }
 
@@ -88,7 +105,7 @@ bool isPermMark(const QTextCharFormat &cf)
 
 } // namespace
 
-PermRanges permRangesOf(QTextDocument *story)
+PermRanges permRangesOf(QTextDocument *story, WriteDoc *doc)
 {
     PermRanges out;
     if (!story) return out;
@@ -112,7 +129,7 @@ PermRanges permRangesOf(QTextDocument *story)
     // An Id that two starts or two ends carry is a mistake (or an attack): every part of it is locked.
     QHash<QString, int> starts, ends;
     for (const Mark &m : std::as_const(marks)) ++(m.start ? starts : ends)[m.id];
-    struct Part { int from, to; bool open; };
+    struct Part { int from, to; bool open; bool column = false; int colFirst = 0, colLast = 0; };
     QVector<Part> parts;
     QHash<QString, QVector<int>> openStarts;   // the marks of starts that wait for their end, by Id
     QVector<int> startOf;
@@ -126,10 +143,11 @@ PermRanges permRangesOf(QTextDocument *story)
         QVector<int> &waiting = openStarts[m.id];
         if (waiting.isEmpty()) continue;   // (an end with no start holds nothing)
         const Mark &s = marks[waiting.takeLast()];
-        parts.push_back({s.at + 1, m.at, s.everyone && starts.value(m.id) == 1 && ends.value(m.id) == 1});
+        const bool single = starts.value(m.id) == 1 && ends.value(m.id) == 1;
+        parts.push_back({s.at + 1, m.at, (s.everyone || s.column) && single, s.column, s.colFirst, s.colLast});
     }
     for (auto it = openStarts.cbegin(); it != openStarts.cend(); ++it)
-        for (const int i : it.value()) parts.push_back({marks[i].at + 1, last, false});   // (a start with no end holds the text to the end)
+        for (const int i : it.value()) parts.push_back({marks[i].at + 1, last, false, false, 0, 0});   // (a start with no end holds the text to the end)
     // Parts that cross (one begins inside another and ends after it) are locked, both.
     std::sort(parts.begin(), parts.end(), [](const Part &a, const Part &b) { return a.from != b.from ? a.from < b.from : a.to > b.to; });
     QVector<int> stack;
@@ -138,7 +156,29 @@ PermRanges permRangesOf(QTextDocument *story)
         if (!stack.isEmpty() && parts[i].to > parts[stack.last()].to) parts[i].open = parts[stack.last()].open = false;
         stack.push_back(i);
     }
-    for (const Part &p : std::as_const(parts)) (p.open ? out.open : out.held).push_back({p.from, p.to});
+    // A part for table columns opens the cells of its rows that lie wholly in the columns, and nothing else: it stays locked when the table cannot be found, a mark is outside the table, or a
+    // column is past the table's grid. Work is bounded: no part looks at more than kMostPermPartCells cells, and all together no more than kMostPermStoryCells (past either, the part stays locked).
+    int cellsLeft = kMostPermStoryCells;
+    for (const Part &p : std::as_const(parts)) {
+        if (!p.open || !p.column) {
+            (p.open ? out.open : out.held).push_back({p.from, p.to});
+            continue;
+        }
+        QVector<GridCell> cells;
+        int columns = 0;
+        if (doc && gridCellsBetween(*doc, story, p.from - 1, p.to, std::min(kMostPermPartCells, cellsLeft), &columns, &cells) && p.colLast < columns) {
+            cellsLeft -= int(cells.size());
+            for (const GridCell &g : std::as_const(cells)) {
+                if (g.col < p.colFirst || g.col + g.span - 1 > p.colLast) continue;
+                for (const auto &st : g.stretches) {
+                    const int from = std::max(st.first, p.from), to = std::min(st.second, p.to);
+                    if (from <= to) out.open.push_back({from, to});
+                }
+            }
+        } else {
+            out.held.push_back({p.from, p.to});
+        }
+    }
     return out;
 }
 

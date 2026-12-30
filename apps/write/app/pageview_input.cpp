@@ -2640,7 +2640,7 @@ const write::PermRanges &PageView::permRanges() const
         });
     }
     if (!m_perm.valid) {
-        m_perm.ranges = write::permRangesOf(story);
+        m_perm.ranges = write::permRangesOf(story, m_doc);
         m_perm.valid = true;
     }
     return m_perm.ranges;
