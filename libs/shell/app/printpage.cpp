@@ -171,7 +171,8 @@ QComboBox *makeMarkupBox(QWidget *parent)
     box->setAccessibleName(QCoreApplication::translate("Print", "What prints"));
     box->addItem(QCoreApplication::translate("Print", "Print Markup"), 1);
     box->addItem(QCoreApplication::translate("Print", "Without Markup"), 0);
-    box->setToolTip(jp::plainToolTip(QCoreApplication::translate("Print", "Print Markup puts the tracked changes and the comments on the paper as the screen shows them, the comments in the margin. Without Markup prints the text as if every change were accepted, with no comments.")));
+    box->addItem(QCoreApplication::translate("Print", "List of Markup"), 2);
+    box->setToolTip(jp::plainToolTip(QCoreApplication::translate("Print", "Print Markup puts the tracked changes and the comments on the paper as the screen shows them, the comments in the margin. Without Markup prints the text as if every change were accepted, with no comments. List of Markup prints only a list of the changes and comments, with the page, the person, the date, and the words of each.")));
     return box;
 }
 

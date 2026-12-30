@@ -388,7 +388,7 @@ QWidget *WriteFileScreen::buildPrint()
     QCheckBox *gray = makeGrayscaleBox(w);
     // What prints besides the text, as the person last chose it (kept in the settings).
     QComboBox *markup = makeMarkupBox(w);
-    markup->setCurrentIndex(Settings::get().value(write::printMarkupKey(), true).toBool() ? 0 : 1);
+    markup->setCurrentIndex(std::max(0, markup->findData(write::printMarkupChoice(Settings::get().value(write::printMarkupKey(), true)))));
     QCheckBox *hiddenText = makeHiddenTextBox(w);
     hiddenText->setChecked(Settings::get().value(write::printHiddenKey(), false).toBool());
     QCheckBox *background = makeBackgroundBox(w);
@@ -541,6 +541,7 @@ QWidget *WriteFileScreen::buildPrint()
         o.turn = PrintTurn(orientation->currentData().toInt());
         o.openAfter = openPdf->isChecked();
         o.markup = markup->currentData().toInt() != 0;
+        o.markupList = markup->currentData().toInt() == write::kMarkupList;
         o.hidden = hiddenText->isChecked();
         o.background = background->isChecked();
         o.fieldCodes = fieldCodes->isChecked();
@@ -660,7 +661,8 @@ QWidget *WriteFileScreen::buildPrint()
     connect(reverse, &QCheckBox::toggled, w, [=] { restart(); });
     connect(gray, &QCheckBox::toggled, w, [=] { paint(); });
     connect(markup, &QComboBox::currentIndexChanged, w, [=] {
-        Settings::get().setValue(write::printMarkupKey(), markup->currentData().toInt() != 0);
+        if (markup->currentData().toInt() == write::kMarkupList) Settings::get().setValue(write::printMarkupKey(), write::kMarkupList);
+        else Settings::get().setValue(write::printMarkupKey(), markup->currentData().toInt() != 0);
         paint();
     });
     connect(hiddenText, &QCheckBox::toggled, w, [=] {

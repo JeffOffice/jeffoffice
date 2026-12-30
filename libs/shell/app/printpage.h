@@ -90,7 +90,7 @@ enum class PrintColor { Color = 0, Grayscale = 1, BlackAndWhite = 2 };
 QComboBox *makeColorModeBox(QWidget *parent);
 
 // What prints (JeffWrite's page): the markup of a document under review, or the text as it stands; and two switches (printMarkup, printHidden, printBackground).
-// The data of the markup box's entries are 1 (Print Markup) and 0 (Without Markup).
+// The data of the markup box's entries are 1 (Print Markup), 0 (Without Markup), and 2 (List of Markup).
 QComboBox *makeMarkupBox(QWidget *parent);
 QCheckBox *makeHiddenTextBox(QWidget *parent);
 QCheckBox *makeBackgroundBox(QWidget *parent);

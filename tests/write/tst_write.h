@@ -929,6 +929,10 @@ private Q_SLOTS:
     void fieldCodesPrintInPlaceOfTheirResultsAndTheDocumentIsNotChanged();
     void documentPropertiesPrintOnAPageAfterTheLastAndNothingElseMoves();
     void thePrintPageKeepsDocumentProperties();
+    void listOfMarkupPrintsOnlyAListOfTheChangesAndComments();
+    void listOfMarkupOfADocumentWithNoMarkupSaysSo();
+    void listOfMarkupLeavesOutEntriesPastTheLimitAndSaysSo();
+    void thePrintPageKeepsListOfMarkup();
     void drawingsOffLeavesFloatingObjectsOutAndKeepsTheTextWhereItWas();
     void drawingsOffLeavesOutATableInAFloatingTextBox();
     void thePrintPageKeepsFieldCodesAndDrawings();

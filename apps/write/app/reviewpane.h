@@ -20,6 +20,8 @@ namespace jp {
 
 class WriteWindow;
 
+QString revisionKindName(const write::Revision &r);
+
 class ReviewPane : public QWidget {
     Q_OBJECT
 public:
