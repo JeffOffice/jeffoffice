@@ -5440,4 +5440,47 @@ void giveCellKeys(QTextBlock first, QTextBlock last, const QHash<int, int> &keys
 }
 
 
+bool gridCellsBetween(WriteDoc &doc, QTextDocument *story, int first, int last, int mostCells, int *columns, QVector<GridCell> *out)
+{
+    out->clear();
+    if (!story || story != doc.story() || tableStory(doc) != story || first < 0 || last < first) return false;
+    const auto v = viewAt(doc, first);
+    if (!v || !v->layout) return false;
+    const flow::TableLayout &t = *v->layout;
+    const std::vector<flow::BlockRef> &refs = v->index.refs();
+    const QTextBlock lastBlock = story->findBlock(last);
+    if (!lastBlock.isValid() || lastBlock.position() < refs[size_t(v->first)].pos || lastBlock.position() >= refs[size_t(v->last - 1)].end) return false;
+    const int r0 = t.rowOfPosition(first), r1 = t.rowOfPosition(last);
+    if (r0 < 0 || r1 < r0) return false;
+    qint64 count = 0;
+    for (int r = r0; r <= r1; ++r) {
+        count += t.row(r).cells;
+        if (count > mostCells) return false;
+    }
+    *columns = columnCountOf(t);
+    for (int r = r0; r <= r1; ++r) {
+        const flow::TableLayout::Row &row = t.row(r);
+        for (int i = row.cell0; i < row.cell0 + row.cells; ++i) {
+            const flow::TableLayout::Cell &c = t.cell(i);
+            if (c.covered) continue;
+            GridCell g;
+            g.col = c.col;
+            g.span = c.span;
+            int from = -1, to = -1;
+            for (QTextBlock b = story->findBlock(c.from); b.isValid() && b.position() < c.to; b = b.next()) {
+                if (cellKeyOf(b) == c.rec->key) {
+                    if (from < 0) from = b.position();
+                    to = b.position() + b.length() - 1;
+                } else if (from >= 0) {
+                    g.stretches.push_back({from, to});
+                    from = -1;
+                }
+            }
+            if (from >= 0) g.stretches.push_back({from, to});
+            out->push_back(std::move(g));
+        }
+    }
+    return true;
+}
+
 } // namespace jp::write
