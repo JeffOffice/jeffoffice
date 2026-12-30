@@ -94,6 +94,9 @@ QComboBox *makeColorModeBox(QWidget *parent);
 QComboBox *makeMarkupBox(QWidget *parent);
 QCheckBox *makeHiddenTextBox(QWidget *parent);
 QCheckBox *makeBackgroundBox(QWidget *parent);
+// Field codes (printFieldCodes: each field's code in place of its result) and Drawings (printDrawings: floating shapes, text boxes, and pictures; on unless the person turns it off).
+QCheckBox *makeFieldCodesBox(QWidget *parent);
+QCheckBox *makeDrawingsBox(QWidget *parent);
 
 // The way the paper turns: what each page says (`asSet` words it for the app), tall, or wide. The data of the entries are the values of PrintTurn.
 enum class PrintTurn { AsSet = -1, Tall = 1, Wide = 2 };

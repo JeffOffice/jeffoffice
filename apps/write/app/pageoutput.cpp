@@ -432,6 +432,7 @@ bool paintSheets(WriteDoc &doc, QPagedPaintDevice *device, const QVector<int> &p
         d.grayscale = grayscale;
         d.maxImageDpi = maxImageDpi;
         d.flattenTransparency = look && look->flatten;
+        d.drawings = !look || look->drawings;
         d.tagger = tagger;
         if (tagger) tagger->beginPage();
         paintPage(&p, page, &cache, d);

@@ -926,6 +926,9 @@ private Q_SLOTS:
     void hiddenTextPrintsOnlyWhenAskedFor();
     void theBackgroundColorIsOnThePaperWhenAskedFor();
     void thePrintPageRemembersWhatPrints();
+    void fieldCodesPrintInPlaceOfTheirResultsAndTheDocumentIsNotChanged();
+    void drawingsOffLeavesFloatingObjectsOutAndKeepsTheTextWhereItWas();
+    void thePrintPageKeepsFieldCodesAndDrawings();
     void saveAsPdfIsNotChangedByWhatThePrintPageKept();
     void theMarksOfReviewAreArtifactsInATaggedPdf();
     void thePrintPageCountsThePagesOfThePrintedView();

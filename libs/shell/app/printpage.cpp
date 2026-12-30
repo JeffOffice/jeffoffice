@@ -191,6 +191,22 @@ QCheckBox *makeBackgroundBox(QWidget *parent)
     return box;
 }
 
+QCheckBox *makeFieldCodesBox(QWidget *parent)
+{
+    auto *box = new QCheckBox(QCoreApplication::translate("Print", "Field codes"), parent);
+    box->setObjectName(QStringLiteral("printFieldCodes"));
+    box->setToolTip(QCoreApplication::translate("Print", "Print the code of each field in place of what it shows. The document is not changed."));
+    return box;
+}
+
+QCheckBox *makeDrawingsBox(QWidget *parent)
+{
+    auto *box = new QCheckBox(QCoreApplication::translate("Print", "Drawings"), parent);
+    box->setObjectName(QStringLiteral("printDrawings"));
+    box->setToolTip(QCoreApplication::translate("Print", "Print the shapes, text boxes, and pictures that float over the text. Turn this off to leave them out; the text stays where it is."));
+    return box;
+}
+
 QComboBox *makeOrientationBox(QWidget *parent, const QString &asSet)
 {
     auto *orientation = new QComboBox(parent);

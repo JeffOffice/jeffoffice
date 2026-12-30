@@ -40,6 +40,7 @@ struct PageDrawing {
     bool shadeFields = false;                    // fields shaded (screen only)
     bool marks = false;                          // paragraph marks, tabs, and spaces drawn
     int markKinds = tp::special::All;            // which of them (tp::special bits)
+    bool drawings = true;                        // shapes, text boxes, and pictures that float are drawn (off: left out; the page's text is laid out as it was)
     bool output = false;                         // a printer or a PDF: no screen-only marks
     TextOutput textOutput = TextOutput::Picture;
     int pageCount = 1;

@@ -393,6 +393,10 @@ QWidget *WriteFileScreen::buildPrint()
     hiddenText->setChecked(Settings::get().value(write::printHiddenKey(), false).toBool());
     QCheckBox *background = makeBackgroundBox(w);
     background->setChecked(Settings::get().value(write::printBackgroundKey(), false).toBool());
+    QCheckBox *fieldCodes = makeFieldCodesBox(w);
+    fieldCodes->setChecked(Settings::get().value(write::printFieldCodesKey(), false).toBool());
+    QCheckBox *drawings = makeDrawingsBox(w);
+    drawings->setChecked(Settings::get().value(write::printDrawingsKey(), true).toBool());
     auto *all = new QRadioButton(tr("All pages"), w);
     all->setObjectName(QStringLiteral("printRangeAll"));
     auto *current = new QRadioButton(tr("Current page"), w);
@@ -457,6 +461,7 @@ QWidget *WriteFileScreen::buildPrint()
     column.group(PrintColumn::whatPrintsHeading());
     column.field(tr("Markup"), markup);
     column.checks(hiddenText, background);
+    column.checks(fieldCodes, drawings);
     left->addLayout(column.layout());
     left->addStretch(1);
     h->addLayout(left, 1);
@@ -535,6 +540,8 @@ QWidget *WriteFileScreen::buildPrint()
         o.markup = markup->currentData().toInt() != 0;
         o.hidden = hiddenText->isChecked();
         o.background = background->isChecked();
+        o.fieldCodes = fieldCodes->isChecked();
+        o.drawings = drawings->isChecked();
         return o;
     };
     auto page = std::make_shared<int>(0);
@@ -658,6 +665,14 @@ QWidget *WriteFileScreen::buildPrint()
     });
     connect(background, &QCheckBox::toggled, w, [=] {
         Settings::get().setValue(write::printBackgroundKey(), background->isChecked());
+        paint();
+    });
+    connect(fieldCodes, &QCheckBox::toggled, w, [=] {
+        Settings::get().setValue(write::printFieldCodesKey(), fieldCodes->isChecked());
+        restart();   // (the pages are counted again: the codes lay out longer than the results)
+    });
+    connect(drawings, &QCheckBox::toggled, w, [=] {
+        Settings::get().setValue(write::printDrawingsKey(), drawings->isChecked());
         paint();
     });
     connect(orientation, &QComboBox::currentIndexChanged, w, [=] { paint(); });

@@ -20,6 +20,7 @@ struct PrintLook {
     bool markup = true;
     bool hidden = false;
     std::optional<bool> background;
+    bool drawings = true;   // shapes, text boxes, and pictures that float are drawn (off: left out of the pages, whose text stays laid out round them)
     MarkupMarks marks;   // what is drawn over the pages (empty without the markup)
     bool flatten = false;   // PDF/A-1: anything see-through is drawn as opaque pixels over what lies beneath it
 };
@@ -27,6 +28,8 @@ struct PrintLook {
 QString printMarkupKey();
 QString printHiddenKey();
 QString printBackgroundKey();
+QString printFieldCodesKey();
+QString printDrawingsKey();
 // How tracked changes are shown on the paper: as the screen shows them (`screenView`) with the markup, else not at all (the text as it stands, deletions left out).
 int printRevisionView(bool markup, int screenView);
 

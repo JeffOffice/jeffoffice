@@ -125,6 +125,8 @@ struct WriteOutputOptions {
     bool markup = true;         // tracked changes as the screen shows them, and the comments in the margin; else the text as it stands, with no comments
     bool hidden = false;        // text formatted as hidden is printed
     std::optional<bool> background;   // the page's color is on the paper (unset: a PDF has it, a printer is not sent it)
+    std::optional<bool> fieldCodes;   // every field's code is printed in place of its result (unset: as the window shows the fields, as Export to PDF does)
+    bool drawings = true;       // shapes, text boxes, and pictures that float are printed (off: left out, the text laid out as if they were there)
 };
 
 class WriteWindow : public AppWindow, private ChartDesignHost {
