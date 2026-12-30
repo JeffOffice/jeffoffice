@@ -66,6 +66,7 @@ public:
 Q_SIGNALS:
     void highlightsKeptChanged(bool kept);
 public:
+    static constexpr int kMostClipboardReplaced = 50000000;   // (characters: the clipboard's text, and in Replace All its length times the matches; real documents hold under a million, and a paste of this much is already refused)
     static constexpr int kMostBoxesSearched = 5000;   // (the text boxes Find looks in: real documents have a few dozen; past this the status says the rest were not searched)
     static constexpr int kMostBoxesChanged = 500;   // (the text boxes one Replace All changes: past that the person is told to run it again)
     QLineEdit *findBox() const { return m_find; }
@@ -98,6 +99,7 @@ public:
     void setFormatFilter(const write::FormatFilter &filter);
     const write::FormatFilter &formatFilter() const { return m_format; }
     QToolButton *specialButton() const { return m_special; }
+    QToolButton *replaceSpecialButton() const { return m_replaceSpecial; }
     QToolButton *formatButton() const { return m_formatButton; }
     // Where the words are that the search finds in the story of a header, a footer, or a note (positions in that story); what the pages draw as bands there.
     QVector<QPair<int, int>> matchesInSideStory(const QTextDocument *story);
@@ -195,6 +197,8 @@ private:
     bool refusedReplace();
     bool inParts() const;
     bool heldByParts(QTextDocument *story, int a, int z) const;
+    bool readClipboardForReplace();
+    const QString *clipPtr() const { return m_clipOn ? &m_clipText : nullptr; }
     bool heldByProtection(const Plan &plan, int from, int to) const;
     bool planStory(QTextDocument *story, QString *problem, StoryWords *given, Plan *plan);
     int applyPlan(const Plan &plan);
@@ -233,7 +237,9 @@ private:
     QLineEdit *m_find, *m_replace;
     QComboBox *m_direction = nullptr;
     QCheckBox *m_case, *m_whole, *m_wild, *m_regex, *m_sounds, *m_forms, *m_ignorePunct, *m_ignoreSpace;
-    QToolButton *m_special = nullptr, *m_formatButton = nullptr;
+    QToolButton *m_special = nullptr, *m_replaceSpecial = nullptr, *m_formatButton = nullptr;
+    QString m_clipText;   // the clipboard's text, read once as a Replace starts, for ^c
+    bool m_clipOn = false;
     QLabel *m_formatLabel = nullptr;
     write::FormatFilter m_format;
     struct Side {

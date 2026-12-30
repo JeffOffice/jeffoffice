@@ -109,7 +109,35 @@ FindPattern wildcardPattern(const QString &pattern, bool matchCase)
     return out;
 }
 
-QString expandReplacement(const QString &with, const QRegularExpressionMatch &match)
+bool hasClipboardCode(const QString &with)
+{
+    for (int i = 0; i + 1 < with.size(); ++i) {
+        if (with[i] != QLatin1Char('^')) continue;
+        if (with[i + 1] == QLatin1Char('c')) return true;
+        if (with[i + 1] == QLatin1Char('^')) ++i;
+    }
+    return false;
+}
+
+QString expandClipboardOnly(const QString &with, const QString *clip)
+{
+    if (!clip) return with;
+    QString out;
+    for (int i = 0; i < with.size(); ++i) {
+        if (with[i] == QLatin1Char('^') && i + 1 < with.size() && with[i + 1] == QLatin1Char('c')) {
+            out += *clip;
+            ++i;
+        } else if (with[i] == QLatin1Char('^') && i + 1 < with.size() && with[i + 1] == QLatin1Char('^')) {
+            out += with.mid(i, 2);
+            ++i;
+        } else {
+            out += with[i];
+        }
+    }
+    return out;
+}
+
+QString expandReplacement(const QString &with, const QRegularExpressionMatch &match, const QString *clip)
 {
     QString out;
     for (int i = 0; i < with.size(); ++i) {
@@ -126,6 +154,9 @@ QString expandReplacement(const QString &with, const QRegularExpressionMatch &ma
             ++i;
         } else if (c == QLatin1Char('^') && next == QLatin1Char('t')) {
             out += QLatin1Char('\t');
+            ++i;
+        } else if (c == QLatin1Char('^') && next == QLatin1Char('c') && clip) {
+            out += *clip;
             ++i;
         } else if (c == QLatin1Char('^') && next == QLatin1Char('^')) {
             out += QLatin1Char('^');
@@ -398,7 +429,7 @@ RegexScan scanRegex(const QString &text, const FindPattern &pattern, int from, i
     }
 }
 
-QString expandRegexReplacement(const QString &with, const QStringList &groups)
+QString expandRegexReplacement(const QString &with, const QStringList &groups, const QString *clip)
 {
     auto group = [&](int g) { return g < groups.size() ? groups[g] : QString(); };
     QString out;
@@ -416,6 +447,12 @@ QString expandRegexReplacement(const QString &with, const QStringList &groups)
             ++i;
         } else if (c == QLatin1Char('$') && next == QLatin1Char('$')) {
             out += QLatin1Char('$');
+            ++i;
+        } else if (c == QLatin1Char('^') && next == QLatin1Char('c') && clip) {
+            out += *clip;
+            ++i;
+        } else if (c == QLatin1Char('^') && next == QLatin1Char('^')) {
+            out += with.mid(i, 2);
             ++i;
         } else {
             out += c;

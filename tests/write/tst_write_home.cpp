@@ -286,6 +286,18 @@ struct HeldSearch {
 };
 
 
+// Keeps what is on the application's clipboard, and puts it back when the test is done.
+struct ClipboardKeeper {
+    QMimeData *kept = new QMimeData;
+    ClipboardKeeper()
+    {
+        if (const QMimeData *now = QApplication::clipboard()->mimeData())
+            for (const QString &f : now->formats()) kept->setData(f, now->data(f));
+    }
+    ~ClipboardKeeper() { QApplication::clipboard()->setMimeData(kept); }
+    static void put(const QString &text) { QApplication::clipboard()->setText(text); }
+};
+
 class HomeTests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
@@ -5826,6 +5838,101 @@ private Q_SLOTS:
         wild->setChecked(false);
         pane->findBox()->setText(QStringLiteral("Jones, M"));
         QTRY_COMPARE(pane->matchCount(), 1);
+    }
+
+    void aCaretCInReplaceWithIsTheClipboardsText()
+    {
+        QCOMPARE(expandClipboardOnly(QStringLiteral("a ^c b ^t ^^c"), nullptr), QStringLiteral("a ^c b ^t ^^c"));
+        const QString clip = QStringLiteral("CLIP");
+        QCOMPARE(expandClipboardOnly(QStringLiteral("a ^c b ^t ^^c"), &clip), QStringLiteral("a CLIP b ^t ^^c"));
+        QVERIFY(hasClipboardCode(QStringLiteral("x^cy")));
+        QVERIFY(!hasClipboardCode(QStringLiteral("x^^cy")));
+        QVERIFY(!hasClipboardCode(QStringLiteral("^")));
+        QCOMPARE(expandRegexReplacement(QStringLiteral("^c$1"), QStringList{QStringLiteral("0"), QStringLiteral("g")}, &clip), QStringLiteral("CLIPg"));
+    }
+
+    void replaceWithTheClipboardPutsItsTextAtEveryMatchAsOneStep()
+    {
+        const ClipboardKeeper keeper;
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(open(makeDocx(para(run("cat dog cat")) + para(run("Smith, John")))), QString());
+        w.act(QStringLiteral("edit.replace"))->trigger();
+        WriteFindPane *pane = w.findPane();
+        QVERIFY(pane);
+        const QString before = w.document()->story()->toPlainText();
+        QVERIFY(pane->replaceSpecialButton());
+        QCOMPARE(pane->replaceSpecialButton()->menu()->actions().first()->text(), QStringLiteral("Clipboard Contents"));
+        pane->replaceSpecialButton()->menu()->actions().first()->trigger();
+        QCOMPARE(pane->replaceBox()->text(), QStringLiteral("^c"));
+        // Without wildcards, mixed with other text.
+        ClipboardKeeper::put(QStringLiteral("X\\1"));
+        pane->findBox()->setText(QStringLiteral("cat"));
+        pane->replaceBox()->setText(QStringLiteral("[^c] ^^c ^&"));
+        QTRY_COMPARE(pane->matchCount(), 2);
+        pane->replaceAll();
+        QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("[X\\1] ^^c ^& dog [X\\1] ^^c ^&\nSmith, John"));
+        QVERIFY(w.document()->undo());
+        QCOMPARE(w.document()->story()->toPlainText(), before);
+        // With wildcards: groups and the found text work beside it.
+        auto *wild = pane->findChild<QCheckBox *>(QStringLiteral("useWildcards"));
+        wild->setChecked(true);
+        ClipboardKeeper::put(QStringLiteral("see"));
+        pane->findBox()->setText(QStringLiteral("(<[A-Z]@>), (<[A-Z]@>)"));
+        pane->replaceBox()->setText(QStringLiteral("^c (^&) \\2 \\1"));
+        QTRY_COMPARE(pane->matchCount(), 1);
+        pane->replaceAll();
+        QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("cat dog cat\nsee (Smith, John) John Smith"));
+    }
+
+    void replaceWithAnEmptyClipboardIsRefusedAndChangesNothing()
+    {
+        const ClipboardKeeper keeper;
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(open(makeDocx(para(run("cat dog cat")))), QString());
+        w.act(QStringLiteral("edit.replace"))->trigger();
+        WriteFindPane *pane = w.findPane();
+        QApplication::clipboard()->clear();
+        pane->findBox()->setText(QStringLiteral("cat"));
+        pane->replaceBox()->setText(QStringLiteral("^c"));
+        QTRY_COMPARE(pane->matchCount(), 2);
+        pane->replaceAll();
+        QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("cat dog cat"));
+        QVERIFY2(pane->status().contains(QStringLiteral("clipboard")), qPrintable(pane->status()));
+        QVERIFY(pane->findNext());
+        pane->replaceOne();
+        QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("cat dog cat"));
+        QVERIFY2(pane->status().contains(QStringLiteral("clipboard")), qPrintable(pane->status()));
+    }
+
+    void replaceAllWithAHugeClipboardTimesManyMatchesStopsWithANotice()
+    {
+        const ClipboardKeeper keeper;
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        const int most = WriteFindPane::kMostClipboardReplaced;
+        const int matches = 60;
+        const int length = most / matches + 1;   // (the total is just over the limit)
+        QByteArray body;
+        for (int i = 0; i < matches; ++i) body += para(run("cat"));
+        w.setDocument(open(makeDocx(body)), QString());
+        w.act(QStringLiteral("edit.replace"))->trigger();
+        WriteFindPane *pane = w.findPane();
+        ClipboardKeeper::put(QString(length, QLatin1Char('z')));
+        pane->findBox()->setText(QStringLiteral("cat"));
+        pane->replaceBox()->setText(QStringLiteral("^c"));
+        QTRY_COMPARE(pane->matchCount(), matches);
+        const QString before = w.document()->story()->toPlainText();
+        pane->replaceAll();
+        QVERIFY2(pane->status().contains(QStringLiteral("too long")), qPrintable(pane->status()));
+        QCOMPARE(w.document()->story()->toPlainText(), before);
     }
 
     void theFindPaneCanSearchByRegularExpressionAndReplaceWithGroups()

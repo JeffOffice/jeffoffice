@@ -43,7 +43,12 @@ struct FindPattern {
 FindPattern wildcardPattern(const QString &pattern, bool matchCase);
 
 // The replacement with its groups and codes worked out for one match.
-QString expandReplacement(const QString &with, const QRegularExpressionMatch &match);
+// ^c is the clipboard's text (`clip`; with none, ^c stays as typed).
+QString expandReplacement(const QString &with, const QRegularExpressionMatch &match, const QString *clip = nullptr);
+
+// Whether the replacement has a ^c (a ^^ before it makes it a ^ and a c), and the replacement with only the ^c worked out (for a find without wildcards, where every other code is itself).
+bool hasClipboardCode(const QString &with);
+QString expandClipboardOnly(const QString &with, const QString *clip);
 
 // "Use regular expressions": the pattern as typed, in the common syntax (classes, anchors, groups, alternation, counted and lazy repeats, \b, \d, \w, \s, \n for a paragraph mark), with letters read as
 // Unicode letters and the case of letters following `matchCase`. Anchors are those of a paragraph. Refused, with a sentence naming the place: a pattern that is not valid, longer than kMostPatternLength,
@@ -76,7 +81,7 @@ struct RegexScan {
 RegexScan scanRegex(const QString &text, const FindPattern &pattern, int from, int most, const std::function<bool(int)> &keepGoing = {});
 
 // The replacement of a regular-expression find: \1 to \9 or $1 to $9 are the groups (0 is all of the match), $$ is a dollar sign, \\ a backslash, \t a tab; anything else is itself.
-QString expandRegexReplacement(const QString &with, const QStringList &groups);
+QString expandRegexReplacement(const QString &with, const QStringList &groups, const QString *clip = nullptr);
 
 // The choices of Advanced Find that read the words in other ways than the letters typed: words that sound like the one typed (the American Soundex code), every form of the word (runs, running, ran),
 // and letters found with punctuation or spaces between them that the box leaves out. The search is of one place at a time: the characters [first, second) of the text, or {-1, -1}.
