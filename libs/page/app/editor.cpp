@@ -2566,8 +2566,11 @@ QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label
         QStringList made;
         // Paste in place when the originals are gone or on another page; else offset.
         bool offset = false;
-        for (const auto &v : o["items"].toArray())
-            if (m_doc->item(v.toObject()["id"].toString())) offset = true;
+        for (const auto &v : o["items"].toArray()) {
+            const QString id = v.toObject()["id"].toString();
+            for (const ItemPtr &on : surfaceItems())
+                if (on->id == id) offset = true;
+        }
         for (const auto &v : o["items"].toArray()) {
             ItemPtr it = Item::fromJsonAny(v.toObject());
             if (!it) continue;
