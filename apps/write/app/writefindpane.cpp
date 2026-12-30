@@ -19,6 +19,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QClipboard>
 #include <QCheckBox>
 #include <QFontDatabase>
 #include <QInputDialog>
@@ -285,6 +286,19 @@ WriteFindPane::WriteFindPane(WriteWindow *win, QWidget *parent) : QWidget(parent
         });
     }
     m_special->setMenu(specials);
+    m_replaceSpecial = new QToolButton(this);
+    m_replaceSpecial->setObjectName(QStringLiteral("replaceSpecial"));
+    m_replaceSpecial->setText(tr("Special in Replace"));
+    m_replaceSpecial->setPopupMode(QToolButton::InstantPopup);
+    m_replaceSpecial->setToolTip(tr("Puts a code in Replace with that is swapped for the text on the clipboard."));
+    auto *replaceCodes = new QMenu(m_replaceSpecial);
+    QAction *clipboardCode = replaceCodes->addAction(tr("Clipboard Contents"));
+    clipboardCode->setData(QStringLiteral("^c"));
+    connect(clipboardCode, &QAction::triggered, this, [this] {
+        m_replace->insert(QStringLiteral("^c"));
+        m_replace->setFocus(Qt::OtherFocusReason);
+    });
+    m_replaceSpecial->setMenu(replaceCodes);
     m_formatButton = new QToolButton(this);
     m_formatButton->setObjectName(QStringLiteral("findFormat"));
     m_formatButton->setText(tr("Format"));
@@ -335,6 +349,7 @@ WriteFindPane::WriteFindPane(WriteWindow *win, QWidget *parent) : QWidget(parent
     });
     m_formatButton->setMenu(formats);
     more->addWidget(m_special);
+    more->addWidget(m_replaceSpecial);
     more->addWidget(m_formatButton);
     more->addStretch(1);
     v->addLayout(more);
@@ -1212,8 +1227,8 @@ int WriteFindPane::swapInBox(QTextDocument *owner, int position, int start, int 
         QTextCursor match(text.words());
         match.setPosition(text.toWords(start));
         if (end > start) match.setPosition(text.toWords(end), QTextCursor::KeepAnchor);
-        const QString with = m_regex->isChecked() ? write::expandRegexReplacement(m_replace->text(), regexGroupsOf(match, &text))
-                             : m_wild->isChecked() ? write::expandReplacement(m_replace->text(), groupsOf(match, &text)) : m_replace->text();
+        const QString with = m_regex->isChecked() ? write::expandRegexReplacement(m_replace->text(), regexGroupsOf(match, &text), clipPtr())
+                             : m_wild->isChecked() ? write::expandReplacement(m_replace->text(), groupsOf(match, &text), clipPtr()) : write::expandClipboardOnly(m_replace->text(), clipPtr());
         *length = int(with.size());
         QStringList before;
         for (QTextBlock b = whole->begin(); b.isValid(); b = b.next()) before << b.text();
@@ -1795,6 +1810,27 @@ bool WriteFindPane::heldByParts(QTextDocument *story, int a, int z) const
     return m_win->view()->editsBlockedAt(story, a, z);
 }
 
+// The clipboard's text, read once as a Replace starts, for a ^c in Replace with; false (with the reason said) when there is none to put.
+bool WriteFindPane::readClipboardForReplace()
+{
+    m_clipOn = false;
+    m_clipText.clear();
+    if (!write::hasClipboardCode(m_replace->text())) return true;
+    m_clipText = QApplication::clipboard()->text();
+    if (m_clipText.isEmpty()) {
+        m_status->setText(tr("The clipboard has no text to put in place of ^c. Copy some text, then try again."));
+        m_keepNotice = true;
+        return false;
+    }
+    if (m_clipText.size() > kMostClipboardReplaced) {
+        m_status->setText(tr("The text on the clipboard is too long to use in Replace."));
+        m_keepNotice = true;
+        return false;
+    }
+    m_clipOn = true;
+    return true;
+}
+
 bool WriteFindPane::heldByProtection(const Plan &plan, int from, int to) const
 {
     if (inParts()) return heldByParts(plan.story, plan.text->toStory(from), to > from ? plan.text->toStoryEnd(to) : plan.text->toStory(from));
@@ -1807,6 +1843,7 @@ void WriteFindPane::replaceOne()
 {
     m_keepNotice = false; m_replaceDone.clear();
     if (!m_win->document() || !searching() || m_job || refusedReplace()) return;
+    if (!readClipboardForReplace()) return;
     const write::WriteDoc::StepName stepName(*m_win->document(), tr("Replace"));
     m_wait = false;
     if (m_win->view()->editingShapeText()) {   // (the match shown is in the words of a text box)
@@ -1854,8 +1891,8 @@ void WriteFindPane::replaceOne()
         match.setPosition(text->toWords(sel.selectionStart()));
         if (sel.hasSelection()) match.setPosition(text->toWords(sel.selectionEnd()), QTextCursor::KeepAnchor);
         const int at = match.hasSelection() ? text->pieces(match.selectionStart(), match.selectionEnd()).first().first : text->toStory(match.selectionStart());
-        const QString with = m_regex->isChecked() ? write::expandRegexReplacement(m_replace->text(), regexGroupsOf(match, text))
-                             : m_wild->isChecked() ? write::expandReplacement(m_replace->text(), groupsOf(match, text)) : m_replace->text();
+        const QString with = m_regex->isChecked() ? write::expandRegexReplacement(m_replace->text(), regexGroupsOf(match, text), clipPtr())
+                             : m_wild->isChecked() ? write::expandReplacement(m_replace->text(), groupsOf(match, text), clipPtr()) : write::expandClipboardOnly(m_replace->text(), clipPtr());
         const bool wasEmpty = !match.hasSelection();
         wordsOf(text).put(match, with);
         // The caret is after the new words, where the next search down goes on from; for a search up, before them (the words put in may hold what is searched for).
@@ -1922,7 +1959,7 @@ int WriteFindPane::applyPlan(const Plan &plan)
     int n = 0;
     for (int i = int(plan.found.size()) - 1; i >= 0; --i) {
         QTextCursor m = plan.found[i];
-        plan.w.put(m, regex ? write::expandRegexReplacement(m_replace->text(), plan.groups[i]) : wild ? write::expandReplacement(m_replace->text(), plan.pattern.regex.match(plan.plain, m.selectionStart())) : m_replace->text());
+        plan.w.put(m, regex ? write::expandRegexReplacement(m_replace->text(), plan.groups[i], clipPtr()) : wild ? write::expandReplacement(m_replace->text(), plan.pattern.regex.match(plan.plain, m.selectionStart()), clipPtr()) : write::expandClipboardOnly(m_replace->text(), clipPtr()));
         ++n;
     }
     block.endEditBlock();
@@ -2011,6 +2048,7 @@ void WriteFindPane::replaceAll()
         waitThen([this] { replaceAll(); }, false, true);
         return;
     }
+    if (!readClipboardForReplace()) return;
     m_wait = false;
     if (!leaveBox()) return;   // (the words typed in a text box go in the document first)
     const bool leftOut = m_win->formsHeld() || inParts();   // (a protection holds the headers, footers, notes, and text boxes)
@@ -2037,6 +2075,15 @@ void WriteFindPane::replaceAll()
     if (!problem.isEmpty()) {
         m_status->setText(problem);
         return;
+    }
+    if (m_clipOn) {   // (the clipboard's text goes in at every match: the total put in is bounded)
+        qint64 matches = 0;
+        for (const Plan &plan : plans) matches += plan.found.size();
+        if (matches * m_clipText.size() > kMostClipboardReplaced) {
+            m_status->setText(tr("The text on the clipboard is too long to put in every match. Copy less text, or replace fewer matches."));
+            m_keepNotice = true;
+            return;
+        }
     }
     // The text, then the headers, footers, and notes; the swaps in all of them are one step that undoes.
     const write::WriteDoc::StepGroup group(*m_win->document());
