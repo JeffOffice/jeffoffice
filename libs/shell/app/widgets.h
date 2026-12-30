@@ -28,6 +28,8 @@ public:
     ColorPopup(const ColorScheme &s, bool allowNone, const QString &noneLabel, QWidget *parent = nullptr);
     void showBelow(QWidget *anchor);
     static void addRecent(const QColor &c);
+    // The color More Colors… opens at (black when not set): what the command would change now.
+    void setStartColor(const QColor &c) { m_start = c; }
 
 Q_SIGNALS:
     void picked(const ColorRef &c);
@@ -37,6 +39,7 @@ Q_SIGNALS:
 private:
     QWidget *swatch(const ColorRef &c, const QColor &shown, const QString &tip);
     ColorScheme m_scheme;
+    QColor m_start = Qt::black;
 };
 
 // The color swatches of the color drop-down as a plain widget, for a menu that holds them (a ribbon's Shape Fill menu): the scheme's colors with
