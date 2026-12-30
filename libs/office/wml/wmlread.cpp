@@ -1577,6 +1577,7 @@ CompatOptions readCompatOptions(const QByteArray &settings)
     };
     o.autoHyphenation = isOn(tree.child(tree.root(), "autoHyphenation"));
     o.mirrorMargins = isOn(tree.child(tree.root(), "mirrorMargins"));
+    o.backgroundShown = isOn(tree.child(tree.root(), "displayBackgroundShape"));
     o.bookFold = isOn(tree.child(tree.root(), "bookFoldPrinting"));
     o.twoPagesPerSheet = isOn(tree.child(tree.root(), "printTwoOnOne"));
     o.bookFoldReverse = isOn(tree.child(tree.root(), "bookFoldRevPrinting"));

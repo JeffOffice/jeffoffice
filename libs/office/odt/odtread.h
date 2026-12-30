@@ -278,7 +278,10 @@ private:
     QHash<QString, QString> m_headerParts;            // "tree:node" -> relationship Id
     int m_headerCount = 0;
     bool m_evenOdd = false;
-    QString m_pageColor;       // the first page layout's background color (six hex digits), empty for none
+    // The background color of the page the text starts on (six hex digits), empty for none; and whether a page's has been read, and whether a later page has another.
+    QString m_pageColor;
+    bool m_pageColorRead = false, m_pageColorsDiffer = false;
+    void readPageColor(const QString &layoutName);
     struct LineNumbers {
         bool on = false, restartPage = false;
         int countBy = 1;

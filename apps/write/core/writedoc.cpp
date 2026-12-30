@@ -791,13 +791,8 @@ void WriteDoc::setUpEnvironment()
     }
     f.env.defaultTab = std::max(1, m_wml.defaultTabStop) / 20.0;
     m_last.defaultTabStop = m_defaultTabAtOpen = m_wml.defaultTabStop;
-    // The page color (w:background), when it is a color.
-    {
-        static const QRegularExpression background(QStringLiteral("<(?:[\\w.-]+:)?background\\b[^>]*?\\bcolor=\"([0-9A-Fa-f]{6})\""));
-        const QRegularExpressionMatch m = background.match(QString::fromUtf8(m_wml.beforeBody));
-        f.pageColor = m.hasMatch() ? QColor(QLatin1Char('#') + m.captured(1)) : QColor();
-        m_last.pageColor = m_pageColorAtOpen = m.hasMatch() ? m.captured(1).toUpper() : QString();
-    }
+    f.pageColor = QColor();
+    m_last.pageColor = m_pageColorAtOpen = QString();
     f.env.wordLines = true;
     // Punctuation hangs past the margin only where the file has the East Asian layout on (and not its own option against it).
     f.env.wordNoHang = true;
@@ -810,6 +805,15 @@ void WriteDoc::setUpEnvironment()
         m_rulerGuides = m_rulerGuidesAtOpen = office::wml::settingsRulerGuides(settingsBytes);
         readMailSettings(settingsBytes);
         const office::wml::CompatOptions compat = office::wml::readCompatOptions(settingsBytes);
+        // The page color (w:background), when it is a color and the settings say that it is shown. One that is not shown stays in the file as it is.
+        if (compat.backgroundShown) {
+            static const QRegularExpression background(QStringLiteral("<(?:[\\w.-]+:)?background\\b[^>]*?\\bcolor=\"([0-9A-Fa-f]{6})\""));
+            const QRegularExpressionMatch m = background.match(QString::fromUtf8(m_wml.beforeBody));
+            if (m.hasMatch()) {
+                f.pageColor = QColor(QLatin1Char('#') + m.captured(1));
+                m_last.pageColor = m_pageColorAtOpen = m.captured(1).toUpper();
+            }
+        }
         // Words are hyphenated where the file asks (w:autoHyphenation), but for the zone that it sets.
         f.hyphenate = compat.autoHyphenation;
         f.hyphenZone = compat.hyphenationZone / 20.0;

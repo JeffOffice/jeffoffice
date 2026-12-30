@@ -5646,6 +5646,78 @@ private Q_SLOTS:
         QVERIFY(notes.size() == 1 && notes.first().contains(QLatin1String("some sections only")));
     }
 
+    // A document's page background is seen only where its settings say so (w:displayBackgroundShape, off when it is not there): one that is not shown is not put on the pages of the .odt, and is named.
+    void aPageColorThatIsNotShownIsNotSaved()
+    {
+        auto run = [&](const QByteArray &settings, QStringList *notes) {
+            DocxHeld h;
+            h.beforeBody = "<w:background w:color=\"FFFF99\"/>";
+            h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr>";
+            h.settings = settings;
+            return QString::fromUtf8(filesOf(odtOfHeld(h, notes)).value(QStringLiteral("styles.xml"))).contains(QLatin1String("fo:background-color=\"#ffff99\""));
+        };
+        for (const QByteArray &shown : {QByteArray("<w:displayBackgroundShape/>"), QByteArray("<w:displayBackgroundShape w:val=\"1\"/>")}) {
+            QStringList notes;
+            QVERIFY2(run(shown, &notes), shown.constData());
+            QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        }
+        for (const QByteArray &hidden : {QByteArray(), QByteArray("<w:mirrorMargins/>"), QByteArray("<w:displayBackgroundShape w:val=\"0\"/>"), QByteArray("<w:displayBackgroundShape w:val=\"false\"/>")}) {
+            QStringList notes;
+            QVERIFY2(!run(hidden, &notes), hidden.constData());
+            QVERIFY2(notes.size() == 1 && notes.first().contains(QLatin1String("not to show")), qPrintable(notes.join(QLatin1Char('|'))));
+        }
+    }
+
+    // A document has one page color and an .odt one for each page style: the color is that of the page the text starts on, and pages of another color are named.
+    void thePageColorIsTheFirstPagesAndOthersAreNamed()
+    {
+        auto layout = [](const char *name, const char *color) {
+            return "<style:page-layout style:name=\"" + QByteArray(name) + "\"><style:page-layout-properties fo:page-width=\"8.5in\" fo:page-height=\"11in\" fo:margin=\"1in\"" +
+                   (*color ? " fo:background-color=\"" + QByteArray(color) + "\"" : QByteArray()) + "/></style:page-layout>";
+        };
+        // The color read (empty: none), of a text whose first paragraph is on the page style "A" (or on the standard one) and the next on "B".
+        auto run = [&](const char *standard, const char *a, const char *b, bool startsOnA, bool goesToB, QStringList *notes, const QByteArray &nextOfStandard = QByteArray()) {
+            Made m;
+            m.layouts = layout("pm1", standard) + layout("pm2", a) + layout("pm3", b);
+            m.masters = "<style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\"" + nextOfStandard + "/><style:master-page style:name=\"A\" style:page-layout-name=\"pm2\"/>"
+                        "<style:master-page style:name=\"B\" style:page-layout-name=\"pm3\"/>";
+            m.autoStyles = "<style:style style:name=\"PA\" style:family=\"paragraph\" style:master-page-name=\"A\"/><style:style style:name=\"PB\" style:family=\"paragraph\" style:master-page-name=\"B\"/>";
+            m.body = QByteArray(startsOnA ? "<text:p text:style-name=\"PA\">one</text:p>" : "<text:p>one</text:p>") + (goesToB ? "<text:p text:style-name=\"PB\">two</text:p>" : "");
+            const QByteArray docx = docxOf(m.build(), notes);
+            const QString color = QRegularExpression(QStringLiteral("<w:background w:color=\"([0-9A-F]{6})\"/>")).match(part(docx, QStringLiteral("/word/document.xml"))).captured(1);
+            const bool shown = part(docx, QStringLiteral("/word/settings.xml")).contains(QLatin1String("<w:displayBackgroundShape/>"));
+            return shown == !color.isEmpty() ? color : QStringLiteral("shown and color differ");
+        };
+        const auto named = [](const QStringList &notes) { return notes.size() == 1 && notes.first().contains(QLatin1String("page colors")); };
+        QStringList notes;
+        // One color all through, and page styles that no page uses.
+        QCOMPARE(run("#ffff99", "", "#ffff99", false, true, &notes), QStringLiteral("FFFF99"));
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        QCOMPARE(run("#ffff99", "#112233", "#445566", false, false, &notes), QStringLiteral("FFFF99"));
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        // A text that starts on a page style other than the standard one.
+        QCOMPARE(run("#ffff99", "#112233", "", true, false, &notes), QStringLiteral("112233"));
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        QCOMPARE(run("#ffff99", "", "", true, false, &notes), QString());
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        // White is what a page with no color is.
+        QCOMPARE(run("", "", "#FFFFFF", false, true, &notes), QString());
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        // Two colors, a color on the first page only, and a color on a later page only.
+        QCOMPARE(run("#ffff99", "", "#445566", false, true, &notes), QStringLiteral("FFFF99"));
+        QVERIFY2(named(notes), qPrintable(notes.join(QLatin1Char('|'))));
+        notes.clear();
+        QCOMPARE(run("#ffff99", "", "", false, true, &notes), QStringLiteral("FFFF99"));
+        QVERIFY2(named(notes), qPrintable(notes.join(QLatin1Char('|'))));
+        notes.clear();
+        QCOMPARE(run("", "", "#445566", false, true, &notes), QString());
+        QVERIFY2(named(notes), qPrintable(notes.join(QLatin1Char('|'))));
+        // A first page whose style names the one the pages after it are on.
+        notes.clear();
+        QCOMPARE(run("#ffff99", "", "#445566", false, false, &notes, " style:next-style-name=\"B\""), QStringLiteral("FFFF99"));
+        QVERIFY2(named(notes), qPrintable(notes.join(QLatin1Char('|'))));
+    }
+
     // A page background the writer does not write is named: an automatic color, a theme color it cannot find, a picture or pattern; a plain color, and a theme color that the theme gives, are written.
     void pageBackgroundsThatAreNotWrittenAreNamed()
     {
@@ -5655,6 +5727,7 @@ private Q_SLOTS:
         auto run = [&](const QByteArray &background, bool withTheme, QString *color) {
             DocxHeld h;
             h.beforeBody = background;
+            h.settings = "<w:displayBackgroundShape/>";
             h.body = "<w:p><w:r><w:t>x</w:t></w:r></w:p><w:sectPr>" + page + "</w:sectPr>";
             if (withTheme) h.theme = theme;
             QStringList notes;

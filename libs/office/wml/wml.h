@@ -809,6 +809,8 @@ struct CompatOptions {
     bool doNotHyphenateCaps = false;  // w:doNotHyphenateCaps: words in capitals are left whole
     // Facing pages (w:mirrorMargins, an element of the settings itself): the section's left and right margins are its inside and outside.
     bool mirrorMargins = false;
+    // The document's page background (w:background) is shown (w:displayBackgroundShape): one in a file whose settings do not say so is kept and not seen.
+    bool backgroundShown = false;
     // Book fold printing (w:bookFoldPrinting): the pages are printed two to a side in booklet order, in booklets of w:bookFoldPrintingSheets (0: all of the pages in one).
     bool bookFold = false;
     int bookFoldSheets = 0;
