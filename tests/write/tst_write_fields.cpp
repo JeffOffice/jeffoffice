@@ -2941,12 +2941,51 @@ private Q_SLOTS:
         a.pane->replaceOne();
         QCOMPARE(documentXml(a.w->document()->toDocx()), before);
         QVERIFY(!a.w->document()->canUndo());
+        // (what is said is the protection's own refusal, not the one for matches held outside a part: with no part open nothing is looked at)
+        QCOMPARE(a.pane->status(), QStringLiteral("This file is open for reading only, so nothing was changed."));
         // Protected for tracked changes (parts or none), it is not held: every match is changed, as the pane always did.
         const QByteArray withPart = para(run("cat ") + permStart(1) + run("cat") + permEnd(1)) + para(run("cat"));
         ProtectedPane b = paneOn(withPart, "trackedChanges");
         search(b.pane, "cat", "dog");
         b.pane->replaceAll();
         QCOMPARE(b.pane->status(), QStringLiteral("JeffWrite made 3 replacements."));
+    }
+
+    void aLongerReplacementAgainstTheMarksStaysInsideThePartAndUndoRestoresTheFile()
+    {
+        // "cat |cat cat| cat": the first inside match starts right after the start mark, the last ends right before the end mark.
+        const QByteArray body = para(run("cat ") + permStart(1) + run("cat cat") + permEnd(1) + run(" cat"));
+        ProtectedPane p = paneOn(body, "readOnly");
+        WriteDoc *doc = p.w->document();
+        const QByteArray original = documentXml(doc->toDocx());
+        search(p.pane, "cat", "doggy");
+        p.pane->replaceAll();
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("cat |doggy doggy| cat"));
+        QCOMPARE(p.pane->status(), QStringLiteral("JeffWrite made 2 replacements. Matches left as they are because the text is protected: 2. Text in headers, footers, notes, and text boxes was left as it is."));
+        auto again = open(doc->toDocx());
+        QCOMPARE(withBars(*again).value(0), QStringLiteral("cat |doggy doggy| cat"));
+        QCOMPARE(markPlaces(again->story()).size(), 2);
+        p.w->view()->undo();
+        QCOMPARE(documentXml(doc->toDocx()), original);
+        QVERIFY(!doc->canUndo());
+    }
+
+    void aReplacementWithAParagraphBreakInAPartSplitsItAsTypingEnterWouldAndUndoRestoresTheFile()
+    {
+        // A line break in the new words (a box holds one only when it is set by code) splits the part's paragraph as Enter does there: both halves stay in the part, the marks stay a pair.
+        const QByteArray body = para(run("cat ") + permStart(1) + run("cat cat") + permEnd(1) + run(" cat"));
+        ProtectedPane p = paneOn(body, "readOnly");
+        WriteDoc *doc = p.w->document();
+        const QByteArray original = documentXml(doc->toDocx());
+        search(p.pane, "cat", "");
+        p.pane->replaceBox()->setText(QStringLiteral("x\ny"));
+        p.pane->replaceAll();
+        QCOMPARE(withBars(*doc), (QStringList{QStringLiteral("cat |x"), QStringLiteral("y x"), QStringLiteral("y| cat")}));
+        auto again = open(doc->toDocx());
+        QCOMPARE(markPlaces(again->story()).size(), 2);
+        QCOMPARE(withBars(*again), withBars(*doc));
+        p.w->view()->undo();
+        QCOMPARE(documentXml(doc->toDocx()), original);
     }
 
     void tabInAnOpenSectionIsAnOrdinaryTabAndInAClosedOneItGoesFromFieldToField()
