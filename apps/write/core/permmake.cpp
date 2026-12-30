@@ -78,14 +78,15 @@ qint64 mostInSideStories(WriteDoc &doc)
     return most;
 }
 
-Inline markAtom(bool start, qint64 id)
+// A start mark for table columns names them (zero-based, the first and last), as the reader takes them.
+Inline markAtom(bool start, qint64 id, int colFirst = -1, int colLast = -1)
 {
     Inline a;
     a.kind = Inline::ParaAtom;
     a.role = Inline::Single;
     a.tag = QLatin1String(start ? "permStart" : "permEnd");
     a.key = QString::number(id);
-    a.raw = QByteArray(start ? "<w:permStart w:id=\"" : "<w:permEnd w:id=\"") + QByteArray::number(id) + (start ? "\" w:edGrp=\"everyone\"/>" : "\"/>");
+    a.raw = QByteArray(start ? "<w:permStart w:id=\"" : "<w:permEnd w:id=\"") + QByteArray::number(id) + (start ? "\" w:edGrp=\"everyone\"" + (colFirst >= 0 ? " w:colFirst=\"" + QByteArray::number(colFirst) + "\" w:colLast=\"" + QByteArray::number(colLast) + "\"" : QByteArray()) + "/>" : "\"/>");
     return a;
 }
 
@@ -133,31 +134,53 @@ QString makeOpenPart(WriteDoc &doc, QTextCursor &c)
     const Found found = scan(d);
     const PermRanges ranges = permRangesOf(d);
     if (ranges.tooMany || found.marks.size() > kMostPermMarks - 2 || found.most > 2000000000) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
+    // Whole cells of adjacent columns (a column or cells selected) are a part for those columns; a selection that form cannot say (a merged cell reaches out of it, a table nested in a cell, a table
+    // with too many cells) stays as it was: across cells, it is refused below.
+    ColumnPick column;
+    bool columns = false;
+    if (cellAt(d, from, from) != cellAt(d, to, from)) columns = selectedColumnPart(doc, d, from, to, std::min(kMostPermPartCells, kMostPermStoryCells - permRangesOf(d, &doc).columnCells), &column);
+    const int markFrom = columns ? column.startAt : from, markTo = columns ? column.endAt : to;
     for (const int m : found.marks)
-        if (m >= from && m < to) return QCoreApplication::translate("jp::write::PermMake", "That text overlaps a part that is already set.");
+        if (m >= markFrom && m < markTo) return QCoreApplication::translate("jp::write::PermMake", "That text overlaps a part that is already set.");
     for (const QVector<PermPart> *list : {&ranges.open, &ranges.held})
         for (const PermPart &p : *list)
-            if ((from >= p.from && from <= p.to) || (to >= p.from && to <= p.to)) return QCoreApplication::translate("jp::write::PermMake", "That text overlaps a part that is already set.");
-    if (cellAt(d, from, from) != cellAt(d, to, from)) return QCoreApplication::translate("jp::write::PermMake", "A part cannot reach from one table cell to another.");
+            if ((markFrom >= p.from && markFrom <= p.to) || (markTo >= p.from && markTo <= p.to)) return QCoreApplication::translate("jp::write::PermMake", "That text overlaps a part that is already set.");
+    if (!columns && cellAt(d, from, from) != cellAt(d, to, from)) return QCoreApplication::translate("jp::write::PermMake", "A part cannot reach from one table cell to another.");
     // The text the editing keeps closed: the pieces kept as XML, a form's structure, and the endnotes.
-    for (QTextBlock b = d->findBlock(from); b.isValid() && b.position() < to; b = b.next())
-        if (isLocked(b)) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
+    const QString closed = QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
+    QVector<QPair<int, int>> spans = {{from, to}};
+    if (columns) spans = column.stretches;
+    for (const QPair<int, int> &sp : std::as_const(spans))
+        for (QTextBlock b = d->findBlock(sp.first); b.isValid() && b.position() < std::max(sp.second, sp.first + 1); b = b.next())
+            if (isLocked(b)) return closed;
     QTextCursor body = c;
-    if (!intoBody(body) || body.selectionStart() != from || body.selectionEnd() != selectedTo || formStructureCut(d, from, to)) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
+    if (columns) {
+        body.setPosition(markFrom);
+        body.setPosition(markTo, QTextCursor::KeepAnchor);
+    }
+    if (!intoBody(body) || body.selectionStart() != markFrom || body.selectionEnd() != (columns ? markTo : selectedTo)) return closed;
+    for (const QPair<int, int> &sp : std::as_const(spans))
+        if (formStructureCut(d, sp.first, sp.second)) return closed;
     qint64 id = std::max(found.most, mostInSideStories(doc));
     for (const int k : allCommentIds(doc)) id = std::max(id, qint64(k));
     ++id;
     if (id > 2000000000) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
     const UntrackedEdit untracked;
     EditScope scope(doc, d);
-    const QTextCharFormat like = formatAt(d, to);
+    const QTextCharFormat like = formatAt(d, markTo);
     QTextCursor t(d);
     t.beginEditBlock();
-    t.setPosition(to);
+    t.setPosition(markTo);
     t.insertText(QString(QChar::ObjectReplacementCharacter), markFormat(like, markAtom(false, id)));
-    t.setPosition(from);
-    t.insertText(QString(QChar::ObjectReplacementCharacter), markFormat(like, markAtom(true, id)));
+    t.setPosition(markFrom);
+    t.insertText(QString(QChar::ObjectReplacementCharacter), markFormat(like, markAtom(true, id, columns ? column.colFirst : -1, columns ? column.colLast : -1)));
     t.endEditBlock();
+    if (columns) {
+        // (the selection stays what it was, as far as the two marks allow: both are outside it)
+        c.setPosition(from + 1);
+        c.setPosition(selectedTo + 1 + (selectedTo > markTo ? 1 : 0), QTextCursor::KeepAnchor);
+        return QString();
+    }
     c.setPosition(from + 1);
     c.setPosition(to + 1, QTextCursor::KeepAnchor);
     return QString();
@@ -173,6 +196,26 @@ QString removeOpenPart(WriteDoc &doc, QTextCursor &c)
     const PermPart *best = nullptr;
     for (const PermPart &p : ranges.open)
         if (at >= p.from && at <= p.to && (!best || p.from >= best->from)) best = &p;
+    // A part for table columns is held in that reading (it needs the tables): it is the one the caret is in when the caret is in one of its open cells.
+    PermPart columnPart;
+    bool inColumnPart = false;
+    bool inCell = false;
+    for (const PermPart &p : permRangesOf(d, &doc).open)
+        if (at >= p.from && at <= p.to) inCell = true;
+    if (inCell)
+        for (const PermPart &p : ranges.held) {
+            if (at < p.from || at > p.to || p.from < 1 || (best && p.from < best->from) || (inColumnPart && p.from < columnPart.from)) continue;
+            QTextCursor mark(d);
+            mark.setPosition(p.from - 1);
+            mark.setPosition(p.from, QTextCursor::KeepAnchor);
+            const QTextCharFormat cf = mark.charFormat();
+            if (!cf.hasProperty(prop::Atom)) continue;
+            const Inline a = unpackAtom(storedBytes(cf, prop::Atom));
+            if (a.tag != QLatin1String("permStart") || !a.raw.contains("colFirst")) continue;
+            columnPart = p;
+            inColumnPart = true;
+        }
+    if (inColumnPart && (!best || columnPart.from > best->from)) best = &columnPart;
     if (!best) return none;
     const int startMark = best->from - 1, endMark = best->to;
     const UntrackedEdit untracked;

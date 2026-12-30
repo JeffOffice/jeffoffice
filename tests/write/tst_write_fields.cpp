@@ -10,6 +10,7 @@
 #include "core/permmake.h"
 #include "core/permranges.h"
 #include "core/refops.h"
+#include "core/tableops.h"
 #include "core/reviewops.h"
 #include "core/tocops.h"
 #include "app/pageview.h"
@@ -3043,6 +3044,219 @@ private Q_SLOTS:
         for (const char *cell : {"before", "a2", "after"}) QVERIFY2(!typeInCell(*v, QString::fromLatin1(cell)), cell);
     }
 
+    // ---- making and removing a part for table columns from the Restrict Editing pane
+
+    static QByteArray plainGrid()
+    {
+        return gridTable(gridRow(run("a1"), run("a2"), run("a3")), gridRow(run("b1"), run("b2"), run("b3")), gridRow(run("c1"), run("c2"), run("c3")));
+    }
+    // The selection from `first`'s text to `last`'s (backwards when `last` comes first), `inFirst` characters into the first and `inLast` short of the end of the last.
+    static QTextCursor between(WriteDoc &doc, const QString &first, const QString &last, int inFirst = 0, int inLast = 0)
+    {
+        const QTextCursor f = doc.story()->find(first), l = doc.story()->find(last);
+        QTextCursor c(doc.story());
+        if (f.selectionStart() <= l.selectionStart()) {
+            c.setPosition(f.selectionStart() + inFirst);
+            c.setPosition(l.selectionEnd() - inLast, QTextCursor::KeepAnchor);
+        } else {
+            c.setPosition(f.selectionEnd() - inFirst);
+            c.setPosition(l.selectionStart() + inLast, QTextCursor::KeepAnchor);
+        }
+        return c;
+    }
+    // The cells (by their text) whose end a caret may type at under the parts the view reads.
+    static QStringList openCells(WriteDoc &doc)
+    {
+        const PermRanges ranges = permRangesOf(doc.story(), &doc);
+        QStringList open;
+        for (const char *cell : {"a1", "a2", "a3", "b1", "b2", "b3", "c1", "c2", "c3"}) {
+            const int at = doc.story()->find(QString::fromLatin1(cell)).selectionEnd();
+            if (permRangeOpen(ranges, at, at)) open << QString::fromLatin1(cell);
+        }
+        return open;
+    }
+
+    void aCellSelectionMakesOneColumnPartThatOpensExactlyThoseCells()
+    {
+        auto w = windowWithSelection(plainGrid(), 0, 0);
+        WriteDoc *doc = w->document();
+        w->view()->setCursor(between(*doc, QStringLiteral("a2"), QStringLiteral("b3")));
+        throughTheBox(*w, QStringLiteral("protectMakePart"), false);
+        const QByteArray xml = documentXml(doc->toDocx());
+        QCOMPARE(xml.count("<w:permStart "), 1);
+        QVERIFY2(xml.contains("<w:permStart w:id=\"1\" w:edGrp=\"everyone\" w:colFirst=\"1\" w:colLast=\"2\"/>"), xml.constData());
+        QCOMPARE(xml.count("<w:permEnd w:id=\"1\"/>"), 1);
+        // The start mark is at the start of a2's text, the end mark at the end of b3's.
+        const QVector<int> marks = markPlaces(doc->story());
+        QCOMPARE(marks.size(), 2);
+        QCOMPARE(marks[0] + 1, doc->story()->find(QStringLiteral("a2")).selectionStart());
+        QCOMPARE(marks[1], doc->story()->find(QStringLiteral("b3")).selectionEnd());
+        QCOMPARE(openCells(*doc), (QStringList{"a2", "a3", "b2", "b3"}));
+        // Under protection a person types in each of the four, and in no fifth.
+        doc->setProtection(office::wml::makeDocumentProtection(QStringLiteral("readOnly"), QString()));
+        for (const char *cell : {"a2", "a3", "b2", "b3"}) QVERIFY2(typeInCell(*w, QString::fromLatin1(cell)), cell);
+        for (const char *cell : {"a1", "b1", "c1", "c2", "c3"}) QVERIFY2(!typeInCell(*w, QString::fromLatin1(cell)), cell);
+    }
+
+    void theMarksOfAColumnPartCarryTheSelectedColumnNumbers()
+    {
+        struct Case { const char *first, *last; int inFirst, inLast; const char *attrs; QStringList open; };
+        const Case cases[] = {
+            {"a1", "c1", 0, 0, "w:colFirst=\"0\" w:colLast=\"0\"", {"a1", "b1", "c1"}},
+            {"b2", "c3", 0, 0, "w:colFirst=\"1\" w:colLast=\"2\"", {"b2", "b3", "c2", "c3"}},
+            {"c3", "a1", 0, 0, "w:colFirst=\"0\" w:colLast=\"2\"", {"a1", "a2", "a3", "b1", "b2", "b3", "c1", "c2", "c3"}},   // (the drag begins at the end)
+            {"a2", "b3", 1, 1, "w:colFirst=\"1\" w:colLast=\"2\"", {"a2", "a3", "b2", "b3"}},                                  // (it begins and ends inside a cell's text)
+            {"c1", "c2", 0, 0, "w:colFirst=\"0\" w:colLast=\"1\"", {"c1", "c2"}},                                             // (one row of two cells)
+        };
+        for (const Case &k : cases) {
+            auto w = windowWithSelection(plainGrid(), 0, 0);
+            WriteDoc *doc = w->document();
+            QTextCursor c = between(*doc, QString::fromLatin1(k.first), QString::fromLatin1(k.last), k.inFirst, k.inLast);
+            QVERIFY2(makeOpenPart(*doc, c).isEmpty(), k.first);
+            const QByteArray xml = documentXml(doc->toDocx());
+            QVERIFY2(xml.contains(k.attrs), xml.constData());
+            QCOMPARE(openCells(*doc), k.open);
+        }
+        // Select Column on a cell of the middle column.
+        auto w = windowWithSelection(plainGrid(), 0, 0);
+        WriteDoc *doc = w->document();
+        QTextCursor c(doc->story());
+        c.setPosition(doc->story()->find(QStringLiteral("b2")).selectionStart() + 1);
+        selectInTable(*doc, c, TableUnit::Column);
+        QVERIFY(makeOpenPart(*doc, c).isEmpty());
+        QVERIFY(documentXml(doc->toDocx()).contains("w:colFirst=\"1\" w:colLast=\"1\""));
+        QCOMPARE(openCells(*doc), (QStringList{"a2", "b2", "c2"}));
+    }
+
+    void makingAndRemovingAColumnPartIsOneUndoStepEach()
+    {
+        auto w = windowWithSelection(plainGrid(), 0, 0);
+        WriteDoc *doc = w->document();
+        const QByteArray before = documentXml(doc->toDocx());
+        QTextCursor c = between(*doc, QStringLiteral("a2"), QStringLiteral("b3"));
+        QVERIFY(makeOpenPart(*doc, c).isEmpty());
+        const QByteArray made = documentXml(doc->toDocx());
+        QVERIFY(made != before);
+        doc->undo();
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        QVERIFY(!doc->canUndo());
+        QVERIFY(doc->canRedo());
+        doc->redo();
+        QCOMPARE(documentXml(doc->toDocx()), made);
+        QCOMPARE(openCells(*doc), (QStringList{"a2", "a3", "b2", "b3"}));
+        // Remove, with the caret in an open cell (and not in a closed one).
+        QTextCursor out(doc->story());
+        out.setPosition(doc->story()->find(QStringLiteral("c1")).selectionEnd());
+        QVERIFY(!removeOpenPart(*doc, out).isEmpty());
+        QCOMPARE(documentXml(doc->toDocx()), made);
+        QTextCursor in(doc->story());
+        in.setPosition(doc->story()->find(QStringLiteral("b2")).selectionEnd());
+        QVERIFY(removeOpenPart(*doc, in).isEmpty());
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        QVERIFY(openCells(*doc).isEmpty());
+        doc->undo();
+        QCOMPARE(documentXml(doc->toDocx()), made);
+        QCOMPARE(openCells(*doc), (QStringList{"a2", "a3", "b2", "b3"}));
+        doc->redo();
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        // A selection inside an open cell finds the part too, and so does a caret in the first cell's text.
+        doc->undo();
+        QTextCursor sel = between(*doc, QStringLiteral("a2"), QStringLiteral("a2"));
+        QVERIFY(removeOpenPart(*doc, sel).isEmpty());
+        QCOMPARE(documentXml(doc->toDocx()), before);
+    }
+
+    void aColumnPartMadeHereSurvivesASaveAndReopenAndOtherFormatsSayTheyDoNotKeepIt()
+    {
+        auto w = windowWithSelection(plainGrid(), 0, 0);
+        WriteDoc *doc = w->document();
+        QTextCursor c = between(*doc, QStringLiteral("a2"), QStringLiteral("b3"));
+        QVERIFY(makeOpenPart(*doc, c).isEmpty());
+        const QByteArray saved = doc->toDocx();
+        auto again = open(saved);
+        QVERIFY(again);
+        QCOMPARE(openCells(*again), (QStringList{"a2", "a3", "b2", "b3"}));
+        QVERIFY(documentXml(again->toDocx()).contains("<w:permStart w:id=\"1\" w:edGrp=\"everyone\" w:colFirst=\"1\" w:colLast=\"2\"/>"));
+        // Opened in a window under protection, the same four cells take typing.
+        auto locked = std::make_unique<WriteWindow>();
+        locked->setNotifier([](const QString &, const QString &) {});
+        locked->show();
+        locked->setDocument(open(saved), QString());
+        locked->document()->setProtection(office::wml::makeDocumentProtection(QStringLiteral("readOnly"), QString()));
+        for (const char *cell : {"a2", "a3", "b2", "b3"}) QVERIFY2(typeInCell(*locked, QString::fromLatin1(cell)), cell);
+        for (const char *cell : {"a1", "b1", "c2"}) QVERIFY2(!typeInCell(*locked, QString::fromLatin1(cell)), cell);
+        // The other formats say, as for a plain part, that the parts everyone may edit are not kept.
+        QString err;
+        QStringList odt, rtf;
+        QVERIFY(!doc->toOdt(&err, &odt).isEmpty());
+        QVERIFY2(odt.join(QLatin1Char('|')).contains(QLatin1String("everyone may edit")), qPrintable(odt.join(QLatin1Char('|'))));
+        QVERIFY(!doc->toRtf(&err, &rtf).isEmpty());
+        QVERIFY2(rtf.join(QLatin1Char('|')).contains(QLatin1String("everyone may edit")), qPrintable(rtf.join(QLatin1Char('|'))));
+    }
+
+    void aSelectionAColumnPartCannotSayKeepsTheAnswerItHadAndChangesNothing()
+    {
+        auto refused = [](const QByteArray &body, auto &&select, const char *what) {
+            auto w = windowWithSelection(body, 0, 0);
+            WriteDoc *doc = w->document();
+            const QByteArray before = documentXml(doc->toDocx());
+            QTextCursor c = select(*doc);
+            const QString why = makeOpenPart(*doc, c);
+            QVERIFY2(why.contains(QLatin1String("table cell")), what);
+            QCOMPARE(documentXml(doc->toDocx()), before);
+            QVERIFY(!doc->canUndo());
+        };
+        // A merged cell (a1 and a2 as one) reaches out of columns 1 and 2.
+        const QByteArray merged = gridTable("<w:tr>" + gridCell(run("m12"), 2) + gridCell(run("a3")) + "</w:tr>", gridRow(run("b1"), run("b2"), run("b3")), gridRow(run("c1"), run("c2"), run("c3")));
+        refused(merged, [](WriteDoc &d) { return between(d, QStringLiteral("a3"), QStringLiteral("b2")); }, "merged cell reaches outside");
+        // A cell joined down (b2 and the cell under it) reaches below the rows selected.
+        auto joined = [](const char *how, const QByteArray &content) { return "<w:tc><w:tcPr><w:tcW w:w=\"2400\" w:type=\"dxa\"/><w:vMerge" + QByteArray(how) + "/></w:tcPr>" + para(content) + "</w:tc>"; };
+        const QByteArray down = gridTable(gridRow(run("a1"), run("a2"), run("a3")), "<w:tr>" + gridCell(run("b1")) + joined(" w:val=\"restart\"", run("b2")) + gridCell(run("b3")) + "</w:tr>",
+                                          "<w:tr>" + gridCell(run("c1")) + joined("", QByteArray()) + gridCell(run("c3")) + "</w:tr>");
+        refused(down, [](WriteDoc &d) { return between(d, QStringLiteral("a1"), QStringLiteral("b3")); }, "cell joined down reaches below");
+        // A row that lacks a cell in the columns (only two cells in the first row).
+        const QByteArray gap = gridTable("<w:tr>" + gridCell(run("a1")) + gridCell(run("a2")) + "</w:tr>", gridRow(run("b1"), run("b2"), run("b3")), gridRow(run("c1"), run("c2"), run("c3")));
+        refused(gap, [](WriteDoc &d) { return between(d, QStringLiteral("a2"), QStringLiteral("b3")); }, "row without a cell");
+        // Two tables.
+        const QByteArray two = plainGrid() + gridTable(gridRow(run("x1"), run("x2"), run("x3")), QByteArray(), QByteArray());
+        refused(two, [](WriteDoc &d) { return between(d, QStringLiteral("c2"), QStringLiteral("x2")); }, "rows in different tables");
+        // A table in a selected cell.
+        const QByteArray nested = gridTable("<w:tr>" + gridCell(run("a1")) + gridCell(run("a2")) + "</w:tr>",
+            "<w:tr>" + gridCell(run("b1")) + "<w:tc><w:tcPr><w:tcW w:w=\"2400\" w:type=\"dxa\"/></w:tcPr>" + para(run("b2")) + "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"1200\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"1200\" w:type=\"dxa\"/></w:tcPr>" + para(run("n1")) + "</w:tc></w:tr></w:tbl>" + para(run("b2end")) + "</w:tc></w:tr>", QByteArray());
+        refused(nested, [](WriteDoc &d) { return between(d, QStringLiteral("a1"), QStringLiteral("b2end")); }, "table nested in a selected cell");
+        // From a cell to the text after the table.
+        refused(plainGrid(), [](WriteDoc &d) { return between(d, QStringLiteral("c2"), QStringLiteral("after")); }, "reaches out of the table");
+        // The same selection inside one cell stays a plain part (no columns named).
+        auto w = windowWithSelection(plainGrid(), 0, 0);
+        QTextCursor one = between(*w->document(), QStringLiteral("b2"), QStringLiteral("b2"));
+        QVERIFY(makeOpenPart(*w->document(), one).isEmpty());
+        const QByteArray xml = documentXml(w->document()->toDocx());
+        QVERIFY(!xml.contains("colFirst"));
+        QVERIFY(xml.contains("<w:permStart w:id=\"1\" w:edGrp=\"everyone\"/>"));
+    }
+
+    void aColumnPartOverMoreCellsThanTheLimitIsRefusedAsBefore()
+    {
+        auto build = [](int rows) {
+            QByteArray all;
+            for (int r = 0; r < rows; ++r) {
+                const QByteArray n = QByteArray::number(r);
+                all += gridRow(run("x" + n), run("m" + n), run("z" + n));
+            }
+            return gridTable(all, QByteArray(), QByteArray());
+        };
+        // Five rows are fine; 1,701 rows of three cells are past kMostPermPartCells.
+        auto few = windowWithSelection(build(5), 0, 0);
+        QTextCursor c = between(*few->document(), QStringLiteral("x0"), QStringLiteral("m4"));
+        QVERIFY(makeOpenPart(*few->document(), c).isEmpty());
+        const int rows = kMostPermPartCells / 3 + 1;
+        auto many = windowWithSelection(build(rows), 0, 0);
+        QTextCursor big = between(*many->document(), QStringLiteral("x0"), QStringLiteral("m%1").arg(rows - 1));
+        const QByteArray before = documentXml(many->document()->toDocx());
+        QVERIFY(makeOpenPart(*many->document(), big).contains(QLatin1String("table cell")));
+        QCOMPARE(documentXml(many->document()->toDocx()), before);
+    }
+
     void aMatchThatReachesOverTheEdgeOfAPartIsNotReplaced()
     {
         const QByteArray body = para(run("Closed one ") + permStart(1) + run("open part") + permEnd(1) + run(" closed two"));
@@ -4571,7 +4785,7 @@ private Q_SLOTS:
         QVERIFY(tryIt(named + 1, named + 3).contains(QLatin1String("already set")));                // inside a part that stays held
         const int c1 = place(QStringLiteral("c1")), c2 = place(QStringLiteral("c2"));
         QVERIFY(c1 >= 0 && c2 > c1);
-        QVERIFY(tryIt(c1, c2 + 2).contains(QLatin1String("table cell")));                       // across cells
+        QVERIFY(tryIt(c1, all.lastIndexOf(QLatin1String("end")) + 2).contains(QLatin1String("table cell")));   // from a cell to the text after its table
         QTextDocument elsewhere;   // (a header, a note, or a text box is a story of its own)
         elsewhere.setPlainText(QStringLiteral("header text"));
         QTextCursor other(&elsewhere);

@@ -336,4 +336,14 @@ struct GridCell {
 };
 bool gridCellsBetween(WriteDoc &doc, QTextDocument *story, int first, int last, int mostCells, int *columns, QVector<GridCell> *out);
 
+// A selection from `from` to `to` that takes in whole cells of one table, in one or more adjacent columns and one or more rows (a cell or a column selected, or a drag across cells), as a part
+// for table columns: the first and last grid column (from zero), the places the marks go (the start of the first selected cell's text, the end of the last one's), and the stretch of paragraphs of each
+// selected cell. False, with nothing given, when the selection is in one cell or none, reaches outside one table, is not a full rectangle (a merged cell reaches out of it, or a row lacks cells
+// there), has a table nested in a selected cell, or its rows hold more than `mostCells` cells (what gridCellsBetween counts).
+struct ColumnPick {
+    int colFirst = 0, colLast = 0, startAt = 0, endAt = 0;
+    QVector<QPair<int, int>> stretches;
+};
+bool selectedColumnPart(WriteDoc &doc, QTextDocument *story, int from, int to, int mostCells, ColumnPick *out);
+
 } // namespace jp::write
