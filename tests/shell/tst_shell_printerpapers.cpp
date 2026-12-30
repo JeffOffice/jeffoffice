@@ -9,6 +9,7 @@
 
 #include <QAction>
 #include <QComboBox>
+#include <QLibrary>
 #include <QMenu>
 #include <QPrinterInfo>
 #include <QProcess>
@@ -543,6 +544,30 @@ private Q_SLOTS:
         QTRY_VERIFY(printerPapersSettled());
         QCOMPARE(st->most.load(), 1);
         QCOMPARE(st->inside.load(), 0);
+    }
+
+    // The system's component library stays set up when the thread of a lookup has ended: taken down with that thread, it goes from under a file dialog on the main thread (issue 473). A
+    // thread that has set up nothing itself is told whether the program has it set up.
+    void theComponentLibraryStaysWhenAPrinterLookupHasEnded()
+    {
+#ifdef Q_OS_WIN
+        using Ask = long(__stdcall *)(int *, int *);
+        const auto ask = reinterpret_cast<Ask>(QLibrary::resolve(QStringLiteral("ole32"), "CoGetApartmentType"));
+        QVERIFY(ask);
+        const ScopedPrinterPaperSource system(nullptr);   // (the system's own source; it waits for a lookup on its way)
+        askPrinterPapers();
+        QTRY_VERIFY(printerPapersSettled());
+        QVERIFY(waitForPrinterLookup(10000));   // (its thread has ended)
+        long result = -1;
+        int kind = -1, how = -1;
+        const std::unique_ptr<QThread> other(QThread::create([&] { result = ask(&kind, &how); }));
+        other->start();
+        QVERIFY(other->wait(10000));
+        QVERIFY2(result == 0, qPrintable(QString::number(ulong(result), 16)));
+        QCOMPARE(kind, 1);   // (APTTYPE_MTA: the one that threads share)
+#else
+        QSKIP("only Windows has it");
+#endif
     }
 
     // The wait before a print dialog or job is for the lookup's thread to end, and has a limit of its own.

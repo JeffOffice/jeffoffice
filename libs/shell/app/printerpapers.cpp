@@ -6,6 +6,7 @@
 #include <QAction>
 #include <QComboBox>
 #include <QHash>
+#include <QLibrary>
 #include <QSignalBlocker>
 #include <QCoreApplication>
 #include <QMenu>
@@ -242,10 +243,27 @@ private:
     QList<QPointer<QAction>> m_mine;
 };
 
+// Windows answers some printer questions through its component library (COM), which it sets up on the asking thread and takes down again with the answer. When no other thread has it set up,
+// that takes it down for the whole program and unloads what it had loaded, while the main thread may be in the middle of a call to it (a file dialog is): the call then goes on in code that
+// is gone (issue 473). So the program holds it set up from its first printer question to its end.
+void keepComponentsLoaded()
+{
+#ifdef Q_OS_WIN
+    static const bool held = [] {
+        using Hold = long(__stdcall *)(void **);
+        const auto hold = reinterpret_cast<Hold>(QLibrary::resolve(QStringLiteral("ole32"), "CoIncrementMTAUsage"));
+        void *cookie = nullptr;   // (never given back)
+        return hold && hold(&cookie) >= 0;
+    }();
+    Q_UNUSED(held);
+#endif
+}
+
 } // namespace
 
 PrinterQuery::PrinterQuery()
 {
+    keepComponentsLoaded();
     queryGate().lock();
     if (probe()) probe()();
 }
