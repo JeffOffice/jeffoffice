@@ -94,6 +94,22 @@ QByteArray makeDocx(const QByteArray &body, const QByteArray &settings = QByteAr
     return w.finish();
 }
 
+// A document whose default header holds `header` (the body of its one paragraph's content).
+QByteArray makeDocxWithHeader(const QByteArray &body, const QByteArray &header)
+{
+    office::PackageWriter w;
+    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+    w.addPart(QStringLiteral("/word/header1.xml"), xml(QByteArray("<w:hdr ") + kNs + "><w:p>" + header + "</w:p></w:hdr>"), QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"));
+    const QString headId = w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("header"), QStringLiteral("/word/header1.xml"));
+    const QByteArray sect = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"" + headId.toUtf8() + "\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr>";
+    w.addPart(QStringLiteral("/word/document.xml"), xml(QByteArray("<w:document ") + kNs + "><w:body>" + body + sect + "</w:body></w:document>"),
+              QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+    w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    w.addPart(QStringLiteral("/word/styles.xml"), xml(QByteArray("<w:styles ") + kNs + ">" + kStyles + "</w:styles>"), QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"));
+    w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("styles"), QStringLiteral("/word/styles.xml"));
+    return w.finish();
+}
+
 QByteArray documentXml(const QByteArray &zip)
 {
     office::Package p;
@@ -4277,6 +4293,33 @@ private Q_SLOTS:
         doc->setProtection(office::wml::makeDocumentProtection(QStringLiteral("trackedChanges"), QString()));
         w->view()->redo();
         QVERIFY(!doc->story()->toPlainText().contains(QLatin1Char('Q')));
+    }
+
+    void aNewPartsNumberIsAboveThoseOfMarksInAHeader()
+    {
+        for (const QByteArray &mark : {bookmark(900, "HeadMark", run("h")), permStart(900) + run("h") + permEnd(900)}) {
+            auto w = windowWithSelection(plainBody(), 0, 0);
+            auto doc = open(makeDocxWithHeader(plainBody(), run("Top ") + mark));
+            w->setDocument(std::move(doc), QString());
+            WriteDoc *d = w->document();
+            QTextCursor c(d->story());
+            c.setPosition(6);
+            c.setPosition(9, QTextCursor::KeepAnchor);
+            QVERIFY(makeOpenPart(*d, c).isEmpty());
+            const QByteArray out = documentXml(d->toDocx());
+            const int at = out.indexOf("<w:permStart w:id=\"");
+            QVERIFY(at >= 0);
+            QVERIFY(out.mid(at + 19, 3).toInt() > 900);
+            // Saved and opened again, the part and the header's mark are both still there.
+            auto again = open(d->toDocx());
+            QVERIFY(again);
+            QCOMPARE(markPlaces(again->story()).size(), 2);
+            QByteArray hdr;
+            office::Package pkg;
+            pkg.read(d->toDocx());
+            hdr = pkg.part(QStringLiteral("/word/header1.xml"));
+            QVERIFY(hdr.contains("w:id=\"900\""));
+        }
     }
 
     void undoOfAMakeStepIsRefusedOnceProtectionHolds()

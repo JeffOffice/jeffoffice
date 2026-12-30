@@ -24,6 +24,8 @@ namespace jp::write {
 
 namespace {
 
+// The most text boxes read for their Ids (real documents have a few dozen).
+constexpr int kMostBoxStories = 5000;
 
 struct Found {
     QVector<int> marks;   // where the marks of parts are
@@ -56,6 +58,24 @@ Found scan(QTextDocument *story)
             for (int k = 0; k < int(f.length()) && out.marks.size() <= kMostPermMarks; ++k) out.marks.push_back(f.position() + k);
         }
     return out;
+}
+
+// The most of those Ids in the stories besides the body: the headers and footers, the footnotes, and the text boxes (the same kinds of marks are numbered through the whole file).
+qint64 mostInSideStories(WriteDoc &doc)
+{
+    qint64 most = 0;
+    for (QTextDocument *side : doc.everySideStory()) most = std::max(most, scan(side).most);
+    int notes = 0;
+    for (const int id : doc.citedFootnotes()) {
+        if (++notes > kMostNoteStories) break;
+        if (QTextDocument *note = doc.editableFootnote(id)) most = std::max(most, scan(note).most);
+    }
+    int boxes = 0;
+    for (const flow::FloatingObject &o : std::as_const(doc.flow().objects)) {
+        if (!o.story || ++boxes > kMostBoxStories) continue;
+        most = std::max(most, scan(o.story.get()).most);
+    }
+    return most;
 }
 
 Inline markAtom(bool start, qint64 id)
@@ -124,7 +144,7 @@ QString makeOpenPart(WriteDoc &doc, QTextCursor &c)
         if (isLocked(b)) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
     QTextCursor body = c;
     if (!intoBody(body) || body.selectionStart() != from || body.selectionEnd() != selectedTo || formStructureCut(d, from, to)) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
-    qint64 id = found.most;
+    qint64 id = std::max(found.most, mostInSideStories(doc));
     for (const int k : allCommentIds(doc)) id = std::max(id, qint64(k));
     ++id;
     if (id > 2000000000) return QCoreApplication::translate("jp::write::PermMake", "That text cannot be left open.");
