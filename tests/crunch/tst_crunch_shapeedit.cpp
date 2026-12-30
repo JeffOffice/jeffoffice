@@ -17,6 +17,10 @@
 #include <functional>
 #include <QApplication>
 #include <QClipboard>
+#include <QDialog>
+#include <QPlainTextEdit>
+#include <QScrollBar>
+#include <QTimer>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QImage>
@@ -180,6 +184,15 @@ QByteArray mixedShapeBook()
     const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1905000\"/></a:xfrm>"
                                       "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"FFFFFF\"/></a:solidFill></xdr:spPr><xdr:txBody><a:bodyPr/><a:lstStyle/>%1</xdr:txBody></xdr:sp>")
                           .arg(paragraphs);
+    return bookWithDrawing({worksheet(QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>"))}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1905000, sp)), {});
+}
+
+// A shape with these paragraphs, that shows the words of cell Z1 when it is linked.
+QByteArray shapeBookOf(const QString &paragraphs, bool linked = false)
+{
+    const QString sp = QStringLiteral("<xdr:sp macro=\"\" textlink=\"%1\"><xdr:nvSpPr><xdr:cNvPr id=\"2\" name=\"Shape\"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"3048000\" cy=\"1905000\"/></a:xfrm>"
+                                      "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></xdr:spPr><xdr:txBody><a:bodyPr/><a:lstStyle/>%2</xdr:txBody></xdr:sp>")
+                          .arg(linked ? QStringLiteral("$Z$1") : QString(), paragraphs);
     return bookWithDrawing({worksheet(QStringLiteral("<row r=\"1\"><c r=\"Z1\"><v>1</v></c></row>"))}, drawingPart(absolute(40 * 12700, 30 * 12700, 3048000, 1905000, sp)), {});
 }
 
@@ -1528,6 +1541,8 @@ private Q_SLOTS:
         QTest::newRow("a word taken out") << QStringLiteral("A bold sentence\nsecond line") << QStringLiteral("A [sz=1050]bold[b sz=1050 FF0000 DejaVu Serif] sentence[i sz=1400]") + second;
         QTest::newRow("a word at the end") << QStringLiteral("A bold plain sentence\nsecond line here") << first + QStringLiteral("\nsecond[u] line here[]");
         QTest::newRow("a line above") << QStringLiteral("new\nA bold plain sentence\nsecond line") << QStringLiteral("new[sz=1050]\n") + first + second;
+        QTest::newRow("everything taken out") << QString() << QString();
+        QTest::newRow("everything replaced") << QStringLiteral("new") << QStringLiteral("new[sz=1050]");
         // (a letter past the first plane is two characters, and stays whole)
         QTest::newRow("a face for a word") << QStringLiteral("A \U0001F600 plain sentence\nsecond line") << QStringLiteral("A [sz=1050]\U0001F600[b sz=1050 FF0000 DejaVu Serif] plain sentence[i sz=1400]") + second;
     }
@@ -1547,6 +1562,149 @@ private Q_SLOTS:
                  QStringLiteral("A [b sz=1050]bold[b sz=1050 FF0000 DejaVu Serif] plain sentence[b i sz=1400]\nsecond[b u] line[b]"));
         QCOMPARE(runsAfterEditing([](CrunchWindow::ShapeTextChoices *x) { x->colorHex = QStringLiteral("0000FF"); }),
                  QStringLiteral("A [sz=1050 0000FF]bold[b sz=1050 0000FF DejaVu Serif] plain sentence[i sz=1400 0000FF]\nsecond[u 0000FF] line[0000FF]"));
+    }
+
+    // The paragraphs of the saved shape after an edit in the box, as the file has them.
+    static QStringList paragraphsAfterEditing(const QByteArray &book, const std::function<void(CrunchWindow::ShapeTextChoices *)> &edit)
+    {
+        EditWindow w;
+        w.win.w.resize(1100, 700);
+        if (!w.open(book) || !w.settle()) return {QStringLiteral("not opened")};
+        w.win.w.objects()->layer()->select(liveId(w));
+        w.settle();
+        w.win.w.setShapeTextAsker([edit](CrunchWindow::ShapeTextChoices *x) {
+            edit(x);
+            return true;
+        });
+        w.win.w.act(QStringLiteral("object.editText"))->trigger();
+        w.settle();
+        QSignalSpy saved(&w.win.w, &CrunchWindow::saved);
+        if (!w.win.w.save() || !savedOk(saved)) return {QStringLiteral("not saved")};
+        static const QRegularExpression paragraph(QStringLiteral("<a:p>.*?</a:p>"), QRegularExpression::DotMatchesEverythingOption);
+        QStringList out;
+        for (auto each = paragraph.globalMatch(QString::fromUtf8(drawingOf(w))); each.hasNext();) out << each.next().captured(0);
+        return out;
+    }
+
+    // A paragraph whose words are not changed is left as the file has it, and in one that is changed a field whose words are not stays a field: neither becomes words that no longer follow the date or
+    // the number, and a run with no settings gains none.
+    void aFieldAndABareRunAreKeptByTheTextBox()
+    {
+        const QString number = QStringLiteral("<a:fld id=\"{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}\" type=\"slidenum\"><a:rPr lang=\"en-US\"/><a:t>7</a:t></a:fld>");
+        const QString unset = QStringLiteral("<a:fld id=\"{B6F15528-21DE-4FAA-801E-634DDDAF4B2C}\" type=\"datetime1\"><a:rPr lang=\"en-US\"/><a:t></a:t></a:fld>");
+        const QString first = QStringLiteral("<a:p><a:r><a:t>Page </a:t></a:r>") + number + QStringLiteral("<a:r><a:t> of many</a:t></a:r>") + unset + QStringLiteral("</a:p>");
+        const QString second = QStringLiteral("<a:p><a:r><a:t>one</a:t></a:r><a:br/><a:r><a:t>two</a:t></a:r></a:p>"), third = QStringLiteral("<a:p><a:r><a:t>last</a:t></a:r></a:p>");
+        const QByteArray book = shapeBookOf(first + second + third);
+        const auto fieldsIn = [](const QString &p) { return p.count(QStringLiteral("<a:fld ")); };
+        // another line is changed: the paragraphs with the fields and the line break are the ones of the file
+        QStringList after = paragraphsAfterEditing(book, [](CrunchWindow::ShapeTextChoices *x) {
+            QCOMPARE(x->text, QStringLiteral("Page 7 of many\none\ntwo\nlast"));
+            x->text = QStringLiteral("Page 7 of many\none\ntwo\nfinal");
+        });
+        QCOMPARE(after.size(), 3);
+        QCOMPARE(fieldsIn(after[0]), 2);
+        QCOMPARE(after[0].count(QStringLiteral("<a:rPr")), 2);   // (those of the fields)
+        QCOMPARE(after[1].count(QStringLiteral("<a:br")), 1);
+        QVERIFY2(!after[1].contains(QStringLiteral("<a:rPr")), qPrintable(after[1]));
+        QVERIFY2(after[2].contains(QStringLiteral("final")) && !after[2].contains(QStringLiteral("<a:rPr")), qPrintable(after[2]));
+        // the words round the field are changed: it is a field still, and so is the one that shows nothing yet
+        after = paragraphsAfterEditing(book, [](CrunchWindow::ShapeTextChoices *x) { x->text.replace(QStringLiteral("Page 7 of many"), QStringLiteral("Sheet 7 now of few")); });
+        QCOMPARE(fieldsIn(after.value(0)), 2);
+        QVERIFY2(after[0].indexOf(QStringLiteral("Sheet ")) < after[0].indexOf(QStringLiteral("slidenum")) && after[0].indexOf(QStringLiteral("slidenum")) < after[0].indexOf(QStringLiteral(" now of few")), qPrintable(after[0]));
+        QCOMPARE(after[0].count(QStringLiteral("<a:rPr")), 2);
+        // a line cut in two has the field once, and a field typed over is a field no more
+        after = paragraphsAfterEditing(book, [](CrunchWindow::ShapeTextChoices *x) { x->text.replace(QStringLiteral("Page 7 of many"), QStringLiteral("Page\n7 of many")); });
+        QCOMPARE(after.join(QString()).count(QStringLiteral("slidenum")), 1);
+        after = paragraphsAfterEditing(book, [](CrunchWindow::ShapeTextChoices *x) { x->text.replace(QLatin1Char('7'), QLatin1Char('8')); });
+        QCOMPARE(after.join(QString()).count(QStringLiteral("slidenum")), 0);
+        // a size that is picked is the field's too, and the field stays
+        after = paragraphsAfterEditing(book, [](CrunchWindow::ShapeTextChoices *x) { x->sizePoints = 20; });
+        QCOMPARE(fieldsIn(after.value(0)), 2);
+        QCOMPARE(after[0].count(QStringLiteral("sz=\"2000\"")), 4);
+    }
+
+    // OK with nothing changed changes nothing: no step of Undo, the workbook is not modified, and a shape that shows a cell goes on showing it.
+    void okWithNothingChangedInTheTextBoxChangesNothing()
+    {
+        EditWindow w;
+        w.win.w.resize(1100, 700);
+        QVERIFY(w.open(shapeBookOf(QStringLiteral("<a:p><a:r><a:t>1</a:t></a:r></a:p>"), true)) && w.settle());
+        w.win.w.objects()->layer()->select(liveId(w));
+        QVERIFY(w.settle());
+        int asked = 0;
+        w.win.w.setShapeTextAsker([&asked](CrunchWindow::ShapeTextChoices *) {
+            ++asked;
+            return true;
+        });
+        const int steps = w.win.w.session()->undoStack()->count();
+        w.win.w.act(QStringLiteral("object.editText"))->trigger();
+        QVERIFY(w.settle());
+        QCOMPARE(asked, 1);
+        QCOMPARE(w.win.w.session()->undoStack()->count(), steps);
+        QVERIFY(!w.win.w.isModified());
+    }
+
+    // The box itself, asked for when the shape is scrolled out of view: a space that does not break is one still after an edit of other words, and a field stays a field.
+    void theTextBoxKeepsASpaceThatDoesNotBreak()
+    {
+        const QChar hard(0x00A0);
+        EditWindow w;
+        w.win.w.resize(1100, 700);
+        QVERIFY(w.open(shapeBookOf(QStringLiteral("<a:p><a:r><a:rPr lang=\"en-US\" b=\"1\"/><a:t>10%1km</a:t></a:r><a:r><a:rPr lang=\"en-US\"/><a:t> away</a:t></a:r></a:p>").arg(hard))) && w.settle());
+        w.win.w.objects()->layer()->select(liveId(w));
+        QVERIFY(w.settle());
+        QScrollBar *bar = w.win.w.view()->verticalScrollBar();
+        bar->setValue(bar->maximum());
+        QVERIFY(w.settle());
+        bool seen = false;
+        QTimer answer;
+        answer.setInterval(10);
+        connect(&answer, &QTimer::timeout, &w.win.w, [&] {
+            auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            auto *edit = dialog ? dialog->findChild<QPlainTextEdit *>(QStringLiteral("shapeText")) : nullptr;
+            if (!edit) return;
+            answer.stop();
+            seen = true;
+            edit->moveCursor(QTextCursor::End);
+            edit->insertPlainText(QStringLiteral(" now"));
+            dialog->accept();
+        });
+        answer.start();
+        w.win.w.act(QStringLiteral("object.editText"))->trigger();
+        answer.stop();
+        QVERIFY2(seen, "the box was not shown");
+        QVERIFY(w.settle());
+        QSignalSpy saved(&w.win.w, &CrunchWindow::saved);
+        QVERIFY(w.win.w.save());
+        QVERIFY(savedOk(saved));
+        QCOMPARE(runsOf(w), QStringLiteral("10%1km[b] away now[]").arg(hard));
+    }
+
+    // What finding the same words costs is bounded for the edit, not for a line: ten lines that would each take a quarter of the limit take no more than the limit together, and what lies past it is one change,
+    // whose words at the two ends keep their looks. Lines that are not changed cost nothing.
+    void theWorkOfComparingWordsIsBoundedForTheWholeEdit()
+    {
+        const int words = 1000, lines = 10;
+        const auto lineOf = [&](const QString &middle) {
+            QStringList w;
+            for (int i = 0; i < words; ++i) w << middle + QString::number(i % 10);
+            return w.join(QLatin1Char(' '));
+        };
+        const QString run = QStringLiteral("<a:r><a:rPr lang=\"en-US\" b=\"1\"/><a:t>head</a:t></a:r><a:r><a:rPr lang=\"en-US\"/><a:t> %1 </a:t></a:r><a:r><a:rPr lang=\"en-US\" i=\"1\"/><a:t>tail</a:t></a:r>").arg(lineOf(QStringLiteral("a")));
+        QString paragraphs;
+        for (int i = 0; i < lines; ++i) paragraphs += QStringLiteral("<a:p>") + run + QStringLiteral("</a:p>");
+        const QByteArray book = shapeBookOf(paragraphs);
+        qint64 before = CrunchWindow::shapeTextPairsForTest();
+        QStringList after = paragraphsAfterEditing(book, [](CrunchWindow::ShapeTextChoices *x) { x->text += QStringLiteral(" more"); });
+        QCOMPARE(after.size(), lines);
+        QCOMPARE(CrunchWindow::shapeTextPairsForTest() - before, qint64(0));
+        before = CrunchWindow::shapeTextPairsForTest();
+        after = paragraphsAfterEditing(book, [&](CrunchWindow::ShapeTextChoices *x) { x->text.replace(lineOf(QStringLiteral("a")), lineOf(QStringLiteral("b"))); });
+        QCOMPARE(after.size(), lines);
+        const qint64 cost = CrunchWindow::shapeTextPairsForTest() - before;
+        QVERIFY2(cost > 0 && cost <= CrunchWindow::kShapeTextWordPairs, qPrintable(QString::number(cost)));
+        static const QRegularExpression head(QStringLiteral("<a:r><a:rPr[^>]* b=\"1\"[^>]*/><a:t[^>]*>head</a:t>")), tail(QStringLiteral("<a:r><a:rPr[^>]* i=\"1\"[^>]*/><a:t[^>]*>tail</a:t>"));
+        for (const QString &p : std::as_const(after)) QVERIFY2(p.contains(head) && p.contains(tail) && p.contains(QStringLiteral("b5 b6")), qPrintable(p.left(300)));
     }
 
     // The same edit typed in place, over the shape: the bold word is still the bold one.
