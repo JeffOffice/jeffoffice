@@ -552,6 +552,7 @@ void WrapObstacle::translate(double dx, double dy)
     poly.translate(dx, dy);
     shift += QPointF(dx, dy);
     wall.translate(dx, dy);
+    body.translate(dx, dy);
 }
 
 bool WrapObstacle::spans(double y0, double y1, double *left, double *right) const

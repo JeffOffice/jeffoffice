@@ -117,6 +117,7 @@ struct WrapObstacle {
     std::shared_ptr<const WrapRoom> room;
     QPointF shift;
     QPolygonF wall;
+    QRectF body;   // a rectangle's own object, without its wrap distances (empty: not known; the text engine then allows the object no reach into a line)
     WrapObstacle() = default;
     WrapObstacle(const QPolygonF &p) : poly(p) {}
     WrapObstacle(std::shared_ptr<const WrapRoom> r, const QPolygonF &w = QPolygonF()) : room(std::move(r)), wall(w) {}

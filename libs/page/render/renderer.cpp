@@ -442,7 +442,10 @@ QVector<WrapObstacle> Renderer::wrapObstacles(const Document &doc, const TextIte
             if (moved) ob.shift = QPointF(inv.dx(), inv.dy());
             out << ob;
         }
-        else out << inv.map(pagePath.toFillPolygon());
+        else {
+            out << inv.map(pagePath.toFillPolygon());
+            if (rectPath && w.mode == Wrap::Square && o->type() == ItemType::Text) out.last().body = inv.map(QPolygonF(o->bounds())).boundingRect();
+        }
     };
     for (int i = idx + 1; i < int(list->size()) && out.size() < kMaxWrapObstacles && candidates < kMaxWrapCandidates; ++i) consider((*list)[i]);
     return out;

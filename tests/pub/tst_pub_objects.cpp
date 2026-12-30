@@ -2352,6 +2352,45 @@ private Q_SLOTS:
         QVERIFY(pushed.first().rect.y() > touching + 1);
     }
 
+    // A box set under a text box and overlapping its last line by a fraction of a point (a design's two boxes overlap slightly) leaves the line where it
+    // is; compared by the number of lines the box shows. The wrap gap's reach into the line that is let go is up to 0.5 point; one more than that pushes the line out.
+    void aWrapGapThatBarelyReachesALineLeavesIt()
+    {
+        auto lines = [](double overlap) {
+            auto doc = Document::blank(QSizeF(612, 792));
+            auto make = [&](const QRectF &r, const QString &text, double size) {
+                auto t = std::make_shared<TextItem>();
+                t->rect = r;
+                t->insets = QMarginsF(2.85, 2.85, 2.85, 2.85);
+                t->storyId = doc->createStory(text);
+                QTextCursor c(doc->storyDoc(t->storyId));
+                c.select(QTextCursor::Document);
+                QTextCharFormat f;
+                f.setFontPointSize(size);
+                c.mergeCharFormat(f);
+                doc->pages[0]->items.push_back(t);
+                return t;
+            };
+            RenderOptions opt;
+            LayoutCache cache;
+            auto head = make(QRectF(72, 37, 468, 400), QStringLiteral("Line one\nLine two\nLine three"), 28);
+            const auto tall = cache.textFrame(*doc, *head, 1, opt).layout->lineInfo(0);
+            if (tall.size() != 3) return -1;
+            // the box is a few points higher than its three lines (as in the report), the other box's wrap gap (2.88 point) reaches `overlap` into the third
+            const double bottom3 = head->rect.top() + tall[2].rect.bottom();
+            head->rect.setHeight(tall[2].rect.bottom() + 2.85 + 9);
+            make(QRectF(30, bottom3 + 2.88 - overlap, 500, 100), QStringLiteral("Body"), 12);
+            LayoutCache fresh;
+            return int(fresh.textFrame(*doc, *head, 1, opt).layout->lineInfo(0).size());
+        };
+        QCOMPARE(lines(-1.0), 3);   // clear of the line
+        QCOMPARE(lines(0.43), 3);   // the reported case
+        QCOMPARE(lines(0.5), 3);   // the tolerance itself
+        QCOMPARE(lines(0.6), 2);
+        QVERIFY(lines(1.5) < 3);   // a real overlap still takes the line
+        QCOMPARE(lines(2.88 + 0.43), 2);   // the box itself reaching 0.43 point into the line takes it
+    }
+
     // A text box all of whose lines the objects in front push out is set as if nothing were in front: Publisher's pictures draw the text (a big word in
     // a box whose foot a frame is set over). A box with a line that fits above the object keeps the wrap, and a word processor's box is left as it was.
     void aBoxWhoseTextWrapPushedOutIsDrawn()
