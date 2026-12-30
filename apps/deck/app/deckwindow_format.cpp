@@ -228,7 +228,8 @@ void DeckWindow::fillTextFillMenu(QMenu *menu)
         changeLetters(tr("Text Fill"), [](QTextCharFormat &cf) { formatops::setTextFillNone(cf); }, [](Item &it) { it.fill = Fill(); });
     });
     menu->addAction(icon("palette"), tr("More Fill Colors…"), menu, [this] {
-        const QColor c = colorsDialog(this, Qt::black);
+        const QColor now = selectedTextFillColor();
+        const QColor c = colorsDialog(this, now.isValid() ? now : QColor(Qt::black));
         if (!c.isValid()) return;
         const ColorRef color = ColorRef::rgb(c);
         changeLetters(tr("Text Fill"), [color](QTextCharFormat &cf) { formatops::setTextFill(cf, color); }, [color](Item &it) { formatops::setSolid(it.fill, color); });
@@ -255,7 +256,8 @@ void DeckWindow::fillTextOutlineMenu(QMenu *menu)
         changeLetters(tr("Text Outline"), [](QTextCharFormat &cf) { formatops::setTextOutlineNone(cf); }, [](Item &it) { formatops::setOutlineNone(it.stroke); });
     });
     menu->addAction(icon("palette"), tr("More Outline Colors…"), menu, [this] {
-        const QColor c = colorsDialog(this, Qt::black);
+        const QColor now = selectedTextOutlineColor();
+        const QColor c = colorsDialog(this, now.isValid() ? now : QColor(Qt::black));
         if (!c.isValid()) return;
         const ColorRef color = ColorRef::rgb(c);
         changeLetters(tr("Text Outline"), [color](QTextCharFormat &cf) { formatops::setTextOutline(cf, color); }, [color](Item &it) { formatops::setOutlineColor(it.stroke, color); });
@@ -384,6 +386,27 @@ void DeckWindow::refreshShapeFormat()
 }
 
 // ---- the menus: each choice is the pane's own change, made through its session (one step that undoes)
+
+// The colors More Colors… opens at: the text's solid color (the first letter of the words being edited, else of the first box). Not valid when there is none to show
+// (nothing selected, no color, a gradient, or clear letters).
+QColor DeckWindow::selectedTextFillColor() const
+{
+    if (!lettersSelected()) return QColor();
+    const QTextCharFormat cf = m_ed->currentCharFormat();
+    if (!cf.stringProperty(tp::TextFill).isEmpty()) return QColor();   // (a gradient)
+    const ColorRef ref = formatops::textColorOf(cf, ColorRef());
+    const QColor c = ref.isNone() ? QColor() : ref.resolve(m_ed->doc()->colors);
+    return c.isValid() && c.alpha() > 0 ? c : QColor();
+}
+
+QColor DeckWindow::selectedTextOutlineColor() const
+{
+    if (!lettersSelected()) return QColor();
+    const QString ref = m_ed->currentCharFormat().stringProperty(tp::OutlineRef);
+    if (ref.isEmpty()) return QColor();
+    const ColorRef c = ColorRef::fromString(ref);
+    return c.isNone() ? QColor() : c.resolve(m_ed->doc()->colors);
+}
 
 void DeckWindow::fillShapeFillMenu(QMenu *menu)
 {

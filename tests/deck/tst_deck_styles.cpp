@@ -6,6 +6,7 @@
 #include "core/shapestyles.h"
 #include "core/themes.h"
 #include "render/shapes.h"
+#include "../withdialog.h"
 
 #include <QMenu>
 #include <QToolButton>
@@ -111,6 +112,17 @@ struct Rig {
                 for (auto *b : wa->defaultWidget()->findChildren<QToolButton *>(QStringLiteral("swatch")))
                     if (b->toolTip() == tip) return b;
         return nullptr;
+    }
+    // The hex the colors window shows when a menu's "More ... Colors" entry is used (the window is cancelled).
+    static QString moreColorsHex(QAction *more)
+    {
+        QString hex;
+        if (!more) return hex;
+        withDialog([more] { more->trigger(); }, QString(), [&hex](QDialog *dlg) {
+            for (auto *l : dlg->findChildren<QLineEdit *>())
+                if (l->maxLength() == 7) hex = l->text();
+        }, false);
+        return hex.toUpper();
     }
     // The format of the letter at a place in a story.
     QTextCharFormat letter(const QString &storyId, int at) const
@@ -639,6 +651,29 @@ private Q_SLOTS:
         QVERIFY2(styleProblem(childByTag(sp, "p:style")).isEmpty(), qPrintable(styleProblem(childByTag(sp, "p:style"))));
     }
 
+
+    // Text Fill and Text Outline: More Colors... opens at the color the selected text has (the first letter of the first box), and at black when that has no one color.
+    void textMenusOpenMoreColorsAtTheTextsColor()
+    {
+        Rig r;
+        const QString a = r.addShape(QStringLiteral("A"), QStringLiteral("Hello world"), QRectF(40, 40, 200, 80))->id;
+        {
+            QTextCursor c(r.ed()->doc()->storyDoc(r.shape(a)->storyId));
+            c.select(QTextCursor::Document);
+            QTextCharFormat cf;
+            formatops::setTextFill(cf, ColorRef::rgb(QColor(10, 120, 200)));
+            formatops::setTextOutline(cf, ColorRef::scheme(Accent2));
+            c.mergeCharFormat(cf);
+        }
+        r.ed()->select(QStringList{a});
+        QMenu *fill = r.menuOf("ribbon.textFill"), *outline = r.menuOf("ribbon.textOutline");
+        QVERIFY(fill && outline);
+        QCOMPARE(Rig::moreColorsHex(Rig::choose(fill, QStringLiteral("More Fill Colors…"))), QStringLiteral("#0A78C8"));
+        QCOMPARE(Rig::moreColorsHex(Rig::choose(outline, QStringLiteral("More Outline Colors…"))), r.ed()->doc()->colors.c[Accent2].name().toUpper());
+        // A gradient (or clear letters) is no one color: black, as before.
+        Rig::sub(fill, QStringLiteral("Gradient"), QStringLiteral("Linear Right"))->trigger();
+        QCOMPARE(Rig::moreColorsHex(Rig::choose(fill, QStringLiteral("More Fill Colors…"))), QStringLiteral("#000000"));
+    }
 
     // ---- Text Art Styles
 
