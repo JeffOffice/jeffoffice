@@ -526,6 +526,31 @@ private Q_SLOTS:
             }
         }
     }
+    // Pasted onto another slide, an object lands where it was copied; pasted onto the slide it came from (the original still there), it is moved aside so it does not hide it.
+    void aPasteOnAnotherSlideKeepsItsPlace()
+    {
+        ClipboardKept keep;
+        PaneGuard guard;
+        DeckWindow w;
+        w.show();
+        QVERIFY2(QTest::qWaitForWindowActive(&w), "the window did not show");
+        Editor *ed = w.editor();
+        auto shape = std::make_shared<ShapeItem>();
+        shape->rect = QRectF(144, 144, 100, 50);
+        const QString id = ed->addItem(shape);
+        ed->select(id);
+        ed->copy();
+        const size_t had = ed->surfaceItems().size();
+        w.act(QStringLiteral("edit.paste"))->trigger();
+        QCOMPARE(ed->surfaceItems().size(), had + 1);
+        QCOMPARE(ed->surfaceItems().back()->rect.topLeft(), QPointF(156, 156));
+        w.newSlide();
+        QCOMPARE(ed->currentPage(), 1);
+        const size_t other = ed->surfaceItems().size();
+        w.act(QStringLiteral("edit.paste"))->trigger();
+        QCOMPARE(ed->surfaceItems().size(), other + 1);
+        QCOMPARE(ed->surfaceItems().back()->rect.topLeft(), QPointF(144, 144));
+    }
 };
 
 JP_TEST_CLASS(DeckPasteThemeTests)
