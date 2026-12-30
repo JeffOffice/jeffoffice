@@ -675,6 +675,57 @@ private Q_SLOTS:
         QCOMPARE(Rig::moreColorsHex(Rig::choose(fill, QStringLiteral("More Fill Colors…"))), QStringLiteral("#000000"));
     }
 
+    // The ribbon's color buttons hold the last color chosen; their More Colors... still opens at the color of what is selected, and the button's own color stays as it was.
+    void ribbonColorButtonsOpenMoreColorsAtTheObjectsColor()
+    {
+        Rig r;
+        r.w.resize(1400, 900);
+        r.w.show();
+        r.w.ribbon()->buildAllTabs();
+        const QString a = r.addShape(QStringLiteral("A"), QStringLiteral("Hello world"), QRectF(40, 40, 200, 80))->id;
+        {
+            QTextCursor c(r.ed()->doc()->storyDoc(r.shape(a)->storyId));
+            c.select(QTextCursor::Document);
+            QTextCharFormat cf;
+            formatops::setTextFill(cf, ColorRef::rgb(QColor(10, 120, 200)));
+            c.mergeCharFormat(cf);
+        }
+        r.shape(a)->fill = Fill::solid(ColorRef::rgb(QColor(1, 2, 3)));
+        r.shape(a)->stroke = Stroke::line(ColorRef::rgb(QColor(4, 5, 6)), 2);
+        r.ed()->select(QStringList{a});
+        auto hexOf = [&](ColorButton *b) {
+            QString hex;
+            QTest::keyClick(b, Qt::Key_F4);
+            QPointer<ColorPopup> pop = b->findChild<ColorPopup *>();
+            if (!pop) return hex;
+            for (auto *p : pop->findChildren<QPushButton *>())
+                if (p->text().contains(QLatin1String("More Colors"))) {
+                    withDialog([p] { p->click(); }, QString(), [&hex](QDialog *dlg) {
+                        for (auto *l : dlg->findChildren<QLineEdit *>())
+                            if (l->maxLength() == 7) hex = l->text();
+                    }, false);
+                    break;
+                }
+            return hex.toUpper();
+        };
+        auto button = [&](const QString &tip) -> ColorButton * {
+            for (auto *b : r.w.ribbon()->findChildren<ColorButton *>())
+                if (b->toolTip().contains(tip)) return b;
+            return nullptr;
+        };
+        ColorButton *font = button(QStringLiteral("Font Color")), *fill = button(QStringLiteral("Shape Fill")), *line = button(QStringLiteral("Shape Outline"));
+        QVERIFY(font && fill && line);
+        QTRY_VERIFY(font->isEnabled() && fill->isEnabled() && line->isEnabled());   // (a selection turns them on)
+        const ColorRef fillHeld = fill->current();
+        QCOMPARE(hexOf(font), QStringLiteral("#0A78C8"));
+        QTRY_VERIFY(!font->findChild<ColorPopup *>());
+        QCOMPARE(hexOf(fill), QStringLiteral("#010203"));
+        QTRY_VERIFY(!fill->findChild<ColorPopup *>());
+        QCOMPARE(hexOf(line), QStringLiteral("#040506"));
+        QTRY_VERIFY(!line->findChild<ColorPopup *>());
+        QVERIFY(fill->current() == fillHeld);
+    }
+
     // ---- Text Art Styles
 
     // Text Fill, Text Outline, and Text Effects change all the text of the shapes selected (each choice one step): a color, a gradient, or none for

@@ -387,8 +387,24 @@ void DeckWindow::refreshShapeFormat()
 
 // ---- the menus: each choice is the pane's own change, made through its session (one step that undoes)
 
-// The colors More Colors… opens at: the text's solid color (the first letter of the words being edited, else of the first box). Not valid when there is none to show
-// (nothing selected, no color, a gradient, or clear letters).
+// The colors More Colors… opens at: the first selected object's solid fill or outline, and the text's solid color (the first letter of the words being edited, else of the first box).
+// Not valid when there is none to show (nothing selected, no color, a gradient, or clear letters).
+QColor DeckWindow::selectedFillColor() const
+{
+    const ColorScheme &scheme = m_ed->doc()->colors;
+    for (const Item *it : m_formatPane->session()->leaves())
+        if (formatops::takesFill(*it) && it->fill.type == Fill::Solid && !it->fill.color.isNone()) return it->fill.color.resolve(scheme);
+    return QColor();
+}
+
+QColor DeckWindow::selectedOutlineColor() const
+{
+    const ColorScheme &scheme = m_ed->doc()->colors;
+    for (const Item *it : m_formatPane->session()->leaves())
+        if (formatops::takesLine(*it) && !it->stroke.isNone() && !it->stroke.color.isNone()) return it->stroke.color.resolve(scheme);
+    return QColor();
+}
+
 QColor DeckWindow::selectedTextFillColor() const
 {
     if (!lettersSelected()) return QColor();
@@ -425,15 +441,9 @@ void DeckWindow::fillShapeFillMenu(QMenu *menu)
     }));
     menu->addAction(grid);
     menu->addAction(tr("No Fill"), menu, [fill] { fill(tr("Shape Fill"), [](Fill &f) { f = Fill(); }); });
-    menu->addAction(icon("palette"), tr("More Fill Colors…"), menu, [this, fill, scheme] {
-        // (opens at the color of the first object that has a solid fill)
-        QColor now = Qt::black;
-        for (const Item *it : m_formatPane->session()->leaves())
-            if (formatops::takesFill(*it) && it->fill.type == Fill::Solid && !it->fill.color.isNone()) {
-                now = it->fill.color.resolve(scheme);
-                break;
-            }
-        const QColor c = colorsDialog(this, now);
+    menu->addAction(icon("palette"), tr("More Fill Colors…"), menu, [this, fill] {
+        const QColor now = selectedFillColor();
+        const QColor c = colorsDialog(this, now.isValid() ? now : QColor(Qt::black));
         if (c.isValid()) fill(tr("Shape Fill"), [c](Fill &f) { formatops::setSolid(f, ColorRef::rgb(c)); });
     });
     menu->addSeparator();
@@ -462,15 +472,9 @@ void DeckWindow::fillShapeOutlineMenu(QMenu *menu)
     }));
     menu->addAction(grid);
     menu->addAction(tr("No Outline"), menu, [line] { line(tr("Shape Outline"), [](Stroke &st) { formatops::setOutlineNone(st); }); });
-    menu->addAction(icon("palette"), tr("More Outline Colors…"), menu, [this, line, scheme] {
-        // (opens at the color of the first object that has an outline)
-        QColor now = Qt::black;
-        for (const Item *it : m_formatPane->session()->leaves())
-            if (formatops::takesLine(*it) && !it->stroke.isNone() && !it->stroke.color.isNone()) {
-                now = it->stroke.color.resolve(scheme);
-                break;
-            }
-        const QColor c = colorsDialog(this, now);
+    menu->addAction(icon("palette"), tr("More Outline Colors…"), menu, [this, line] {
+        const QColor now = selectedOutlineColor();
+        const QColor c = colorsDialog(this, now.isValid() ? now : QColor(Qt::black));
         if (c.isValid()) line(tr("Shape Outline"), [c](Stroke &st) { formatops::setOutlineColor(st, ColorRef::rgb(c)); });
     });
     menu->addSeparator();

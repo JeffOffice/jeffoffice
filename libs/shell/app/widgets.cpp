@@ -432,7 +432,9 @@ void ColorButton::openPopup()
 {
     syncScheme();
     auto *pop = new ColorPopup(m_scheme, m_allowNone, m_noneLabel, this);
-    if (!m_mixed && !m_current.isNone()) pop->setStartColor(m_current.resolve(m_scheme));
+    const QColor fromSource = m_startSource ? m_startSource() : QColor();
+    if (fromSource.isValid()) pop->setStartColor(fromSource);
+    else if (!m_mixed && !m_current.isNone()) pop->setStartColor(m_current.resolve(m_scheme));
     if (!m_extra.isEmpty()) {
         for (QAction *a : m_extra) {
             auto *b = new QPushButton(a->icon(), a->text(), pop);
