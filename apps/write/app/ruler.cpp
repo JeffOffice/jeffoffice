@@ -174,7 +174,11 @@ void Ruler::mousePressEvent(QMouseEvent *e)
     m_state = read();
     int index = -1;
     const Marker m = markerAt(e->position(), &index);
-    if (m == Marker::None) return;
+    if (m == Marker::None) {
+        m_guidePending = true;   // (pulled down into the page it is a guide)
+        grabKeyboard();
+        return;
+    }
     if (m == Marker::TabKind) {
         // Left, center, right, and decimal, in turn.
         setTabKind(m_tabKind == QTextOption::LeftTab ? QTextOption::CenterTab : m_tabKind == QTextOption::CenterTab ? QTextOption::RightTab
@@ -205,6 +209,11 @@ void Ruler::mousePressEvent(QMouseEvent *e)
 // A drag that is over without a release (the button let go outside the window, the focus or the ruler lost, Esc) changes nothing.
 void Ruler::cancelDrag()
 {
+    if (m_guideOn || m_guidePending) {
+        if (m_guideOn) m_view->cancelGuideDrag();
+        m_guideOn = m_guidePending = false;
+        if (m_drag == Marker::None) releaseKeyboard();
+    }
     if (m_drag == Marker::None) return;
     m_drag = Marker::None;
     m_dragIndex = -1;
@@ -217,7 +226,7 @@ void Ruler::cancelDrag()
 
 void Ruler::keyPressEvent(QKeyEvent *e)
 {
-    if (e->key() == Qt::Key_Escape && m_drag != Marker::None) {
+    if (e->key() == Qt::Key_Escape && (m_drag != Marker::None || m_guideOn || m_guidePending)) {
         cancelDrag();
         e->accept();
         return;
@@ -237,8 +246,46 @@ void Ruler::hideEvent(QHideEvent *e)
     QWidget::hideEvent(e);
 }
 
+// A guide: a press that is on no marker, or on the blank of the ruler that would make a tab stop, and a pointer that comes down over the page. True where the move is the guide's.
+bool Ruler::guideMove(QMouseEvent *e)
+{
+    const bool fromBlank = m_drag == Marker::TabStop && m_dragIndex < 0;
+    if (!m_guideOn && !m_guidePending && !fromBlank) return false;
+    if (!(e->buttons() & Qt::LeftButton)) {
+        cancelDrag();
+        return true;
+    }
+    const QPoint at = m_view->viewport()->mapFromGlobal(e->globalPosition().toPoint());
+    if (!m_guideOn) {
+        if (at.y() < 0 || !m_view->beginGuideDrag(true)) return !fromBlank;
+        m_guideOn = true;
+        m_guidePending = false;
+        if (fromBlank) {   // (not a tab stop after all; the keyboard stays held for Esc)
+            m_drag = Marker::None;
+            m_dragIndex = -1;
+            m_dragMoved = false;
+            m_dragOut = false;
+        }
+    }
+    m_view->moveGuideDrag(at);
+    update();
+    return true;
+}
+
+void Ruler::guideEnd(QMouseEvent *e)
+{
+    if (m_guideOn) {
+        m_view->moveGuideDrag(m_view->viewport()->mapFromGlobal(e->globalPosition().toPoint()));
+        m_view->endGuideDrag();
+    }
+    m_guideOn = m_guidePending = false;
+    releaseKeyboard();
+    update();
+}
+
 void Ruler::mouseMoveEvent(QMouseEvent *e)
 {
+    if (guideMove(e)) return;
     if (m_drag != Marker::None && !(e->buttons() & Qt::LeftButton)) cancelDrag();
     if (m_drag == Marker::None) {
         // The shape of the pointer says what a press would do.
@@ -268,7 +315,10 @@ void Ruler::mouseMoveEvent(QMouseEvent *e)
 
 void Ruler::mouseReleaseEvent(QMouseEvent *e)
 {
-    Q_UNUSED(e);
+    if (m_guideOn || m_guidePending) {
+        guideEnd(e);
+        return;
+    }
     if (m_drag == Marker::None) return;
     if (m_dragMoved || m_dragOut) {
         const UntrackedGesture untrackedNote(m_view->document());
@@ -624,7 +674,12 @@ void VerticalRuler::mousePressEvent(QMouseEvent *e)
     if (e->button() != Qt::LeftButton) return;
     int page = -1;
     const Marker m = markerAt(e->position(), &page);
-    if (m == Marker::None || page < 0 || m_view->partsOpen() || m_view->editsBlockedAtSelection()) return;
+    if (m == Marker::None) {
+        m_guidePending = true;   // (pulled right into the page it is a guide)
+        grabKeyboard();
+        return;
+    }
+    if (page < 0 || m_view->partsOpen() || m_view->editsBlockedAtSelection()) return;
     m_values = read(page);
     if (!m_values.valid) return;
     m_drag = m;
@@ -638,6 +693,21 @@ void VerticalRuler::mousePressEvent(QMouseEvent *e)
 
 void VerticalRuler::mouseMoveEvent(QMouseEvent *e)
 {
+    if (m_guideOn || m_guidePending) {
+        if (!(e->buttons() & Qt::LeftButton)) {
+            cancelDrag();
+            return;
+        }
+        const QPoint at = m_view->viewport()->mapFromGlobal(e->globalPosition().toPoint());
+        if (!m_guideOn) {
+            if (at.x() < 0 || !m_view->beginGuideDrag(false)) return;
+            m_guideOn = true;
+            m_guidePending = false;
+        }
+        m_view->moveGuideDrag(at);
+        update();
+        return;
+    }
     if (m_drag != Marker::None && !(e->buttons() & Qt::LeftButton)) cancelDrag();
     if (m_drag == Marker::None) {
         // The shape of the pointer says what a press would do.
@@ -656,8 +726,23 @@ void VerticalRuler::mouseMoveEvent(QMouseEvent *e)
     update();
 }
 
-void VerticalRuler::mouseReleaseEvent(QMouseEvent *)
+void VerticalRuler::guideEnd(QMouseEvent *e)
 {
+    if (m_guideOn) {
+        m_view->moveGuideDrag(m_view->viewport()->mapFromGlobal(e->globalPosition().toPoint()));
+        m_view->endGuideDrag();
+    }
+    m_guideOn = m_guidePending = false;
+    releaseKeyboard();
+    update();
+}
+
+void VerticalRuler::mouseReleaseEvent(QMouseEvent *e)
+{
+    if (m_guideOn || m_guidePending) {
+        guideEnd(e);
+        return;
+    }
     if (m_drag == Marker::None) return;
     if (m_dragMoved) {
         const UntrackedGesture untrackedNote(m_view->document());
@@ -691,6 +776,12 @@ void VerticalRuler::commit()
 // A drag that is over without a release (the button let go outside the window, the focus or the ruler lost, Esc) changes nothing.
 void VerticalRuler::cancelDrag()
 {
+    if (m_guideOn || m_guidePending) {
+        if (m_guideOn) m_view->cancelGuideDrag();
+        m_guideOn = m_guidePending = false;
+        releaseKeyboard();
+        update();
+    }
     if (m_drag == Marker::None) return;
     m_drag = Marker::None;
     m_dragPage = -1;
@@ -702,7 +793,7 @@ void VerticalRuler::cancelDrag()
 
 void VerticalRuler::keyPressEvent(QKeyEvent *e)
 {
-    if (e->key() == Qt::Key_Escape && m_drag != Marker::None) {
+    if (e->key() == Qt::Key_Escape && (m_drag != Marker::None || m_guideOn || m_guidePending)) {
         cancelDrag();
         e->accept();
         return;

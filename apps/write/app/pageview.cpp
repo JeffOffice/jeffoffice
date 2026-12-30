@@ -145,6 +145,8 @@ PageView::~PageView()
 
 void PageView::setDocument(WriteDoc *doc)
 {
+    cancelGuideDrag();
+    m_guides = RulerGuides();   // (the guides are the open document's, for as long as it is open)
     m_more.clear();   // (the ranges are cursors of the story that goes)
     m_multiHold = m_multiStashed = false;
     setSelectObjectsMode(false);
@@ -876,6 +878,7 @@ void PageView::paintEvent(QPaintEvent *e)
         p.drawRect(dev.adjusted(0.5, 0.5, -0.5, -0.5));
     }
     paintPictureHandles(p);
+    paintGuides(p);
     paintSnapLines(p);
     if (m_columnDrag.active && m_columnDrag.page >= 0 && m_columnDrag.page < m_rects.size()) {
         // The line where the border would be.
@@ -2560,8 +2563,12 @@ SnapTargets PageView::snapTargetsOnPage(int page, const QVector<int> &except, co
     SnapTargets t;
     const auto r = rendered(page);
     if (!r || !r->page || !m_doc) return t;
-    addPageTargets(t, r->page->size, r->page->doc->setup.margins);
+    if (!m_draft && !m_web) {
+        t.xs << m_guides.v;
+        t.ys << m_guides.h;
+    }
     if (!m_snap.snapObjects) return t;
+    addPageTargets(t, r->page->size, r->page->doc->setup.margins);
     QStringList skip;
     for (const int position : except) {
         const int id = charFormatAt(commandStory(), position).intProperty(flow::fp::AnchorId);
@@ -2589,7 +2596,7 @@ SnapTargets PageView::snapTargetsOnPage(int page, const QVector<int> &except, co
 void PageView::snapDragBox(PictureDrag &d, QRectF *r, bool carried, bool left, bool right, bool top, bool bottom, Qt::KeyboardModifiers modifiers)
 {
     d.lines.clear();
-    if (!m_snap.snapping() || (modifiers & Qt::AltModifier) || !d.floating || m_pictureDragPage < 0 || m_pictureDragPage >= m_rects.size()) return;
+    if ((!m_snap.snapping() && m_guides.h.isEmpty() && m_guides.v.isEmpty()) || (modifiers & Qt::AltModifier) || !d.floating || m_pictureDragPage < 0 || m_pictureDragPage >= m_rects.size()) return;
     if (!carried && d.info.rotation != 0) return;   // (the sides of a turned object are not the box's)
     const double s = scale();
     const QRectF pr = m_rects[m_pictureDragPage].translated(-d.scrollAtStart.x(), -d.scrollAtStart.y());
@@ -2610,7 +2617,7 @@ void PageView::snapDragBox(PictureDrag &d, QRectF *r, bool carried, bool left, b
         turn.translate(-center.x(), -center.y());
         bounds = turn.mapRect(onPage);
     }
-    const SnapTargets *targets = m_snap.snapObjects ? &d.targets : nullptr;
+    const SnapTargets *targets = m_snap.snapObjects || !d.targets.xs.isEmpty() || !d.targets.ys.isEmpty() ? &d.targets : nullptr;
     const double within = kSnapPixels / s, grid = m_snap.snapGrid ? m_snap.spacing : 0;
     const SnapResult out = carried ? snapMovedBox(bounds, targets, grid, within) : snapSizedBox(bounds, left, right, top, bottom, targets, grid, within, kLeastPictureSize);
     if (carried) {

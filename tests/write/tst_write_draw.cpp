@@ -45,6 +45,7 @@
 #include <QSvgRenderer>
 #include "app/onlinepictures.h"
 #include "app/pageview.h"
+#include "app/ruler.h"
 #include "app/shapetextedit.h"
 #include "core/textboxops.h"
 #include <QCheckBox>
@@ -1608,6 +1609,37 @@ struct SnapPage {
     double pixels() const { return 96.0 / 72.0 * view->zoom(); }
 };
 
+// ---- guides pulled out of the rulers: the rulers' own widgets get the mouse's events
+// A place of the view's window, as the ruler's widget has it.
+QPoint inRuler(QWidget *ruler, PageView &view, const QPoint &viewPlace) { return ruler->mapFromGlobal(view.viewport()->mapToGlobal(viewPlace)); }
+
+// Press at `from` (the ruler's own place), move to `to` (a place of the view's window) in steps, and release there.
+void dragFromRuler(QWidget *ruler, PageView &view, const QPoint &from, const QPoint &to, bool release = true)
+{
+    QTest::mousePress(ruler, Qt::LeftButton, Qt::NoModifier, from);
+    const QPoint end = inRuler(ruler, view, to);
+    for (int i = 1; i <= 4; ++i) QTest::mouseMove(ruler, from + (end - from) * i / 4);
+    if (release) QTest::mouseRelease(ruler, Qt::LeftButton, Qt::NoModifier, end);
+}
+
+// A horizontal guide pulled to `y` points of page 0 from the horizontal ruler (the press is on its blank, a third of the page's width in); false where it was not made.
+bool pullHorizontalGuide(SnapPage &page, double y)
+{
+    Ruler *ruler = page.win.w.ruler();
+    const int before = page.view->guideCount();
+    dragFromRuler(ruler, *page.view, inRuler(ruler, *page.view, QPoint(viewAt(*page.view, 0, 300, 0).x(), 0)) + QPoint(0, 13 - inRuler(ruler, *page.view, QPoint(0, 0)).y()), viewAt(*page.view, 0, 300, y));
+    return page.view->guideCount() == before + 1;
+}
+
+VerticalRuler *verticalRulerOf(SnapPage &page)
+{
+    page.win.w.act(QStringLiteral("view.verticalRuler"))->setChecked(true);
+    page.win.w.act(QStringLiteral("view.verticalRuler"))->trigger();
+    auto *v = page.win.w.findChild<VerticalRuler *>(QStringLiteral("verticalRuler"));
+    if (v && !v->isVisible()) page.win.w.act(QStringLiteral("view.verticalRuler"))->trigger();
+    return v;
+}
+
 // ---- Merge Shapes: documents built in code
 namespace {
 
@@ -2964,6 +2996,139 @@ private Q_SLOTS:
                 page.carry(1, 30, 0);
                 QVERIFY2(page.box(1).left() > before.left() && page.win.w.document()->lastStepSerial() != serial, qPrintable(why));
             }
+    }
+
+    // ---- guides pulled out of the rulers
+
+    // A press on the horizontal ruler and a drag down into the page makes a horizontal guide at that place of the page, and no tab stop and no step of Undo.
+    void pullingFromTheHorizontalRulerMakesAGuideAtThatPlace()
+    {
+        SnapPage page({});
+        QTRY_VERIFY(page.win.w.ruler()->isVisible() && page.win.w.ruler()->shows());
+        const quint64 serial = page.win.w.document()->lastStepSerial();
+        const int tabs = page.win.w.ruler()->tabStops().size();
+        QVERIFY(pullHorizontalGuide(page, 200));
+        QCOMPARE(page.view->pageGuides().h.size(), 1);
+        QVERIFY(page.view->pageGuides().v.isEmpty());
+        QVERIFY(std::abs(page.view->pageGuides().h[0] - 200) <= 1.0 / page.pixels());
+        QCOMPARE(page.win.w.ruler()->tabStops().size(), tabs);
+        QCOMPARE(page.win.w.document()->lastStepSerial(), serial);
+        // (a plain click on the blank of the ruler is still a tab stop, and makes no guide)
+        Ruler *ruler = page.win.w.ruler();
+        const QPoint blank = inRuler(ruler, *page.view, QPoint(viewAt(*page.view, 0, 300, 0).x(), 0)) + QPoint(0, 13 - inRuler(ruler, *page.view, QPoint(0, 0)).y());
+        QTest::mouseClick(ruler, Qt::LeftButton, Qt::NoModifier, blank);
+        QCOMPARE(page.view->guideCount(), 1);
+        QCOMPARE(page.win.w.ruler()->tabStops().size(), tabs + 1);
+    }
+
+    // The vertical ruler makes a vertical guide, measured from the page's left edge.
+    void pullingFromTheVerticalRulerMakesAVerticalGuide()
+    {
+        SnapPage page({});
+        VerticalRuler *vertical = verticalRulerOf(page);
+        QVERIFY(vertical);
+        QTRY_VERIFY(vertical->isVisible());
+        const QPoint from = inRuler(vertical, *page.view, viewAt(*page.view, 0, 0, 400) - QPoint(page.view->pageRect(0).left(), 0) + QPoint(-4, 0));
+        dragFromRuler(vertical, *page.view, QPoint(VerticalRuler::kWidth / 2, from.y()), viewAt(*page.view, 0, 250, 400));
+        QCOMPARE(page.view->pageGuides().v.size(), 1);
+        QVERIFY(page.view->pageGuides().h.isEmpty());
+        QVERIFY(std::abs(page.view->pageGuides().v[0] - 250) <= 1.0 / page.pixels());
+    }
+
+    // An object carried near a guide goes to it; with Alt it stays where the pointer put it. The grid and the alignment guides are off.
+    void anObjectSnapsToAGuideAndAltKeepsItFree()
+    {
+        SnapPage page({QRectF(300, 200, 40, 40)});
+        QVERIFY(!page.view->objectSnap().snapping());
+        QVERIFY(pullHorizontalGuide(page, 100));
+        const double guide = page.view->pageGuides().h[0];
+        const int up = qRound((guide - 200) * page.pixels()) + 3;
+        page.carry(0, 0, up);
+        QVERIFY(std::abs(page.box(0).top() - guide) < 0.01);
+        QVERIFY(setPicturePlace(*page.win.w.document(), 0, 300, 200));
+        page.view->refresh();
+        page.carry(0, 0, up, Qt::AltModifier);
+        QVERIFY(std::abs(page.box(0).top() - guide) > 0.5 && std::abs(page.box(0).top() - guide) < 6);
+        // (a size also goes to it: the bottom edge, pulled to within a few pixels of a guide)
+        QVERIFY(setPicturePlace(*page.win.w.document(), 0, 300, 200));
+        page.view->refresh();
+        QVERIFY(pullHorizontalGuide(page, 300));
+        page.view->selectPicture(0);
+        const QPoint from = viewAt(*page.view, 0, 340, 240), to = from + QPoint(0, qRound(60 * page.pixels()) - 3);
+        sendMouse(*page.view, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::NoModifier);
+        for (int i = 1; i <= 4; ++i) sendMouse(*page.view, QEvent::MouseMove, from + (to - from) * i / 4, Qt::LeftButton, Qt::NoModifier);
+        sendMouse(*page.view, QEvent::MouseButtonRelease, to, Qt::NoButton, Qt::NoModifier);
+        QVERIFY(std::abs(page.box(0).top() + page.box(0).height() - page.view->pageGuides().h[1]) < 0.01);
+    }
+
+    // A guide is on every page: the targets of page 2 hold it, and an object of page 2 snaps to it.
+    void theSameGuideSnapsOnThePageAfter()
+    {
+        SnapPage page({}, -1, "<w:p><w:r><w:t>one</w:t></w:r></w:p><w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>two</w:t></w:r></w:p>");
+        WriteDoc *doc = page.win.w.document();
+        const int at = doc->story()->findBlockByNumber(2).position();
+        QTextCursor c(doc->story());
+        c.setPosition(at);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(40, 40)), PictureResult::Ok);
+        QVERIFY(setPicturePlace(*doc, at, 300, 200));
+        page.view->paginateAll();
+        page.view->refresh();
+        page.view->goToPage(0);
+        QVERIFY(pullHorizontalGuide(page, 100));
+        const double guide = page.view->pageGuides().h[0];
+        QVERIFY(page.view->snapTargetsForTest(0, {}).ys.contains(guide));
+        QVERIFY(page.view->snapTargetsForTest(1, {}).ys.contains(guide));
+        page.view->goToPage(1);
+        page.view->selectPicture(at);
+        QTRY_VERIFY(!page.view->pageRect(1).isNull());
+        const PictureInfo info = pictureAt(*doc, doc->story(), at);
+        const QPoint from = viewAt(*page.view, 1, info.left + 20, info.top + 20), to = from + QPoint(0, qRound((guide - info.top) * page.pixels()) + 3);
+        Drag d;
+        d.run(*page.view, from, to);
+        QVERIFY(std::abs(pictureAt(*doc, doc->story(), at).top - guide) < 0.01);
+    }
+
+    // A guide taken up in the page moves with the pointer; let go back on its ruler it is gone; one pulled out and put back on the ruler is never made. Esc leaves things as they were.
+    void draggingAGuideMovesItAndPuttingItBackOnItsRulerRemovesIt()
+    {
+        SnapPage page({});
+        QVERIFY(pullHorizontalGuide(page, 200));
+        const QPoint on = viewAt(*page.view, 0, 300, page.view->pageGuides().h[0]);
+        Drag d;
+        d.run(*page.view, on, viewAt(*page.view, 0, 300, 260));
+        QCOMPARE(page.view->pageGuides().h.size(), 1);
+        QVERIFY(std::abs(page.view->pageGuides().h[0] - 260) <= 1.0 / page.pixels());
+        // Esc
+        const QPoint at = viewAt(*page.view, 0, 300, page.view->pageGuides().h[0]);
+        sendMouse(*page.view, QEvent::MouseButtonPress, at, Qt::LeftButton, Qt::NoModifier);
+        sendMouse(*page.view, QEvent::MouseMove, at + QPoint(0, 30), Qt::LeftButton, Qt::NoModifier);
+        QVERIFY(page.view->guideDragging());
+        QTest::keyClick(page.view, Qt::Key_Escape);
+        QVERIFY(!page.view->guideDragging());
+        QVERIFY(std::abs(page.view->pageGuides().h[0] - 260) <= 1.0 / page.pixels());
+        // back onto the ruler (above the view's window)
+        d.run(*page.view, at, QPoint(at.x(), -8));
+        QVERIFY(page.view->pageGuides().h.isEmpty());
+        // a new one let go on the ruler
+        Ruler *ruler = page.win.w.ruler();
+        const QPoint blank = inRuler(ruler, *page.view, QPoint(viewAt(*page.view, 0, 300, 0).x(), 0)) + QPoint(0, 13 - inRuler(ruler, *page.view, QPoint(0, 0)).y());
+        dragFromRuler(ruler, *page.view, blank, viewAt(*page.view, 0, 300, 150), false);
+        QVERIFY(page.view->guideDragging());
+        QTest::mouseMove(ruler, blank);
+        QTest::mouseRelease(ruler, Qt::LeftButton, Qt::NoModifier, blank);
+        QVERIFY(page.view->pageGuides().h.isEmpty() && page.view->pageGuides().v.isEmpty());
+        QVERIFY(!page.view->guideDragging());
+    }
+
+    // No more than 100 guides: the next pull makes none.
+    void noMoreThanOneHundredGuidesAreMade()
+    {
+        SnapPage page({});
+        for (int i = 0; i < PageView::kMostGuides; ++i) QVERIFY(pullHorizontalGuide(page, 10 + i * 7));
+        QCOMPARE(page.view->guideCount(), PageView::kMostGuides);
+        QVERIFY(!pullHorizontalGuide(page, 11 + 3));
+        QCOMPARE(page.view->guideCount(), PageView::kMostGuides);
+        QVERIFY(!page.view->guideDragging());
     }
 
     // What is printed or made into a PDF, or drawn as a page image, is the same with the grid and the guides on or off, and while a drag shows lines.

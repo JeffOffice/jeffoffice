@@ -1367,6 +1367,11 @@ void PageView::keyPressEvent(QKeyEvent *e)
         e->ignore();
         return;
     }
+    if (e->key() == Qt::Key_Escape && m_guideDrag.active) {
+        cancelGuideDrag();
+        e->accept();
+        return;
+    }
     // The menu of the picked picture, shape, or text box from the keyboard, where it is. (The platforms that send the Menu key on as a request of their own send it after this, and the window ignores
     // a request while its menu is open.)
     if ((e->key() == Qt::Key_Menu || (e->key() == Qt::Key_F10 && e->modifiers() == Qt::ShiftModifier)) && selectedPictureForCommands() >= 0 && !m_shapeEditor) {
@@ -1608,6 +1613,16 @@ void PageView::mousePressEvent(QMouseEvent *e)
 {
     if (!m_doc) return;
     setFocus(Qt::MouseFocusReason);
+    if (e->button() == Qt::LeftButton && !m_guideDrag.active) {
+        // A press on a guide takes it up (back on its ruler it is let go).
+        bool horizontal = true;
+        const int guide = guideAt(e->position().toPoint(), &horizontal);
+        if (guide >= 0 && beginGuideDrag(horizontal, guide)) {
+            m_guideDrag.byView = true;
+            e->accept();
+            return;
+        }
+    }
     m_movedFrom = -1;   // (a click has no way it went)
     m_nudgeSession = 0;
     if (m_extend && e->button() == Qt::LeftButton && !(e->modifiers() & Qt::ShiftModifier)) {
@@ -1834,6 +1849,10 @@ QPair<int, int> PageView::grownSelection(int a, int b) const
 
 void PageView::mouseMoveEvent(QMouseEvent *e)
 {
+    if (m_guideDrag.active && m_guideDrag.byView) {
+        moveGuideDrag(e->position().toPoint());
+        return;
+    }
     if (m_marquee.active) {
         m_marquee.to = e->position().toPoint();
         viewport()->update();
@@ -2066,6 +2085,11 @@ void PageView::finishTableTool(const QPoint &viewportPos)
 
 void PageView::mouseReleaseEvent(QMouseEvent *e)
 {
+    if (m_guideDrag.active && m_guideDrag.byView) {
+        moveGuideDrag(e->position().toPoint());
+        endGuideDrag();
+        return;
+    }
     if (m_marquee.active) {
         m_marquee.to = e->position().toPoint();
         finishMarquee();

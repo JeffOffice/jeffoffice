@@ -16,6 +16,7 @@ namespace jp { class ShapeTextEdit; }
 #include "core/autoops.h"
 #include "core/snapguides.h"
 #include "core/contentcontrolops.h"
+#include "core/document.h"
 #include "core/editops.h"
 #include "core/formfieldops.h"
 #include "core/permranges.h"
@@ -239,6 +240,19 @@ public:
     int snapGathersForTest() const { return m_snapGathers; }
     int snapStepsForTest() const { return m_snapSteps; }
     int snapLineCountForTest() const { return m_pictureDrag.lines.size(); }
+    // Guides the person pulls out of the rulers (Print Layout): a thin line across every page at a place measured from the page's top-left, `h` for the horizontal lines (from the top), `v` for
+    // the vertical ones (from the left), in points. Objects dragged or sized by the mouse snap to them (Alt keeps a drag free). They belong to this window's document for as long as it is
+    // open: no file format keeps them, they are not printed or exported, and Undo does not take them back.
+    static constexpr int kMostGuides = 100;
+    const RulerGuides &pageGuides() const { return m_guides; }
+    int guideCount() const { return int(m_guides.h.size() + m_guides.v.size()); }
+    // A drag of a guide begins (a new one from a ruler, or the existing one at `index` of the list of its direction); false where none can (not the print layout, or the limit is reached).
+    bool beginGuideDrag(bool horizontal, int index = -1);
+    // The pointer is at this place of the view's window: left of or above the window means the guide is back on its ruler, and is let go of at the release.
+    void moveGuideDrag(const QPoint &at);
+    void endGuideDrag();
+    void cancelGuideDrag();
+    bool guideDragging() const { return m_guideDrag.active; }
     SnapTargets snapTargetsForTest(int page, const QVector<int> &except, const QRectF &near = QRectF()) { return snapTargetsOnPage(page, except, near); }
     bool showGridlines() const { return m_gridlines; }
     // Spelling as you type: misspelled words get a red wave on the screen. The checking is the document's own, found a paragraph at a time for the pages in view.
@@ -1060,6 +1074,16 @@ private:
     void snapDragBox(PictureDrag &d, QRectF *r, bool carried, bool left, bool right, bool top, bool bottom, Qt::KeyboardModifiers modifiers);
     void paintDrawingGrid(QPainter &p, int page);
     void paintSnapLines(QPainter &p);
+    void paintGuides(QPainter &p);
+    // The guide under a point of the window (the index in the list of its direction), -1 for none.
+    int guideAt(const QPoint &at, bool *horizontal) const;
+    int guidePageAt(const QPoint &at) const;
+    RulerGuides m_guides;
+    struct GuideDrag {
+        bool active = false, horizontal = true, onRuler = false, byView = false;
+        int index = -1;
+        double value = 0;
+    } m_guideDrag;
     // After a drag or a resize: every connector glued to the objects moved runs between its sites again (one step with the change).
     void rerouteGluedConnectors(const QVector<std::pair<int, QRectF>> &moved);
     int m_linkFrom = -1;          // the text box a Create Link waits for the next box of (its place in the text), or -1

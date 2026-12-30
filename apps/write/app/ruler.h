@@ -81,6 +81,10 @@ private:
     double m_dragFrom = 0, m_dragValue = 0;
     bool m_dragMoved = false;
     bool m_dragOut = false;
+    // A guide pulled out of the ruler into the page: the press waits (pending) until the pointer is over the page, then the view carries the guide.
+    bool m_guidePending = false, m_guideOn = false;
+    bool guideMove(QMouseEvent *e);
+    void guideEnd(QMouseEvent *e);
 };
 
 // The vertical ruler, left of the pages (View > Vertical Ruler): for each page on show, its top and bottom margins in gray and the text area in white, marked from the top of the text
@@ -137,6 +141,8 @@ private:
     double m_dragFrom = 0, m_dragValue = 0;
     bool m_dragMoved = false;
     Values m_values;   // read when the press was
+    bool m_guidePending = false, m_guideOn = false;   // (a guide pulled out of this ruler: see Ruler)
+    void guideEnd(QMouseEvent *e);
 };
 
 } // namespace jp::write
