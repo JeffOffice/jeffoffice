@@ -224,7 +224,7 @@ WriteWindow::~WriteWindow()
 
 QAction *WriteWindow::mk(const QString &id, const QString &text, const QString &iconName, const QKeySequence &key, const std::function<void()> &fn, bool checkable)
 {
-    auto *a = new QAction(text, this);
+    auto *a = new QAction(jp::menuText(text), this);
     a->setObjectName(id);
     if (!iconName.isEmpty()) a->setIcon(icon(iconName));
     if (!key.isEmpty()) {

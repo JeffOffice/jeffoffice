@@ -429,8 +429,7 @@ void WriteWindow::refreshPictureUi()
         if (off || noHandles) {
             a->setEnabled(false);
             if (!a->property("tipBeforeSidePicture").isValid()) a->setProperty("tipBeforeSidePicture", a->toolTip());
-            QString name = a->text();
-            name.remove(QLatin1Char('&'));
+            QString name = jp::withoutMnemonic(a->text());
             if (name.endsWith(QChar(0x2026))) name.chop(1);
             a->setToolTip(jp::plainToolTip(noHandles ? tr("Crop with handles is off for a picture that is set at a place in a header or footer. Use Crop by Percent.")
                                                      : tr("%1 is off for a picture in a header or footer, because it stays in line with the words there.").arg(name)));

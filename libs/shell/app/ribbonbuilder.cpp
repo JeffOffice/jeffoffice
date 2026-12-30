@@ -181,14 +181,14 @@ private:
             problem(QStringLiteral("unknown icon \"%1\"").arg(iconName));
         if (QAction *a = m_inline.value(id)) {
             // A template repeats its definitions; any other disagreement is a typo.
-            if (a->text() != tr(text)) problem(QStringLiteral("command \"%1\" is defined twice with different text").arg(id));
+            if (a->text() != jp::menuText(tr(text))) problem(QStringLiteral("command \"%1\" is defined twice with different text").arg(id));
             return a;
         }
         if (m_p.action && m_p.action(id)) {
             problem(QStringLiteral("command \"%1\" is already a command; refer to it by id").arg(id));
             return nullptr;
         }
-        auto *a = new QAction(tr(text), m_owner);
+        auto *a = new QAction(jp::menuText(tr(text)), m_owner);
         if (!iconName.isEmpty()) a->setIcon(icon(iconName));
         a->setObjectName(id);   // the command's id, as for every other command
         // (a ribbon-only command goes through the same first step as every other command, even one that does nothing but open a menu)

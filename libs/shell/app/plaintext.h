@@ -45,6 +45,32 @@ inline QString withoutMnemonic(const QString &text)
     return out;
 }
 
+// A command's text as the action holds it, so that a menu draws and names it as it reads: Qt takes out every single "&" of an action's text, so an "&" that is the sign itself ("Reset Picture & Size", an
+// "&" before a space or at the end) is written "&&" (Qt draws that as one "&"). A shortcut mark ("&File") and an "&&" already there are kept. Every reader of the text takes it back out with
+// withoutMnemonic (which reads "&&" as "&") or, to find the text a translation was made from, with fromMenuText.
+inline QString menuText(const QString &text)
+{
+    QString out;
+    out.reserve(text.size() + 2);
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        out += text[i];
+        if (text[i] != QLatin1Char('&')) continue;
+        if (i + 1 < text.size() && text[i + 1] == QLatin1Char('&')) {
+            out += text[++i];
+        } else if (i + 1 >= text.size() || text[i + 1].isSpace()) {
+            out += QLatin1Char('&');
+        }
+    }
+    return out;
+}
+
+// The text as it was before menuText, for a lookup of what a translation was made from (each "&&" is one "&"; the same where it was typed that way).
+inline QString fromMenuText(const QString &text)
+{
+    QString out = text;
+    return out.replace(QLatin1String("&&"), QLatin1String("&"));
+}
+
 // What a screen reader says for a box that a label stands for: the label's text without the shortcut mark and the colon, so that a box that is named from a label already shown in
 // the dialog adds no new string.
 inline QString fieldName(QString label)

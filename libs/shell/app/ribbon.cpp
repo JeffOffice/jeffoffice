@@ -55,12 +55,25 @@ int ribbonRowHeight(const QFontMetrics &fm) { return std::max(kMinRowHeight, fm.
 
 // The words a ribbon button shows and says: its command's text with the shortcut mark taken out and a lone "&" ("Header & Footer") kept. A button takes the command's icon text, which Qt
 // makes by taking out every "&", so "Header & Footer" reaches it as "Header  Footer"; a command given an icon text of its own is read by that.
+// What Qt makes of a command's text for an icon text or a tip: with every "&" taken out (a lone one: "Header  Footer"), or, as Qt does it, each "&" that is not itself taken out kept (the first of "&&").
+static QStringList qtReadsOf(const QString &text)
+{
+    QString all = text, qt = text;
+    all.remove(QLatin1Char('&'));
+    for (qsizetype i = 0; i < qt.size(); ++i)
+        if (qt[i] == QLatin1Char('&')) qt.remove(i, 1);
+    QStringList out;
+    for (QString s : {all, qt}) {
+        s.remove(QStringLiteral("...")).remove(QChar(0x2026));
+        if (!out.contains(s.trimmed())) out << s.trimmed();
+    }
+    return out;
+}
+
 QString ribbonShownText(const QToolButton *b)
 {
     if (const QAction *a = b->defaultAction()) {
-        QString qtReads = a->text();
-        qtReads.remove(QLatin1Char('&')).remove(QStringLiteral("...")).remove(QChar(0x2026));
-        if (a->iconText() == qtReads.trimmed()) return withoutMnemonic(a->text()).remove(QStringLiteral("...")).remove(QChar(0x2026)).trimmed();
+        if (qtReadsOf(a->text()).contains(a->iconText())) return withoutMnemonic(a->text()).remove(QStringLiteral("...")).remove(QChar(0x2026)).trimmed();
     }
     return withoutMnemonic(b->text());
 }
@@ -71,10 +84,8 @@ static void syncRibbonButtonTexts(QToolButton *b)
     b->setAccessibleName(ribbonShownText(b) + b->property("ribbonNameSuffix").toString());
     const QAction *a = b->defaultAction();
     if (!a || !a->text().contains(QLatin1Char('&'))) return;
-    QString qtTip = a->text();
-    qtTip.remove(QLatin1Char('&')).remove(QStringLiteral("...")).remove(QChar(0x2026));
     // plain: reviewed: the command's own words, as shown
-    if (a->toolTip() == qtTip.trimmed()) b->setToolTip(ribbonShownText(b));
+    if (qtReadsOf(a->text()).contains(a->toolTip())) b->setToolTip(ribbonShownText(b));
 }
 
 void setRibbonNameSuffix(QToolButton *b, const QString &suffix)

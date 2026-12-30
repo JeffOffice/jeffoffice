@@ -1,3 +1,4 @@
+#include "app/plaintext.h"
 #include "app/writefindpane.h"
 #include "core/syslocale.h"
 
@@ -500,7 +501,7 @@ void WriteFindPane::updateFormatLabel()
     if (!m_format.style.isEmpty()) parts << tr("Style: %1").arg(m_format.style);
     if (m_format.align >= 0) {
         static const char *const alignActs[] = {"fmt.alignLeft", "fmt.alignCenter", "fmt.alignRight", "fmt.justify"};
-        parts << tr("Alignment: %1").arg(m_win->act(QString::fromLatin1(alignActs[std::min(m_format.align, 3)]))->text());
+        parts << tr("Alignment: %1").arg(jp::withoutMnemonic(m_win->act(QString::fromLatin1(alignActs[std::min(m_format.align, 3)]))->text()));
     }
     if (!m_format.language.isEmpty()) parts << tr("Language: %1").arg(jp::dict::languageName(m_format.language));
     // (The Paragraph and Tabs boxes' own words and units.)
