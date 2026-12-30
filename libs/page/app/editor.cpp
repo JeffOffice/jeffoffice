@@ -2566,10 +2566,18 @@ QStringList Editor::insertItemsJson(const QByteArray &json, const QString &label
         QStringList made;
         // Paste in place when the originals are gone or on another page; else offset.
         bool offset = false;
+        // (an original inside a group on this page counts as on this page)
+        std::function<bool(const Item *, const QString &)> holds = [&holds](const Item *on, const QString &id) {
+            if (on->id == id) return true;
+            if (on->type() == ItemType::Group)
+                for (const auto &c : static_cast<const GroupItem *>(on)->children)
+                    if (holds(c.get(), id)) return true;
+            return false;
+        };
         for (const auto &v : o["items"].toArray()) {
             const QString id = v.toObject()["id"].toString();
             for (const ItemPtr &on : surfaceItems())
-                if (on->id == id) offset = true;
+                if (holds(on.get(), id)) offset = true;
         }
         for (const auto &v : o["items"].toArray()) {
             ItemPtr it = Item::fromJsonAny(v.toObject());
