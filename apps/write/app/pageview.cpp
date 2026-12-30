@@ -1221,7 +1221,7 @@ void PageView::resizeEvent(QResizeEvent *e)
 
 void PageView::scrollContentsBy(int, int) { viewport()->update(); }
 
-QImage PageView::pageImage(int index, int width)
+QImage PageView::pageImage(int index, int width, bool drawings)
 {
     const auto page = rendered(index);
     if (!page || !page->page) return QImage();
@@ -1235,6 +1235,7 @@ QImage PageView::pageImage(int index, int width)
     PageDrawing d;
     d.pageCount = std::max(1, m_knownPages);
     d.output = true;
+    d.drawings = drawings;
     paintPage(&p, *page->page, &page->layouts, d);
     // (A picture of the page is the page as the window shows it: the marks for review are on it.)
     if (m_reviewMarks.changeBars || m_reviewMarks.formatBars || m_reviewMarks.comments || m_reviewMarks.deletions || m_reviewMarks.carets) paintReviewMarks(p, *page);

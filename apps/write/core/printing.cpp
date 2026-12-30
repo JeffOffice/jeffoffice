@@ -94,6 +94,8 @@ QVector<int> parsePageRange(const QString &text, int pageCount, const QVector<in
 QString printMarkupKey() { return QStringLiteral("print/markup"); }
 QString printHiddenKey() { return QStringLiteral("print/hiddenText"); }
 QString printBackgroundKey() { return QStringLiteral("print/background"); }
+QString printFieldCodesKey() { return QStringLiteral("print/fieldCodes"); }
+QString printDrawingsKey() { return QStringLiteral("print/drawings"); }
 
 int printRevisionView(bool markup, int screenView) { return markup ? screenView : 0; }
 

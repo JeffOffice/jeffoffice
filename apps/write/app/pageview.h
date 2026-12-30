@@ -195,7 +195,7 @@ public:
     // The pages that are drawn: the rectangle of page `index` in the window.
     QRect pageRect(int index) const;
     // A page made into a picture `width` pixels wide, as printed (for tests and thumbnails).
-    QImage pageImage(int index, int width);
+    QImage pageImage(int index, int width, bool drawings = true);
     // The caret: where it is in the window, if it is on a page that is shown.
     bool caretRect(QRect *rect);
     // The line of text at a position of the document, as a rectangle of the viewport (a caret's place); false when that page is not laid out.

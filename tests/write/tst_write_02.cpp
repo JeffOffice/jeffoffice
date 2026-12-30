@@ -746,18 +746,17 @@ struct MarkupGuard {
 };
 // The keys of what prints are put back as they were found, so that a test leaves the settings alone.
 struct PrintKeysGuard {
-    QVariant markup, hidden, background;
+    QVector<QPair<QString, QVariant>> kept;
     PrintKeysGuard()
     {
-        markup = Settings::get().value(write::printMarkupKey());
-        hidden = Settings::get().value(write::printHiddenKey());
-        background = Settings::get().value(write::printBackgroundKey());
-        for (const QString &key : {write::printMarkupKey(), write::printHiddenKey(), write::printBackgroundKey()}) Settings::get().remove(key);
+        for (const QString &key : {write::printMarkupKey(), write::printHiddenKey(), write::printBackgroundKey(), write::printFieldCodesKey(), write::printDrawingsKey()}) {
+            kept.push_back({key, Settings::get().value(key)});
+            Settings::get().remove(key);
+        }
     }
     ~PrintKeysGuard()
     {
-        const QPair<QString, QVariant> keys[] = {{write::printMarkupKey(), markup}, {write::printHiddenKey(), hidden}, {write::printBackgroundKey(), background}};
-        for (const auto &k : keys) {
+        for (const auto &k : kept) {
             if (k.second.isValid()) Settings::get().setValue(k.first, k.second);
             else Settings::get().remove(k.first);
         }
@@ -920,6 +919,192 @@ void WriteTests::thePrintPageRemembersWhatPrints()
     const QByteArray marked = printToPdf(w, dir.filePath(QStringLiteral("marked.pdf")), [](QWidget *page) { page->findChild<QComboBox *>(QStringLiteral("printMarkup"))->setCurrentIndex(0); });
     QVERIFY(!marked.isEmpty());
     QVERIFY(calls >= 1);   // (the marks of the page it was made from were drawn)
+}
+
+namespace {
+// A paragraph whose one field has a long code and a short result, and a text box that floats beside the words (square wrap) with words of its own.
+QByteArray fieldAndBoxBody(bool withField, bool withBox)
+{
+    const QByteArray codeWords = QByteArray("codewords ").repeated(25);
+    QByteArray body = "<w:p><w:r><w:t xml:space=\"preserve\">start </w:t></w:r>";
+    if (withBox)
+        body += "<w:r><w:drawing xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" "
+                "xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" "
+                "locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"margin\"><wp:posOffset>3000000</wp:posOffset></wp:positionH>"
+                "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx=\"1800000\" cy=\"1800000\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>"
+                "<wp:wrapSquare wrapText=\"bothSides\"/><wp:docPr id=\"7\" name=\"Box\"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp>"
+                "<wps:cNvSpPr txBox=\"1\"/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1800000\" cy=\"1800000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>"
+                "<a:solidFill><a:srgbClr val=\"00B8FF\"/></a:solidFill></wps:spPr><wps:txbx><w:txbxContent><w:p><w:r><w:t>boxedwords</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp>"
+                "</a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>";
+    body += "<w:r><w:t xml:space=\"preserve\"> " + QByteArray("plainwords ").repeated(withBox ? 400 : 3) + "end</w:t></w:r></w:p>";
+    // (sixty paragraphs of one field each, with a code of a few hundred letters and a short result: the codes are pages long, the results a few lines)
+    for (int i = 0; withField && i < 60; ++i)
+        body += "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> QUOTE \"" + codeWords + "\" </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r>"
+                "<w:r><w:t>RESULTWORD</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>";
+    return body;
+}
+struct PrintedPages {
+    QString text;
+    int pages = -1;
+    QVector<int> lines;   // the lines of the body on each page, as it was laid out when drawn
+};
+// Prints to a PDF file with the choices and reads it back (pages -1 when nothing was made).
+PrintedPages printedWith(WriteWindow &w, const QString &path, const WriteOutputOptions &choices)
+{
+    PrintedPages out;
+    w.setSavePathChooser([&](const QString &, const QString &) { return path; });
+    const ObserverGuard observer;
+    write::setPaintObserver([&](const flow::MaterializedPage &page, const write::PageDrawing &) { out.lines << int(w.document()->pager().lines(page.number - 1).size()); });
+    WriteOutputOptions o = choices;
+    o.toFile = true;
+    QFile::remove(path);
+    const bool ok = w.printOutput(o);
+    write::setPaintObserver(nullptr);
+    QFile f(path);
+    if (!ok || !f.open(QIODevice::ReadOnly)) return out;
+    const jp::PdfDocument doc(f.readAll());
+    if (!doc.isValid()) return out;
+    out.pages = doc.pageCount();
+    for (int i = 0; i < doc.pageCount(); ++i) out.text += doc.text(i);
+    return out;
+}
+} // namespace
+
+// Field codes: on, the printed pages and the preview show each field's code in place of its result and are laid out for it (the page count is the codes'); the document is not changed.
+void WriteTests::fieldCodesPrintInPlaceOfTheirResultsAndTheDocumentIsNotChanged()
+{
+    const PrintKeysGuard keys;
+    QTemporaryDir dir;
+    WriteWindow w;
+    w.setDocument(open(makeDocx(fieldAndBoxBody(true, false), kStyles)), QString());
+    w.view()->paginateAll();
+    const QByteArray before = w.document()->toDocx();
+    WriteOutputOptions off, on;
+    off.fieldCodes = false;
+    on.fieldCodes = true;
+    const PrintedPages results = printedWith(w, dir.filePath(QStringLiteral("off.pdf")), off);
+    const PrintedPages codes = printedWith(w, dir.filePath(QStringLiteral("on.pdf")), on);
+    QVERIFY(results.pages >= 1 && codes.pages >= 1);
+    QVERIFY(results.text.contains(QStringLiteral("RESULTWORD")) && !results.text.contains(QStringLiteral("codewords")));
+    QVERIFY2(codes.text.contains(QStringLiteral("codewords")) && !codes.text.contains(QStringLiteral("RESULTWORD")), qPrintable(QStringLiteral("%1 pages: %2").arg(codes.pages).arg(codes.text.left(300))));
+    // The pages are laid out for the codes: more of them, and the count (and the preview) says so.
+    QVERIFY2(codes.pages > results.pages, qPrintable(QStringLiteral("%1 against %2; %3 letters, lines %4 against %5; count %6").arg(codes.pages).arg(results.pages).arg(codes.text.size()).arg(codes.lines.value(0)).arg(results.lines.value(0)).arg(w.outputPageCount(on))));
+    QCOMPARE(w.outputPageCount(on), codes.pages);
+    QCOMPARE(w.outputPageCount(off), results.pages);
+    QVERIFY(w.outputPageImage(on, 0, 300) != w.outputPageImage(off, 0, 300));
+    // Not set: the fields are shown as the window shows them (as Export to PDF has them).
+    const WriteOutputOptions fresh;
+    QVERIFY(!fresh.fieldCodes.has_value());
+    QCOMPARE(w.outputPageCount(fresh), results.pages);
+    // The document is as it was: no codes shown in the window, nothing changed, nothing to undo.
+    QVERIFY(!w.document()->allFieldCodesShown());
+    QVERIFY(w.document()->shownFieldCodes().isEmpty());
+    QVERIFY(!w.document()->isModified());
+    QVERIFY(!w.document()->canUndo());
+    QCOMPARE(w.document()->toDocx(), before);
+    // A window that shows the codes keeps showing them after a job that prints the results, and the job gets the results.
+    w.document()->setFieldCodes(true, {});
+    const PrintedPages shownOnScreen = printedWith(w, dir.filePath(QStringLiteral("screen.pdf")), off);
+    QCOMPARE(shownOnScreen.pages, results.pages);
+    QVERIFY(shownOnScreen.text.contains(QStringLiteral("RESULTWORD")));
+    QVERIFY(w.document()->allFieldCodesShown());
+    QVERIFY(!w.document()->isModified());
+}
+
+// Drawings: off, the shapes, text boxes, and pictures that float are left out of the pages and the preview, while the text is laid out round them as before (the same lines and pages).
+void WriteTests::drawingsOffLeavesFloatingObjectsOutAndKeepsTheTextWhereItWas()
+{
+    const PrintKeysGuard keys;
+    QTemporaryDir dir;
+    WriteWindow w;
+    w.setDocument(open(makeDocx(fieldAndBoxBody(false, true), kStyles)), QString());
+    w.view()->paginateAll();
+    WriteOutputOptions on, off;
+    off.drawings = false;
+    QVERIFY(on.drawings);   // (on unless it is turned off)
+    const PrintedPages with = printedWith(w, dir.filePath(QStringLiteral("with.pdf")), on);
+    const PrintedPages without = printedWith(w, dir.filePath(QStringLiteral("without.pdf")), off);
+    QVERIFY(with.pages >= 1 && without.pages >= 1);
+    QVERIFY2(with.text.contains(QStringLiteral("boxedwords")), "the text box is not printed");
+    QVERIFY2(!without.text.contains(QStringLiteral("boxedwords")), "the text box is printed");
+    QVERIFY(with.text.contains(QStringLiteral("plainwords")) && without.text.contains(QStringLiteral("plainwords")));
+    // The words are where they were: the same pages, the same lines on each, and the text beside the box is as wrapped as it was.
+    QCOMPARE(without.pages, with.pages);
+    QCOMPARE(without.lines, with.lines);
+    QVERIFY(with.lines.value(0) > 3);
+    QCOMPARE(without.text.count(QStringLiteral("plainwords")), with.text.count(QStringLiteral("plainwords")));
+    // The preview: the box is in the picture of the page when drawings are on, and not when they are off; the count is the same.
+    QCOMPARE(w.outputPageCount(off), w.outputPageCount(on));
+    const QImage shown = w.outputPageImage(on, 0, 400), left = w.outputPageImage(off, 0, 400);
+    QVERIFY(!shown.isNull() && shown.size() == left.size());
+    QVERIFY(shown != left);
+    auto blue = [](const QImage &img) {
+        int n = 0;
+        for (int y = 0; y < img.height(); ++y)
+            for (int x = 0; x < img.width(); ++x) n += qBlue(img.pixel(x, y)) > 200 && qRed(img.pixel(x, y)) < 60;
+        return n;
+    };
+    QVERIFY2(blue(shown) > 200 && blue(left) == 0, qPrintable(QStringLiteral("%1 and %2 pixels").arg(blue(shown)).arg(blue(left))));
+    // Asked for again with them on, the box is back (what was left out was only set aside), in the preview and in a file.
+    QVERIFY(w.outputPageImage(on, 0, 400) == shown);
+    const PrintedPages again = printedWith(w, dir.filePath(QStringLiteral("again.pdf")), on);
+    QVERIFY(again.text.contains(QStringLiteral("boxedwords")));
+    QVERIFY(!w.document()->isModified());
+}
+
+// The Print page has Field codes (off at first) and Drawings (on at first), keeps them in the settings, and its Save as PDF follows them.
+void WriteTests::thePrintPageKeepsFieldCodesAndDrawings()
+{
+    const PrintKeysGuard keys;
+    QTemporaryDir dir;
+    WriteWindow w;
+    w.setDocument(open(makeDocx(fieldAndBoxBody(true, true), kStyles)), QString());
+    w.view()->paginateAll();
+    w.resize(1300, 1100);
+    w.show();
+    auto page = [&]() {
+        w.act("file.print")->trigger();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    };
+    page();
+    auto *codes = w.findChild<QCheckBox *>(QStringLiteral("printFieldCodes"));
+    auto *drawings = w.findChild<QCheckBox *>(QStringLiteral("printDrawings"));
+    QVERIFY(codes && drawings);
+    QVERIFY(!codes->isChecked());
+    QVERIFY(drawings->isChecked());
+    QCOMPARE(codes->text(), QStringLiteral("Field codes"));
+    QCOMPARE(drawings->text(), QStringLiteral("Drawings"));
+    codes->setChecked(true);
+    drawings->setChecked(false);
+    QCOMPARE(Settings::get().value(write::printFieldCodesKey()).toBool(), true);
+    QCOMPARE(Settings::get().value(write::printDrawingsKey()).toBool(), false);
+    // A page opened again has what was chosen.
+    page();
+    QVERIFY(w.findChild<QCheckBox *>(QStringLiteral("printFieldCodes"))->isChecked());
+    QVERIFY(!w.findChild<QCheckBox *>(QStringLiteral("printDrawings"))->isChecked());
+    // The page's own Save as PDF has the codes and not the box.
+    const QByteArray chosen = printToPdf(w, dir.filePath(QStringLiteral("chosen.pdf")), [](QWidget *) {});
+    const jp::PdfDocument made(chosen);
+    QVERIFY(made.isValid());
+    QString text;
+    for (int i = 0; i < made.pageCount(); ++i) text += made.text(i);
+    QVERIFY(text.contains(QStringLiteral("codewords")) && !text.contains(QStringLiteral("RESULTWORD")));
+    QVERIFY(!text.contains(QStringLiteral("boxedwords")));
+    // And with both turned the other way, the results and the box.
+    const QByteArray plain = printToPdf(w, dir.filePath(QStringLiteral("plain.pdf")), [](QWidget *p) {
+        p->findChild<QCheckBox *>(QStringLiteral("printFieldCodes"))->setChecked(false);
+        p->findChild<QCheckBox *>(QStringLiteral("printDrawings"))->setChecked(true);
+    });
+    const jp::PdfDocument second(plain);
+    QVERIFY(second.isValid());
+    text.clear();
+    for (int i = 0; i < second.pageCount(); ++i) text += second.text(i);
+    QVERIFY(text.contains(QStringLiteral("RESULTWORD")) && !text.contains(QStringLiteral("codewords")));
+    QVERIFY(text.contains(QStringLiteral("boxedwords")));
+    // Export to PDF is not the Print page's: it is as it was whatever was kept.
+    const WriteOutputOptions fresh;
+    QVERIFY(!fresh.fieldCodes.has_value());
+    QVERIFY(fresh.drawings);
 }
 
 // In a tagged PDF the change bars, the balloons, and the "+N more" note are decoration: marked as an Artifact, never as the content of a structure element, so a screen reader does not read them.

@@ -70,9 +70,12 @@ namespace {
 // What a job prints besides the text is set for as long as this lives (and put back after): hidden text as the job says, and the markup as the screen shows it or not at all (core/printing.h).
 struct HiddenTextOff {
     explicit HiddenTextOff(write::WriteDoc *doc, write::PageView *view = nullptr, const WriteOutputOptions *options = nullptr, bool paper = true)
-        : m_doc(doc), m_view(view), m_was(doc && doc->showsHiddenText()), m_revisionView(doc ? doc->revisionView() : 0), m_marks(view ? view->reviewMarks() : write::PageView::ReviewMarks())
+        : m_doc(doc), m_view(view), m_was(doc && doc->showsHiddenText()), m_revisionView(doc ? doc->revisionView() : 0), m_marks(view ? view->reviewMarks() : write::PageView::ReviewMarks()),
+          m_codesAll(doc && doc->allFieldCodesShown()), m_codeIds(doc ? doc->shownFieldCodes() : QSet<int>())
     {
         if (!doc) return;
+        // (every field's code, or every field's result: the view of the fields is the job's; the document itself is not changed)
+        if (options && options->fieldCodes.has_value() && (*options->fieldCodes != m_codesAll || !m_codeIds.isEmpty())) m_doc->setFieldCodes(*options->fieldCodes, {});
         const bool hidden = options ? options->hidden : false;
         if (m_was != hidden && (paper || options)) m_doc->setShowHiddenText(hidden);
         if (options && !options->markup) {
@@ -85,6 +88,7 @@ struct HiddenTextOff {
     {
         m_print.reset();
         if (!m_doc) return;
+        if (m_doc->allFieldCodesShown() != m_codesAll || m_doc->shownFieldCodes() != m_codeIds) m_doc->setFieldCodes(m_codesAll, m_codeIds);
         if (m_doc->revisionView() != m_revisionView) m_doc->setRevisionView(m_revisionView);
         if (m_view && !(m_view->reviewMarks() == m_marks)) m_view->setReviewMarks(m_marks);
         if (m_doc->showsHiddenText() != m_was) m_doc->setShowHiddenText(m_was);
@@ -94,6 +98,8 @@ struct HiddenTextOff {
     bool m_was;
     int m_revisionView;
     write::PageView::ReviewMarks m_marks;
+    bool m_codesAll;
+    QSet<int> m_codeIds;
     std::unique_ptr<write::WriteDoc::PrintLayout> m_print;   // (Web Layout and collapsed headings are for the screen too)
 };
 } // namespace
@@ -123,6 +129,7 @@ write::PrintLook WriteWindow::printLook(const WriteOutputOptions &options, const
     look.markup = options.markup;
     look.hidden = options.hidden;
     look.background = options.background;
+    look.drawings = options.drawings;
     look.flatten = options.pdfArchive;
     // (the marks are the window's: what its page view shows, for the document it holds)
     if (options.markup && m_doc.get() == &source) {
@@ -136,9 +143,10 @@ write::PrintLook WriteWindow::printLook(const WriteOutputOptions &options, const
 WriteWindow::PrintedView &WriteWindow::printedView(const WriteOutputOptions &options)
 {
     const write::PageView::ReviewMarks marks = m_view->reviewMarks();
-    const QString key = QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8|%9").arg(quintptr(m_doc.get())).arg(m_doc ? m_doc->story()->revision() : -1).arg(options.markup).arg(options.hidden)
+    const QString key = QStringLiteral("%1|%2|%3|%4|%5|%6|%7|%8|%9|%10|%11|%12").arg(quintptr(m_doc.get())).arg(m_doc ? m_doc->story()->revision() : -1).arg(options.markup).arg(options.hidden)
                             .arg(m_doc ? m_doc->revisionView() : 0).arg(marks.changeBars + 2 * marks.formatBars + 4 * marks.comments + 8 * marks.deletions + 16 * marks.carets)
-                            .arg(m_doc && m_doc->showsHiddenText()).arg(m_view->cursor().position()).arg(m_view->currentPage());
+                            .arg(m_doc && m_doc->showsHiddenText()).arg(m_view->cursor().position()).arg(m_view->currentPage())
+                            .arg(options.fieldCodes.has_value() ? int(*options.fieldCodes) : 2 + (m_doc && m_doc->allFieldCodesShown())).arg(options.drawings).arg(m_doc ? m_doc->shownFieldCodes().size() : 0);
     if (m_printedView.key == key || !m_doc) return m_printedView;
     ++m_printedLayouts;
     m_printedView = PrintedView();
@@ -281,7 +289,7 @@ QImage WriteWindow::outputPageImage(const WriteOutputOptions &options, int index
         if (!printed.images.contains(at)) {
             ++m_printedLayouts;
             HiddenTextOff held(m_doc.get(), m_view, &options, false);
-            printed.images.insert(at, m_view->pageImage(index, pageWidth));
+            printed.images.insert(at, m_view->pageImage(index, pageWidth, options.drawings));
         }
         image = printed.images.value(at);
     } else if (m_selectionDoc) {

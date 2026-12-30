@@ -306,9 +306,33 @@ int anchorsExaminedByPagePaint() { return s_anchorsExamined; }
 
 void setPaintObserver(const std::function<void(const flow::MaterializedPage &, const PageDrawing &)> &observer) { s_observer = observer; }
 
+namespace {
+// The objects that float, set aside for as long as this lives (the page's text was laid out round them and stays so), and put back in their places after.
+struct FloatingSetAside {
+    explicit FloatingSetAside(flow::MaterializedPage &page) : m_items(page.doc->pages[0]->items)
+    {
+        for (size_t i = 0; i < m_items.size(); ++i)
+            if (m_items[i]->id.startsWith(QLatin1String("flow-object-"))) m_kept.push_back({i, m_items[i]});
+        for (size_t k = m_kept.size(); k-- > 0;) m_items.erase(m_items.begin() + m_kept[k].first);
+    }
+    ~FloatingSetAside()
+    {
+        for (const auto &k : m_kept) m_items.insert(m_items.begin() + std::min(k.first, m_items.size()), k.second);
+    }
+    FloatingSetAside(const FloatingSetAside &) = delete;
+    FloatingSetAside &operator=(const FloatingSetAside &) = delete;
+
+private:
+    ItemList &m_items;
+    std::vector<std::pair<size_t, ItemPtr>> m_kept;
+};
+} // namespace
+
 void paintPage(QPainter *p, flow::MaterializedPage &page, LayoutCache *layouts, const PageDrawing &d)
 {
     if (s_observer) s_observer(page, d);
+    std::unique_ptr<FloatingSetAside> aside;
+    if (!d.drawings && page.doc && !page.doc->pages.empty()) aside = std::make_unique<FloatingSetAside>(page);
     PaintContext ctx;
     ctx.doc = page.doc.get();
     ctx.cache = layouts;
