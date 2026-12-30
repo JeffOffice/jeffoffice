@@ -12,6 +12,7 @@
 #include "flow/flowdocument.h"
 #include "app/widgets.h"
 #include "core/editops.h"
+#include "core/findops.h"
 #include "core/rulerops.h"
 #include "core/styleops.h"
 #include "core/wordformat.h"
@@ -1303,6 +1304,136 @@ void zoomDialog(QWidget *parent, PageView *view)
     else if (c == -3) view->setZoomMode(PageView::ZoomMode::ManyPages, across->value(), 1);
     else if (c == 0) view->setZoom(percent->value() / 100.0);
     else view->setZoom(c / 100.0);
+}
+
+
+// Find > Format > Paragraph: the indents, spacing, and line spacing a paragraph must have. Each is asked only when its box is checked; the words, units, and limits are the Paragraph box's.
+bool findParagraphDialog(QWidget *parent, FormatFilter *filter)
+{
+    if (!filter) return false;
+    QDialog dlg(parent);
+    dlg.setObjectName(QStringLiteral("findParagraphDialog"));
+    dlg.setWindowTitle(QCoreApplication::translate("jp::write::Dialogs", "Find Paragraph"));
+    auto *v = new QVBoxLayout(&dlg);
+    auto *form = new QFormLayout;
+    v->addLayout(form);
+    // A row: a check box that says what is asked, and the boxes that give it (open only while it is checked).
+    const auto row = [&](const char *name, const QString &text, bool on, const QList<QWidget *> &boxes) {
+        auto *check = new QCheckBox(text, &dlg);
+        check->setObjectName(QString::fromLatin1(name));
+        check->setChecked(on);
+        auto *line = new QHBoxLayout;
+        for (QWidget *b : boxes) {
+            line->addWidget(b);
+            b->setEnabled(on);
+            QObject::connect(check, &QCheckBox::toggled, b, &QWidget::setEnabled);
+        }
+        form->addRow(check, line);
+        return check;
+    };
+    const auto measure = [&](const char *name, double value) {
+        auto *box = new MeasureSpin(&dlg);
+        box->setObjectName(QString::fromLatin1(name));
+        box->setRange(0, FormatFilter::kMostLength);
+        box->setPoints(std::max(0.0, value));
+        return box;
+    };
+    const FormatFilter &f = *filter;
+    auto *left = measure("left", f.left), *right = measure("right", f.right);
+    auto *by = measure("by", f.firstBy);
+    auto *special = new QComboBox(&dlg);
+    special->setObjectName(QStringLiteral("special"));
+    special->addItems({QCoreApplication::translate("jp::write::Dialogs", "(none)"), QCoreApplication::translate("jp::write::Dialogs", "First line"), QCoreApplication::translate("jp::write::Dialogs", "Hanging")});
+    special->setCurrentIndex(std::max(0, f.first));
+    auto *before = measure("before", f.before), *after = measure("after", f.after), *at = measure("at", f.lineKind == 3 || f.lineKind == 4 ? f.lineAmount : 12);
+    auto *lineType = new QComboBox(&dlg);
+    lineType->setObjectName(QStringLiteral("lineSpacing"));
+    lineType->addItems({QCoreApplication::translate("jp::write::Dialogs", "Single"), QCoreApplication::translate("jp::write::Dialogs", "1.5 lines"), QCoreApplication::translate("jp::write::Dialogs", "Double"), QCoreApplication::translate("jp::write::Dialogs", "At least"), QCoreApplication::translate("jp::write::Dialogs", "Exactly"), QCoreApplication::translate("jp::write::Dialogs", "Multiple")});
+    lineType->setCurrentIndex(std::max(0, f.lineKind));
+    auto *multiple = new QDoubleSpinBox(&dlg);
+    multiple->setObjectName(QStringLiteral("multiple"));
+    multiple->setRange(0.1, 20);
+    multiple->setDecimals(2);
+    multiple->setSingleStep(0.05);
+    multiple->setValue(f.lineKind == 5 ? f.lineAmount : 1.0);
+    QCheckBox *useLeft = row("useLeft", QCoreApplication::translate("jp::write::Dialogs", "Indentation, left"), f.left >= 0, {left});
+    QCheckBox *useRight = row("useRight", QCoreApplication::translate("jp::write::Dialogs", "Indentation, right"), f.right >= 0, {right});
+    QCheckBox *useSpecial = row("useSpecial", QCoreApplication::translate("jp::write::Dialogs", "Special"), f.first >= 0, {special, by});
+    QCheckBox *useBefore = row("useBefore", QCoreApplication::translate("jp::write::Dialogs", "Spacing, before"), f.before >= 0, {before});
+    QCheckBox *useAfter = row("useAfter", QCoreApplication::translate("jp::write::Dialogs", "Spacing, after"), f.after >= 0, {after});
+    QCheckBox *useLine = row("useLine", QCoreApplication::translate("jp::write::Dialogs", "Line spacing"), f.lineKind >= 0, {lineType, at, multiple});
+    const auto show = [=] {
+        const int k = lineType->currentIndex();
+        at->setVisible(k == 3 || k == 4);
+        multiple->setVisible(k == 5);
+        by->setEnabled(useSpecial->isChecked() && special->currentIndex() > 0);
+    };
+    show();
+    QObject::connect(lineType, &QComboBox::currentIndexChanged, &dlg, show);
+    QObject::connect(special, &QComboBox::currentIndexChanged, &dlg, show);
+    QObject::connect(useSpecial, &QCheckBox::toggled, &dlg, show);
+    auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    v->addWidget(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    if (dlg.exec() != QDialog::Accepted) return false;
+    filter->left = useLeft->isChecked() ? left->value() : -1;
+    filter->right = useRight->isChecked() ? right->value() : -1;
+    filter->first = useSpecial->isChecked() ? special->currentIndex() : -1;
+    filter->firstBy = by->value();
+    filter->before = useBefore->isChecked() ? before->value() : -1;
+    filter->after = useAfter->isChecked() ? after->value() : -1;
+    filter->lineKind = useLine->isChecked() ? lineType->currentIndex() : -1;
+    filter->lineAmount = lineType->currentIndex() == 5 ? multiple->value() : at->value();
+    filter->clampParagraphChoices();
+    return true;
+}
+
+// Find > Format > Tabs: a tab stop a paragraph must have, by its position, alignment, and leader; each is asked only when its box is checked. The words are the Tabs box's.
+bool findTabsDialog(QWidget *parent, FormatFilter *filter)
+{
+    if (!filter) return false;
+    QDialog dlg(parent);
+    dlg.setObjectName(QStringLiteral("findTabsDialog"));
+    dlg.setWindowTitle(QCoreApplication::translate("jp::write::Dialogs", "Find Tabs"));
+    auto *v = new QVBoxLayout(&dlg);
+    auto *form = new QFormLayout;
+    v->addLayout(form);
+    const FormatFilter &f = *filter;
+    auto *position = new MeasureSpin(&dlg);
+    position->setObjectName(QStringLiteral("tabPosition"));
+    position->setRange(0, kMostTabPosition);
+    position->setPoints(std::max(0.0, f.tabAt));
+    auto *type = new QComboBox(&dlg);
+    type->setObjectName(QStringLiteral("tabType"));
+    type->addItems({QCoreApplication::translate("jp::write::Dialogs", "Left"), QCoreApplication::translate("jp::write::Dialogs", "Center"), QCoreApplication::translate("jp::write::Dialogs", "Right"), QCoreApplication::translate("jp::write::Dialogs", "Decimal"), QCoreApplication::translate("jp::write::Dialogs", "Bar")});
+    type->setCurrentIndex(std::max(0, f.tabKind));
+    auto *leader = new QComboBox(&dlg);
+    leader->setObjectName(QStringLiteral("tabLeader"));
+    leader->addItems({QCoreApplication::translate("jp::write::Dialogs", "None"), QCoreApplication::translate("jp::write::Dialogs", "Dots"), QCoreApplication::translate("jp::write::Dialogs", "Dashes"), QCoreApplication::translate("jp::write::Dialogs", "Line")});
+    leader->setCurrentIndex(std::max(0, f.tabLeader));
+    const auto row = [&](const char *name, const QString &text, bool on, QWidget *box) {
+        auto *check = new QCheckBox(text, &dlg);
+        check->setObjectName(QString::fromLatin1(name));
+        check->setChecked(on);
+        box->setEnabled(on);
+        QObject::connect(check, &QCheckBox::toggled, box, &QWidget::setEnabled);
+        form->addRow(check, box);
+        return check;
+    };
+    QCheckBox *usePosition = row("usePosition", QCoreApplication::translate("jp::write::Dialogs", "Tab stop position"), f.tabAt >= 0, position);
+    QCheckBox *useType = row("useType", QCoreApplication::translate("jp::write::Dialogs", "Alignment"), f.tabKind >= 0, type);
+    QCheckBox *useLeader = row("useLeader", QCoreApplication::translate("jp::write::Dialogs", "Leader"), f.tabLeader >= 0, leader);
+    auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    v->addWidget(buttons);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    if (dlg.exec() != QDialog::Accepted) return false;
+    filter->tabAt = usePosition->isChecked() ? position->value() : -1;
+    filter->tabKind = useType->isChecked() ? type->currentIndex() : -1;
+    filter->tabLeader = useLeader->isChecked() ? leader->currentIndex() : -1;
+    filter->clampParagraphChoices();
+    return true;
 }
 
 } // namespace jp::write

@@ -2,6 +2,8 @@
 #include "core/syslocale.h"
 
 #include "app/pageview.h"
+#include "app/settings.h"
+#include "app/writedialogs.h"
 #include "app/writewindow.h"
 #include "core/contentcontrolops.h"
 #include "core/editops.h"
@@ -376,6 +378,14 @@ WriteFindPane::WriteFindPane(WriteWindow *win, QWidget *parent) : QWidget(parent
             setFormatFilter(f);
         });
     }
+    connect(formats->addAction(tr("Paragraph...")), &QAction::triggered, this, [this] {
+        write::FormatFilter f = m_format;
+        if (write::findParagraphDialog(this, &f)) setFormatFilter(f);
+    });
+    connect(formats->addAction(tr("Tabs...")), &QAction::triggered, this, [this] {
+        write::FormatFilter f = m_format;
+        if (write::findTabsDialog(this, &f)) setFormatFilter(f);
+    });
     connect(formats->addAction(tr("No Formatting")), &QAction::triggered, this, [this, formats, alignMenu] {
         for (QAction *a : formats->actions()) a->setChecked(false);
         for (QAction *a : alignMenu->actions()) a->setChecked(false);
@@ -469,6 +479,7 @@ void WriteFindPane::syncChoices()
 void WriteFindPane::setFormatFilter(const write::FormatFilter &filter)
 {
     m_format = filter;
+    m_format.clampParagraphChoices();
     ++m_formatSerial;
     updateFormatLabel();
     m_refresh->start();
@@ -492,6 +503,30 @@ void WriteFindPane::updateFormatLabel()
         parts << tr("Alignment: %1").arg(m_win->act(QString::fromLatin1(alignActs[std::min(m_format.align, 3)]))->text());
     }
     if (!m_format.language.isEmpty()) parts << tr("Language: %1").arg(jp::dict::languageName(m_format.language));
+    // (The Paragraph and Tabs boxes' own words and units.)
+    const auto said = [&](const QString &what, const QString &value) { parts << tr("%1: %2").arg(what, value); };
+    const auto points = [](double v) { return Settings::get().format(v, 3); };
+    if (m_format.left >= 0) said(QCoreApplication::translate("jp::write::Dialogs", "Indentation, left"), points(m_format.left));
+    if (m_format.right >= 0) said(QCoreApplication::translate("jp::write::Dialogs", "Indentation, right"), points(m_format.right));
+    if (m_format.first >= 0) {
+        const QString kinds[] = {QCoreApplication::translate("jp::write::Dialogs", "(none)"), QCoreApplication::translate("jp::write::Dialogs", "First line"), QCoreApplication::translate("jp::write::Dialogs", "Hanging")};
+        said(QCoreApplication::translate("jp::write::Dialogs", "Special"), m_format.first == 0 ? kinds[0] : tr("%1, %2").arg(kinds[m_format.first], points(m_format.firstBy)));
+    }
+    if (m_format.before >= 0) said(QCoreApplication::translate("jp::write::Dialogs", "Spacing, before"), points(m_format.before));
+    if (m_format.after >= 0) said(QCoreApplication::translate("jp::write::Dialogs", "Spacing, after"), points(m_format.after));
+    if (m_format.lineKind >= 0) {
+        const QString kinds[] = {QCoreApplication::translate("jp::write::Dialogs", "Single"), QCoreApplication::translate("jp::write::Dialogs", "1.5 lines"), QCoreApplication::translate("jp::write::Dialogs", "Double"), QCoreApplication::translate("jp::write::Dialogs", "At least"), QCoreApplication::translate("jp::write::Dialogs", "Exactly"), QCoreApplication::translate("jp::write::Dialogs", "Multiple")};
+        const QString k = kinds[m_format.lineKind];
+        said(QCoreApplication::translate("jp::write::Dialogs", "Line spacing"), m_format.lineKind < 3 ? k : tr("%1, %2").arg(k, m_format.lineKind == 5 ? QString::number(m_format.lineAmount) : points(m_format.lineAmount)));
+    }
+    if (m_format.anyTab()) {
+        QStringList tab;
+        const QString kinds[] = {QCoreApplication::translate("jp::write::Dialogs", "Left"), QCoreApplication::translate("jp::write::Dialogs", "Center"), QCoreApplication::translate("jp::write::Dialogs", "Right"), QCoreApplication::translate("jp::write::Dialogs", "Decimal"), QCoreApplication::translate("jp::write::Dialogs", "Bar")}, leaders[] = {QCoreApplication::translate("jp::write::Dialogs", "None"), QCoreApplication::translate("jp::write::Dialogs", "Dots"), QCoreApplication::translate("jp::write::Dialogs", "Dashes"), QCoreApplication::translate("jp::write::Dialogs", "Line")};
+        if (m_format.tabAt >= 0) tab << points(m_format.tabAt);
+        if (m_format.tabKind >= 0) tab << kinds[m_format.tabKind];
+        if (m_format.tabLeader >= 0) tab << tr("%1: %2").arg(QCoreApplication::translate("jp::write::Dialogs", "Leader"), leaders[m_format.tabLeader]);
+        said(QCoreApplication::translate("jp::write::Dialogs", "Tabs"), tab.join(QStringLiteral(", ")));
+    }
     m_formatLabel->setText(parts.isEmpty() ? QString() : tr("Format: %1").arg(parts.join(QStringLiteral(", "))));
     m_formatLabel->setVisible(!parts.isEmpty());
 }

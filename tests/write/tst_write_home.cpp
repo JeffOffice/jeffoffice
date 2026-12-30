@@ -5326,6 +5326,64 @@ private Q_SLOTS:
         QTextCharFormat french;
         french.setProperty(tp::Language, QStringLiteral("fr_FR"));
         QVERIFY(f.any() && f.matchesChar(french) && !f.matchesChar(plain) && f.matchesChar(plain, QStringLiteral("fr-FR")));
+        // By indent, spacing, and tab stops.
+        f = FormatFilter();
+        QTextBlockFormat indented;
+        indented.setLeftMargin(36);
+        indented.setTextIndent(-18);
+        indented.setBottomMargin(12);
+        indented.setLineHeight(200, QTextBlockFormat::ProportionalHeight);
+        f.left = 36;
+        QVERIFY(f.any() && f.matchesParagraph(indented) && !f.matchesParagraph(left));
+        f.left = 36.02;   // (within half a twentieth of a point)
+        QVERIFY(f.matchesParagraph(indented));
+        f.left = 36.04;
+        QVERIFY(!f.matchesParagraph(indented));
+        f = FormatFilter();
+        f.first = 2;
+        f.firstBy = 18;
+        QVERIFY(f.matchesParagraph(indented));
+        f.first = 1;
+        QVERIFY(!f.matchesParagraph(indented));
+        f = FormatFilter();
+        f.lineKind = 2;
+        QVERIFY(f.matchesParagraph(indented) && !f.matchesParagraph(left));
+        f.lineKind = 5;
+        f.lineAmount = 2;
+        QVERIFY(f.matchesParagraph(indented));
+        f.lineAmount = 2.5;
+        QVERIFY(!f.matchesParagraph(indented));
+        f = FormatFilter();
+        f.left = 36;
+        f.after = 12;
+        QVERIFY(f.matchesParagraph(indented));
+        f.after = 6;
+        QVERIFY(!f.matchesParagraph(indented));
+        QTextBlockFormat tabbed;
+        TabStopEntry stop;
+        stop.position = 144;
+        stop.type = QTextOption::CenterTab;
+        stop.leader = QLatin1Char('.');
+        setTabStopsOf(tabbed, {stop});
+        f = FormatFilter();
+        f.tabAt = 144;
+        f.tabKind = 1;
+        f.tabLeader = 1;
+        QVERIFY(f.any() && f.matchesParagraph(tabbed) && !f.matchesParagraph(left));
+        f.tabKind = 2;
+        QVERIFY(!f.matchesParagraph(tabbed));
+        // Out-of-range values come back within what the windows take; an unset one stays unset.
+        f = FormatFilter();
+        f.left = 1e9;
+        f.after = -5;
+        f.tabAt = 99999;
+        f.lineKind = 5;
+        f.lineAmount = 100;
+        f.clampParagraphChoices();
+        QCOMPARE(f.left, FormatFilter::kMostLength);
+        QCOMPARE(f.after, -1.0);
+        QCOMPARE(f.tabAt, 1584.0);
+        QCOMPARE(f.lineAmount, 20.0);
     }
 
     void theFindPaneFindsByAlignmentAndByLanguage()
@@ -5402,6 +5460,160 @@ private Q_SLOTS:
         // Cleared.
         pane->setFormatFilter(write::FormatFilter());
         QVERIFY(!label->isVisible());
+    }
+
+    void theFindPaneFindsByIndentSpacingAndTabStops()
+    {
+        const QByteArray styles = "<w:style w:type=\"paragraph\" w:styleId=\"Deep\"><w:name w:val=\"Deep\"/><w:pPr><w:tabs><w:tab w:val=\"right\" w:pos=\"3600\" w:leader=\"dot\"/></w:tabs>"
+                                  "<w:spacing w:after=\"240\" w:line=\"480\" w:lineRule=\"auto\"/><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr></w:style>";
+        const QByteArray body = para(run("Plain words"))
+                                + para(run("Styled words"), "<w:pStyle w:val=\"Deep\"/>")
+                                + para(run("Direct words"), "<w:tabs><w:tab w:val=\"right\" w:pos=\"3600\" w:leader=\"dot\"/></w:tabs><w:spacing w:after=\"240\" w:line=\"480\" w:lineRule=\"auto\"/><w:ind w:left=\"720\" w:hanging=\"360\"/>")
+                                + para(run("Near words"), "<w:spacing w:before=\"240\"/><w:ind w:left=\"720\" w:right=\"360\" w:firstLine=\"360\"/>")
+                                + para(run("Off words"), "<w:spacing w:after=\"240\" w:line=\"480\" w:lineRule=\"auto\"/><w:ind w:left=\"740\" w:hanging=\"360\"/>")
+                                + para(run("Center words"), "<w:tabs><w:tab w:val=\"center\" w:pos=\"2880\" w:leader=\"dot\"/></w:tabs>")
+                                + para(run("Left words"), "<w:tabs><w:tab w:val=\"left\" w:pos=\"2880\"/></w:tabs><w:spacing w:line=\"280\" w:lineRule=\"exact\"/>")
+                                + para(run("Decimal words"), "<w:tabs><w:tab w:val=\"center\" w:pos=\"1440\"/><w:tab w:val=\"decimal\" w:pos=\"3600\"/></w:tabs>");
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(open(makeDocx(body, QByteArray(), styles)), QString());
+        w.act(QStringLiteral("edit.replace"))->trigger();
+        WriteFindPane *pane = w.findPane();
+        QVERIFY(pane);
+        QLabel *label = pane->findChild<QLabel *>(QStringLiteral("findFormatLabel"));
+        const auto expect = [&](const write::FormatFilter &f, int n) {
+            pane->setFormatFilter(f);
+            QTRY_COMPARE(pane->matchCount(), n);
+        };
+        write::FormatFilter f;
+        // Each value alone (the left indent is the style's, the direct, and the first-line paragraph's).
+        f.left = 36;
+        expect(f, 3);
+        QVERIFY(pane->findNext());
+        QCOMPARE(w.view()->cursor().selectedText(), QStringLiteral("Styled words"));
+        QVERIFY(pane->findNext());
+        QCOMPARE(w.view()->cursor().selectedText(), QStringLiteral("Direct words"));
+        QVERIFY(label->isVisible() && label->text().contains(QCoreApplication::translate("jp::write::Dialogs", "Indentation, left")));
+        f = write::FormatFilter();
+        f.right = 18;
+        expect(f, 1);
+        f = write::FormatFilter();
+        f.first = 2;
+        f.firstBy = 18;
+        expect(f, 3);   // (hanging: styled, direct, and the one-point-off)
+        f.first = 1;
+        expect(f, 1);
+        f.first = 0;
+        expect(f, 4);   // (no special indent: plain and the three tab ones)
+        f = write::FormatFilter();
+        f.before = 12;
+        expect(f, 1);
+        f = write::FormatFilter();
+        f.after = 12;
+        expect(f, 3);
+        f = write::FormatFilter();
+        f.lineKind = 2;
+        expect(f, 3);
+        f.lineKind = 5;
+        f.lineAmount = 2;
+        expect(f, 3);
+        f.lineKind = 4;
+        f.lineAmount = 14;
+        expect(f, 1);
+        f.lineKind = 3;
+        expect(f, 0);
+        // Two together; one that differs by a single value is not a match.
+        f = write::FormatFilter();
+        f.left = 36;
+        f.first = 2;
+        f.firstBy = 18;
+        expect(f, 2);
+        f.after = 12;
+        expect(f, 2);
+        f.after = 6;
+        expect(f, 0);
+        f = write::FormatFilter();
+        f.left = 37;
+        f.lineKind = 2;
+        expect(f, 1);
+        QVERIFY(pane->findNext());
+        QCOMPARE(w.view()->cursor().selectedText(), QStringLiteral("Off words"));
+        // With words, and Replace All limited by it.
+        f = write::FormatFilter();
+        f.left = 36;
+        f.first = 2;
+        f.firstBy = 18;
+        pane->setFormatFilter(f);
+        pane->findBox()->setText(QStringLiteral("words"));
+        QTRY_COMPARE(pane->matchCount(), 2);
+        pane->replaceBox()->setText(QStringLiteral("text"));
+        pane->replaceAll();
+        QVERIFY(w.document()->story()->toPlainText().startsWith(QStringLiteral("Plain words\nStyled text\nDirect text\nNear words\nOff words\n")));
+        // Tab stops: a position, a kind, and a leader, alone and together.
+        pane->findBox()->clear();
+        f = write::FormatFilter();
+        f.tabAt = 144;
+        expect(f, 2);
+        f = write::FormatFilter();
+        f.tabKind = 1;
+        expect(f, 2);
+        f.tabAt = 144;
+        expect(f, 1);
+        f = write::FormatFilter();
+        f.tabLeader = 1;
+        expect(f, 3);
+        QVERIFY(label->text().contains(QCoreApplication::translate("jp::write::Dialogs", "Dots")));
+        f.tabKind = 2;
+        f.tabAt = 180;
+        expect(f, 2);   // (the style's and the direct: right, dots, 180 points)
+        f.tabAt = 144;
+        expect(f, 0);   // (one value off)
+        f = write::FormatFilter();
+        f.tabKind = 3;
+        expect(f, 1);
+        f.tabKind = 4;
+        expect(f, 0);
+        f = write::FormatFilter();
+        f.tabAt = 144;
+        f.tabKind = 0;
+        pane->setFormatFilter(f);
+        pane->findBox()->setText(QStringLiteral("words"));
+        QTRY_COMPARE(pane->matchCount(), 1);
+        // The Format menu's windows set the same values, within what they take; No Formatting clears them.
+        pane->findBox()->clear();
+        QMenu *menu = pane->formatButton()->menu();
+        const auto entry = [&](const QString &text) {
+            for (QAction *a : menu->actions())
+                if (a->text() == text) return a;
+            return static_cast<QAction *>(nullptr);
+        };
+        QVERIFY(entry(QStringLiteral("Paragraph...")) && entry(QStringLiteral("Tabs...")));
+        withDialog([&] { entry(QStringLiteral("Paragraph..."))->trigger(); }, QStringLiteral("findParagraphDialog"), [](QDialog *d) {
+            d->findChild<QCheckBox *>(QStringLiteral("useLeft"))->setChecked(true);
+            d->findChild<QDoubleSpinBox *>(QStringLiteral("left"))->setValue(36);
+            d->findChild<QCheckBox *>(QStringLiteral("useSpecial"))->setChecked(true);
+            d->findChild<QComboBox *>(QStringLiteral("special"))->setCurrentIndex(2);
+            d->findChild<QDoubleSpinBox *>(QStringLiteral("by"))->setValue(18);
+        });
+        QCOMPARE(pane->formatFilter().left, 36.0);
+        QCOMPARE(pane->formatFilter().first, 2);
+        withDialog([&] { entry(QStringLiteral("Tabs..."))->trigger(); }, QStringLiteral("findTabsDialog"), [](QDialog *d) {
+            d->findChild<QCheckBox *>(QStringLiteral("usePosition"))->setChecked(true);
+            d->findChild<QDoubleSpinBox *>(QStringLiteral("tabPosition"))->setValue(180);
+        });
+        QCOMPARE(pane->formatFilter().tabAt, 180.0);
+        QCOMPARE(pane->formatFilter().tabKind, 0);   // (kept from before: the window shows what is set)
+        f = write::FormatFilter();
+        f.left = 1e9;
+        f.tabAt = 1e9;
+        pane->setFormatFilter(f);
+        QCOMPARE(pane->formatFilter().left, write::FormatFilter::kMostLength);
+        QCOMPARE(pane->formatFilter().tabAt, 1584.0);
+        entry(QStringLiteral("No Formatting"))->trigger();
+        QVERIFY(!pane->formatFilter().any() && !label->isVisible());
+        QTRY_COMPARE(pane->matchCount(), 0);
     }
 
     void theFindPaneSearchesBySoundByWordFormsAndByLettersWithPunctuationBetween()

@@ -1,5 +1,6 @@
 #include "core/findops.h"
 
+#include "core/rulerops.h"
 #include "text/dictionaries.h"
 #include "text/textprops.h"
 
@@ -7,6 +8,7 @@
 #include <QHash>
 #include <QVector>
 #include <algorithm>
+#include <cmath>
 #include <functional>
 #include <utility>
 
@@ -627,7 +629,74 @@ int FormatFilter::alignmentOf(const QTextBlockFormat &bf)
     return al == Qt::AlignHCenter ? 1 : (al == Qt::AlignRight || al == Qt::AlignTrailing) ? 2 : al == Qt::AlignJustify ? 3 : 0;
 }
 
-bool FormatFilter::matchesParagraph(const QTextBlockFormat &bf) const { return matchesStyle(bf.stringProperty(tp::StyleName)) && matchesAlignment(bf); }
+namespace {
+constexpr double kSameLength = 0.025;   // half a twentieth of a point
+
+// The line spacing as the Paragraph window reads it: its kind in that window's list, and its value (points for at least and exactly, the multiple otherwise).
+std::pair<int, double> lineSpacingOf(const QTextBlockFormat &bf)
+{
+    if (bf.lineHeightType() == QTextBlockFormat::FixedHeight) return {4, bf.lineHeight()};
+    if (bf.lineHeightType() == QTextBlockFormat::MinimumHeight) return {3, bf.lineHeight()};
+    if (bf.lineHeightType() == QTextBlockFormat::ProportionalHeight) return {5, bf.lineHeight() / 100.0};
+    return {5, 1.0};
+}
+bool sameLength(double a, double b) { return std::abs(a - b) <= kSameLength; }
+}
+
+void FormatFilter::clampParagraphChoices()
+{
+    auto length = [](double &v) { v = std::isfinite(v) && v >= 0 ? std::min(v, kMostLength) : -1; };
+    length(left);
+    length(right);
+    length(before);
+    length(after);
+    first = first < 0 ? -1 : std::min(first, 2);
+    firstBy = std::isfinite(firstBy) ? std::clamp(firstBy, 0.0, kMostLength) : 0;
+    lineKind = lineKind < 0 ? -1 : std::min(lineKind, 5);
+    lineAmount = std::isfinite(lineAmount) ? std::clamp(lineAmount, lineKind == 5 ? 0.1 : 0.0, lineKind == 5 ? 20.0 : kMostLength) : (lineKind == 5 ? 1.0 : 0.0);
+    tabAt = std::isfinite(tabAt) && tabAt >= 0 ? std::min(tabAt, kMostTabPosition) : -1;
+    tabKind = tabKind < 0 ? -1 : std::min(tabKind, 4);
+    tabLeader = tabLeader < 0 ? -1 : std::min(tabLeader, 3);
+}
+
+bool FormatFilter::matchesIndentAndSpacing(const QTextBlockFormat &bf) const
+{
+    if (left >= 0 && !sameLength(bf.leftMargin(), left)) return false;
+    if (right >= 0 && !sameLength(bf.rightMargin(), right)) return false;
+    if (before >= 0 && !sameLength(bf.topMargin(), before)) return false;
+    if (after >= 0 && !sameLength(bf.bottomMargin(), after)) return false;
+    if (first >= 0) {
+        const double ti = bf.textIndent();
+        const int have = ti > kSameLength ? 1 : ti < -kSameLength ? 2 : 0;
+        if (have != first || (first > 0 && !sameLength(std::abs(ti), firstBy))) return false;
+    }
+    if (lineKind >= 0) {
+        const auto [kind, value] = lineSpacingOf(bf);
+        if (lineKind >= 3 && lineKind <= 4) {
+            if (kind != lineKind || !sameLength(value, lineAmount)) return false;
+        } else {
+            const double want = lineKind == 0 ? 1.0 : lineKind == 1 ? 1.5 : lineKind == 2 ? 2.0 : lineAmount;
+            if (kind != 5 || std::abs(value - want) > 0.005) return false;
+        }
+    }
+    return true;
+}
+
+bool FormatFilter::matchesTabs(const QTextBlockFormat &bf) const
+{
+    if (!anyTab()) return true;
+    for (const TabStopEntry &t : tabStopsOf(bf)) {
+        const int kind = t.bar ? 4 : t.type == QTextOption::LeftTab ? 0 : t.type == QTextOption::CenterTab ? 1 : t.type == QTextOption::RightTab ? 2 : 3;
+        const int lead = t.leader == QLatin1Char(' ') ? 0 : t.leader == QLatin1Char('.') ? 1 : t.leader == QLatin1Char('-') ? 2 : t.leader == QLatin1Char('_') ? 3 : 4;
+        if ((tabAt < 0 || sameLength(t.position, tabAt)) && (tabKind < 0 || tabKind == kind) && (tabLeader < 0 || tabLeader == lead)) return true;
+    }
+    return false;
+}
+
+bool FormatFilter::matchesParagraph(const QTextBlockFormat &bf) const
+{
+    return matchesStyle(bf.stringProperty(tp::StyleName)) && matchesAlignment(bf) && matchesIndentAndSpacing(bf) && matchesTabs(bf);
+}
 
 bool FormatFilter::matchesChar(const QTextCharFormat &f, const QString &documentLanguage) const
 {
