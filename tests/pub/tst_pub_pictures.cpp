@@ -3189,6 +3189,36 @@ private Q_SLOTS:
     // ---- the doors that came without a test of their own (Dec 1, 2026) ----
     static int limitCopies(int side) { return int(jp::kMaxPictureWork / (qint64(side) * side)) + 2; }
 
+    // What was found of a picture's old bytes (too slow to decode, or fine) is not said of the bytes it is given next, though they sit at the same place and have the same size. Here both are in one buffer.
+    void whatWasFoundOfOldBytesIsNotSaidOfNewOnes()
+    {
+        QImage small(24, 24, QImage::Format_RGB32);
+        small.fill(Qt::green);
+        QByteArray fine;
+        QBuffer out(&fine);
+        QVERIFY(out.open(QIODevice::WriteOnly) && small.save(&out, "PNG"));
+        out.close();
+        const QByteArray slow = scanBombJpeg(1000, limitCopies(1000));
+        QVERIFY(slow.size() > fine.size());
+        fine.append(QByteArray(slow.size() - fine.size(), '\0'));   // (what follows the end of a PNG is not read)
+        std::vector<char> place(slow.cbegin(), slow.cend());
+        const auto give = [&](jp::ImageData *d, const QByteArray &bytes, const QString &format) {
+            std::copy(bytes.cbegin(), bytes.cend(), place.begin());
+            d->replaceBytes(QByteArray::fromRawData(place.data(), qsizetype(place.size())), format);
+        };
+        jp::ImageData d;
+        give(&d, slow, QStringLiteral("jpg"));
+        QVERIFY(d.tooSlowToDecode());
+        QVERIFY(d.image().isNull());
+        d.tooComplexSaid = true;   // (as the document does when it tells the person)
+        give(&d, fine, QStringLiteral("png"));
+        QVERIFY2(!d.tooSlowToDecode(), "the new picture is taken for the old one, which was too slow");
+        QCOMPARE(d.image().pixelColor(5, 5), QColor(Qt::green));
+        give(&d, slow, QStringLiteral("jpg"));
+        QVERIFY2(d.tooSlowToDecode(), "the new picture is taken for the old one, which was fine");
+        QVERIFY(!d.tooComplexSaid);
+    }
+
     // A file dropped on the page goes through the app's own insertion: a picture that would take too long to decode is kept as a gray box and not decoded, one that declares too much is refused, and a fine one
     // is shown. A pasted list of files is not a door: the paste takes pictures and text, and a list of files puts neither on the page.
     void aPictureFileDroppedOnThePageIsHeldToTheLimits()
