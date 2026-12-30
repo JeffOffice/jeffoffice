@@ -97,6 +97,45 @@ private Q_SLOTS:
         QCOMPARE(title->rect, twoContent->items[0]->rect);
     }
 
+    // A layout change drops the empty placeholders the new layout has no place for, keeps filled ones as ordinary boxes, in one undo step.
+    void changingLayoutDropsEmptyPlaceholdersTheNewLayoutLacks()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        DeckWindow w;
+        Editor *ed = w.editor();
+        Document *d = ed->doc();
+        QCOMPARE(int(d->pages[0]->items.size()), 2);   // title and subtitle, nothing typed
+        w.setLayout(QStringLiteral("blank"));
+        QCOMPARE(deck::layoutType(*d->masterFor(*d->pages[0])), QStringLiteral("blank"));
+        QCOMPARE(int(d->pages[0]->items.size()), 0);
+        ed->undo();   // one step brings both back
+        QCOMPARE(int(d->pages[0]->items.size()), 2);
+        QCOMPARE(deck::layoutType(*d->masterFor(*d->pages[0])), QStringLiteral("title"));
+        // With only the title filled: it stays, as an ordinary box where it was.
+        auto *title = static_cast<TextItem *>(d->pages[0]->items[0].get());
+        d->storyDoc(title->storyId)->setPlainText(QStringLiteral("Quarterly results"));
+        const QRectF where = title->rect;
+        w.setLayout(QStringLiteral("blank"));
+        QCOMPARE(int(d->pages[0]->items.size()), 1);
+        auto *kept = static_cast<TextItem *>(d->pages[0]->items[0].get());
+        QCOMPARE(kept->rect, where);
+        QVERIFY(deck::placeholderType(*kept).isEmpty());
+        QCOMPARE(d->storyDoc(kept->storyId)->toPlainText(), QStringLiteral("Quarterly results"));
+        for (const QString &name : {QStringLiteral("a.pptx"), QStringLiteral("a.odp")}) {
+            const QString path = dir.filePath(name);
+            QVERIFY(w.saveTo(path));
+            DeckWindow again;
+            QVERIFY2(again.openFile(path), qPrintable(name));
+            Document *back = again.editor()->doc();
+            QVERIFY2(back->pages.size() == 1, qPrintable(name));
+            QCOMPARE(int(back->pages[0]->items.size()), 1);
+            QCOMPARE(back->storyDoc(static_cast<TextItem *>(back->pages[0]->items[0].get())->storyId)->toPlainText(), QStringLiteral("Quarterly results"));
+            again.editor()->markSaved();
+        }
+        ed->markSaved();
+    }
+
     // Each app names its color and badge for the shared window: the File
     // button and every accent in it follow, and the dark shade reads on the
     // dark ribbon.
