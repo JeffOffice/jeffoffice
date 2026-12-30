@@ -2374,6 +2374,41 @@ private Q_SLOTS:
         }
     }
 
+    // A name typed in the Font box and sent with Enter is that font when it is a whole font name, even though the box completes the typed letters to a longer name listed earlier (a recent font).
+    void anExactTypedFontNameBeatsALongerRecentOne()
+    {
+        const QStringList before = jp::Settings::get().value(QStringLiteral("fonts/recent")).toStringList();
+        const auto restore = qScopeGuard([&] { jp::Settings::get().setValue(QStringLiteral("fonts/recent"), before); });
+        // (a font the box lists: the first under All Fonts, whatever fonts the machine has)
+        jp::Settings::get().setValue(QStringLiteral("fonts/recent"), QStringList());
+        QString typed;
+        {
+            jp::FontCombo probe;
+            QVERIFY(probe.model()->rowCount() > 4);
+            typed = probe.model()->index(4, 0).data(Qt::UserRole).toString();
+        }
+        QVERIFY(!typed.isEmpty());
+        jp::Settings::get().setValue(QStringLiteral("fonts/recent"), QStringList{typed + QStringLiteral(" Black")});
+        jp::FontCombo combo;
+        combo.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&combo));
+        QStringList chosen;
+        QObject::connect(&combo, &jp::FontCombo::familyChosen, &combo, [&](const QString &f) { chosen << f; });
+        combo.lineEdit()->setFocus();
+        combo.lineEdit()->clear();
+        QTest::keyClicks(combo.lineEdit(), typed);
+        QTest::keyClick(combo.lineEdit(), Qt::Key_Return);
+        chosen.removeDuplicates();   // (Enter may be reported by more than one signal of the box: the font is what counts)
+        QCOMPARE(chosen.join('|'), typed);
+        // case does not matter, and the family's own spelling is the one applied
+        chosen.clear();
+        combo.lineEdit()->clear();
+        QTest::keyClicks(combo.lineEdit(), typed.toLower());
+        QTest::keyClick(combo.lineEdit(), Qt::Key_Return);
+        chosen.removeDuplicates();
+        QCOMPARE(chosen.join('|'), typed);
+    }
+
     // The kerning pairs and the letter widths come out as the tables hold them: for every face (the last line of a case-variant or repeated face wins, as the table was read
     // whole before), in any order, the same pointer each time, and a style the table lacks falls back as bold-and-italic, bold, italic, regular.
     void kerningPairsAreTheTableOnes()
