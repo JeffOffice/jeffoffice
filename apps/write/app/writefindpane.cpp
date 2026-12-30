@@ -1807,6 +1807,7 @@ bool WriteFindPane::heldByParts(QTextDocument *story, int a, int z) const
 {
     if (!m_win->document() || story != m_win->document()->story() || z <= a) return true;
     if (m_replace->text().contains(QChar::ObjectReplacementCharacter)) return true;
+    if (m_clipOn && m_clipText.contains(QChar::ObjectReplacementCharacter)) return true;   // (the clipboard's text for a ^c is new words too)
     return m_win->view()->editsBlockedAt(story, a, z);
 }
 
