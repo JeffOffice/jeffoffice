@@ -1823,7 +1823,7 @@ bool WriteFindPane::readClipboardForReplace()
         return false;
     }
     if (m_clipText.size() > kMostClipboardReplaced) {
-        m_status->setText(tr("The text on the clipboard is too long to use in Replace."));
+        m_status->setText(tr("The text on the clipboard is too long to use in Replace. Copy less text, then try again."));
         m_keepNotice = true;
         return false;
     }
