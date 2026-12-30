@@ -20,6 +20,8 @@
 #include "sheet/sheetreader.h"
 #include "sheet/xlsxsave.h"
 
+#include <QHash>
+#include <QImage>
 #include <QObject>
 
 #include <functional>
@@ -120,13 +122,17 @@ private:
         int baseAt = 0;
         int fileIndex = -1;      // its place among the sheet's `oleObjects` in the file (-1: not in the file)
         QString objectRel, partName;   // what the file names its bytes by (the sheet's relationship, and the part), to find it again after a save
-        QImage picture;          // its picture, unpacked once (on the window's thread)
+        std::shared_ptr<const QImage> picture;   // its picture, unpacked once (on the window's thread), and shared with the other objects of the workbook that show the same one
         bool pictureRead = false;
         bool inFile = false;
         bool deleted = false;    // taken away by a person
         bool dropped = false;    // its cells were deleted
         QString name;
     };
+    // The unpacked pictures that objects of the workbook hold now, by what they were unpacked from (its kind and a digest of its bytes). A picture is held by the objects alone: it goes with the
+    // last of them. Used on the window's thread only.
+    using Pictures = QHash<QByteArray, std::weak_ptr<const QImage>>;
+    static std::shared_ptr<const QImage> pictureOf(const jp::office::ole::EmbeddedObject &object, Pictures *pictures);
     struct Sheet {
         bool listed = false;
         bool tooBig = false;     // its part is past what is read through: its objects are the file's
@@ -149,6 +155,7 @@ private:
     BoxSource m_box;
     CopySource m_copySource;
     std::vector<Sheet> m_sheets;
+    std::shared_ptr<Pictures> m_pictures = std::make_shared<Pictures>();
     jp::office::sheet::OleReadState m_read;   // the objects of the sheets read so far, counted against one budget
 };
 
