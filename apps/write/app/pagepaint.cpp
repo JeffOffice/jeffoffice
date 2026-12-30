@@ -455,6 +455,7 @@ void paintPage(QPainter *p, flow::MaterializedPage &page, LayoutCache *layouts, 
     if (!d.output && (d.markKinds & tp::special::Anchor) && d.marks && !d.editedStory) paintAnchorMarks(p, page, layouts, ctx.opt);
     flow::TablePaint tables;
     tables.output = d.textOutput;
+    tables.inBoxes = d.drawings;
     tables.marks = d.marks;
     tables.markKinds = d.markKinds;
     tables.selFrom = d.selectionFrom;

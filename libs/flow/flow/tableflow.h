@@ -299,6 +299,7 @@ struct TablePaint {
     int markKinds = tp::special::All;       // which of them (tp::special bits)
     int selFrom = -1, selTo = -1;           // the selected text, as document positions
     QVector<QPair<int, int>> selMore;       // more selected stretches, likewise
+    bool inBoxes = true;                    // draws the tables that are in text boxes (those set at a place in a box on the page); off leaves them out
     // Draws the objects set in the text of a stretch of a cell (its inline pictures and shapes), the painter placed as the text's lines are; none are drawn when unset.
     std::function<void(QPainter *, const StoryLayout &)> objects;
     // For a caller that tags the output (see render/pagetags.h): called just before and just after a fragment of a table on the page is painted, and around the text of each of its
