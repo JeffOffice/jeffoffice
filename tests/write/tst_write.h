@@ -2075,6 +2075,8 @@ private Q_SLOTS:
     void aPictureWithNoDecodeIsNotHashedAtEveryPaint();
     void aBigPhotoPaintedManyTimesIsHashedOnce();
     void aBorrowedPictureWrittenOverIsStillFoundByItsNewBytes();
+    void aBorrowedPictureWithNoDecodeIsHashedOnce();
+    void aPictureGivenOtherBytesLetsTheOldOnesGo();
     void aPictureWrittenInPlaceIsHashedAgain();
     void twoPicturesTooBigToHoldTogetherAreNotLetGoOfByEachOther();
     void aHeaderOfTenThousandPicturesOpensWithTheFirstOnesAndSaysSo();
