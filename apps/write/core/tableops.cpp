@@ -5483,4 +5483,51 @@ bool gridCellsBetween(WriteDoc &doc, QTextDocument *story, int first, int last, 
     return true;
 }
 
+bool selectedColumnPart(WriteDoc &doc, QTextDocument *story, int from, int to, int mostCells, ColumnPick *out)
+{
+    if (!story || story != doc.story() || tableStory(doc) != story || from < 0 || to <= from) return false;
+    const auto v = viewAt(doc, from);
+    if (!v || !v->layout) return false;
+    const flow::TableLayout &t = *v->layout;
+    const std::vector<flow::BlockRef> &refs = v->index.refs();
+    const QTextBlock endBlock = story->findBlock(to);
+    if (!endBlock.isValid() || endBlock.position() < refs[size_t(v->first)].pos || endBlock.position() >= refs[size_t(v->last - 1)].end) return false;
+    const int ca = t.cellOfPosition(from), cb = t.cellOfPosition(to);
+    if (ca < 0 || cb < 0 || ca == cb) return false;
+    QTextCursor sel(story);
+    sel.setPosition(from);
+    sel.setPosition(to, QTextCursor::KeepAnchor);
+    const Area a = areaOf(*v, sel);
+    const Area closed = closedArea(*v, a);
+    if (closed.r0 != a.r0 || closed.r1 != a.r1 || closed.c0 != a.c0 || closed.c1 != a.c1 || !areaIsFilled(*v, a)) return false;
+    ColumnPick pick;
+    pick.colFirst = a.c0;
+    pick.colLast = a.c1;
+    int lastRow = -1;
+    for (int r = a.r0; r <= a.r1; ++r) {
+        const flow::TableLayout::Row &row = t.row(r);
+        for (int i = row.cell0; i < row.cell0 + row.cells; ++i) {
+            const flow::TableLayout::Cell &c = t.cell(i);
+            if (c.covered || c.col < a.c0 || c.col + c.span - 1 > a.c1) continue;
+            int first = -1, last = -1;
+            for (QTextBlock b = story->findBlock(c.from); b.isValid() && b.position() < c.to; b = b.next()) {
+                if (cellKeyOf(b) != c.rec->key) return false;   // (a table nested in the cell)
+                if (first < 0) first = b.position();
+                last = b.position() + b.length() - 1;
+            }
+            if (first < 0) return false;
+            pick.stretches.push_back({first, last});
+            lastRow = r;
+        }
+    }
+    if (pick.stretches.isEmpty()) return false;
+    qint64 count = 0;
+    for (int r = a.r0; r <= lastRow; ++r) count += t.row(r).cells;
+    if (count > mostCells) return false;
+    pick.startAt = pick.stretches.first().first;
+    pick.endAt = pick.stretches.last().second;
+    *out = std::move(pick);
+    return true;
+}
+
 } // namespace jp::write

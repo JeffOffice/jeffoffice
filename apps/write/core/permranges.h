@@ -25,6 +25,8 @@ struct PermRanges {
     bool tooMany = false;
     // The place of every mark (start or end, of any part), in order: no change takes a mark with it.
     QVector<int> marks;
+    // How many cells the parts for table columns looked at (against kMostPermStoryCells).
+    int columnCells = 0;
 };
 
 // Most range permission marks read from one story. Real files have a handful (a form's blanks, a few hundred at most); past this nothing is left open, which is the locked side.

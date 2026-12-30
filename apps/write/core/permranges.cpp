@@ -179,6 +179,7 @@ PermRanges permRangesOf(QTextDocument *story, WriteDoc *doc)
             out.held.push_back({p.from, p.to});
         }
     }
+    out.columnCells = kMostPermStoryCells - cellsLeft;
     return out;
 }
 
