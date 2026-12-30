@@ -949,17 +949,35 @@ bool Canvas::caretInfo(QLineF *pageLine, QString *frameId, int atPos) const
     return true;
 }
 
-QRectF Canvas::caretViewRect() const
+QRectF Canvas::caretViewRect(int atPos) const
 {
     QLineF l;
     QString frame;
-    if (!caretInfo(&l, &frame)) return QRectF();
+    if (!caretInfo(&l, &frame, atPos)) return QRectF();
     const auto loc = m_ed->doc()->find(frame);
     QPointF origin = currentOrigin();
     for (const Slot &s : slots())
         if (s.page == loc.page) origin = s.origin;
     const QPointF a = toView(l.p1() + origin), b = toView(l.p2() + origin);
     return QRectF(a, b).normalized().adjusted(-1, 0, 1, 0);
+}
+
+QRectF Canvas::composingCaret() const
+{
+    const QTextCursor c = m_ed->cursor();
+    return caretViewRect(c.hasSelection() ? c.selectionStart() : -1);
+}
+
+ComposingText::Look Canvas::composingLook(const QRectF &caret) const
+{
+    ComposingText::Look look;
+    const QTextCharFormat f = m_ed->currentCharFormat();
+    look.font = f.font();
+    // (no taller than the caret: a text made smaller to fit its box has a caret of the size that is shown)
+    const double points = look.font.pointSizeF();
+    look.font.setPixelSize(std::max(1, int(std::lround(points > 0 ? std::min(points * ppp(), caret.height()) : caret.height() * 0.75))));
+    if (f.foreground().style() != Qt::NoBrush) look.ink = f.foreground().color();
+    return look;
 }
 
 void Canvas::paintOverlay(QPainter &p)
@@ -1048,8 +1066,11 @@ void Canvas::paintOverlay(QPainter &p)
         }
     }
     paintPickedNumbers(p);
+    if (m_ed->isEditingText() && m_composing.active()) {
+        if (const QRectF at = composingCaret(); at.isValid()) m_composing.paint(p, at, viewport()->rect(), composingLook(at));
+    }
     // Caret.
-    if (m_ed->isEditingText() && m_caretOn && hasFocus()) {
+    if (m_ed->isEditingText() && m_caretOn && hasFocus() && !m_composing.active()) {
         const QRectF cr = caretViewRect();
         if (cr.isValid()) {
             p.setPen(QPen(darkUi() ? Qt::black : Qt::black, std::max(1.0, ppp() * 0.6)));
@@ -1645,6 +1666,7 @@ void Canvas::mousePressEvent(QMouseEvent *e)
     if (commentPress(e)) return;
     if (m_ed->editingStoryOnly()) m_ed->endTextEdit();   // (a click on the slide ends the notes' hold on the commands, with or without a focus event)
     setFocus();
+    m_composing.finish();
     m_pressView = e->position();
     m_pressPage = toPage(e->position());
     m_lastPage = m_pressPage;
@@ -3164,6 +3186,11 @@ void Canvas::keyPressEvent(QKeyEvent *e)
 void Canvas::inputMethodEvent(QInputMethodEvent *e)
 {
     if (m_ed->readOnly()) return;
+    if (m_composing.take(*e)) {
+        if (!m_ed->isEditingText()) m_composing.clear();
+        viewport()->update();
+        updateMicroFocus(Qt::ImCursorRectangle);
+    }
     if (m_ed->isEditingText() && !e->commitString().isEmpty()) m_ed->commitText(e->commitString());
     e->accept();
 }
@@ -3172,7 +3199,9 @@ QVariant Canvas::inputMethodQuery(Qt::InputMethodQuery q) const
 {
     switch (q) {
     case Qt::ImEnabled: return m_ed->isEditingText();
-    case Qt::ImCursorRectangle: return caretViewRect().translated(viewport()->pos()).toRect();
+    case Qt::ImCursorRectangle:
+        if (const QRectF at = m_composing.active() ? composingCaret() : QRectF(); at.isValid()) return m_composing.caretRect(at, viewport()->rect(), composingLook(at)).translated(viewport()->pos()).toRect();
+        return caretViewRect().translated(viewport()->pos()).toRect();
     default: return QAbstractScrollArea::inputMethodQuery(q);
     }
 }
@@ -3249,6 +3278,7 @@ void Canvas::focusOutEvent(QFocusEvent *e)
 {
     QAbstractScrollArea::focusOutEvent(e);
     m_caretTimer.stop();
+    m_composing.clear();   // (the input method has committed or given up what it had)
     viewport()->update();
 }
 

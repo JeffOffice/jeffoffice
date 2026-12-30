@@ -1667,6 +1667,15 @@ void PageView::inputMethodEvent(QInputMethodEvent *e)
 {
     m_pasteOffer->cancelTap();
     if (!m_doc || m_selectObjectsMode) return;
+    // What is still being composed is drawn at the caret, where it can be typed at all; the document changes when the input method commits.
+    const auto keepComposing = [&](bool open) {
+        const bool changed = m_composing.take(*e), refused = !open && m_composing.clear();
+        if (!changed && !refused) return;
+        viewport()->update();
+        updateMicroFocus(Qt::ImCursorRectangle);
+    };
+    write::FormField entry;
+    keepComposing(!e->preeditString().isEmpty() && (formEntryField(&entry) || !editsBlockedAtSelection()));
     if (write::FormField f; !e->commitString().isEmpty() && formEntryField(&f)) {   // (what an input method commits in a text field is a fill of it, protected or not)
         enterInFormField(f, -1, e->commitString());
         e->accept();
@@ -1681,13 +1690,34 @@ void PageView::inputMethodEvent(QInputMethodEvent *e)
     e->accept();
 }
 
+bool PageView::composingPlace(QRectF *caret, QRectF *bounds, ComposingText::Look *look)
+{
+    QRect r;
+    if (!m_doc || !positionRect(m_cursor.selectionStart(), &r)) return false;
+    *caret = r;
+    *bounds = viewport()->rect();
+    for (const QRectF &page : m_rects) {   // (on the paper it is typed on)
+        const QRectF shown = page.translated(-horizontalScrollBar()->value(), -verticalScrollBar()->value());
+        if (shown.contains(r.center())) *bounds = shown.intersected(*bounds);
+    }
+    const QTextCharFormat f = write::typingFormat(m_cursor);
+    look->font = f.font().resolve(m_doc->story()->defaultFont());
+    const double points = look->font.pointSizeF();
+    look->font.setPixelSize(std::max(1, int(std::lround(points > 0 ? std::min(points * scale(), double(r.height())) : r.height() * 0.75))));
+    look->ink = f.foreground().style() == Qt::NoBrush ? QColor(Qt::black) : f.foreground().color();
+    return true;
+}
+
 QVariant PageView::inputMethodQuery(Qt::InputMethodQuery q) const
 {
     switch (q) {
     case Qt::ImEnabled: return m_doc != nullptr;
     case Qt::ImCursorRectangle: {
         QRect r;
-        if (const_cast<PageView *>(this)->caretRect(&r)) return r;
+        auto *view = const_cast<PageView *>(this);
+        ComposingText::Look look;
+        if (QRectF at, bounds; m_composing.active() && view->composingPlace(&at, &bounds, &look)) return m_composing.caretRect(at, bounds, look).toAlignedRect();
+        if (view->caretRect(&r)) return r;
         return QRect();
     }
     case Qt::ImCursorPosition: return m_cursor.positionInBlock();
@@ -1703,6 +1733,7 @@ void PageView::mousePressEvent(QMouseEvent *e)
 {
     if (!m_doc) return;
     setFocus(Qt::MouseFocusReason);
+    m_composing.finish();
     if (e->button() == Qt::LeftButton && !m_guideDrag.active) {
         // A press on a guide takes it up (back on its ruler it is let go).
         bool horizontal = true;

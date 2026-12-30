@@ -73,6 +73,7 @@
 #include <QAction>
 #include <QClipboard>
 #include <QDropEvent>
+#include "../composinghelpers.h"
 #include <QInputMethodEvent>
 #include <QMimeData>
 #include <QTextList>
@@ -6771,6 +6772,40 @@ private Q_SLOTS:
         QCOMPARE(pane->status(), said);
         QVERIFY2(!w.document()->story()->toPlainText().contains(QStringLiteral("ZZ")), qPrintable(w.document()->story()->toPlainText().left(80)));
         QVERIFY(w.document()->story()->toPlainText().startsWith(QStringLiteral("YYYYYYYYYYeven line\nodd line")));
+    }
+
+    // What an input method is composing is drawn at the caret, and is no part of the text until it is committed (#87).
+    void composingTextIsDrawnOnThePage()
+    {
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(900, 700);
+        w.show();
+        w.setDocument(open(makeDocx("<w:p><w:r><w:t>ab</w:t></w:r></w:p>")), QString());
+        PageView *view = w.view();
+        QTextCursor c(w.document()->story());
+        c.movePosition(QTextCursor::End);
+        view->setCursor(c);
+        auto text = [&] { return w.document()->story()->toPlainText(); };
+        jp::testing::composingIsDrawnUntilItIsCommitted(view, text);
+        // Over a selection it is drawn from where that begins, and the selected words are there until it is committed.
+        c.setPosition(0);
+        const int left = [&] { view->setCursor(c); return jp::testing::inputCaret(view).left(); }();
+        c.movePosition(QTextCursor::End, QTextCursor::KeepAnchor);
+        view->setCursor(c);
+        jp::testing::compose(view, QStringLiteral("m"), 0);
+        QVERIFY(std::abs(jp::testing::inputCaret(view).left() - left) <= 2);
+        QCOMPARE(text(), QStringLiteral("abnn"));
+        jp::testing::compose(view, QString());
+        QCOMPARE(text(), QStringLiteral("abnn"));
+        // Where nothing can be typed nothing is drawn.
+        c.movePosition(QTextCursor::End);
+        view->setCursor(c);
+        view->setReadOnly(true);
+        const QRect caret = jp::testing::inputCaret(view);
+        jp::testing::compose(view, QStringLiteral("mmmm"));
+        QCOMPARE(jp::testing::inputCaret(view), caret);
+        view->setReadOnly(false);
     }
 
     void aSearchStopsEveryChangeUntilItEndsByTheWindowsCommandsAndTheViewsEntriesAndNeverTouchesTheReadOnlyState()

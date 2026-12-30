@@ -13,6 +13,7 @@
 #include <QMimeData>
 #include <QClipboard>
 #include <QElapsedTimer>
+#include "../composinghelpers.h"
 #include <QInputMethodEvent>
 #include <QLabel>
 #include <QLineEdit>
@@ -4621,6 +4622,22 @@ private Q_SLOTS:
     {
         jp::MainWindow w;
         withDialog([&] { w.act(QStringLiteral("file.options"))->trigger(); }, QStringLiteral("optionsDialog"), [](QDialog *d) { optionschecks::checkTheGeneralPageFillsTheDialog(d); }, false);
+    }
+
+    // What an input method is composing is drawn at the caret, and is no part of the text until it is committed (#87).
+    void composingTextIsDrawnInPub()
+    {
+        jp::MainWindow w;
+        w.show();
+        jp::Editor *ed = w.editor();
+        auto box = std::static_pointer_cast<jp::TextItem>(ed->newTextBox(QRectF(72, 72, 400, 200), QStringLiteral("ab")));
+        ed->addItem(box);
+        ed->beginTextEdit(box->id);
+        QTextCursor c = ed->cursor();
+        c.movePosition(QTextCursor::End);
+        ed->setCursor(c);
+        jp::testing::composingIsDrawnUntilItIsCommitted(w.canvas(), [&] { return ed->doc()->storyDoc(box->storyId)->toPlainText(); });
+        ed->endTextEdit();
     }
 
     // Overtype takes whole characters and leaves objects, an input method's text goes over the letters too, and the mode in the status bar stays when a message comes.

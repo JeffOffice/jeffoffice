@@ -124,6 +124,8 @@ enum class NoteConversion { FootnotesToEndnotes, EndnotesToFootnotes, Swap };
 int convertNotes(WriteDoc &doc, NoteConversion mode, int onlyFootnote = 0, int onlyEndnote = 0);
 
 // ---- typing and deleting
+// How text typed at the cursor looks.
+QTextCharFormat typingFormat(const QTextCursor &c);
 void insertText(WriteDoc &doc, QTextCursor &c, const QString &text);
 void insertParagraph(WriteDoc &doc, QTextCursor &c);
 // The page break (Ctrl+Enter): the paragraph is cut here and the rest goes on the next page.

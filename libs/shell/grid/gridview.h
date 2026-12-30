@@ -11,6 +11,7 @@
 #include "grid/selection.h"
 #include "grid/stats.h"
 #include "grid/textwalk.h"
+#include "text/composingtext.h"
 
 #include <QAbstractScrollArea>
 #include <QPointer>
@@ -523,6 +524,8 @@ private:
     QRect bodyScrollRect(bool vertical) const;
 
     GridSheet m_sheet;
+    ComposingText m_composing;   // what an input method is composing for the active cell: drawn over it, and no entry yet
+    QRectF composingPlace(ComposingText::Look *look) const;
     std::unique_ptr<GridPainter> m_painter;
     std::unique_ptr<Nav> m_nav;
     Selection m_selection;
