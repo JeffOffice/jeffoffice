@@ -697,7 +697,7 @@
         },
         {
          "status": "partly",
-         "text": "8d94c8b89f2fb1c475fafffc6429f2f44590331ab7221ac240a7c7a3b69eae9e"
+         "text": "a46fa8b32b8a8e2f30633ee0a5a1a5182c3029ea8d192301015088768efe2811"
         },
         {
          "status": "partly",
@@ -3975,7 +3975,7 @@
         },
         {
          "status": "partly",
-         "text": "757a60379ba0644639515335e29b2ee696959403ecae6869834524fbd855fa71"
+         "text": "87257b3c363088171799aa592526ca538bf356e6e81f530c464c698b2372dfbc"
         },
         {
          "hide_soon": true,
@@ -5188,7 +5188,7 @@
       {
        "hide_soon": true,
        "status": "done",
-       "text": "5950a744c2ea33933b0f6626f276e74e197760548fa6875497f38e06939223ab"
+       "text": "acea5fdedd5afa724ab35cbca9a540be051e20798eb79c1ef99947b9b9d9cd15"
       },
       {
        "hide_soon": true,
@@ -6248,7 +6248,7 @@
         },
         {
          "status": "partly",
-         "text": "31d0a0f66060f47f7ad811fd5249947c818ceb2a446ecd3e1079c8e9ea872173"
+         "text": "0f68131beb4bc8bf1fae5aead06eeaf56f60e3118c72c9a78f6a84ecc8cd0a37"
         },
         {
          "hide_soon": true,
@@ -6565,7 +6565,7 @@
         },
         {
          "status": "partly",
-         "text": "e6a876dda1d5dc7db184c8852c2245689254e679e302a7526e4ccdd5d2d5b214"
+         "text": "6bd3eb819efecb845c9bdf7634b1e1d3bc4ae442d8e238ad5158b90a9af5551d"
         },
         {
          "status": "partly",
@@ -6602,7 +6602,7 @@
         },
         {
          "status": "partly",
-         "text": "04d1ea1da514a3a2aaeda56a1db51fd0651b94b31c8f9dcae5b4557449db9500"
+         "text": "b856ddff6fbcdcc753796b1d1b28feaf7b4c77ef015a2cf88cbc82f803b1cf83"
         },
         {
          "status": "partly",
@@ -6669,7 +6669,7 @@
         },
         {
          "status": "partly",
-         "text": "ba45d1984f9975f47dee4070286fde29bc7d291d4ae42c4be7bb89b982a71304"
+         "text": "923670c4695633168b9551a2722792dc0e00c3a10a474fc97cd169ba0b72d17f"
         },
         {
          "hide_soon": true,
@@ -6905,11 +6905,11 @@
         },
         {
          "status": "partly",
-         "text": "3fc499654f41df07587c75ce5c4472cf4d4612b00345a4ae77be00c93d2973ed"
+         "text": "c932ff06a46f84db97748c72d0a5be186acacc6361e9a6f3d62ebd26b1c473a1"
         },
         {
          "status": "partly",
-         "text": "1bebf4485e791cdcf86bfca6215b87fa32cb5a1ee2938d7e935c0374470bdb0c"
+         "text": "0b8577d47a7c84277b86f6022208ae64d3b55727364677f9beb7e299f0a5b04b"
         }
        ]
       }
@@ -7175,8 +7175,9 @@
        "heading": "45356641f55ce2de0a3fcc45a41d5b43675363fc93c170a98bdd7e23a3e8bd16",
        "items": [
         {
-         "status": "partly",
-         "text": "5e7e51f8f5b77e067a558891143830e3f60bf91dff017e6f8ba0e982f932fccf"
+         "hide_soon": true,
+         "status": "done",
+         "text": "2fa6d4d967c1970aec35cdebae7271031704e873d6c73dbe686e62c6ae8a0d8d"
         }
        ]
       }
@@ -7398,7 +7399,7 @@
         },
         {
          "status": "partly",
-         "text": "6d37e47308ca0ad75904453770815bb914a51f9408f218c5cabd70d01dcbd845"
+         "text": "594b3c30d02a3ba59f32768931cbda79207b8edb5ceab0d8d2b336a7f0fe0fe2"
         }
        ]
       },
@@ -7407,7 +7408,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "21ca70ed5f69766b3036686fe289715971c7f5dd67db159035ceca36b67c8dec"
+         "text": "46fddee070e74285563de9e7212dd27ccd92ea1775e0efb9d19870bfb13cda18"
         },
         {
          "status": "partly",
@@ -8378,18 +8379,6 @@
     "fr": ""
    }
   },
-  "04d1ea1da514a3a2aaeda56a1db51fd0651b94b31c8f9dcae5b4557449db9500": {
-   "drop": false,
-   "en": "Find and Replace supports wildcards with groups, sounds like, all word forms, ignoring punctuation and spaces, finding by format (bold, italic, underline, strikethrough, highlight, font, or paragraph style), and a Special menu for paragraph marks, tabs, digits, section breaks, fields, and footnote and endnote marks. Replace with `\\1` to `\\9`, `^&`, or `^t`. Headers, footers, and notes are searched too, and each Replace All is one step.",
-   "es": "Buscar y reemplazar admite comodines con grupos, suena como, todas las formas de una palabra, omitir signos de puntuación y espacios, búsqueda por formato (negrita, cursiva, subrayado, tachado, resaltado, fuente o estilo de párrafo) y un menú Especial para marcas de párrafo, tabulaciones, dígitos, saltos de sección, campos y marcas de notas al pie y finales. Reemplace con `\\1` a `\\9`, `^&` o `^t`. También se buscan los encabezados, pies de página y notas, y cada Reemplazar todo es un solo paso.",
-   "fr": "Rechercher et remplacer prend en charge les caractères génériques avec groupes, sonorité proche, toutes les formes d’un mot, l’omission de la ponctuation et des espaces, la recherche par mise en forme (gras, italique, souligné, barré, surlignage, police ou style de paragraphe) et un menu Spécial pour les marques de paragraphe, tabulations, chiffres, sauts de section, champs et marques de notes de bas de page et de fin. Remplacez avec `\\1` à `\\9`, `^&` ou `^t`. Les en-têtes, pieds de page et notes sont aussi parcourus, et chaque Remplacer tout est une seule étape.",
-   "soon": {
-    "drop": false,
-    "en": "Find by paragraph, tabs, language, or frame format; replace with the clipboard",
-    "es": "Búsqueda por formato de párrafo, tabulaciones, idioma o marco; reemplazo con el portapapeles",
-    "fr": "Recherche par format de paragraphe, tabulations, langue ou cadre ; remplacement par le presse-papiers"
-   }
-  },
   "04e76b65044a502d215b4681ead533847d7e5ba385a4e3d0f0d1ab40493b8f55": {
    "drop": false,
    "en": "Insert a picture on the sheet from a PNG, JPEG, GIF, BMP, TIFF, or SVG file, or a WMF or EMF file drawn as a PNG, scaled to at most 480 wide, as one step of Undo.",
@@ -8954,6 +8943,18 @@
     "fr": ""
    }
   },
+  "0b8577d47a7c84277b86f6022208ae64d3b55727364677f9beb7e299f0a5b04b": {
+   "drop": false,
+   "en": "Show a drawing grid, snap objects to the grid, use alignment guides, and set the grid spacing; arrow keys move a selected object one grid step.",
+   "es": "Muestre una cuadrícula de dibujo, ajuste los objetos a la cuadrícula, use guías de alineación y defina el espaciado; las teclas de flecha mueven un objeto seleccionado un paso de cuadrícula.",
+   "fr": "Affichez une grille de dessin, aimantez les objets à la grille, utilisez les repères d’alignement et définissez l’espacement ; les touches fléchées déplacent un objet sélectionné d’un pas de grille.",
+   "soon": {
+    "drop": false,
+    "en": "Ruler guides",
+    "es": "Guías de regla",
+    "fr": "Repères de règle"
+   }
+  },
   "0bb8f56405d4520327bd078876e485f330c98cf050b199e26e08fb29c3d6e0a2": {
    "drop": false,
    "en": "Chart and Chart Format tabs (while a chart is selected)",
@@ -9132,6 +9133,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "0f68131beb4bc8bf1fae5aead06eeaf56f60e3118c72c9a78f6a84ecc8cd0a37": {
+   "drop": false,
+   "en": "Choose what prints: markup or no markup, a list of markup, hidden text, background colors, field codes, drawings, and document properties; fields can be updated before printing.",
+   "es": "Elija qué se imprime: con o sin marcas de revisión, una lista de marcas, texto oculto, colores de fondo, códigos de campo, dibujos y propiedades del documento; los campos pueden actualizarse antes de imprimir.",
+   "fr": "Choisissez ce qui s’imprime : avec ou sans marques de révision, une liste des marques, le texte masqué, les couleurs d’arrière-plan, les codes de champ, les dessins et les propriétés du document ; les champs peuvent être mis à jour avant l’impression.",
+   "soon": {
+    "drop": false,
+    "en": "Background pictures: print",
+    "es": "Imágenes de fondo: imprimir",
+    "fr": "Images d’arrière-plan : impression"
    }
   },
   "0f9b5cec28c868bfce11b687693f633ff0e80b2288f6084eea92244b60602282": {
@@ -10058,18 +10071,6 @@
     "fr": ""
    }
   },
-  "1bebf4485e791cdcf86bfca6215b87fa32cb5a1ee2938d7e935c0374470bdb0c": {
-   "drop": false,
-   "en": "View > Grid has Drawing Grid, Snap to Grid, Alignment Guides, and Grid and Guides for the spacing. Pictures, shapes, and text boxes snap to the grid or to the edges and centers of other objects, the page edges and center, and the margins, with a red line shown. Hold `Alt` to drag freely.",
-   "es": "Vista > Cuadrícula tiene Cuadrícula de dibujo, Ajustar a la cuadrícula, Guías de alineación y Cuadrícula y guías para el espaciado. Las imágenes, formas y cuadros de texto se ajustan a la cuadrícula o a los bordes y centros de otros objetos, a los bordes y el centro de la página y a los márgenes, con una línea roja visible. Mantenga pulsada `Alt` para arrastrar libremente.",
-   "fr": "Affichage > Grille propose Grille de dessin, Aligner sur la grille, Repères d’alignement et Grille et repères pour l’espacement. Les images, formes et zones de texte s’alignent sur la grille ou sur les bords et centres des autres objets, les bords et le centre de la page et les marges, avec une ligne rouge affichée. Maintenez `Alt` pour faire glisser librement.",
-   "soon": {
-    "drop": false,
-    "en": "Grid settings kept in the document, arrow keys moving an object by a grid step, and ruler guides",
-    "es": "Ajustes de cuadrícula guardados en el documento, teclas de flecha que mueven un objeto un paso de cuadrícula y guías de regla",
-    "fr": "Réglages de grille conservés dans le document, touches fléchées déplaçant un objet d’un pas de grille et repères de règle"
-   }
-  },
   "1c5990c6b6143c8b5b6b4ee2557f607c67ded4c40df4daa6d38f8b6b9ec67b6c": {
    "drop": false,
    "en": "Recover the text and pictures that can be read from a damaged `.docx` or `.doc` file with Open and Repair. The result opens as a copy, and the app says what was cut or left out and warns where pieces were joined by guess.",
@@ -10560,18 +10561,6 @@
     "en": "Sharpen, saturation, temperature, and set transparent color",
     "es": "Enfoque, saturación, temperatura y color transparente",
     "fr": "Netteté, saturation, température et couleur transparente"
-   }
-  },
-  "21ca70ed5f69766b3036686fe289715971c7f5dd67db159035ceca36b67c8dec": {
-   "drop": false,
-   "en": "Pick a shape style from a gallery of 36 looks in the document’s theme colors, set a shape’s fill and outline color, weight, and dashes, fill a shape with a two-color gradient, and fill a shape or text box with a picture from a file. Each change is one step of Undo, and shape styles are saved in the `.docx` file.",
-   "es": "Elija un estilo de forma de una galería de 36 aspectos en los colores del tema del documento, defina el relleno y el color, el grosor y los guiones del contorno de una forma, rellene una forma con un degradado de dos colores y rellene una forma o un cuadro de texto con una imagen de un archivo. Cada cambio es un paso de Deshacer, y los estilos de forma se guardan en el archivo `.docx`.",
-   "fr": "Choisissez un style de forme dans une galerie de 36 aspects aux couleurs du thème du document, réglez le remplissage ainsi que la couleur, l’épaisseur et les tirets du contour d’une forme, remplissez une forme avec un dégradé à deux couleurs, et remplissez une forme ou une zone de texte avec une image provenant d’un fichier. Chaque modification correspond à une étape d’annulation, et les styles de forme sont enregistrés dans le fichier `.docx`.",
-   "soon": {
-    "drop": false,
-    "en": "Texture and pattern fills, arrow ends, shape effects, and the Format Shape pane",
-    "es": "Rellenos de textura y de patrón, extremos de flecha, efectos de forma y el panel Formato de forma",
-    "fr": "Remplissages avec texture et motif, extrémités de flèche, effets de forme et volet Format de la forme"
    }
   },
   "21cd48e7f1dc03c79c7e1d87826f0124dd5f64dada4d4377c47630ec90c2221f": {
@@ -11762,6 +11751,18 @@
     "fr": ""
    }
   },
+  "2fa6d4d967c1970aec35cdebae7271031704e873d6c73dbe686e62c6ae8a0d8d": {
+   "drop": false,
+   "en": "Restrict editing to no changes, tracked changes, comments, or filling in forms, limit formatting to chosen styles, and set an optional password; leave selected parts open for everyone to edit.",
+   "es": "Restrinja la edición a ningún cambio, cambios con seguimiento, comentarios o relleno de formularios, limite el formato a los estilos elegidos y defina una contraseña opcional; deje partes seleccionadas abiertas para que todos las editen.",
+   "fr": "Limitez la modification à aucun changement, aux modifications suivies, aux commentaires ou au remplissage de formulaires, limitez la mise en forme à des styles choisis et définissez un mot de passe facultatif ; laissez des parties sélectionnées modifiables par tous.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "2feeef90d0d00a296443c58938ec231e930268bc3d5fc52b880c33d985f7d02d": {
    "drop": false,
    "en": "Insert a table using a grid picker or the Insert Table dialog.",
@@ -11916,18 +11917,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "31d0a0f66060f47f7ad811fd5249947c818ceb2a446ecd3e1079c8e9ea872173": {
-   "drop": false,
-   "en": "The Print page has a What prints group: print with markup (tracked changes with a bar beside each changed line, and comments and deletions in the margin) or without markup, and switches for hidden text and background colors. The preview and page count show the printed view.",
-   "es": "La página Imprimir tiene un grupo Qué se imprime: imprimir con marcas (cambios con control, con una barra junto a cada línea modificada, y comentarios y eliminaciones en el margen) o sin marcas, e interruptores para el texto oculto y los colores de fondo. La vista previa y el recuento de páginas muestran la vista impresa.",
-   "fr": "La page Imprimer comporte un groupe Ce qui s’imprime : imprimer avec les marques (modifications suivies avec une barre à côté de chaque ligne modifiée, et commentaires et suppressions dans la marge) ou sans les marques, et des commutateurs pour le texte masqué et les couleurs d’arrière-plan. L’aperçu et le nombre de pages montrent la vue imprimée.",
-   "soon": {
-    "drop": false,
-    "en": "Print options: document properties, field codes, drawings, a list of the markup, fields updated before printing, and background pictures",
-    "es": "Opciones de impresión: propiedades del documento, códigos de campo, dibujos, una lista de las marcas, campos actualizados antes de imprimir e imágenes de fondo",
-    "fr": "Options d’impression : propriétés du document, codes de champ, dessins, liste des marques, champs mis à jour avant l’impression et images d’arrière-plan"
    }
   },
   "31e4d6a779bfc10f1f5b18b63091fca13af48746927075c1de749d816d045f1b": {
@@ -12986,18 +12975,6 @@
     "fr": ""
    }
   },
-  "3fc499654f41df07587c75ce5c4472cf4d4612b00345a4ae77be00c93d2973ed": {
-   "drop": false,
-   "en": "Bring Forward and Send Backward, each with Bring to Front or Send to Back, move a floating picture among other floating pictures or behind or in front of the text. Align, Distribute, Group and Ungroup (`Ctrl+Alt+G`), Regroup, Rotate Right or Left 90 degrees, and Flip Vertical or Horizontal work on pictures, shapes, and text boxes.",
-   "es": "Traer adelante y Enviar atrás, cada uno con Traer al frente o Enviar al fondo, mueven una imagen flotante entre otras imágenes flotantes o detrás o delante del texto. Alinear, Distribuir, Agrupar y Desagrupar (`Ctrl+Alt+G`), Reagrupar, Girar 90 grados a la derecha o izquierda y Voltear vertical u horizontalmente funcionan en imágenes, formas y cuadros de texto.",
-   "fr": "Avancer et Reculer, chacun avec Premier plan ou Arrière-plan, déplacent une image flottante parmi les autres images flottantes ou derrière ou devant le texte. Aligner, Répartir, Grouper et Dissocier (`Ctrl+Alt+G`), Regrouper, Pivoter de 90 degrés à droite ou à gauche et Retourner verticalement ou horizontalement fonctionnent sur les images, formes et zones de texte.",
-   "soon": {
-    "drop": false,
-    "en": "Arrange commands for a shape in a header or footer",
-    "es": "Comandos de organización para una forma en un encabezado o pie de página",
-    "fr": "Commandes d’organisation pour une forme dans un en-tête ou un pied de page"
-   }
-  },
   "3fcbfb2a877d96cb200c2f60ae8baa6de49a5c6fe90d290bf1c5f3e91ea90e9b": {
    "drop": false,
    "en": "Select all (`Ctrl+A`) in an object, on a slide, and in the Slide Sorter.",
@@ -13644,6 +13621,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "46fddee070e74285563de9e7212dd27ccd92ea1775e0efb9d19870bfb13cda18": {
+   "drop": false,
+   "en": "Pick from 36 shape styles, set solid, gradient, and picture fills, outline color, weight, dashes, arrowheads, and fill transparency, and add shadow, reflection, glow, soft edges, bevel, and 3-D rotation.",
+   "es": "Elija entre 36 estilos de forma, defina rellenos sólidos, degradados y de imagen, color, grosor y guiones del contorno, puntas de flecha y transparencia del relleno, y añada sombra, reflejo, resplandor, bordes suaves, bisel y rotación 3D.",
+   "fr": "Choisissez parmi 36 styles de forme, définissez des remplissages unis, en dégradé et en image, la couleur, l’épaisseur et les tirets du contour, les pointes de flèche et la transparence du remplissage, et ajoutez ombre, reflet, lueur, contours progressifs, biseau et rotation 3D.",
+   "soon": {
+    "drop": false,
+    "en": "Format Shape pane: texture and pattern fills, other arrowhead kinds, and exact transparency",
+    "es": "Panel Formato de forma: rellenos de textura y de trama, otros tipos de punta de flecha y transparencia exacta",
+    "fr": "Volet Format de la forme : remplissages en texture et en motif, autres types de pointes de flèche et transparence exacte"
    }
   },
   "472e717675026f366d104304f6ba29adc5380fa468dcc58849dc6b1836354708": {
@@ -14906,16 +14895,16 @@
     "fr": ""
    }
   },
-  "5950a744c2ea33933b0f6626f276e74e197760548fa6875497f38e06939223ab": {
+  "594b3c30d02a3ba59f32768931cbda79207b8edb5ceab0d8d2b336a7f0fe0fe2": {
    "drop": false,
-   "en": "Set the proofing language for selected text; spelling and automatic hyphenation follow it. Available: English (US, UK, Canada, and Australia), Spanish (21 regions, with other Spanish regions checked as Mexico's), French, German, Italian, Dutch, and Portuguese (Brazil and Portugal).",
-   "es": "Establezca el idioma de revisión del texto seleccionado; la ortografía y la separación silábica automática lo siguen. Disponibles: inglés (EE. UU., Reino Unido, Canadá y Australia), español (21 regiones, y las demás regiones del español se revisan como el de México), francés, alemán, italiano, neerlandés y portugués (Brasil y Portugal).",
-   "fr": "Définissez la langue de correction du texte sélectionné ; l’orthographe et la césure automatique la suivent. Langues disponibles : anglais (États-Unis, Royaume-Uni, Canada et Australie), espagnol (21 régions, les autres régions hispanophones étant vérifiées comme le Mexique), français, allemand, italien, néerlandais et portugais (Brésil et Portugal).",
+   "en": "Change a picture from a file or the clipboard, keeping its frame, place, crop, effects, and alt text; reset the picture or reset it with its size.",
+   "es": "Cambie una imagen desde un archivo o el portapapeles, conservando su marco, posición, recorte, efectos y texto alternativo; restablezca la imagen o restablézcala con su tamaño.",
+   "fr": "Changez une image depuis un fichier ou le presse-papiers en conservant son cadre, sa position, son recadrage, ses effets et son texte de remplacement ; réinitialisez l’image, avec ou sans sa taille.",
    "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
+    "drop": false,
+    "en": "Format Picture pane",
+    "es": "Panel Formato de imagen",
+    "fr": "Volet Format de l’image"
    }
   },
   "596c9adba30ff041f521434d1ca2fc6f680cc1ea414f9d4f665f09338df44b70": {
@@ -15336,18 +15325,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "5e7e51f8f5b77e067a558891143830e3f60bf91dff017e6f8ba0e982f932fccf": {
-   "drop": false,
-   "en": "Restrict Editing allows no changes (read only), tracked changes, comments, or filling in forms, with an optional password. A protected file opens held that way, and Stop Protection asks for the password. Manage Styles limits formatting to styles that are not locked.",
-   "es": "Restringir edición permite ningún cambio (solo lectura), cambios con seguimiento, comentarios o rellenar formularios, con contraseña opcional. Un archivo protegido se abre con esa restricción, y Detener protección solicita la contraseña. Administrar estilos limita el formato a los estilos que no están bloqueados.",
-   "fr": "Restreindre la modification autorise aucune modification (lecture seule), les modifications suivies, les commentaires ou le remplissage de formulaires, avec mot de passe facultatif. Un fichier protégé s’ouvre avec cette restriction, et Arrêter la protection demande le mot de passe. Gérer les styles limite la mise en forme aux styles non verrouillés.",
-   "soon": {
-    "drop": false,
-    "en": "Editing exceptions for named people",
-    "es": "Excepciones de edición para personas concretas",
-    "fr": "Exceptions de modification pour des personnes nommées"
    }
   },
   "5e9957a5d07fe0a4835f015c77ca5d64911b3614dea42b7de476fdeb49b19fd7": {
@@ -16634,6 +16611,18 @@
     "fr": ""
    }
   },
+  "6bd3eb819efecb845c9bdf7634b1e1d3bc4ae442d8e238ad5158b90a9af5551d": {
+   "drop": false,
+   "en": "Update a style to match the selection, clear all formatting, and select text with similar formatting across up to 2,000 places in the main text, then format all of it in one step.",
+   "es": "Actualice un estilo para que coincida con la selección, borre todo el formato y seleccione texto con formato similar en hasta 2000 lugares del texto principal; después aplique formato a todo en un solo paso.",
+   "fr": "Mettez à jour un style d’après la sélection, effacez toute la mise en forme et sélectionnez le texte à la mise en forme similaire jusqu’à 2 000 endroits du texte principal, puis mettez-le tout en forme en une seule étape.",
+   "soon": {
+    "drop": false,
+    "en": "Select text with similar formatting: search headers, footers, notes, and text boxes",
+    "es": "Seleccionar texto con formato similar: búsqueda en encabezados, pies de página, notas y cuadros de texto",
+    "fr": "Sélection du texte à la mise en forme similaire : recherche dans les en-têtes, pieds de page, notes et zones de texte"
+   }
+  },
   "6bd4a37f8dda1e1b697e7aa05b60a310f7ba4ce6b6d69abf17e8d8ffb7febb9c": {
    "drop": false,
    "en": "Formulas tab",
@@ -16824,18 +16813,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "6d37e47308ca0ad75904453770815bb914a51f9408f218c5cabd70d01dcbd845": {
-   "drop": false,
-   "en": "Change Picture replaces a picture from a file or from the clipboard, keeping the frame, place, wrap, crop, effects, and alt text. It also keeps the colors, border, shape, and size of a picture of the same proportions. Reset Picture & Size gives the picture its own size.",
-   "es": "Cambiar imagen reemplaza una imagen desde un archivo o desde el portapapeles, conservando el marco, la posición, el ajuste, el recorte, los efectos y el texto alternativo. También conserva los colores, el borde, la forma y el tamaño de una imagen de las mismas proporciones. Restablecer imagen y tamaño devuelve a la imagen su propio tamaño.",
-   "fr": "Changer l’image remplace une image depuis un fichier ou le presse-papiers, en conservant le cadre, la position, l’habillage, le rognage, les effets et le texte de remplacement. Elle conserve aussi les couleurs, la bordure, la forme et la taille d’une image de mêmes proportions. Réinitialiser l’image et la taille rend à l’image sa propre taille.",
-   "soon": {
-    "drop": false,
-    "en": "The Format Picture pane",
-    "es": "El panel Formato de imagen",
-    "fr": "Le volet Format de l’image"
    }
   },
   "6d3969a81708e9d8eaa9a2e86e1d67794c91154441401866825975072e7c2e74": {
@@ -17352,18 +17329,6 @@
     "en": "Fonts stored inside `.pub` files, and page numbering of sections after the first",
     "es": "Fuentes almacenadas dentro de archivos `.pub` y numeración de páginas de las secciones posteriores a la primera",
     "fr": "Polices stockées dans les fichiers `.pub` et numérotation des pages des sections après la première"
-   }
-  },
-  "757a60379ba0644639515335e29b2ee696959403ecae6869834524fbd855fa71": {
-   "drop": false,
-   "en": "Open Notes Master view to see the notes page with its slide image, notes body, header, date, footer, and slide number. Drag each to move it or by its corner to size it, set the header, date, footer, and slide number, and change the background color. Change the text style of each of the 9 levels, including size, font, color, indent, and bullet. Changes apply to the Notes Page view, printed notes pages, and the PDF, and are saved in `.pptx` files.",
-   "es": "Abra la vista Patrón de notas para ver la página de notas con su imagen de diapositiva, cuerpo de notas, encabezado, fecha, pie de página y número de diapositiva. Arrastre cada elemento para moverlo o por su esquina para cambiar su tamaño, defina el encabezado, la fecha, el pie de página y el número de diapositiva, y cambie el color de fondo. Cambie el estilo de texto de cada uno de los 9 niveles, incluidos tamaño, fuente, color, sangría y viñeta. Los cambios se aplican a la vista Página de notas, a las páginas de notas impresas y al PDF, y se guardan en archivos `.pptx`.",
-   "fr": "Ouvrez la vue Masque des notes pour voir la page de notes avec l’image de la diapositive, le corps des notes, l’en-tête, la date, le pied de page et le numéro de diapositive. Faites glisser chaque élément pour le déplacer ou par son coin pour le redimensionner, définissez l’en-tête, la date, le pied de page et le numéro de diapositive, et changez la couleur d’arrière-plan. Modifiez le style de texte de chacun des 9 niveaux, y compris la taille, la police, la couleur, le retrait et la puce. Les modifications s’appliquent à la vue Page de notes, aux pages de notes imprimées et au PDF, et sont enregistrées dans les fichiers `.pptx`.",
-   "soon": {
-    "drop": false,
-    "en": "Picture bullets and numbered lists as note level bullets",
-    "es": "Viñetas de imagen y listas numeradas como viñetas de nivel de notas",
-    "fr": "Puces image et listes numérotées comme puces des niveaux de notes"
    }
   },
   "757b8cf9bfab9a8f513d5f09b23b5f97e19b43736e9e95c09cf79d6baa139b40": {
@@ -18434,6 +18399,18 @@
     "fr": "Renommer, supprimer, changer la source, actualiser à l’ouverture et actualiser en arrière-plan"
    }
   },
+  "87257b3c363088171799aa592526ca538bf356e6e81f530c464c698b2372dfbc": {
+   "drop": false,
+   "en": "View the notes master with its slide image, notes body, header, date, footer, and page number; move and size each place, set the header, date, footer, and slide number, change the background, and edit the text styles of the nine levels, saved in `.pptx`.",
+   "es": "Vea el patrón de notas con su imagen de diapositiva, cuerpo de notas, encabezado, fecha, pie de página y número de página; mueva y cambie el tamaño de cada elemento, defina el encabezado, la fecha, el pie y el número de diapositiva, cambie el fondo y edite los estilos de texto de los nueve niveles, guardados en `.pptx`.",
+   "fr": "Affichez le masque des notes avec son image de diapositive, son corps de notes, l’en-tête, la date, le pied de page et le numéro de page ; déplacez et redimensionnez chaque zone, définissez l’en-tête, la date, le pied de page et le numéro de diapositive, changez l’arrière-plan et modifiez les styles de texte des neuf niveaux, enregistrés en `.pptx`.",
+   "soon": {
+    "drop": false,
+    "en": "Notes master: number and picture bullets, and text styles saved in `.odp`",
+    "es": "Patrón de notas: viñetas numeradas y de imagen, y estilos de texto guardados en `.odp`",
+    "fr": "Masque des notes : puces numérotées et en image, et styles de texte enregistrés en `.odp`"
+   }
+  },
   "8741f8dd549366b1da4602de88b6bccf8b866c40d400c3a6f9d6b4edefc2a088": {
    "drop": false,
    "en": "Find, sort, filter, and recalculation stop at `Esc` or at an edit. A function that fails inside a formula gives an error value, not a crash.",
@@ -18878,18 +18855,6 @@
     "fr": "Sauts de ligne et de page identiques dans tous les documents"
    }
   },
-  "8d94c8b89f2fb1c475fafffc6429f2f44590331ab7221ac240a7c7a3b69eae9e": {
-   "drop": false,
-   "en": "Shapes and text boxes in a file are shown, kept, and written back.",
-   "es": "Las formas y los cuadros de texto de un archivo se muestran, se conservan y se guardan de nuevo.",
-   "fr": "Les formes et les zones de texte d’un fichier sont affichées, conservées et réécrites.",
-   "soon": {
-    "drop": false,
-    "en": "Insert and edit shapes",
-    "es": "Insertar y editar formas",
-    "fr": "Insérer et modifier des formes"
-   }
-  },
   "8d9710d620cda6360c0f460bc42ab6cbd47e084a89cb63c8f4d58899881696a9": {
    "drop": false,
    "en": "Show the cells a formula reads and the cells that read a given cell, with arrows that extend one step more with each click, and clear the arrows. Trace an error back to the cell that causes it, and step through the cells on a sheet that show an error with Next Error and Previous Error.",
@@ -19176,6 +19141,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "923670c4695633168b9551a2722792dc0e00c3a10a474fc97cd169ba0b72d17f": {
+   "drop": false,
+   "en": "Insert one of 75 shapes in groups such as lines, arrows, rectangles, basic shapes, block arrows, flowchart, stars and banners, and callouts; draw it by dragging, type text inside it, set its fill, outline, effects, and size, glue connectors to it, and edit its points.",
+   "es": "Inserte una de 75 formas en grupos como líneas, flechas, rectángulos, formas básicas, flechas de bloque, diagrama de flujo, estrellas y cintas, y llamadas; dibújela arrastrando, escriba texto dentro, defina su relleno, contorno, efectos y tamaño, pegue conectores y edite sus puntos.",
+   "fr": "Insérez l’une des 75 formes de groupes tels que lignes, flèches, rectangles, formes de base, flèches pleines, organigramme, étoiles et bannières, et bulles ; dessinez-la en faisant glisser, saisissez du texte à l’intérieur, définissez son remplissage, son contour, ses effets et sa taille, collez-y des connecteurs et modifiez ses points.",
+   "soon": {
+    "drop": false,
+    "en": "Shapes in headers and footers: move, turn, and place on the page",
+    "es": "Formas en encabezados y pies de página: mover, girar y colocar en la página",
+    "fr": "Formes dans les en-têtes et pieds de page : déplacer, faire pivoter et placer sur la page"
    }
   },
   "92367c8efdc20f31b0169bd19c270dda7a27ee0af00dc19d75ef0f03d43f83e3": {
@@ -20414,6 +20391,18 @@
     "fr": ""
    }
   },
+  "a46fa8b32b8a8e2f30633ee0a5a1a5182c3029ea8d192301015088768efe2811": {
+   "drop": false,
+   "en": "Shapes and text boxes in a file are shown, kept, and written back.",
+   "es": "Las formas y los cuadros de texto de un archivo se muestran, se conservan y se vuelven a escribir.",
+   "fr": "Les formes et les zones de texte d’un fichier sont affichées, conservées et réécrites.",
+   "soon": {
+    "drop": false,
+    "en": "Insert and edit shapes",
+    "es": "Insertar y editar formas",
+    "fr": "Insérer et modifier des formes"
+   }
+  },
   "a4abce0f1d286080b4099650990990a25d1a84397c15c1f76da65c62c3d8c9ef": {
    "drop": false,
    "en": "Switch to the Slide Master, Notes Master, and Handout Master views from View > Master Views, each with its own tab and a Close Master View button that returns to the previous view.",
@@ -20971,6 +20960,18 @@
    "en": "Slicer and Timeline tabs",
    "es": "Pestañas Segmentación y Escala de tiempo",
    "fr": "Onglets Segment et Chronologie",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "acea5fdedd5afa724ab35cbca9a540be051e20798eb79c1ef99947b9b9d9cd15": {
+   "drop": false,
+   "en": "Set the proofing language for selected text; spelling and automatic hyphenation follow it. Supported are English (US, UK, Canada, and Australia), Spanish (21 regions, with other Spanish regions checked as Mexico’s), French, German, Italian, Dutch, and Portuguese (Brazil and Portugal).",
+   "es": "Establezca el idioma de revisión del texto seleccionado; la ortografía y la separación silábica automática lo siguen. Se admiten inglés (EE. UU., Reino Unido, Canadá y Australia), español (21 regiones; las demás regiones se revisan como México), francés, alemán, italiano, neerlandés y portugués (Brasil y Portugal).",
+   "fr": "Définissez la langue de correction du texte sélectionné ; l’orthographe et la césure automatique la suivent. Sont pris en charge l’anglais (États-Unis, Royaume-Uni, Canada et Australie), l’espagnol (21 régions, les autres régions étant vérifiées comme le Mexique), le français, l’allemand, l’italien, le néerlandais et le portugais (Brésil et Portugal).",
    "soon": {
     "drop": true,
     "en": "",
@@ -21818,6 +21819,18 @@
     "fr": ""
    }
   },
+  "b856ddff6fbcdcc753796b1d1b28feaf7b4c77ef015a2cf88cbc82f803b1cf83": {
+   "drop": false,
+   "en": "Find and replace with wildcards and groups, sounds like, all forms of a word, ignoring punctuation and spaces, and special codes; find by format, paragraph, tabs, and language; replace with the clipboard text; search headers, footers, and notes.",
+   "es": "Busque y reemplace con comodines y grupos, palabras que suenan igual, todas las formas de una palabra, ignorando signos de puntuación y espacios, y códigos especiales; busque por formato, párrafo, tabulaciones e idioma; reemplace con el texto del portapapeles; busque en encabezados, pies de página y notas.",
+   "fr": "Recherchez et remplacez avec des caractères génériques et des groupes, la prononciation proche, toutes les formes d’un mot, en ignorant la ponctuation et les espaces, et des codes spéciaux ; recherchez par format, paragraphe, tabulations et langue ; remplacez par le texte du presse-papiers ; recherchez dans les en-têtes, pieds de page et notes.",
+   "soon": {
+    "drop": false,
+    "en": "Find by frame",
+    "es": "Búsqueda por marco",
+    "fr": "Recherche par cadre"
+   }
+  },
   "b8687836b26ffb34388a2b607228a2e6ec57c64240650107acc9338e9a807f0a": {
    "drop": false,
    "en": "Choose a font from a list showing theme fonts first, then recent fonts, then all fonts, each in its own face. Set the size from a list, by typing, with Grow and Shrink, or with `Ctrl+[` and `Ctrl+]`.",
@@ -21883,18 +21896,6 @@
    "en": "Insert and edit equations with an equation editor.",
    "es": "Inserte y edite ecuaciones con un editor de ecuaciones.",
    "fr": "Insérez et modifiez des équations avec un éditeur d’équations.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "ba45d1984f9975f47dee4070286fde29bc7d291d4ae42c4be7bb89b982a71304": {
-   "drop": false,
-   "en": "Insert lines, rectangles, basic shapes, block arrows, equation shapes, flowchart shapes, stars and banners, and callouts by choosing a shape and dragging on the page. Type text inside any shape that is not a line, text style, or group; set fill, outline, effects, rotation, and wrapping; resize with handles; align and distribute objects; glue connectors to shapes; and reshape outlines with edit points.",
-   "es": "Inserte líneas, rectángulos, formas básicas, flechas de bloque, formas de ecuaciones, formas de diagrama de flujo, estrellas y cintas, y llamadas eligiendo una forma y arrastrando sobre la página. Escriba texto dentro de cualquier forma que no sea una línea, un estilo de texto o un grupo; defina relleno, contorno, efectos, giro y ajuste del texto; cambie el tamaño con los controladores; alinee y distribuya objetos; una conectores a las formas; y modifique contornos con puntos de edición.",
-   "fr": "Insérez des lignes, des rectangles, des formes de base, des flèches pleines, des formes d’équation, des formes d’organigramme, des étoiles et bannières, et des légendes en choisissant une forme et en faisant glisser sur la page. Saisissez du texte dans toute forme qui n’est ni une ligne, ni un style de texte, ni un groupe ; réglez le remplissage, le contour, les effets, la rotation et l’habillage ; redimensionnez avec les poignées ; alignez et répartissez les objets ; reliez des connecteurs aux formes ; et modifiez les contours avec les points de modification.",
    "soon": {
     "drop": true,
     "en": "",
@@ -23004,6 +23005,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "c932ff06a46f84db97748c72d0a5be186acacc6361e9a6f3d62ebd26b1c473a1": {
+   "drop": false,
+   "en": "Bring forward and send backward, also in front of and behind text; align and distribute; group, ungroup, and regroup; and rotate or flip pictures, shapes, and text boxes.",
+   "es": "Traiga adelante y envíe atrás, también delante y detrás del texto; alinee y distribuya; agrupe, desagrupe y reagrupe; y gire o voltee imágenes, formas y cuadros de texto.",
+   "fr": "Avancez et reculez, y compris devant et derrière le texte ; alignez et répartissez ; groupez, dissociez et regroupez ; et faites pivoter ou retournez images, formes et zones de texte.",
+   "soon": {
+    "drop": false,
+    "en": "Shapes in headers and footers: move, wrap, layer, align, and turn",
+    "es": "Formas en encabezados y pies de página: mover, ajustar, ordenar en capas, alinear y girar",
+    "fr": "Formes dans les en-têtes et pieds de page : déplacer, habillage, ordre, alignement et rotation"
    }
   },
   "c94816baa4fb5e204fa98870a15e4a6b2449428b8bda3dc7c726a0c7d3bc03ff": {
@@ -25416,18 +25429,6 @@
     "en": "Chart from an OpenDocument or older binary file",
     "es": "Gráfico desde un archivo OpenDocument o un archivo binario antiguo",
     "fr": "Graphique issu d’un fichier OpenDocument ou d’un ancien fichier binaire"
-   }
-  },
-  "e6a876dda1d5dc7db184c8852c2245689254e679e302a7526e4ccdd5d2d5b214": {
-   "drop": false,
-   "en": "Update a style to match the selection with Update Style to Match Selection, and remove formatting with Clear All Formatting.",
-   "es": "Actualice un estilo para que coincida con la selección con Actualizar estilo según la selección, y quite el formato con Borrar todo el formato.",
-   "fr": "Mettez à jour un style pour qu’il corresponde à la sélection avec Mettre à jour le style d’après la sélection, et supprimez la mise en forme avec Effacer toute la mise en forme.",
-   "soon": {
-    "drop": false,
-    "en": "Select Text with Similar Formatting",
-    "es": "Seleccionar texto con formato similar",
-    "fr": "Sélection du texte ayant une mise en forme similaire"
    }
   },
   "e6b58d8728f740a2ede9a83b8c7db1eff3c880e2fececa9a1cab59f23757cda6": {
