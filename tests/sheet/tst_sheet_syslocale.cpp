@@ -6,7 +6,10 @@
 #include "core/syslocale.h"
 #include "calc/numfmt.h"
 #include "core/workthread.h"
+#include "grid/chartcells.h"
+#include "io/zip.h"
 #include "sheet/entry.h"
+#include "sheet/oldsave.h"
 #include "sheet/styles.h"
 
 #include <QLocale>
@@ -271,6 +274,56 @@ private Q_SLOTS:
         typed.locale = QLocale();
         typed.signs = jp::office::sheet::LocaleSigns::of(systemLocale());
         QCOMPARE(jp::office::sheet::readEntry(QStringLiteral("3/4/2026"), typed).entry.number, april3);
+    }
+
+    // A short date, alone or with a time, is still the short date of the person who opens the file after the workbook is saved as .ods, whatever the order of its parts there (#650).
+    void aShortDateSavedAsOdsStaysThePersonsShortDate()
+    {
+        const SystemDefault scope;
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+        SystemLocale person = systemLocale();
+        const QByteArray styles = stylesXml(QStringLiteral("<numFmt numFmtId=\"164\" formatCode=\"yyyy\\-mm\\-dd\"/>"), QStringLiteral("<xf numFmtId=\"0\"/><xf numFmtId=\"14\"/><xf numFmtId=\"22\"/><xf numFmtId=\"164\"/>"));
+        const QByteArray xlsx = buildXlsx({worksheet(QStringLiteral("<row r=\"1\"><c r=\"A1\" s=\"1\"><v>46338</v></c><c r=\"B1\" s=\"2\"><v>46338.5</v></c><c r=\"C1\" s=\"3\"><v>46338</v></c></row>"))},
+                                                   QByteArray(), QString(), QString(), styles);
+        Workbook first, again;
+        QString why;
+        QVERIFY2(odstest::openBytes(xlsx, QStringLiteral("a.xlsx"), &first, &why), qPrintable(why));
+        QByteArray ods;
+        jp::office::sheet::CopyReport report;
+        QVERIFY2(jp::office::sheet::saveOds(first, &ods, &report, &why), qPrintable(why));
+        QVERIFY2(odstest::openBytes(ods, QStringLiteral("a.ods"), &again, &why), qPrintable(why));
+        auto shownIn = [](const Workbook &wb) {
+            Sheet s;
+            wb.readSheet(0, &s);
+            QStringList out;
+            for (quint32 c = 0; c < 3; ++c) {
+                const auto cell = s.cells.find(0, c);
+                out << (cell ? jp::calc::NumberFormat(wb.styles().formatCode(cell->style)).format(cell->number, jp::calc::DateSystem::Date1900).text : QString());
+            }
+            return out;
+        };
+        const struct { const char *order; QStringList shown; } people[] = {
+            {"M/d/yyyy", {QStringLiteral("11/12/2026"), QStringLiteral("11/12/2026 12:00"), QStringLiteral("2026-11-12")}},
+            {"dd.MM.yyyy", {QStringLiteral("12.11.2026"), QStringLiteral("12.11.2026 12:00"), QStringLiteral("2026-11-12")}},
+        };
+        for (const auto &p : people) {
+            person.shortDate = QString::fromLatin1(p.order);
+            setSystemLocaleForTest(person);
+            QCOMPARE(shownIn(first), p.shown);
+            QCOMPARE(shownIn(again), p.shown);
+        }
+        // what is written into a chart that reads the cells is the file's code, the same for every person
+        jp::office::sheet::WorkbookSource source(first);
+        QVERIFY(source.loadAll());
+        const jp::grid::WorkbookChartCells cells(&source, nullptr, &first.styles(), first.info().dateSystem);
+        QCOMPARE(cells.formatCode(0, 0, 0), QStringLiteral("m/d/yyyy"));
+        QCOMPARE(cells.formatCode(0, 0, 1), QStringLiteral("m/d/yyyy h:mm"));
+        // the file says so to other programs, and only for those dates
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(ods, parts));
+        const QByteArray content = parts.value(QStringLiteral("content.xml"));
+        QCOMPARE(int(content.count("<number:date-style ")), 3);
+        QCOMPARE(int(content.count("<number:date-style number:automatic-order=\"true\" ")), 2);
     }
 
     // Sizes in a refusal message keep the person's own decimal sign; before any capture a read is the fixed default and is counted, and a worker cannot capture.

@@ -536,22 +536,25 @@ private:
         return shapes.isEmpty() ? QString() : QStringLiteral("<table:shapes>") + shapes + QStringLiteral("</table:shapes>");
     }
 
-    QString dataStyleFor(const QString &code)
+    // `personal`: the date is the short date of the person who opens the file, which the style says (number:automatic-order), so other programs put its parts in that person's order too.
+    QString dataStyleFor(const QString &code, bool personal)
     {
-        const auto it = m_dataStyleOfCode.constFind(code);
+        const QString key = personal ? QStringLiteral("personal ") + code : code;
+        const auto it = m_dataStyleOfCode.constFind(key);
         if (it != m_dataStyleOfCode.cend()) return it.value();
         QString name;
         if (!code.isEmpty() && code != QLatin1String("General")) {
             OdfDataStyles styles;
             const QString base = QStringLiteral("N%1").arg(++m_dataCount);
             if (m_dataCount < 60000 && odfDataStyles(code, base, &styles)) {
+                if (personal) styles.xml.replace(QLatin1String("<number:date-style "), QLatin1String("<number:date-style number:automatic-order=\"true\" "));
                 m_dataStyles += styles.xml;
                 name = styles.mainName;
             } else {
                 ++m_badFormats;
             }
         }
-        m_dataStyleOfCode.insert(code, name);
+        m_dataStyleOfCode.insert(key, name);
         return name;
     }
 
@@ -583,7 +586,7 @@ private:
         const FontSpec &font = st.font(0);
         if (m_book.defaultLookChanged() && (font.bold || font.italic || font.strike || font.underline != Underline::None || font.vertAlign != 0 || st.resolve(font.color, 0) != 0)) return false;
         return f.font == 0 && st.fill(f.fill).pattern == PatternKind::None && st.border(f.border) == BorderSpec() && f.horizontal == HAlign::General && f.vertical == VAlign::Bottom && !f.wrap && !f.shrink
-               && f.indent == 0 && f.rotation == 0 && f.locked && !f.formulaHidden && f.language.isEmpty() && !f.noProof && (f.numFmtId == 0 || st.formatCode(quint32(&f - st.formats.constData()), QLocale::c()) == QLatin1String("General"));
+               && f.indent == 0 && f.rotation == 0 && f.locked && !f.formulaHidden && f.language.isEmpty() && !f.noProof && (f.numFmtId == 0 || st.fileFormatCode(quint32(&f - st.formats.constData())) == QLatin1String("General"));
     }
 
     // The automatic style for a cell format, made once (empty for the plain look).
@@ -598,8 +601,8 @@ private:
             return QString();
         }
         const QString name = QStringLiteral("ce%1").arg(m_cellStyleOf.size());
-        const QString code = st.formatCode(xf, QLocale::c());
-        const QString data = dataStyleFor(code);
+        const QString code = st.fileFormatCode(xf);
+        const QString data = dataStyleFor(code, (f.numFmtId == 14 || f.numFmtId == 22) && !st.numFmts.contains(f.numFmtId));
         QString x = QStringLiteral("<style:style style:name=\"%1\" style:family=\"table-cell\" style:parent-style-name=\"Default\"").arg(name);
         if (!data.isEmpty()) x += QStringLiteral(" style:data-style-name=\"%1\"").arg(data);
         x += QStringLiteral(">");
@@ -2046,7 +2049,7 @@ private:
     {
         const Styles &st = m_book.styles();
         if (c.type == CellType::Bool) return c.number != 0 ? QStringLiteral("TRUE") : QStringLiteral("FALSE");
-        const QString code = st.formatCode(xf, QLocale::c());
+        const QString code = st.fileFormatCode(xf);
         if (code.isEmpty() || code == QLatin1String("General")) return QString::number(c.number, 'g', 15);
         const jp::calc::NumberFormat f(code);
         if (!f.isValid()) return QString::number(c.number, 'g', 15);
