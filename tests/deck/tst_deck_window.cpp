@@ -116,11 +116,27 @@ private Q_SLOTS:
         auto *title = static_cast<TextItem *>(d->pages[0]->items[0].get());
         d->storyDoc(title->storyId)->setPlainText(QStringLiteral("Quarterly results"));
         const QRectF where = title->rect;
+        // Where its letters are drawn (the box of the pixels that differ from the box's own corner), as a measure of its size and position.
+        auto inkOf = [&](Document &doc) {
+            const QImage img = slideImage(doc);
+            const double k = img.width() / doc.pageSize().width();
+            const QRect box = QRectF(where.x() * k, where.y() * k, where.width() * k, where.height() * k).toAlignedRect().intersected(img.rect());
+            const QColor bg = img.pixelColor(box.topLeft() + QPoint(2, 2));
+            QRect ink;
+            for (int y = box.top(); y <= box.bottom(); ++y)
+                for (int x = box.left(); x <= box.right(); ++x) {
+                    const QColor c = img.pixelColor(x, y);
+                    if (qAbs(c.red() - bg.red()) + qAbs(c.green() - bg.green()) + qAbs(c.blue() - bg.blue()) > 60) ink = ink.united(QRect(x, y, 1, 1));
+                }
+            return ink;
+        };
+        const QRect inkBefore = inkOf(*d);
+        QVERIFY(inkBefore.width() > 10 && inkBefore.height() > 3);
         w.setLayout(QStringLiteral("blank"));
         QCOMPARE(int(d->pages[0]->items.size()), 1);
         auto *kept = static_cast<TextItem *>(d->pages[0]->items[0].get());
         QCOMPARE(kept->rect, where);
-        QVERIFY(deck::placeholderType(*kept).isEmpty());
+        QCOMPARE(inkOf(*d), inkBefore);   // it looks as it did
         QCOMPARE(d->storyDoc(kept->storyId)->toPlainText(), QStringLiteral("Quarterly results"));
         for (const QString &name : {QStringLiteral("a.pptx"), QStringLiteral("a.odp")}) {
             const QString path = dir.filePath(name);
@@ -130,7 +146,72 @@ private Q_SLOTS:
             Document *back = again.editor()->doc();
             QVERIFY2(back->pages.size() == 1, qPrintable(name));
             QCOMPARE(int(back->pages[0]->items.size()), 1);
-            QCOMPARE(back->storyDoc(static_cast<TextItem *>(back->pages[0]->items[0].get())->storyId)->toPlainText(), QStringLiteral("Quarterly results"));
+            auto *reopened = static_cast<TextItem *>(back->pages[0]->items[0].get());
+            QCOMPARE(back->storyDoc(reopened->storyId)->toPlainText(), QStringLiteral("Quarterly results"));
+            const QRect inkBack = inkOf(*back);
+            QVERIFY2((inkBack.topLeft() - inkBefore.topLeft()).manhattanLength() <= 4 && qAbs(inkBack.height() - inkBefore.height()) <= 3 && qAbs(inkBack.width() - inkBefore.width()) <= 6,
+                     qPrintable(QStringLiteral("%1 %2,%3 %4x%5 against %6,%7 %8x%9").arg(name).arg(inkBack.x()).arg(inkBack.y()).arg(inkBack.width()).arg(inkBack.height()).arg(inkBefore.x()).arg(inkBefore.y()).arg(inkBefore.width()).arg(inkBefore.height())));
+            QVERIFY2(qAbs(reopened->rect.x() - where.x()) < 1 && qAbs(reopened->rect.y() - where.y()) < 1 && qAbs(reopened->rect.width() - where.width()) < 1, qPrintable(name));
+            again.editor()->markSaved();
+        }
+        ed->markSaved();
+    }
+
+    // An effect on an empty placeholder that goes with a layout change goes in the same undo step.
+    void changingLayoutRemovesEffectsOnTheEmptyPlaceholdersItDrops()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        DeckWindow w;
+        Editor *ed = w.editor();
+        Document *d = ed->doc();
+        Page &slide = *d->pages[0];
+        const int subtitle = deck::shapeNumber(slide, slide.items[1]->id);
+        const int title = deck::shapeNumber(slide, slide.items[0]->id);
+        d->storyDoc(static_cast<TextItem *>(slide.items[0].get())->storyId)->setPlainText(QStringLiteral("Kept"));
+        deck::AnimSequence seq;
+        seq.add(deck::makeAnim(QStringLiteral("entr.fade"), subtitle));
+        seq.add(deck::makeAnim(QStringLiteral("entr.fade"), title));
+        ed->change(QStringLiteral("Animate"), [&] { deck::setAnimations(*d, slide, seq); });
+        // A save that has to tell of anything left out opens a box: closed here, and counted.
+        auto saveClean = [&](const QString &path) {
+            int boxes = 0;
+            QTimer watch;
+            watch.setInterval(20);
+            QObject::connect(&watch, &QTimer::timeout, &watch, [&] {
+                if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                    ++boxes;
+                    box->close();
+                }
+            });
+            watch.start();
+            const bool ok = w.saveTo(path);
+            return ok && boxes == 0;
+        };
+        auto aimed = [](Document &doc) {
+            QList<int> shapes;
+            const deck::AnimSequence s = deck::readAnimations(*doc.pages[0]);   // as stored, with no check against the shapes
+            for (int r = 0; r < s.rowCount(); ++r) shapes << s.anim(r).shape;
+            return shapes;
+        };
+        QCOMPARE(aimed(*d), (QList<int>{subtitle, title}));
+        w.setLayout(QStringLiteral("titleOnly"));
+        QCOMPARE(int(d->pages[0]->items.size()), 1);
+        QCOMPARE(aimed(*d), (QList<int>{title}));   // nothing aims at the dropped box; the kept title keeps its effect
+        ed->undo();
+        QCOMPARE(int(d->pages[0]->items.size()), 2);
+        QCOMPARE(aimed(*d), (QList<int>{subtitle, title}));
+        ed->redo();
+        for (const QString &name : {QStringLiteral("e.pptx"), QStringLiteral("e.odp")}) {
+            const QString path = dir.filePath(name);
+            QVERIFY2(saveClean(path), qPrintable(name));
+            DeckWindow again;
+            QVERIFY2(again.openFile(path), qPrintable(name));
+            Document *back = again.editor()->doc();
+            QCOMPARE(int(back->pages[0]->items.size()), 1);
+            const deck::AnimSequence s = deck::readAnimations(*back->pages[0], back);
+            QCOMPARE(s.rowCount(), 1);
+            QCOMPARE(s.anim(0).shape, deck::shapeNumber(*back->pages[0], back->pages[0]->items[0]->id));
             again.editor()->markSaved();
         }
         ed->markSaved();
