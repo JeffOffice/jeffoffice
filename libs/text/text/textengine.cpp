@@ -2220,15 +2220,27 @@ StoryLayout::~StoryLayout() = default;
 namespace {
 struct Iv { double x0, x1; };
 
-QVector<Iv> freeIntervals(const QVector<WrapObstacle> &obstacles, double x0, double x1, double y0, double y1)
+// How far an object's wrap gap may reach into a line's height and not count: a word processor's text that only touches an object is clear of it; a page layout's line
+// that a gap reaches less than half a point into is too (the snapping of two boxes' places to the page's units makes that much, and a design that sets
+// a box under another so reaches 0.43 point into its last line: the same reach the text area of a box allows another box's frame, see the renderer).
+// Only the object's wrap distance (its gap) is given that: the object itself blocks a line it reaches into by any amount (see freeIntervals).
+double wrapGapTouch(bool wordLines, double lineH)
+{
+    return wordLines ? 0.0 : std::min(0.5, lineH / 4);
+}
+
+QVector<Iv> freeIntervals(const QVector<WrapObstacle> &obstacles, double x0, double x1, double y0, double y1, double gapTouch = 0.0)
 {
     QVector<Iv> res{{x0, x1}};
     for (const WrapObstacle &ob : obstacles) {
         const QRectF pb = ob.boundingRect();
-        if (pb.bottom() <= y0 || pb.top() >= y1 || pb.right() <= x0 || pb.left() >= x1) continue;
+        // (The gap round an object that reaches the line by no more than gapTouch is clear of it, if the object itself does not reach the line at all.)
+        double oy0 = y0, oy1 = y1;
+        if (gapTouch > 0 && !ob.body.isEmpty() && (ob.body.bottom() <= y0 || ob.body.top() >= y1 || ob.body.right() <= x0 || ob.body.left() >= x1)) { oy0 += gapTouch; oy1 -= gapTouch; }
+        if (pb.bottom() <= oy0 || pb.top() >= oy1 || pb.right() <= x0 || pb.left() >= x1) continue;
         // (The span of the obstacle within the band, from its segments: no path is clipped, so that a polygon of any shape costs one pass over its points.)
         double bl, br;
-        if (!ob.spans(y0, y1, &bl, &br)) continue;
+        if (!ob.spans(oy0, oy1, &bl, &br)) continue;
         QVector<Iv> next;
         for (const Iv &iv : res) {
             if (br <= iv.x0 || bl >= iv.x1) { next << iv; continue; }
@@ -4978,7 +4990,7 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
                         const double x0 = col.left() + indL, x1 = col.right() - indR;
                         // (A word processor's text that only touches an object's edge is clear of it, whichever way the last digits of two places that are the same round:
                         // the page that is drawn lays the text out again with the object's place made from another transform.)
-                        const double touch = env.wordLines ? 0.001 : 0.0;
+                        const double touch = env.wordLines ? 0.001 : 0.0, gapTouch = wrapGapTouch(env.wordLines, estText);
                         // (A word processor's line that the objects are checked against is as tall as the text on it makes it, not as its paragraph's first run does: the
                         // line a paragraph goes on with, in smaller type, is no taller than that. Its single line, all of it: the room under the text that a wider spacing adds is
                         // not in it, and neither is the text's height without the line gap, which a page layout program counts.)
@@ -4993,7 +5005,7 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
                             }
                             wrapH = lineHeightAtWalls;
                         }
-                        QVector<Iv> ivs = freeIntervals(frames[f].obstacles, x0, x1, col.top() + y + touch, col.top() + y + wrapH - touch);
+                        QVector<Iv> ivs = freeIntervals(frames[f].obstacles, x0, x1, col.top() + y + touch, col.top() + y + wrapH - touch, gapTouch);
                         QVector<Iv> ok;
                         // (A word processor's empty paragraph is only its mark: it goes in any gap that is a few points wide, between two pictures a little apart as in a wider one.)
                         const double minW = env.wordLines && blankText() ? 2.0 : std::max(18.0, base.pointSizeF() / fontPointFactor() * 2.5);
@@ -5364,8 +5376,8 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
                     double band = env.wordLines && lineHeightAtWalls >= 0 ? lineHeightAtWalls : estText;
                     if (inkH > estText * 1.05 && !frames[f].obstacles.isEmpty() && rowIdx == 0) {
                         band = inkH;
-                        const double touch = env.wordLines ? 0.001 : 0.0;
-                        const QVector<Iv> recheck = freeIntervals(frames[f].obstacles, iv.x0, iv.x1, col.top() + y + touch, col.top() + y + inkH - touch);
+                        const double touch = env.wordLines ? 0.001 : 0.0, gapTouch = wrapGapTouch(env.wordLines, inkH);
+                        const QVector<Iv> recheck = freeIntervals(frames[f].obstacles, iv.x0, iv.x1, col.top() + y + touch, col.top() + y + inkH - touch, gapTouch);
                         if (recheck.size() != 1 || recheck[0].x0 > iv.x0 + 0.5 || recheck[0].x1 < iv.x1 - 0.5) {
                             y += 2;
                             rowPushed += 2;
