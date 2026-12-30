@@ -193,6 +193,8 @@ private:
         QVector<bool> open;   // (with that protection: which sections it leaves out)
     };
     bool refusedReplace();
+    bool inParts() const;
+    bool heldByParts(QTextDocument *story, int a, int z) const;
     bool heldByProtection(const Plan &plan, int from, int to) const;
     bool planStory(QTextDocument *story, QString *problem, StoryWords *given, Plan *plan);
     int applyPlan(const Plan &plan);
