@@ -401,7 +401,9 @@ ThemeFontsDialog::ThemeFontsDialog(const ThemeFonts &start, QWidget *parent) : Q
     m_body->setObjectName(QStringLiteral("themeBodyFont"));
     const QStringList families = visibleFontFamilies();
     for (QComboBox *box : {m_heading, m_body}) {
-        box->setEditable(false);
+        // Editable, so a name is typed whole, spaces included (a read-only box takes a space as "open the list").
+        box->setEditable(true);
+        box->setInsertPolicy(QComboBox::NoInsert);
         box->addItems(families);
     }
     auto choose = [&](QComboBox *box, const QString &family) {
@@ -427,6 +429,8 @@ ThemeFontsDialog::ThemeFontsDialog(const ThemeFonts &start, QWidget *parent) : Q
     layout->addWidget(m_preview);
     connect(m_heading, &QComboBox::currentTextChanged, this, [this] { updatePreview(); });
     connect(m_body, &QComboBox::currentTextChanged, this, [this] { updatePreview(); });
+    connect(m_heading, &QComboBox::editTextChanged, this, [this] { updatePreview(); });
+    connect(m_body, &QComboBox::editTextChanged, this, [this] { updatePreview(); });
     updatePreview();
     auto *box = new ButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, this);
     connect(box, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -434,9 +438,18 @@ ThemeFontsDialog::ThemeFontsDialog(const ThemeFonts &start, QWidget *parent) : Q
     layout->addWidget(box);
 }
 
-void ThemeFontsDialog::updatePreview() { m_preview->setFonts(m_heading->currentText(), m_body->currentText()); }
+// The family a typed name stands for: an installed family of that name in any case, else the name as typed.
+static QString familyTyped(const QComboBox *box)
+{
+    const QString typed = box->currentText().trimmed();
+    for (int i = 0; i < box->count(); ++i)
+        if (box->itemText(i).compare(typed, Qt::CaseInsensitive) == 0) return box->itemText(i);
+    return typed;
+}
 
-ThemeFonts ThemeFontsDialog::result() const { return {m_name->text().trimmed(), m_heading->currentText(), m_body->currentText()}; }
+void ThemeFontsDialog::updatePreview() { m_preview->setFonts(familyTyped(m_heading), familyTyped(m_body)); }
+
+ThemeFonts ThemeFontsDialog::result() const { return {m_name->text().trimmed(), familyTyped(m_heading), familyTyped(m_body)}; }
 
 void ThemeFontsDialog::accept()
 {
