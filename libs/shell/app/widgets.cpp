@@ -1069,6 +1069,35 @@ public:
     }
 };
 
+namespace {
+// Before Enter reaches the box: letters typed that are a whole font name (in any case) stay that font, though the box has completed them to a longer one (Arial to Arial Black).
+class WholeNameOnEnter : public QObject {
+public:
+    WholeNameOnEnter(QComboBox *box, QLineEdit *edit) : QObject(edit), m_box(box), m_edit(edit) {}
+    bool eventFilter(QObject *, QEvent *e) override
+    {
+        if (e->type() != QEvent::KeyPress) return false;
+        const int k = static_cast<QKeyEvent *>(e)->key();
+        if (k != Qt::Key_Return && k != Qt::Key_Enter) return false;
+        const bool completed = m_edit->hasSelectedText() && m_edit->selectionEnd() == m_edit->text().size();
+        const QString typed = completed ? m_edit->text().left(m_edit->selectionStart()) : m_edit->text();
+        if (typed.trimmed().isEmpty()) return false;
+        QAbstractItemModel *m = m_box->model();
+        for (int i = 0; i < m->rowCount(); ++i) {
+            const QString fam = m->index(i, 0).data(Qt::UserRole).toString();
+            if (fam.isEmpty() || fam.startsWith(QLatin1Char('+')) || fam.compare(typed.trimmed(), Qt::CaseInsensitive) != 0) continue;
+            m_edit->setText(fam);
+            break;
+        }
+        return false;
+    }
+
+private:
+    QComboBox *m_box;
+    QLineEdit *m_edit;
+};
+} // namespace
+
 FontCombo::FontCombo(QWidget *parent) : QComboBox(parent)
 {
     setAccessibleName(tr("Font"));
@@ -1081,6 +1110,7 @@ FontCombo::FontCombo(QWidget *parent) : QComboBox(parent)
     setMaximumWidth(170);
     setMaxVisibleItems(18);
     setItemDelegate(new FontDelegate(this));
+    lineEdit()->installEventFilter(new WholeNameOnEnter(this, lineEdit()));
     populate();
     // The list is made again when fonts are added (the bundled ones come after the window is built): once, however many are added.
     connect(qGuiApp, &QGuiApplication::fontDatabaseChanged, this, [this] {
