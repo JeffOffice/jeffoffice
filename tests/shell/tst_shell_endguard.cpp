@@ -51,6 +51,19 @@ class ShellEndGuardTests : public QObject
         return r;
     }
 
+    // Two ways to crash, each a function of its own.
+    [[gnu::noinline]] static void crashAtAddress()
+    {
+        static int *volatile nowhere = nullptr;
+        *nowhere = 1;
+    }
+    [[gnu::noinline]] static int runOutOfStack(int depth)
+    {
+        volatile char room[4096];
+        room[depth % 4096] = char(depth);
+        return depth < 0 ? 0 : runOutOfStack(depth + 1) + room[depth % 4096];
+    }
+
 private Q_SLOTS:
     void aProgramFromQtestMainThatDoesNotEndIsEndedWithALine()
     {
@@ -91,6 +104,42 @@ private Q_SLOTS:
         QVERIFY2(r.output.contains(QStringLiteral("STUCK AT END:")), qPrintable(r.output));
         QCOMPARE(r.code, 97);
         QVERIFY(r.doneFile);
+    }
+
+    // A crash of the runner's program says where it was, also when the crashed thread has no stack left, and in another thread than the main one (tests/crashstack.h; Windows only, elsewhere
+    // QtTest's own handler does it).
+    void theRunnerSaysWhereACrashWas_data()
+    {
+        QTest::addColumn<QString>("code");
+        QTest::newRow("address") << QStringLiteral("CRASH 0xc0000005");
+        QTest::newRow("stack") << QStringLiteral("CRASH 0xc00000fd");
+        QTest::newRow("thread") << QStringLiteral("CRASH 0xc0000005");
+    }
+    void theRunnerSaysWhereACrashWas()
+    {
+#if defined(_WIN64) && defined(__x86_64__)
+        const QByteArray how = qgetenv("JP_CRASHSTACK_CHILD");
+        if (how == "address") crashAtAddress();
+        if (how == "stack") qInfo("%d", runOutOfStack(1));
+        if (how == "thread") {
+            std::unique_ptr<QThread> t(QThread::create([] { crashAtAddress(); }));
+            t->start();
+            t->wait();
+        }
+        QVERIFY(how.isEmpty());
+        QFETCH(QString, code);
+        const Run r = run(QCoreApplication::applicationFilePath(),
+                          {QStringLiteral("--class"), QStringLiteral("ShellEndGuardTests"), QStringLiteral("theRunnerSaysWhereACrashWas:") + QString::fromLatin1(QTest::currentDataTag())},
+                          {QStringLiteral("JP_CRASHSTACK_CHILD=") + QString::fromLatin1(QTest::currentDataTag())});
+        QVERIFY2(r.ended, qPrintable(r.output));
+        QVERIFY2(r.output.contains(code), qPrintable(r.output));
+        QVERIFY2(r.output.contains(QStringLiteral("END OF CRASH")), qPrintable(r.output));
+        // the first place is in this program, by its name and an address in it
+        const QString first = r.output.mid(r.output.indexOf(code)).section(QLatin1Char('\n'), 1, 1);
+        QVERIFY2(first.contains(QFileInfo(QCoreApplication::applicationFilePath()).fileName() + QStringLiteral(" 0x"), Qt::CaseInsensitive), qPrintable(r.output));
+#else
+        QSKIP("Windows only");
+#endif
     }
 };
 

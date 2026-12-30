@@ -203,7 +203,7 @@ while read -r ID N SHARD ARGS; do
     echo "$ID exit code: $ncode"
     # (the seconds of each test class, to deal the classes by: WEIGHTS below)
     grep -a '^CLASSTIME ' "$ID.log" 2>/dev/null | tr -d '\r' | sort -k3 -n -r | head -12 | sed "s/^/$ID /"
-    if [ "$ncode" -ne 0 ]; then echo "--- $ID.log (the end)"; tail -60 "$ID.log"; fi
+    if [ "$ncode" -ne 0 ]; then echo "--- $ID.log (the end)"; sed '/^CRASH 0x/,/^END OF CRASH/d' "$ID.log" | tail -60; fi   # (a crash's own lines come below, with names)
     # (a program that ended in the middle of a test class: QtTest writes the class's results to <part>-results.txt.part, and tests/testrunner.cpp adds that file to the results only when the class has
     # ended, so the end of it says which test function was running. It is there only after such an end.)
     if [ "$ncode" -ne 0 ] && [ -s "$ID-results.txt.part" ]; then echo "--- $ID-results.txt.part (the end: the class that was running when the program ended)"; tail -40 "$ID-results.txt.part"; fi
@@ -224,6 +224,8 @@ while read -r ID N SHARD ARGS; do
     # (not for a program that was given up at exit: it ran to its end, and the debugger would wait for the same hang)
     if [ "$ncode" -ne 0 ] && [ "$failed" -eq 0 ] && ! grep -aqE 'STUCK AT EXIT|^TIMED OUT: ' "$ID.log" 2>/dev/null; then
         echo "--- stack of the crash of $ID"
+        # (Windows: what the program wrote itself when it crashed, tests/crashstack.h, with the names of our own functions. The run under the debugger below may well not crash.)
+        if [ "${RUNNER_OS:-}" = "Windows" ]; then bash tools/crash_names.sh "$ID.log" build "$(cygpath -u "$IQTA_TOOLS")/mingw1310_64/bin/addr2line.exe"; fi
         if [ "$SHARD" != "-" ]; then export JO_APPCHECK_SHARD=$SHARD; else unset JO_APPCHECK_SHARD; fi
         # shellcheck disable=SC2086
         if [ "${RUNNER_OS:-}" = "macOS" ]; then
