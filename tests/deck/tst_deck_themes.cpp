@@ -16,6 +16,7 @@
 #include "io/odpexport.h"
 #include "app/pagefonts.h"
 #include "core/fonts.h"
+#include "core/fontfiles.h"
 #include "io/zip.h"
 #include "../stablesaves.h"
 #include "../childreport.h"
@@ -1825,6 +1826,33 @@ private Q_SLOTS:
         fonts.accept();
         QVERIFY(asked);
         QVERIFY(office::customThemeFonts().isEmpty());
+    }
+
+    void theThemeFontBoxesTakeATypedTwoWordName()
+    {
+        jp::initCore();
+        ThemeFontsDialog dlg(office::ThemeFonts{QString(), QStringLiteral("Zephyr Heading"), QStringLiteral("Zephyr Body")});
+        dlg.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+        for (QComboBox *box : {dlg.headingBox(), dlg.bodyBox()}) {
+            box->setFocus();
+            QTRY_VERIFY(box->hasFocus() || (box->lineEdit() && box->lineEdit()->hasFocus()));
+            QWidget *target = box->lineEdit() ? static_cast<QWidget *>(box->lineEdit()) : static_cast<QWidget *>(box);
+            QTest::keyClick(target, Qt::Key_A, Qt::ControlModifier);
+            QTest::keyClicks(target, QStringLiteral("Zephyr Gothic"));
+            QCOMPARE(box->currentText(), QStringLiteral("Zephyr Gothic"));
+            QTest::keyClick(target, Qt::Key_Tab);   // leaving the box keeps the name
+            QCOMPARE(box->currentText(), QStringLiteral("Zephyr Gothic"));
+        }
+        const office::ThemeFonts r = dlg.result();
+        QCOMPARE(r.heading, QStringLiteral("Zephyr Gothic"));
+        QCOMPARE(r.body, QStringLiteral("Zephyr Gothic"));
+        // a known family typed in another case is the family itself
+        const QStringList fams = jp::visibleFontFamilies();
+        if (!fams.isEmpty()) {
+            dlg.headingBox()->setEditText(fams.first().toLower());
+            QCOMPARE(dlg.result().heading, fams.first());
+        }
     }
 
     void aNameWithAControlCharacterGoesThroughASavedPresentation()
