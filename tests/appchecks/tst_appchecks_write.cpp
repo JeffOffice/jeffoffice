@@ -801,6 +801,10 @@ private Q_SLOTS:
             {QStringLiteral("review.show.formatting"), QStringLiteral("it chooses whether the bars for changes of formatting are painted in the pages' margin, which no control shows; the window's tests check the painting")},
         };
         m_app.neverRun = {
+            {QStringLiteral("shape.arrows.none"), QStringLiteral("it is for a line, an arrow, or a connector, which these states have none of; theArrowsMenuSetsTheHeadsOfALineAndKeepsThemInBothFormats runs each entry")},
+            {QStringLiteral("shape.arrows.end"), QStringLiteral("it is for a line, an arrow, or a connector, which these states have none of; theArrowsMenuSetsTheHeadsOfALineAndKeepsThemInBothFormats runs each entry")},
+            {QStringLiteral("shape.arrows.start"), QStringLiteral("it is for a line, an arrow, or a connector, which these states have none of; theArrowsMenuSetsTheHeadsOfALineAndKeepsThemInBothFormats runs each entry")},
+            {QStringLiteral("shape.arrows.both"), QStringLiteral("it is for a line, an arrow, or a connector, which these states have none of; theArrowsMenuSetsTheHeadsOfALineAndKeepsThemInBothFormats runs each entry")},
             {QStringLiteral("picture.changeClipboard"), QStringLiteral("it is on only with a picture picked and a picture on the clipboard, which no place here has together; ObjectMenuTests::changePictureFromTheClipboard runs it")},
             {QStringLiteral("list.selectNumbers"), QStringLiteral("it is on only with the caret in an item of a list, which no place here has; theSelectNumbersCommandPicksTheNumbersOfTheItemTheCaretIsInWithNoMouse runs it on one")},
             {QStringLiteral("edit.clearHighlighting"), QStringLiteral("it is on only while the Find pane is closed with its bands still shown, which no place here has; findHighlightsFollowTheViewAndEndWithThePane and keptFindHighlightsEndWithAnEditOrAReopenedPane run it there")},

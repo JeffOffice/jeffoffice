@@ -100,6 +100,7 @@ struct PictureInfo {
     QString preset;
     QString fillColor, lineColor, lineDash;
     double lineWeight = 0, rotation = 0;
+    bool arrowStart = false, arrowEnd = false;   // a line with a head at its start or at its end
     bool flipH = false, flipV = false;   // mirrored across (left to right) or down (top to bottom)
     bool wordsUpright = false;           // the shape's body says upright: a flip never turns its words
     // The library preset whose text rectangle holds a shape's words, and its adjustments (empty for a shape with an outline of its own and for anything that is no shape).
@@ -490,6 +491,8 @@ bool distributeObjects(WriteDoc &doc, const QVector<std::pair<int, QRectF>> &obj
 // is none; `weight` is in points (held to 0.25 to 100), and `dash` the drawing format's name for how the line is dashed.
 bool setShapeFill(WriteDoc &doc, int position, const QString &rgb);
 bool setShapeLine(WriteDoc &doc, int position, const QString &rgb, double weight, const QString &dash);
+// Arrowheads on a line, an arrow, or a connector: at its start, at its end, both, or neither (an end that already has a head keeps its kind). One step.
+bool setShapeLineEnds(WriteDoc &doc, int position, bool atStart, bool atEnd);
 // Fills the shape or text box with a picture (the bytes of a picture file, as insertPicture takes them), stretched over it; one step. Refused for any other object.
 PictureResult setShapePictureFill(WriteDoc &doc, int position, const QByteArray &bytes);
 // Turns the object to this many degrees clockwise (any number: it is held to 0 up to 360).
