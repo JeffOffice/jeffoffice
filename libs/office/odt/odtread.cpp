@@ -779,6 +779,21 @@ QString Reader::headerPart(int node, bool header)
     return rid;
 }
 
+// The background color of the pages of a layout, met in the order of the text. A document has one page color, that of the first page; the others are named when they are not the same.
+void Reader::readPageColor(const QString &layoutName)
+{
+    static const QRegularExpression hexColor(QStringLiteral("^#[0-9A-Fa-f]{6}$"));
+    const QString background = m_layouts.value(layoutName).props.value(QStringLiteral("page:fo:background-color")).trimmed();
+    const QString color = hexColor.match(background).hasMatch() ? background.mid(1).toUpper() : QString();
+    if (!m_pageColorRead) {
+        m_pageColorRead = true;
+        m_pageColor = color;
+        return;
+    }
+    auto seen = [](const QString &c) { return c.isEmpty() ? QStringLiteral("FFFFFF") : c; };   // (a page with no color is white)
+    if (seen(color) != seen(m_pageColor)) m_pageColorsDiffer = true;
+}
+
 QByteArray Reader::sectPrXml(const SectionState &s)
 {
     const MasterPageDef *m = masterNamed(s.master);
@@ -789,10 +804,12 @@ QByteArray Reader::sectPrXml(const SectionState &s)
     if (m) {
         use = *m;
         layoutName = m->layout;
+        readPageColor(layoutName);
         const MasterPageDef *next = !m->next.isEmpty() && m->next != m->name ? masterNamed(m->next) : nullptr;
         if (next) {
             // A page set apart that the pages after it do not follow: it is the first page of the section, and the others follow the master it names.
             use = *next;
+            readPageColor(next->layout);
             use.headerFirst = m->headerFirst >= 0 ? m->headerFirst : m->header;
             use.footerFirst = m->footerFirst >= 0 ? m->footerFirst : m->footer;
             titlePg = true;
@@ -935,10 +952,6 @@ void Reader::convertBody(const Odf &o, int body)
             m_sect.master = first->name;
             bool ok = false;
             const PageLayoutDef layout = m_layouts.value(first->layout);
-            // The page color: the first page's background, when it is a color.
-            static const QRegularExpression hexColor(QStringLiteral("^#[0-9A-Fa-f]{6}$"));
-            const QString background = layout.props.value(QStringLiteral("page:fo:background-color")).trimmed();
-            if (hexColor.match(background).hasMatch()) m_pageColor = background.mid(1).toUpper();
             const qint64 w = lengthToTwips(layout.props.value(QStringLiteral("page:fo:page-width")), &ok);
             if (ok) {
                 auto m = [&](const char *side) {
@@ -956,6 +969,7 @@ void Reader::convertBody(const Odf &o, int body)
     m_sectionsOn = false;
     m_body = bodyBlocksXml(blocks, false);
     m_finalSect = "<w:sectPr>" + sectPrXml(m_sect) + "</w:sectPr>";
+    if (m_pageColorsDiffer) left(QCoreApplication::translate("odt", "page colors that differ from page to page (all of the pages have the first page's)"));
 }
 
 QDateTime odfDateTime(const QString &text)

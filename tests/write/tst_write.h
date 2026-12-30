@@ -663,14 +663,20 @@ inline QByteArray sectionNaming(const QMap<QString, QString> &refs, const QByteA
     return out + kPage + more + "</w:sectPr>";
 }
 
-// A package of a document of one paragraph with `background` (the XML of a w:background, or none) before its body.
-inline QByteArray makeDocxWithBackground(const QByteArray &background)
+// A package of a document of one paragraph with `background` (the XML of a w:background, or none) before its body. Its settings say that the background is shown
+// (w:displayBackgroundShape), or, where `shown` is false, say nothing of it.
+inline QByteArray makeDocxWithBackground(const QByteArray &background, bool shown = true)
 {
     office::PackageWriter w;
     const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
     w.addPart(QStringLiteral("/word/document.xml"), xml(QByteArray("<w:document ") + kNs + ">" + background + "<w:body><w:p><w:r><w:t>text</w:t></w:r></w:p></w:body></w:document>"),
               QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
     w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    if (shown) {
+        w.addPart(QStringLiteral("/word/settings.xml"), xml(QByteArray("<w:settings ") + kNs + "><w:displayBackgroundShape/></w:settings>"),
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"));
+        w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("settings"), QStringLiteral("/word/settings.xml"));
+    }
     return w.finish();
 }
 

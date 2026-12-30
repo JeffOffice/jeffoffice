@@ -306,6 +306,7 @@ Symbols, special characters, a blank page, hyperlinks, text from another file, t
 - **Character shading and border** (`setCharShading`, `setCharBorder` in `core/editops.cpp`): `w:shd` with a plain fill is read as `prop::CharShade` and drawn as the color behind the letters (the highlight's way, `tp::HighlightRefP`); `w:bdr` is drawn from `tp::RunBorder`. What a person sets (`prop::CharShade`, `prop::CharBorder`) is written by `runPropsOf` as `w:bdr` then `w:shd` (the schema's order) unless the run keeps one as the file wrote it; setting one drops the kept one.
 - **Paragraph Spacing** (`core/designops.cpp`): seven presets set the spacing of the default paragraph style through `modifyStyle`, one step with the restyling.
 - **What an `.odt` leaves out**: the notes of the save now name page borders made of pictures or of other kinds of lines, line numbers, unequal columns, the page color, mirrored margins, and automatic hyphenation.
+- **The page color is shown only where the document's settings say so** (`w:displayBackgroundShape`). A color that is not shown is not drawn and not put in an `.odt` (the save names it), and a `.docx` keeps it as it was. An `.odt` has a color for each page style and a document has one: the reader takes the color of the page the text starts on, and names later pages of another color.
 
 ## Home and Review tools (round 9, November 4, 2026)
 

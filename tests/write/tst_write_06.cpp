@@ -1689,6 +1689,24 @@ void WriteTests::aFilesPageColorFillsItsPages()
     auto automatic = open(makeDocxWithBackground("<w:background w:color=\"auto\"/>"));
     QVERIFY(automatic);
     QVERIFY(!automatic->flow().pageColor.isValid());
+    // A color the document's settings do not say to show is not drawn. The file keeps it, still not shown.
+    const QByteArray element = "<w:background w:color=\"00B8FF\"/>";
+    auto hidden = open(makeDocxWithBackground(element, false));
+    QVERIFY(hidden);
+    QVERIFY(!hidden->pageColor().isValid());
+    QCOMPARE(drawnAt(*hidden, 4, 4), QColor(Qt::white));
+    const QByteArray saved = hidden->toDocx();
+    QVERIFY(documentXml(saved).contains(element));
+    QVERIFY(!partOf(saved, QStringLiteral("/word/settings.xml")).contains("displayBackgroundShape"));
+    // The same color picked by the person is shown, on the screen and in the file.
+    hidden->setPageColor(QColor(0x00, 0xb8, 0xff));
+    QCOMPARE(hidden->pageColor(), QColor(0x00, 0xb8, 0xff));
+    const QByteArray picked = hidden->toDocx();
+    QCOMPARE(documentXml(picked).count("<w:background"), 1);
+    QVERIFY(partOf(picked, QStringLiteral("/word/settings.xml")).contains("<w:displayBackgroundShape/>"));
+    auto again = open(picked);
+    QVERIFY(again);
+    QCOMPARE(again->pageColor(), QColor(0x00, 0xb8, 0xff));
 }
 
 

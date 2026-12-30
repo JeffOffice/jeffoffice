@@ -1435,7 +1435,13 @@ bool Writer::run(const QByteArray &docx, QByteArray *out, QString *error, QStrin
         if (move) left(QCoreApplication::translate("odt", "tracked moves of text (saved as a deletion and an insertion)"));
     }
     // The page's color is the page layout's. The hyphenation zone and the choice not to hyphenate words in capitals have no place in an .odt.
-    if (const int bg = m_doc->child(m_doc->root(), "background"); bg >= 0) {
+    // (A background is seen only where the settings say so, w:displayBackgroundShape. A page of an .odt has no color that is there and not shown.)
+    const int shown = m_settings ? m_settings->child(m_settings->root(), "displayBackgroundShape") : -1;
+    const QString showing = shown >= 0 ? m_settings->val(shown).toLower() : QStringLiteral("off");
+    const bool backgroundShown = showing != QLatin1String("0") && showing != QLatin1String("false") && showing != QLatin1String("off");
+    const int bg = m_doc->child(m_doc->root(), "background");
+    if (bg >= 0 && !backgroundShown) left(QCoreApplication::translate("odt", "the page background, which the document is set not to show (not saved)"));
+    if (bg >= 0 && backgroundShown) {
         static const QRegularExpression hex(QStringLiteral("^[0-9A-Fa-f]{6}$"));
         // (A color of the theme is the color the theme gives, unless it is a tint or a shade of it: the plain color the file also holds is then the page's.)
         const QString themed = m_doc->attr(bg, "themeColor");
