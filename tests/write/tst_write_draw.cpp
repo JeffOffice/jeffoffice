@@ -1523,6 +1523,56 @@ struct Drag {
     }
 };
 
+// A floating shape of a header, with the header being edited on the first of two pages.
+struct HeaderShapePage {
+    Win win;
+    PageView *view = nullptr;
+    QTextDocument *story = nullptr;
+    int at = -1;
+    HeaderShapePage()
+    {
+        const QByteArray header = "<w:p><w:r><w:t>Header words</w:t></w:r>" + anchoredGraphic(7, kShapeUri, plainShape(80, 40, "rect"), 300, 20, 80, 40) + "</w:p>";
+        const QByteArray sect = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader1\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr>";
+        const QByteArray body = "<w:p><w:r><w:t>one</w:t></w:r></w:p><w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>two</w:t></w:r></w:p>";
+        win.w.setDocument(open(docxWithStylesAndHeader(body, sect, "", header)), QString());
+        view = win.w.view();
+        view->refresh();
+        if (!view->enterHeaderFooter(0, false, true)) qFatal("the header is not entered");
+        win.w.refreshNow();
+        story = view->headerFooterEdit().story;
+        for (int i = 0; i < story->characterCount(); ++i)
+            if (isDrawnObjectAt(story, i)) at = i;
+        if (at < 0) qFatal("the fixture is not made");
+    }
+    WriteDoc *doc() { return win.w.document(); }
+    QRectF box() { const PictureInfo info = pictureAt(*doc(), story, at); return QRectF(info.left, info.top, info.width, info.height); }
+    double pixels() const { return 96.0 / 72.0 * view->zoom(); }
+    QPoint middle()
+    {
+        QRectF r;
+        if (!view->sidePictureRect(at, &r)) qFatal("no rectangle");
+        return r.center().toPoint();
+    }
+    // Where page `k` shows the shape, in points on the page.
+    QRectF onPage(int k)
+    {
+        const auto page = doc()->pager().materialize(k);
+        if (!page) return QRectF();
+        for (const auto &it : page->doc->pages[0]->items)
+            if (it->id.startsWith(QLatin1String("flow-object-"))) return it->rect;
+        return QRectF();
+    }
+    Drag pull(int dx, int dy, Qt::KeyboardModifiers modifiers = Qt::NoModifier)
+    {
+        view->selectSidePicture(at);
+        const QPoint from = middle();
+        Drag d;
+        d.run(*view, from, from + QPoint(dx, dy), modifiers);
+        return d;
+    }
+};
+
+
 // A window of a page of text with a rectangle at each of `places` (left, top, width, height in points), the first at position 0.
 struct SnapPage {
     Win win;
@@ -3464,6 +3514,125 @@ private Q_SLOTS:
             if (isDrawnObjectAt(story, i) && !pictureAt(*doc, story, i).floating) ++inLine;
         QCOMPARE(inLine, 1);
         for (const int k : {0, 1}) QCOMPARE(doc->pager().materialize(k)->furniture[0].source, story);
+    }
+
+    void aShapeInAHeaderIsDraggedLikeABodyShapeOnEveryPageThatShowsItInOneStep()
+    {
+        HeaderShapePage p;
+        QCOMPARE(p.doc()->pager().pageCount() >= 2, true);
+        const QRectF before = p.box();
+        const quint64 serial = p.doc()->lastStepSerial();
+        const int dx = qRound(40 * p.pixels()), dy = qRound(25 * p.pixels());
+        p.pull(dx, dy);
+        QVERIFY(p.doc()->lastStepSerial() != serial);
+        const QRectF now = p.box();
+        QVERIFY2(std::abs(now.left() - (before.left() + dx / p.pixels())) < 1.0 && std::abs(now.top() - (before.top() + dy / p.pixels())) < 1.0, qPrintable(QStringLiteral("%1,%2").arg(now.left()).arg(now.top())));
+        QCOMPARE(now.size(), before.size());
+        QVERIFY(p.view->inHeaderFooter());
+        QCOMPARE(p.view->selectedSidePicture(), p.at);   // (still in the header's story)
+        QVERIFY(std::abs(p.onPage(0).left() - now.left()) < 0.5 && std::abs(p.onPage(0).top() - now.top()) < 0.5);
+        QVERIFY(p.onPage(1) == p.onPage(0));
+        // one step
+        QVERIFY(p.doc()->undo());
+        QVERIFY(std::abs(p.box().left() - before.left()) < 0.01 && std::abs(p.box().top() - before.top()) < 0.01);
+        QVERIFY(p.onPage(1) == QRectF(before.left(), before.top(), before.width(), before.height()) || std::abs(p.onPage(1).left() - before.left()) < 0.5);
+        QVERIFY(p.doc()->redo());
+        QVERIFY(std::abs(p.box().left() - now.left()) < 0.01);
+        // saved and opened again
+        office::Package pkg;
+        QVERIFY(pkg.read(p.doc()->toDocx()));
+        QByteArray offsets;
+        for (const QString &name : pkg.partNames())
+            if (name.toLower().contains(QLatin1String("header"))) offsets += pkg.part(name);
+        const QByteArray x = "<wp:posOffset>" + QByteArray::number(qint64(std::llround(now.left() * 12700))) + "</wp:posOffset>";
+        const QByteArray y = "<wp:posOffset>" + QByteArray::number(qint64(std::llround(now.top() * 12700))) + "</wp:posOffset>";
+        QVERIFY2(offsets.contains(x) && offsets.contains(y), offsets.left(1500).constData());
+        // (opened again, the page shows it there)
+        auto again = open(p.doc()->toDocx());
+        QVERIFY(again);
+        const auto page = again->pager().materialize(1);
+        QVERIFY(page);
+        QRectF shown;
+        for (const auto &it : page->doc->pages[0]->items)
+            if (it->id.startsWith(QLatin1String("flow-object-"))) shown = it->rect;
+        QVERIFY(std::abs(shown.left() - now.left()) < 0.5 && std::abs(shown.top() - now.top()) < 0.5);
+    }
+
+    void aShapeOfAHeaderDraggedOutOfTheHeaderAreaStaysInTheHeader()
+    {
+        HeaderShapePage p;
+        const int bodyCount = [&] { int n = 0; for (int i = 0; i < p.doc()->story()->characterCount(); ++i) n += isDrawnObjectAt(p.doc()->story(), i) ? 1 : 0; return n; }();
+        const QRectF before = p.box();
+        const int dy = qRound(300 * p.pixels());
+        p.pull(0, dy);
+        QVERIFY(p.box().top() > before.top() + 250);
+        QCOMPARE(p.view->selectedSidePicture(), p.at);
+        int inBody = 0;
+        for (int i = 0; i < p.doc()->story()->characterCount(); ++i) inBody += isDrawnObjectAt(p.doc()->story(), i) ? 1 : 0;
+        QCOMPARE(inBody, bodyCount);
+        QVERIFY(isDrawnObjectAt(p.story, p.at));
+    }
+
+    void escapeLetsGoOfAHeaderShapeMoveAndItChangesNothing()
+    {
+        HeaderShapePage p;
+        const QRectF before = p.box();
+        const quint64 serial = p.doc()->lastStepSerial();
+        p.view->selectSidePicture(p.at);
+        const QPoint from = p.middle(), to = from + QPoint(qRound(40 * p.pixels()), qRound(25 * p.pixels()));
+        sendMouse(*p.view, QEvent::MouseButtonPress, from, Qt::LeftButton, Qt::NoModifier);
+        for (int i = 1; i <= 4; ++i) sendMouse(*p.view, QEvent::MouseMove, from + (to - from) * i / 4, Qt::LeftButton, Qt::NoModifier);
+        QTest::keyClick(p.view, Qt::Key_Escape);
+        sendMouse(*p.view, QEvent::MouseMove, to + QPoint(2, 0), Qt::LeftButton, Qt::NoModifier);
+        sendMouse(*p.view, QEvent::MouseButtonRelease, to, Qt::NoButton, Qt::NoModifier);
+        QVERIFY(p.box() == before);
+        QCOMPARE(p.doc()->lastStepSerial(), serial);
+        QVERIFY(p.view->inHeaderFooter());
+    }
+
+    void aShapeOfAHeaderGoesToTheGridAndToAGuideLikeABodyShape()
+    {
+        HeaderShapePage p;
+        SnapOptions o;
+        o.snapGrid = true;
+        o.spacing = 10;
+        p.view->setObjectSnap(o);
+        p.pull(qRound(23 * p.pixels()), qRound(17 * p.pixels()));
+        const QRectF now = p.box();
+        QVERIFY2(std::abs(std::remainder(now.left(), 10)) < 0.05 && std::abs(std::remainder(now.top(), 10)) < 0.05, qPrintable(QStringLiteral("%1,%2").arg(now.left()).arg(now.top())));
+        QVERIFY(now.left() > 300);
+        // the page's middle is a guide (Alt keeps it free)
+        o = SnapOptions();
+        o.snapObjects = true;
+        p.view->setObjectSnap(o);
+        const auto pg = p.doc()->pager().materialize(0);
+        QVERIFY(pg);
+        const double middle = pg->size.width() / 2;
+        const double toMiddle = middle - 40 - p.box().left();
+        const Drag snapped = p.pull(qRound(toMiddle * p.pixels()) + 3, 0);
+        QCOMPARE(snapped.linesShown, 1);
+        QCOMPARE(p.box().center().x(), middle);
+        QCOMPARE(p.view->snapLineCountForTest(), 0);
+        const double left = p.box().left();
+        const Drag free = p.pull(-3 - 0, 0, Qt::AltModifier);
+        QCOMPARE(free.linesShown, 0);
+        QVERIFY(std::abs(p.box().left() - (left - 3 / p.pixels())) < 0.05);
+    }
+
+    void aBodyShapeIsMovedAsBeforeWhileAHeaderShapeCanBeMoved()
+    {
+        SnapPage page({QRectF(100, 100, 50, 50)});
+        const QRectF before = page.box(0);
+        page.carry(0, 30, 20);
+        QVERIFY(std::abs(page.box(0).left() - (before.left() + 30 / page.pixels())) < 0.01);
+        QVERIFY(std::abs(page.box(0).top() - (before.top() + 20 / page.pixels())) < 0.01);
+        // with no header being edited, a header's shape is not under the mouse
+        HeaderShapePage p;
+        const QPoint at = p.middle();
+        p.view->leaveHeaderFooter();
+        p.win.w.refreshNow();
+        QVERIFY(p.view->selectedSidePicture() < 0);
+        QCOMPARE(p.view->pictureAtPoint(at), -1);
     }
 
     void theShapesGalleryArmsADrawToolAndADragOnThePageDrawsTheShapeInOneStep()
