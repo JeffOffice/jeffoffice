@@ -150,6 +150,28 @@ QStringList lines(const WriteDoc &doc)
     return out;
 }
 
+// A window on a protected document with the Find pane open (the Replace tests of the parts everyone may edit).
+struct ProtectedPane {
+    std::unique_ptr<WriteWindow> w;
+    WriteFindPane *pane = nullptr;
+};
+ProtectedPane paneOn(const QByteArray &body, const char *kind)
+{
+    ProtectedPane p;
+    p.w = std::make_unique<WriteWindow>();
+    p.w->setNotifier([](const QString &, const QString &) {});
+    p.w->show();
+    p.w->setDocument(open(makeDocx(body, protectedAs(kind))), QString());
+    p.w->showFindPane(true);
+    p.pane = p.w->findPane();
+    return p;
+}
+void search(WriteFindPane *pane, const char *find, const char *with)
+{
+    pane->findBox()->setText(QString::fromLatin1(find));
+    pane->replaceBox()->setText(QString::fromLatin1(with));
+}
+
 // A legacy form field: its data (the part of w:ffData after the name), its code, and its result (none: no separator).
 QByteArray formField(const QByteArray &name, const QByteArray &data, const QByteArray &code, const QByteArray &result = QByteArray(), const QByteArray &extra = QByteArray())
 {
@@ -2803,6 +2825,128 @@ private Q_SLOTS:
         pane->replaceBox()->setText(QStringLiteral("cow"));
         pane->replaceOne();
         QCOMPARE(lines(*doc)[0], QStringLiteral("cat in the closed"));
+    }
+
+    // ---- Replace and Replace All in a document with parts everyone may edit: only matches wholly inside a part
+
+    void replaceChangesAMatchInsideAPartAndNotOneOutsideInReadOnlyAndCommentsDocuments()
+    {
+        for (const char *kind : {"readOnly", "comments"}) {
+            const QByteArray body = para(run("Closed open one ") + permStart(1) + run("open part") + permEnd(1) + run(" closed two")) + para(run("Second open paragraph"));
+            ProtectedPane p = paneOn(body, kind);
+            QVERIFY(p.pane);
+            WriteDoc *doc = p.w->document();
+            caretAt(p.w->view(), 0);
+            search(p.pane, "open", "shut");
+            p.pane->replaceOne();   // (the first match, outside every part, is found and shown)
+            const QByteArray before = documentXml(doc->toDocx());
+            p.pane->replaceOne();   // (and is held)
+            QCOMPARE(documentXml(doc->toDocx()), before);
+            QVERIFY(!doc->canUndo());
+            QCOMPARE(p.pane->status(), QStringLiteral("Text that is protected can be found but not replaced."));
+            p.pane->findNext();   // (the one in the part)
+            p.pane->replaceOne();
+            QCOMPARE(withBars(*doc).value(0), QStringLiteral("Closed open one |shut part| closed two"));
+            QVERIFY(doc->canUndo());
+            // The next match (outside) was found, and is held.
+            const QByteArray after = documentXml(doc->toDocx());
+            p.pane->replaceOne();
+            QCOMPARE(documentXml(doc->toDocx()), after);
+            QCOMPARE(withBars(*doc).value(1), QStringLiteral("Second open paragraph"));
+            // The marks are still a pair after a save and a reopen.
+            auto again = open(doc->toDocx());
+            QCOMPARE(withBars(*again).value(0), QStringLiteral("Closed open one |shut part| closed two"));
+            QCOMPARE(markPlaces(again->story()).size(), 2);
+        }
+    }
+
+    void aMatchThatReachesOverTheEdgeOfAPartIsNotReplaced()
+    {
+        const QByteArray body = para(run("Closed one ") + permStart(1) + run("open part") + permEnd(1) + run(" closed two"));
+        for (const char *find : {"one open", "part closed", "one open part closed"}) {
+            ProtectedPane p = paneOn(body, "readOnly");
+            WriteDoc *doc = p.w->document();
+            const QByteArray before = documentXml(doc->toDocx());
+            caretAt(p.w->view(), 0);
+            search(p.pane, find, "X");
+            p.pane->replaceOne();
+            p.pane->replaceOne();
+            QCOMPARE(documentXml(doc->toDocx()), before);
+            p.pane->replaceAll();
+            QCOMPARE(documentXml(doc->toDocx()), before);
+            QVERIFY(!doc->canUndo());
+            QCOMPARE(markPlaces(doc->story()).size(), 2);
+        }
+    }
+
+    void replaceAllChangesOnlyTheMatchesInPartsAsOneStepAndSaysWhatItLeft()
+    {
+        // "cat |cat| cat", then a part that holds two, then text outside.
+        const QByteArray body = para(run("cat ") + permStart(1) + run("cat") + permEnd(1) + run(" cat ") + permStart(2) + run("cat and cat") + permEnd(2) + run(" cat"));
+        ProtectedPane p = paneOn(body, "comments");
+        WriteDoc *doc = p.w->document();
+        const QByteArray before = documentXml(doc->toDocx());
+        search(p.pane, "cat", "dog");
+        p.pane->replaceAll();
+        QCOMPARE(withBars(*doc).value(0), QStringLiteral("cat |dog| cat |dog and dog| cat"));
+        QCOMPARE(p.pane->status(), QStringLiteral("JeffWrite made 3 replacements. Matches left as they are because the text is protected: 3. Text in headers, footers, notes, and text boxes was left as it is."));
+        const QByteArray done = documentXml(doc->toDocx());
+        QCOMPARE(markPlaces(doc->story()).size(), 4);
+        // One Undo takes all three back.
+        p.w->view()->undo();
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        p.w->view()->redo();
+        QCOMPARE(documentXml(doc->toDocx()), done);
+        auto again = open(doc->toDocx());
+        QCOMPARE(withBars(*again).value(0), QStringLiteral("cat |dog| cat |dog and dog| cat"));
+        // Nothing in a part: nothing replaced, and the message says so.
+        ProtectedPane q = paneOn(body, "readOnly");
+        search(q.pane, "zzz", "dog");
+        q.pane->replaceAll();
+        QVERIFY(!q.w->document()->canUndo());
+    }
+
+    void aReplacementInsideAPartNeverTakesOrAddsAMarkAndIsTrackedWhenTrackingIsOn()
+    {
+        const QByteArray body = para(run("a ") + permStart(1) + run("cat") + permEnd(1) + run(" b"));
+        ProtectedPane p = paneOn(body, "readOnly");
+        WriteDoc *doc = p.w->document();
+        doc->setTrackChanges(true);
+        search(p.pane, "cat", "dog");
+        p.pane->replaceAll();
+        const QByteArray xml = documentXml(doc->toDocx());
+        QVERIFY(xml.contains("<w:ins "));
+        QVERIFY(xml.contains("<w:del "));
+        QCOMPARE(xml.count("<w:permStart "), 1);
+        QCOMPARE(xml.count("<w:permEnd "), 1);
+        QVERIFY(xml.indexOf("<w:permStart ") < xml.indexOf("dog"));
+        QVERIFY(xml.indexOf("dog") < xml.indexOf("<w:permEnd "));
+        // New words that hold an object's character (what a mark is) are not put in.
+        ProtectedPane q = paneOn(body, "readOnly");
+        const QByteArray held = documentXml(q.w->document()->toDocx());
+        q.pane->findBox()->setText(QStringLiteral("cat"));
+        q.pane->replaceBox()->setText(QStringLiteral("x") + QChar(QChar::ObjectReplacementCharacter));
+        q.pane->replaceAll();
+        QCOMPARE(documentXml(q.w->document()->toDocx()), held);
+    }
+
+    void replaceStaysAsBeforeWithNoOpenPartsAndForTrackedProtection()
+    {
+        // Held read only with no part left open: nothing is replaced.
+        const QByteArray plain = para(run("cat one")) + para(run("cat two"));
+        ProtectedPane a = paneOn(plain, "readOnly");
+        const QByteArray before = documentXml(a.w->document()->toDocx());
+        search(a.pane, "cat", "dog");
+        a.pane->replaceAll();
+        a.pane->replaceOne();
+        QCOMPARE(documentXml(a.w->document()->toDocx()), before);
+        QVERIFY(!a.w->document()->canUndo());
+        // Protected for tracked changes (parts or none), it is not held: every match is changed, as the pane always did.
+        const QByteArray withPart = para(run("cat ") + permStart(1) + run("cat") + permEnd(1)) + para(run("cat"));
+        ProtectedPane b = paneOn(withPart, "trackedChanges");
+        search(b.pane, "cat", "dog");
+        b.pane->replaceAll();
+        QCOMPARE(b.pane->status(), QStringLiteral("JeffWrite made 3 replacements."));
     }
 
     void tabInAnOpenSectionIsAnOrdinaryTabAndInAClosedOneItGoesFromFieldToField()

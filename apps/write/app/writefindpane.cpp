@@ -1771,7 +1771,7 @@ bool controlKeeps(write::WriteDoc *doc, QTextDocument *story, StoryWords *text, 
 // A document protected for forms is held read only, but Replace goes on in the text the protection leaves out (each match is asked where it is).
 bool WriteFindPane::refusedReplace()
 {
-    if (m_win->formsHeld() && !m_win->searchBlocked()) return false;
+    if ((m_win->formsHeld() || inParts()) && !m_win->searchBlocked()) return false;
     const bool readOnly = m_win->isReadOnly();
     if (!m_win->refuseIfReadOnly()) return false;
     if (readOnly) {   // (the pane says why nothing was changed, as the window's bar does)
@@ -1781,8 +1781,23 @@ bool WriteFindPane::refusedReplace()
     return true;
 }
 
+// A document held read only (or for comments only) that leaves parts open: Replace goes on there, in the matches that lie wholly inside a part.
+bool WriteFindPane::inParts() const
+{
+    return m_win->partsHeld() && m_win->view() && m_win->view()->hasOpenParts() && !m_win->searchBlocked();
+}
+
+// Whether a match (the story's places a..z) is left as it is under that protection: not wholly inside one part (a mark in it or at its edge counts as out), empty, or the new words would carry an object's character (a mark is one).
+bool WriteFindPane::heldByParts(QTextDocument *story, int a, int z) const
+{
+    if (!m_win->document() || story != m_win->document()->story() || z <= a) return true;
+    if (m_replace->text().contains(QChar::ObjectReplacementCharacter)) return true;
+    return m_win->view()->editsBlockedAt(story, a, z);
+}
+
 bool WriteFindPane::heldByProtection(const Plan &plan, int from, int to) const
 {
+    if (inParts()) return heldByParts(plan.story, plan.text->toStory(from), to > from ? plan.text->toStoryEnd(to) : plan.text->toStory(from));
     if (!m_win->formsHeld()) return false;
     const int a = plan.text->toStory(from), z = to > from ? plan.text->toStoryEnd(to) : a;
     return !write::formsRangeOpen(*m_win->document(), plan.story, a, z, &plan.open);
@@ -1795,9 +1810,13 @@ void WriteFindPane::replaceOne()
     const write::WriteDoc::StepName stepName(*m_win->document(), tr("Replace"));
     m_wait = false;
     if (m_win->view()->editingShapeText()) {   // (the match shown is in the words of a text box)
-        if (m_win->formsHeld()) m_status->setText(tr("Text that is protected can be found but not replaced."));
+        if (m_win->formsHeld() || inParts()) m_status->setText(tr("Text that is protected can be found but not replaced."));
         else if (replaceInOpenBox()) return;
         findNext();
+        return;
+    }
+    if (headerBoxShown() && inParts()) {   // (a box is held with the rest of what the parts leave out)
+        m_status->setText(tr("Text that is protected can be found but not replaced."));
         return;
     }
     if (headerBoxShown() && !m_win->formsHeld()) {   // (the match shown is in a text box of a header or footer)
@@ -1824,6 +1843,10 @@ void WriteFindPane::replaceOne()
             return;
         }
         if (m_win->formsHeld() && !write::formsRangeOpen(*m_win->document(), story, text->toStory(from), to > from ? text->toStoryEnd(to) : text->toStory(from))) {
+            m_status->setText(tr("Text that is protected can be found but not replaced."));
+            return;
+        }
+        if (inParts() && heldByParts(story, text->toStory(from), to > from ? text->toStoryEnd(to) : text->toStory(from))) {
             m_status->setText(tr("Text that is protected can be found but not replaced."));
             return;
         }
@@ -1990,13 +2013,14 @@ void WriteFindPane::replaceAll()
     }
     m_wait = false;
     if (!leaveBox()) return;   // (the words typed in a text box go in the document first)
-    if (!m_win->formsHeld()) boxStories();   // (what the search leaves out is known for the message)
+    const bool leftOut = m_win->formsHeld() || inParts();   // (a protection holds the headers, footers, notes, and text boxes)
+    if (!leftOut) boxStories();   // (what the search leaves out is known for the message)
     QString problem;
     // Every story is searched first, before anything is changed: a search that is cancelled, that needs too much work, or that has to wait for a thread of its own, changes nothing. (What is
     // found is kept as it is, and the swaps are made from it: no search is made after the first swap.)
     QVector<Plan> plans(1);
     bool ok = planStory(m_win->document()->story(), &problem, nullptr, &plans[0]);
-    if (ok && !m_win->formsHeld())   // (the headers, footers, notes, and text boxes are not filled in: a protection for forms holds them)
+    if (ok && !leftOut)   // (the headers, footers, notes, and text boxes are not filled in: a protection for forms holds them)
         for (QTextDocument *d : sideStories()) {
             plans.push_back(Plan());
             if (!planStory(d, &problem, nullptr, &plans.last())) {
@@ -2009,7 +2033,7 @@ void WriteFindPane::replaceAll()
         return;
     }
     int none = 0;
-    if (ok && m_regex->isChecked() && !m_win->formsHeld()) replaceInTextBoxes(&problem, &none, true);   // (the words of the boxes are short and searched here; this only looks)
+    if (ok && m_regex->isChecked() && !leftOut) replaceInTextBoxes(&problem, &none, true);   // (the words of the boxes are short and searched here; this only looks)
     if (!problem.isEmpty()) {
         m_status->setText(problem);
         return;
@@ -2025,7 +2049,7 @@ void WriteFindPane::replaceAll()
     }
     int tooLarge = 0;
     m_boxesStopped = false;
-    if (!m_win->formsHeld()) n += replaceInTextBoxes(&problem, &tooLarge);
+    if (!leftOut) n += replaceInTextBoxes(&problem, &tooLarge);
     if (!problem.isEmpty()) {
         m_status->setText(problem);
         return;
@@ -2035,7 +2059,7 @@ void WriteFindPane::replaceAll()
                             : tr("JeffWrite made %1 replacements.").arg(n);
     if (locked > 0) text += QLatin1Char(' ') + tr("%n match is in content that can't be changed.", nullptr, locked);
     if (held > 0) text += QLatin1Char(' ') + tr("Matches left as they are because the text is protected: %1.").arg(held);
-    if (m_win->formsHeld()) text += QLatin1Char(' ') + tr("Text in headers, footers, notes, and text boxes was left as it is.");   // (a protection for forms holds them: they are not searched)
+    if (leftOut) text += QLatin1Char(' ') + tr("Text in headers, footers, notes, and text boxes was left as it is.");   // (a protection for forms holds them: they are not searched)
     if (tooLarge > 0) text += QLatin1Char(' ') + tr("%n text box was too large to change.", nullptr, tooLarge);
     if (m_boxesStopped) text += QLatin1Char(' ') + tr("Only the first %1 text boxes were changed; use Replace All again for the rest.").arg(kMostBoxesChanged);
     m_replaceDone = withNotes(text);
