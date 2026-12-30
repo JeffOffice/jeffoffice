@@ -119,7 +119,7 @@ bool holdsPictureStore(const QByteArray &data, qsizetype from, qsizetype to)
     while (b.left() >= 8 && steps-- > 0) {
         const quint16 verInst = b.u16(), type = b.u16();
         const quint32 len = b.u32();
-        if (type == 0xF001) return true;
+        if (type == 0xF001 && (len > 0 || (verInst >> 4) > 0)) return true;   // (a store that has nothing and says so is only the frame some programs always write; one that counts pictures it lacks is told)
         if ((verInst & 0xF) == 0xF) continue;
         if (len > quint32(b.left())) break;
         b.skip(len);
@@ -1247,6 +1247,8 @@ private:
                         const XlsShape shape = m_biff >= 8 ? readXlsShape(drawing.data) : XlsShape();
                         // (a record with no shape in it holds the words of the box before it, or nothing: it is not the drawing of an object)
                         if (m_biff >= 8 && !shape.found) break;
+                        // (the root that every sheet's drawing begins with is no object either: a sheet may have it with nothing drawn after it)
+                        if (m_biff >= 8 && (shape.flags & kXlsRootShape)) break;
                         if (pendingDrawing) m_drawingsInSheets = true;
                         pendingDrawing = true;
                         lastShape = shape;

@@ -3072,6 +3072,22 @@ private Q_SLOTS:
         QVERIFY2(asked.contains(QLatin1String("embedded objects")), qPrintable(asked));
     }
 
+    // An old workbook of cells alone, written by a program that puts the frame of a drawing in every file (a store with no pictures), opens without a word: nothing is left out of it. One that does have a
+    // picture no sheet shows is still told about.
+    void aWorkbookOfCellsAloneIsOpenedWithoutANotice()
+    {
+        for (const bool withPicture : {false, true}) {
+            xlstest::Book b;
+            b.after(xlstest::pictureStore(withPicture ? QList<QByteArray>{pngOf(quartersOf())} : QList<QByteArray>()));
+            b.sheet(QStringLiteral("S"), xlstest::dimensions(2, 2) + xlstest::number(0, 0, 1) + xlstest::number(1, 1, 2));
+            OldWindow o;
+            QVERIFY(o.open(b.file()));
+            QTRY_VERIFY(o.win.w.session());
+            QCOMPARE(o.win.w.loadedBook()->book->skippedFeatures().isEmpty(), !withPicture);
+            QTRY_COMPARE(o.told.size(), withPicture ? 1 : 0);
+        }
+    }
+
     // The picture an object of an old workbook shows, when it is not a PNG, is not decoded at the open: the object keeps the file's own picture, and the window decodes it when the object is first drawn, once
     // however many times it is drawn; a copy as .xlsx has the file's picture as it was, and the reopened object draws it again.
     void anObjectPictureThatIsNotAPngIsDecodedOnlyWhenTheObjectIsDrawn()

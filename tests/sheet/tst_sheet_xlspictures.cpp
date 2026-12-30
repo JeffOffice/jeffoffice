@@ -504,6 +504,53 @@ private Q_SLOTS:
         QVERIFY(s.importedDrawing.isEmpty());
         QVERIFY(!wb.hasImportedPictures(0));
     }
+    // A program may write the frame of a drawing where nothing is drawn: a store that holds no pictures, and on each sheet the root that every drawing begins with. Nothing is left out of such a
+    // file, and nothing is said. A shape after the root that has no object is still said, and so is one in the root's place that is not marked as the root.
+    void theFrameOfADrawingWithNothingInItIsNotSaid()
+    {
+        const auto shapeOf = [](quint32 flags) { return atomOf(0xF, 0, 0xF004, atomOf(1, 0, 0xF009, QByteArray(16, '\0')) + atomOf(2, 0, 0xF00A, W().u32(0x400).u32(flags))); };
+        const auto drawingOf = [](const QByteArray &shapes) { return rec(0x00EC, atomOf(0xF, 0, 0xF002, atomOf(0, 1, 0xF008, W().u32(1).u32(0x400)) + atomOf(0xF, 0, 0xF003, shapes))); };
+        const QByteArray root = shapeOf(5), lone = shapeOf(0xA00);
+        const QString said = QStringLiteral("pictures and other drawing objects");
+        struct Case {
+            const char *what;
+            QByteArray sheet;
+            QList<QByteArray> files;
+            bool isSaid;
+        };
+        const Case cases[] = {
+            {"an empty store", QByteArray(), {}, false},
+            {"an empty store and the root alone", drawingOf(root), {}, false},
+            {"the root in two records", drawingOf(root) + drawingOf(root), {}, false},
+            {"a shape with no object", drawingOf(lone), {}, true},
+            {"the root, and a shape with no object", drawingOf(root + lone), {}, true},
+            {"the root, and a shape with no object in the next record", drawingOf(root) + rec(0x00EC, lone), {}, true},
+            {"a store with a picture no sheet shows", drawingOf(root), {pngOf(10)}, true},
+        };
+        for (const Case &c : cases) {
+            Workbook wb;
+            Sheet s;
+            QVERIFY2(read(bookOf(c.sheet, c.files), &wb, &s), c.what);
+            QVERIFY2(wb.skippedFeatures() == (c.isSaid ? QStringList{said} : QStringList()), qPrintable(QString::fromLatin1(c.what) + QLatin1String(": ") + texts(wb.skippedFeatures())));
+        }
+        // a store that counts a picture and does not have it is still said
+        {
+            Book b;
+            b.after(rec(0x00EB, atomOf(0xF, 0, 0xF000, atomOf(0xF, 1, 0xF001, QByteArray()))));
+            b.sheet(QStringLiteral("S"), number(0, 0, 1));
+            Workbook wb;
+            Sheet s;
+            QVERIFY(read(b, &wb, &s));
+            QCOMPARE(wb.skippedFeatures(), QStringList{said});
+        }
+        // a picture whose drawing follows the root in a record of its own is read, and nothing is said to be left out
+        Workbook wb;
+        Sheet s;
+        QVERIFY(read(bookOf(drawingOf(root) + pictureShape(1, kWhere) + drawnObject(8, 1)), &wb, &s));
+        QVERIFY2(wb.skippedFeatures().isEmpty(), qPrintable(texts(wb.skippedFeatures())));
+        QVERIFY(wb.hasImportedPictures(0));
+    }
+
     // A store whose container says it has more entries than the limit is read as far as the limit, and no further.
     void aStoreOfAbsurdlyManyEntriesIsKeptToTheLimit()
     {
