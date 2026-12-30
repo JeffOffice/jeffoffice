@@ -160,7 +160,7 @@ ColorPopup::ColorPopup(const ColorScheme &s, bool allowNone, const QString &none
         // (the popup is hidden, not closed, while the dialog is open: opening a window closes a popup, and one that deletes itself on close was gone under this handler)
         setAttribute(Qt::WA_DeleteOnClose, false);
         hide();
-        const QColor c = colorsDialog(parentWidget(), Qt::black);
+        const QColor c = colorsDialog(parentWidget(), m_start);
         if (c.isValid()) {
             addRecent(c);
             Q_EMIT picked(ColorRef::rgb(c));
@@ -420,6 +420,7 @@ void ColorButton::openPopup()
 {
     syncScheme();
     auto *pop = new ColorPopup(m_scheme, m_allowNone, m_noneLabel, this);
+    if (!m_mixed && !m_current.isNone()) pop->setStartColor(m_current.resolve(m_scheme));
     if (!m_extra.isEmpty()) {
         for (QAction *a : m_extra) {
             auto *b = new QPushButton(a->icon(), a->text(), pop);

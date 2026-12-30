@@ -9,6 +9,7 @@
 #include "app/pastedefaults.h"
 #include "app/pasteoffer.h"
 #include "../pasteofferchecks.h"
+#include "../withdialog.h"
 #include "canvas/canvas.h"
 #include "render/renderer.h"
 #include "render/textbody.h"
@@ -123,6 +124,37 @@ private:
 
 private Q_SLOTS:
     void initTestCase() { initDeckTestCase(); }
+
+    // More Colors… on a color drop-down opens the colors dialog at the color the selected object has now (not black), whether it is an exact color or one that follows the theme.
+    void moreColorsOpensAtTheObjectsColor()
+    {
+        Rig r(1);
+        r.shape(0)->fill = Fill::solid(ColorRef::rgb(QColor(10, 120, 200)));
+        r.select({0});
+        auto *color = r.find<ColorButton>("fillColor");
+        QVERIFY(color);
+        auto hexShown = [&] {
+            QString hex;
+            QTest::keyClick(color, Qt::Key_F4);
+            QPointer<ColorPopup> pop = color->findChild<ColorPopup *>();
+            if (!pop) return hex;
+            QPushButton *more = nullptr;
+            for (auto *b : pop->findChildren<QPushButton *>())
+                if (b->text().contains(QLatin1String("More Colors"))) more = b;
+            if (!more) return hex;
+            withDialog([more] { more->click(); }, QString(), [&hex](QDialog *dlg) {
+                for (auto *l : dlg->findChildren<QLineEdit *>())
+                    if (l->maxLength() == 7) hex = l->text();
+            }, false);
+            return hex;
+        };
+        QCOMPARE(hexShown().toUpper(), QStringLiteral("#0A78C8"));
+        QTRY_VERIFY(!color->findChild<ColorPopup *>());   // (the popup goes with its dialog)
+        r.shape(0)->fill = Fill::solid(ColorRef::scheme(Accent1));
+        r.select({});
+        r.select({0});
+        QCOMPARE(hexShown().toUpper(), r.ed.doc()->colors.c[Accent1].name().toUpper());
+    }
 
     // ---- Fill & Line
 

@@ -402,8 +402,15 @@ void DeckWindow::fillShapeFillMenu(QMenu *menu)
     }));
     menu->addAction(grid);
     menu->addAction(tr("No Fill"), menu, [fill] { fill(tr("Shape Fill"), [](Fill &f) { f = Fill(); }); });
-    menu->addAction(icon("palette"), tr("More Fill Colors…"), menu, [this, fill] {
-        const QColor c = colorsDialog(this, Qt::black);
+    menu->addAction(icon("palette"), tr("More Fill Colors…"), menu, [this, fill, scheme] {
+        // (opens at the color of the first object that has a solid fill)
+        QColor now = Qt::black;
+        for (const Item *it : m_formatPane->session()->leaves())
+            if (formatops::takesFill(*it) && it->fill.type == Fill::Solid && !it->fill.color.isNone()) {
+                now = it->fill.color.resolve(scheme);
+                break;
+            }
+        const QColor c = colorsDialog(this, now);
         if (c.isValid()) fill(tr("Shape Fill"), [c](Fill &f) { formatops::setSolid(f, ColorRef::rgb(c)); });
     });
     menu->addSeparator();
@@ -432,8 +439,15 @@ void DeckWindow::fillShapeOutlineMenu(QMenu *menu)
     }));
     menu->addAction(grid);
     menu->addAction(tr("No Outline"), menu, [line] { line(tr("Shape Outline"), [](Stroke &st) { formatops::setOutlineNone(st); }); });
-    menu->addAction(icon("palette"), tr("More Outline Colors…"), menu, [this, line] {
-        const QColor c = colorsDialog(this, Qt::black);
+    menu->addAction(icon("palette"), tr("More Outline Colors…"), menu, [this, line, scheme] {
+        // (opens at the color of the first object that has an outline)
+        QColor now = Qt::black;
+        for (const Item *it : m_formatPane->session()->leaves())
+            if (formatops::takesLine(*it) && !it->stroke.isNone() && !it->stroke.color.isNone()) {
+                now = it->stroke.color.resolve(scheme);
+                break;
+            }
+        const QColor c = colorsDialog(this, now);
         if (c.isValid()) line(tr("Shape Outline"), [c](Stroke &st) { formatops::setOutlineColor(st, ColorRef::rgb(c)); });
     });
     menu->addSeparator();
