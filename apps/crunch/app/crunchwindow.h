@@ -1864,7 +1864,14 @@ public:
         bool bold = false, wrap = true;
         int sizePoints = 11;
         QString colorHex;   // 6 hex digits, empty for the shape's own
+        bool operator==(const ShapeTextChoices &o) const
+        {
+            return text == o.text && horizontal == o.horizontal && vertical == o.vertical && bold == o.bold && wrap == o.wrap && sizePoints == o.sizePoints && colorHex == o.colorHex;
+        }
     };
+    // The most that finding which words of a shape are still the same may cost for one edit in the box, over all its lines: pairs of words, and letters (and how many pairs were compared, for a test).
+    static constexpr qint64 kShapeTextWordPairs = 4000000, kShapeTextLetters = 16000000;
+    static qint64 shapeTextPairsForTest();
     jp::ShapeTextEdit *shapeEditor() const { return m_shapeEditor; }
     bool editingShapeText() const { return m_shapeEditor != nullptr; }
     void setShapeTextAsker(const std::function<bool(ShapeTextChoices *)> &asker) { m_shapeTextAsker = asker; }

@@ -58,6 +58,7 @@
 #include <QUndoStack>
 #include <QVBoxLayout>
 
+#include <atomic>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -333,6 +334,12 @@ struct LookedLine {
     QString text;
     QList<QDomElement> looks;
     QList<int> look;
+    // A field (a slide number, a date) that lies in the line whole: where its words begin, how many letters they have, and the field.
+    struct Field {
+        qsizetype at = 0, length = 0;
+        QDomElement element;
+    };
+    QList<Field> fields;
     QDomElement end;         // the settings at the end of its paragraph (a:endParaRPr), those an empty line has
 };
 
@@ -356,6 +363,7 @@ QList<LookedLine> linesOf(const QDomElement &p)
                 if (i > 0) out << LookedLine();
                 LookedLine &line = out.last();
                 line.looks << look;
+                if (parts.size() == 1 && r.localName() == QLatin1String("fld")) line.fields << LookedLine::Field{line.text.size(), parts[i].size(), r};
                 line.text += parts[i];
                 line.look.resize(line.text.size(), int(line.looks.size()) - 1);
             }
@@ -376,28 +384,66 @@ QStringList wordsOf(const QString &line)
     return out;
 }
 
-// The look (an index into was.looks) of each letter of `now`, the words that `was` was changed to. The words that the two share, in order, keep their own letters' looks. Where words were changed,
-// the letters shared at the beginning and at the end keep theirs, letters put in the place of others take the look of the first they replace, and letters only added that of the letter before.
-QList<int> looksAfter(const LookedLine &was, const QString &now)
+// What the comparisons of one edit may still cost, over all its lines: pairs of words held against each other, and letters read. An edit of a file made to be slow stops being compared word by
+// word, and then letter by letter, and is finished all the same.
+struct CompareBudget {
+    qint64 pairs = CrunchWindow::kShapeTextWordPairs, letters = CrunchWindow::kShapeTextLetters;
+};
+std::atomic<qint64> g_pairsCompared{0};
+
+// Where each letter of a line comes from, for the line that `was` was changed to: `look` is an index into was.looks (-1: none), and `source` is the letter of `was` that it is (-1: a new one).
+struct LetterOrigins {
+    QList<int> look;
+    QList<qsizetype> source;
+    void add(int l, qsizetype s) { look << l; source << s; }
+};
+
+// The words that the two lines share, in order, keep their own letters' looks. Where words were changed, the letters shared at the beginning and at the end keep theirs, letters put in the place of
+// others take the look of the first they replace, and letters only added that of the letter before.
+LetterOrigins originsOf(const LookedLine &was, const QString &now, CompareBudget *budget)
 {
-    if (was.look.isEmpty()) return QList<int>(now.size(), -1);
+    LetterOrigins out;
+    if (was.look.isEmpty()) {
+        for (qsizetype i = 0; i < now.size(); ++i) out.add(-1, -1);
+        return out;
+    }
+    const qint64 letters = qint64(was.text.size()) + now.size();
+    if (letters > budget->letters) {
+        for (qsizetype i = 0; i < now.size(); ++i) out.add(was.look.first(), -1);
+        return out;
+    }
+    budget->letters -= letters;
+    if (now == was.text) {
+        for (qsizetype i = 0; i < now.size(); ++i) out.add(was.look[i], i);
+        return out;
+    }
     const QStringList a = wordsOf(was.text), b = wordsOf(now);
-    const qsizetype n = a.size(), m = b.size();
-    // (the longest list of words in both, by the usual table; for lines too long for one the whole line is one change)
+    qsizetype first = 0, n = a.size(), m = b.size();
+    // (the words shared at each end need no table)
+    while (first < std::min(n, m) && a[first] == b[first]) ++first;
+    while (n > first && m > first && a[n - 1] == b[m - 1]) {
+        --n;
+        --m;
+    }
     QList<std::pair<qsizetype, qsizetype>> same;
-    if (n * m <= 4000000) {
-        std::vector<int> best(size_t((n + 1) * (m + 1)), 0);
-        const auto at = [&](qsizetype i, qsizetype j) -> int & { return best[size_t(i * (m + 1) + j)]; };
-        for (qsizetype i = n - 1; i >= 0; --i)
-            for (qsizetype j = m - 1; j >= 0; --j) at(i, j) = a[i] == b[j] ? at(i + 1, j + 1) + 1 : std::max(at(i + 1, j), at(i, j + 1));
-        for (qsizetype i = 0, j = 0; i < n && j < m;) {
+    for (qsizetype i = 0; i < first; ++i) same << std::pair(i, i);
+    // (the longest list of words in both, by the usual table; past the budget what lies between the shared ends is one change)
+    const qsizetype rows = n - first, columns = m - first;
+    if (rows > 0 && columns > 0 && qint64(rows) * columns <= budget->pairs) {
+        budget->pairs -= qint64(rows) * columns;
+        g_pairsCompared.fetch_add(qint64(rows) * columns, std::memory_order_relaxed);
+        std::vector<int> best(size_t((rows + 1) * (columns + 1)), 0);
+        const auto at = [&](qsizetype i, qsizetype j) -> int & { return best[size_t((i - first) * (columns + 1) + (j - first))]; };
+        for (qsizetype i = n - 1; i >= first; --i)
+            for (qsizetype j = m - 1; j >= first; --j) at(i, j) = a[i] == b[j] ? at(i + 1, j + 1) + 1 : std::max(at(i + 1, j), at(i, j + 1));
+        for (qsizetype i = first, j = first; i < n && j < m;) {
             if (a[i] == b[j]) same << std::pair(i++, j++);
             else if (at(i + 1, j) >= at(i, j + 1)) ++i;
             else ++j;
         }
     }
-    same << std::pair(n, m);
-    QList<int> out;
+    for (qsizetype i = n, j = m; i < a.size(); ++i, ++j) same << std::pair(i, j);
+    same << std::pair(a.size(), b.size());
     qsizetype i = 0, j = 0, from = 0, to = 0;   // (the words done, and the letters)
     for (const auto &[si, sj] : std::as_const(same)) {
         qsizetype oldEnd = from, newEnd = to;
@@ -410,15 +456,15 @@ QList<int> looksAfter(const LookedLine &was, const QString &now)
         // (the two halves of a letter past the first plane stay together)
         if (head > 0 && now[to + head - 1].isHighSurrogate()) --head;
         if (tail > 0 && now[newEnd - tail].isLowSurrogate()) --tail;
-        for (qsizetype k = 0; k < head; ++k) out << was.look[from + k];
+        for (qsizetype k = from; k < from + head; ++k) out.add(was.look[k], k);
         const bool replaces = oldEnd - from > head + tail;
         const qsizetype like = replaces ? from + head : std::max<qsizetype>(0, from + head - 1);
-        for (qsizetype k = head; k < newEnd - to - tail; ++k) out << was.look[std::min(like, was.look.size() - 1)];
-        for (qsizetype k = tail; k > 0; --k) out << was.look[oldEnd - k];
+        for (qsizetype k = head; k < newEnd - to - tail; ++k) out.add(was.look[std::min(like, was.look.size() - 1)], -1);
+        for (qsizetype k = oldEnd - tail; k < oldEnd; ++k) out.add(was.look[k], k);
         from = oldEnd;
         to = newEnd;
-        if (si < n) {
-            for (qsizetype k = 0; k < a[si].size(); ++k) out << was.look[from + k];
+        if (si < a.size()) {
+            for (qsizetype k = from; k < from + a[si].size(); ++k) out.add(was.look[k], k);
             from += a[si].size();
             to += b[sj].size();
             i = si + 1;
@@ -457,11 +503,14 @@ bool setText(QDomElement &sp, const CrunchWindow::ShapeTextChoices &c)
     QList<QDomElement> settings;   // (a settings element for each line the old words had; a line break inside a paragraph is a line with its paragraph's)
     QStringList oldLines;
     QList<LookedLine> looked;
+    QList<qsizetype> paragraphOf, firstLineOf;   // (the paragraph of each old line, and the first line of each paragraph)
     for (const QDomElement &e : std::as_const(go)) {
         const QDomElement old = childNamed(e, QStringLiteral("pPr"));
+        firstLineOf << oldLines.size();
         for (const LookedLine &line : linesOf(e)) {
             oldLines << line.text;
             looked << line;
+            paragraphOf << firstLineOf.size() - 1;
             settings << (old.isNull() ? QDomElement() : old.cloneNode(true).toElement());
         }
     }
@@ -483,10 +532,66 @@ bool setText(QDomElement &sp, const CrunchWindow::ShapeTextChoices &c)
     const QString algn = c.horizontal == 0 ? QStringLiteral("l") : c.horizontal == 1 ? QStringLiteral("ctr") : QStringLiteral("r");
     const bool alignChosen = go.isEmpty() || c.horizontal != shown.horizontal;
     const bool sizeChosen = c.sizePoints != shown.sizePoints, boldChosen = c.bold != shown.bold, colorChosen = c.colorHex != shown.colorHex;
+    // What was chosen for the size, the weight, and the color, put in the settings of a run or of the end of a paragraph.
+    auto applyChosen = [&](QDomElement r) {
+        if (sizeChosen) r.setAttribute(QStringLiteral("sz"), qint64(std::clamp(c.sizePoints, 1, 400)) * 100);
+        if (boldChosen) r.setAttribute(QStringLiteral("b"), c.bold ? QStringLiteral("1") : QStringLiteral("0"));
+        if (colorChosen) {
+            removeFills(r, true);
+            if (!c.colorHex.isEmpty()) insertAfterLast(r, colorElement(doc, c.colorHex), {"ln"});
+        }
+    };
+    const bool lookChosen = sizeChosen || boldChosen || colorChosen;
+    // The same for a run, a field, or a line break: one with no settings gets them only when something was chosen.
+    auto applyToRun = [&](QDomElement run) {
+        if (!lookChosen) return;
+        QDomElement r = childNamed(run, QStringLiteral("rPr"));
+        if (r.isNull()) {
+            r = newA(doc, "rPr");
+            run.insertBefore(r, run.firstChild());
+        }
+        applyChosen(r);
+    };
     for (QDomElement &e : go) body.removeChild(e);
     if (childNamed(body, QStringLiteral("lstStyle")).isNull()) body.insertAfter(newA(doc, "lstStyle"), props);
-    qsizetype lineNumber = 0;
-    for (const QString &line : newLines) {
+    CompareBudget budget;
+    QList<bool> taken(go.size(), false);
+    // The old paragraph that the lines from `at` on are, every word of it (-1: none; each is given once).
+    auto unchangedAt = [&](qsizetype at) -> qsizetype {
+        if (from[at] < 0) return -1;
+        const qsizetype which = paragraphOf[from[at]], start = firstLineOf[which], end = which + 1 < firstLineOf.size() ? firstLineOf[which + 1] : oldN;
+        if (taken[which] || start != from[at] || at + (end - start) > newN) return -1;
+        for (qsizetype i = 0; i < end - start; ++i)
+            if (from[at + i] != start + i || newLines[at + i] != oldLines[start + i]) return -1;
+        return which;
+    };
+    for (qsizetype lineNumber = 0; lineNumber < newN;) {
+        // (a paragraph whose words are what they were stays as the file has it: its fields, its line breaks, and runs with no settings of their own)
+        if (const qsizetype which = unchangedAt(lineNumber); which >= 0) {
+            taken[which] = true;
+            QDomElement p = go[which];
+            if (alignChosen) {
+                QDomElement pPr = childNamed(p, QStringLiteral("pPr"));
+                if (pPr.isNull()) {
+                    pPr = newA(doc, "pPr");
+                    p.insertBefore(pPr, p.firstChild());
+                }
+                pPr.setAttribute(QStringLiteral("algn"), algn);
+            }
+            for (QDomElement r = p.firstChildElement(); !r.isNull(); r = r.nextSiblingElement())
+                if (r.localName() == QLatin1String("r") || r.localName() == QLatin1String("fld") || r.localName() == QLatin1String("br")) applyToRun(r);
+            if (QDomElement end = childNamed(p, QStringLiteral("endParaRPr")); !end.isNull()) {
+                applyChosen(end);
+            } else if (lookChosen && paragraphText(p).isEmpty()) {
+                end = newA(doc, "endParaRPr");
+                applyChosen(end);
+                p.appendChild(end);
+            }
+            body.appendChild(p);
+            lineNumber += (which + 1 < firstLineOf.size() ? firstLineOf[which + 1] : oldN) - firstLineOf[which];
+            continue;
+        }
+        const QString &line = newLines[lineNumber];
         QDomElement p = newA(doc, "p");
         const qsizetype source = from[lineNumber++];
         const QDomElement kept = source < 0 ? QDomElement() : settings[source];
@@ -506,26 +611,56 @@ bool setText(QDomElement &sp, const CrunchWindow::ShapeTextChoices &c)
             const QDomNamedNodeMap attributes = had.attributes();
             for (int i = 0; i < attributes.count(); ++i) r.setAttributeNode(attributes.item(i).cloneNode(true).toAttr());
             for (QDomElement e = had.firstChildElement(); !e.isNull(); e = e.nextSiblingElement()) r.appendChild(e.cloneNode(true));
-            if (sizeChosen) r.setAttribute(QStringLiteral("sz"), qint64(std::clamp(c.sizePoints, 1, 400)) * 100);
-            if (boldChosen) r.setAttribute(QStringLiteral("b"), c.bold ? QStringLiteral("1") : QStringLiteral("0"));
-            if (colorChosen) {
-                removeFills(r, true);
-                if (!c.colorHex.isEmpty()) insertAfterLast(r, colorElement(doc, c.colorHex), {"ln"});
-            }
+            applyChosen(r);
             return r;
         };
         const LookedLine was = source < 0 ? LookedLine() : looked[source];
-        const QList<int> looks = looksAfter(was, line);
-        for (qsizetype from = 0, to = 0; from < line.size(); from = to) {
-            while (to < line.size() && looks[to] == looks[from]) ++to;
+        const LetterOrigins origins = originsOf(was, line, &budget);
+        // The field that the letters from `at` on are the whole of, each in its place (each field is given once, also when its line was cut in two).
+        QList<LookedLine::Field> none;
+        QList<LookedLine::Field> &fields = source < 0 ? none : looked[source].fields;
+        qsizetype nextField = 0;
+        auto fieldAt = [&](qsizetype at) -> LookedLine::Field * {
+            const qsizetype letter = origins.source[at];
+            if (letter < 0) return nullptr;
+            while (nextField < fields.size() && (fields[nextField].at < letter || fields[nextField].length == 0 || fields[nextField].element.isNull())) ++nextField;
+            if (nextField >= fields.size() || fields[nextField].at != letter) return nullptr;
+            LookedLine::Field &f = fields[nextField];
+            for (qsizetype k = 0; k < f.length; ++k)
+                if (at + k >= line.size() || origins.source[at + k] != letter + k) return nullptr;
+            return &f;
+        };
+        auto giveField = [&](LookedLine::Field &f) {
+            QDomElement field = f.element.cloneNode(true).toElement();
+            applyToRun(field);
+            p.appendChild(field);
+            f.element = QDomElement();
+        };
+        // (a field that shows no words yet has its place before the letter that followed it, or at the end)
+        qsizetype nextEmpty = 0;
+        auto emptyBefore = [&](qsizetype letter) {
+            while (nextEmpty < fields.size() && (fields[nextEmpty].length > 0 || fields[nextEmpty].element.isNull())) ++nextEmpty;
+            return nextEmpty < fields.size() && letter >= fields[nextEmpty].at;
+        };
+        for (qsizetype start = 0, stop = 0; start < line.size(); start = stop) {
+            while (emptyBefore(origins.source[start])) giveField(fields[nextEmpty]);
+            if (LookedLine::Field *f = fieldAt(start)) {
+                stop = start + f->length;
+                giveField(*f);
+                continue;
+            }
+            ++stop;
+            while (stop < line.size() && origins.look[stop] == origins.look[start] && !fieldAt(stop) && !emptyBefore(origins.source[stop])) ++stop;
             QDomElement run = newA(doc, "r");
-            // (words in a line that had none look as the end of its paragraph does)
-            run.appendChild(runProps("rPr", looks[from] < 0 ? was.end : was.looks[looks[from]]));
+            // (words in a line that had none look as the end of its paragraph does; words that had no settings go on having none)
+            const QDomElement look = runProps("rPr", origins.look[start] < 0 ? was.end : was.looks[origins.look[start]]);
+            if (look.hasAttributes() || look.hasChildNodes()) run.appendChild(look);
             QDomElement t = newA(doc, "t");
-            t.appendChild(doc.createTextNode(line.mid(from, to - from)));
+            t.appendChild(doc.createTextNode(line.mid(start, stop - start)));
             run.appendChild(t);
             p.appendChild(run);
         }
+        while (emptyBefore(was.text.size())) giveField(fields[nextEmpty]);
         if (line.isEmpty() || !was.end.isNull()) p.appendChild(runProps("endParaRPr", !was.end.isNull() || was.looks.isEmpty() ? was.end : was.looks.last()));
         body.appendChild(p);
     }
@@ -1647,6 +1782,8 @@ void CrunchWindow::focusText()
 }
 
 // Edit Text: the words in the shape or text box, how they sit, and their size and color.
+qint64 CrunchWindow::shapeTextPairsForTest() { return g_pairsCompared.load(std::memory_order_relaxed); }
+
 void CrunchWindow::editObjectText()
 {
     const int id = pickedObject();
@@ -1676,6 +1813,7 @@ void CrunchWindow::editObjectText()
             c = choicesOf(doc.documentElement().firstChildElement());
         }
     }
+    const ShapeTextChoices shown = c;
     if (m_shapeTextAsker) {
         if (!m_shapeTextAsker(&c)) return;
     } else {
@@ -1719,14 +1857,18 @@ void CrunchWindow::editObjectText()
         layout->addWidget(buttons);
         connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
         connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+        const int sizeShown = size->value();
         if (dialog.exec() != QDialog::Accepted) return;
-        c.text = edit->toPlainText();
+        // (the letters as they are: the plain text of the box has a common space for each one that does not break)
+        c.text = edit->document()->toRawText();
+        c.text.replace(QChar::ParagraphSeparator, QLatin1Char('\n')).replace(QChar::LineSeparator, QLatin1Char('\n'));
         c.horizontal = horizontal->currentIndex();
         c.vertical = vertical->currentIndex();
-        c.sizePoints = size->value();
+        if (size->value() != sizeShown) c.sizePoints = size->value();   // (a size the box can't show is not taken for a choice)
         c.bold = bold->currentIndex() == 1;
         c.wrap = wrap->currentIndex() == 0;
     }
+    if (c == shown) return;   // (nothing was changed: no step, and a shape that shows a cell goes on showing it)
     setObjectText(c);
 }
 
