@@ -923,7 +923,7 @@ void WriteTests::thePrintPageRemembersWhatPrints()
 
 namespace {
 // A paragraph whose one field has a long code and a short result, and a text box that floats beside the words (square wrap) with words of its own.
-QByteArray fieldAndBoxBody(bool withField, bool withBox)
+QByteArray fieldAndBoxBody(bool withField, bool withBox, bool boxTable = false)
 {
     const QByteArray codeWords = QByteArray("codewords ").repeated(25);
     QByteArray body = "<w:p><w:r><w:t xml:space=\"preserve\">start </w:t></w:r>";
@@ -934,7 +934,7 @@ QByteArray fieldAndBoxBody(bool withField, bool withBox)
                 "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx=\"1800000\" cy=\"1800000\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>"
                 "<wp:wrapSquare wrapText=\"bothSides\"/><wp:docPr id=\"7\" name=\"Box\"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp>"
                 "<wps:cNvSpPr txBox=\"1\"/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1800000\" cy=\"1800000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>"
-                "<a:solidFill><a:srgbClr val=\"00B8FF\"/></a:solidFill></wps:spPr><wps:txbx><w:txbxContent><w:p><w:r><w:t>boxedwords</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp>"
+                "<a:solidFill><a:srgbClr val=\"00B8FF\"/></a:solidFill></wps:spPr><wps:txbx><w:txbxContent><w:p><w:r><w:t>boxedwords</w:t></w:r></w:p>" + QByteArray(boxTable ? "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblBorders><w:top w:val=\"single\" w:sz=\"8\"/><w:left w:val=\"single\" w:sz=\"8\"/><w:bottom w:val=\"single\" w:sz=\"8\"/><w:right w:val=\"single\" w:sz=\"8\"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>cellwords</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>" : "") + "</w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp>"
                 "</a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>";
     body += "<w:r><w:t xml:space=\"preserve\"> " + QByteArray("plainwords ").repeated(withBox ? 400 : 3) + "end</w:t></w:r></w:p>";
     // (sixty paragraphs of one field each, with a code of a few hundred letters and a short result: the codes are pages long, the results a few lines)
@@ -1050,6 +1050,35 @@ void WriteTests::drawingsOffLeavesFloatingObjectsOutAndKeepsTheTextWhereItWas()
     const PrintedPages again = printedWith(w, dir.filePath(QStringLiteral("again.pdf")), on);
     QVERIFY(again.text.contains(QStringLiteral("boxedwords")));
     QVERIFY(!w.document()->isModified());
+}
+
+// Drawings off leaves out a table inside a floating text box too (a table is drawn apart from the page's items): its words are in neither the file nor the preview, and are there with Drawings on.
+void WriteTests::drawingsOffLeavesOutATableInAFloatingTextBox()
+{
+    const PrintKeysGuard keys;
+    QTemporaryDir dir;
+    WriteWindow w;
+    w.setDocument(open(makeDocx(fieldAndBoxBody(false, true, true), kStyles)), QString());
+    w.view()->paginateAll();
+    WriteOutputOptions on, off;
+    off.drawings = false;
+    const PrintedPages with = printedWith(w, dir.filePath(QStringLiteral("with.pdf")), on);
+    const PrintedPages without = printedWith(w, dir.filePath(QStringLiteral("without.pdf")), off);
+    QVERIFY(with.pages >= 1 && without.pages >= 1);
+    QVERIFY2(with.text.contains(QStringLiteral("cellwords")), "the table in the box is not printed with Drawings on");
+    QVERIFY2(!without.text.contains(QStringLiteral("cellwords")), "the table in the box is printed");
+    QVERIFY2(!without.text.contains(QStringLiteral("boxedwords")), "the box is printed");
+    QVERIFY(without.text.contains(QStringLiteral("plainwords")));
+    // The preview with Drawings off is the page of the same document whose box has no table, drawings off too: nothing of the table (its lines, its words) is in it.
+    const QImage shown = w.outputPageImage(on, 0, 400), left = w.outputPageImage(off, 0, 400);
+    QVERIFY(!shown.isNull() && shown.size() == left.size());
+    QVERIFY(shown != left);
+    WriteWindow bare;
+    bare.setDocument(open(makeDocx(fieldAndBoxBody(false, true, false), kStyles)), QString());
+    bare.view()->paginateAll();
+    QVERIFY(bare.outputPageImage(off, 0, 400) == left);
+    const PrintedPages again = printedWith(w, dir.filePath(QStringLiteral("again.pdf")), on);
+    QVERIFY(again.text.contains(QStringLiteral("cellwords")));
 }
 
 // The Print page has Field codes (off at first) and Drawings (on at first), keeps them in the settings, and its Save as PDF follows them.

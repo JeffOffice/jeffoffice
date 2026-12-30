@@ -928,6 +928,7 @@ private Q_SLOTS:
     void thePrintPageRemembersWhatPrints();
     void fieldCodesPrintInPlaceOfTheirResultsAndTheDocumentIsNotChanged();
     void drawingsOffLeavesFloatingObjectsOutAndKeepsTheTextWhereItWas();
+    void drawingsOffLeavesOutATableInAFloatingTextBox();
     void thePrintPageKeepsFieldCodesAndDrawings();
     void saveAsPdfIsNotChangedByWhatThePrintPageKept();
     void theMarksOfReviewAreArtifactsInATaggedPdf();

@@ -53,6 +53,7 @@ void paintTables(QPainter *p, const MaterializedPage &page, const TablePaint &op
     furniture.markTable = nullptr;
     furniture.markCell = nullptr;
     for (const std::shared_ptr<TableFragment> &f : page.furnitureTables) {
+        if (!own.inBoxes && !f->clip.isNull()) continue;   // (a text box's table: it has the box's clip, a header's or a footer's has none)
         if (own.markArtifact) own.markArtifact(p, true);
         f->paint(p, furniture);
         if (own.markArtifact) own.markArtifact(p, false);
