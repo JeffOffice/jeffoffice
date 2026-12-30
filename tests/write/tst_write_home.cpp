@@ -6806,6 +6806,23 @@ private Q_SLOTS:
         jp::testing::compose(view, QStringLiteral("mmmm"));
         QCOMPARE(jp::testing::inputCaret(view), caret);
         view->setReadOnly(false);
+        // Objects are picked, not typed at: what was being composed is not left drawn.
+        jp::testing::compose(view, QStringLiteral("mmmm"));
+        QVERIFY(jp::testing::inputCaret(view).left() > caret.left() + 10);
+        view->setSelectObjectsMode(true);
+        jp::testing::compose(view, QStringLiteral("mmmmm"));
+        view->setSelectObjectsMode(false);
+        QCOMPARE(jp::testing::inputCaret(view), caret);
+        // Committed over a selection, it is one step to undo.
+        c.movePosition(QTextCursor::Start, QTextCursor::KeepAnchor);
+        view->setCursor(c);
+        jp::testing::compose(view, QStringLiteral("m"));
+        QInputMethodEvent commit;
+        commit.setCommitString(QStringLiteral("xy"));
+        QCoreApplication::sendEvent(view, &commit);
+        QTRY_COMPARE(text(), QStringLiteral("xy"));
+        w.act(QStringLiteral("edit.undo"))->trigger();
+        QTRY_COMPARE(text(), QStringLiteral("abnn"));
     }
 
     void aSearchStopsEveryChangeUntilItEndsByTheWindowsCommandsAndTheViewsEntriesAndNeverTouchesTheReadOnlyState()

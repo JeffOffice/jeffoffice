@@ -30,6 +30,7 @@ public:
     void finish();
     bool active() const { return !m_text.isEmpty(); }
     QString text() const { return m_text; }
+    QList<QInputMethodEvent::Attribute> marks() const { return m_marks; }   // the input method's formats, each inside the text
 
     // Draws the text from the caret on (`caret` is the document's own), in lines no wider than `bounds` (the part of the view that is seen), and moved to the left when the end of it would be outside.
     void paint(QPainter &p, const QRectF &caret, const QRectF &bounds, const Look &look) const;

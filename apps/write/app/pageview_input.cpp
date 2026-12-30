@@ -1666,7 +1666,10 @@ void PageView::keyPressEvent(QKeyEvent *e)
 void PageView::inputMethodEvent(QInputMethodEvent *e)
 {
     m_pasteOffer->cancelTap();
-    if (!m_doc || m_selectObjectsMode) return;
+    if (!m_doc || m_selectObjectsMode) {
+        if (m_composing.clear()) viewport()->update();
+        return;
+    }
     // What is still being composed is drawn at the caret, where it can be typed at all; the document changes when the input method commits.
     const auto keepComposing = [&](bool open) {
         const bool changed = m_composing.take(*e), refused = !open && m_composing.clear();
