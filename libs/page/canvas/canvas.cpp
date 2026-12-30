@@ -3185,7 +3185,10 @@ void Canvas::keyPressEvent(QKeyEvent *e)
 
 void Canvas::inputMethodEvent(QInputMethodEvent *e)
 {
-    if (m_ed->readOnly()) return;
+    if (m_ed->readOnly()) {
+        if (m_composing.clear()) viewport()->update();
+        return;
+    }
     if (m_composing.take(*e)) {
         if (!m_ed->isEditingText()) m_composing.clear();
         viewport()->update();
