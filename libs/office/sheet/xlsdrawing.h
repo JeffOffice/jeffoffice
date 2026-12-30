@@ -33,6 +33,7 @@ constexpr qint64 kMaxXlsPictureTotal = qint64(256) << 20;
 constexpr int kMaxXlsStoreEntries = 100000;
 
 // The last shape of a drawing record (the record before an object holds that object's shape; the first of a sheet also begins the drawing, with its group).
+constexpr quint16 kXlsRootShape = 0x0004;   // the flag of the root of a sheet's drawing, the group all its shapes lie in
 struct XlsShape {
     bool found = false;
     XlsAnchor anchor;
