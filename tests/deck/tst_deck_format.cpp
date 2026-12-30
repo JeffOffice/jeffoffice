@@ -156,6 +156,36 @@ private Q_SLOTS:
         QCOMPARE(hexShown().toUpper(), r.ed.doc()->colors.c[Accent1].name().toUpper());
     }
 
+    // Bold, Italic, and Underline with the caret right after a word set the look of what is typed next and leave the word as it is.
+    void aLookWithTheCaretAtAWordsEndOnlyAffectsWhatIsTypedNext()
+    {
+        DeckWindow w;
+        w.show();
+        QVERIFY2(QTest::qWaitForWindowActive(&w), "the window did not show");
+        Editor *ed = w.editor();
+        const struct { const char *action; int kind; } looks[] = {{"fmt.bold", 0}, {"fmt.italic", 1}, {"fmt.underline", 2}};
+        for (const auto &look : looks) {
+            auto box = std::static_pointer_cast<TextItem>(ed->newTextBox(QRectF(100, 300, 400, 60), QString()));
+            ed->addItem(box, true);
+            ed->beginTextEdit(box->id);
+            QVERIFY(ed->isEditingText());
+            ed->insertText(QStringLiteral("Monday plan"));
+            const QTextDocument *story = ed->cursor().document();   // (the words being edited)
+            auto on = [&](int at) {
+                QTextCursor c(const_cast<QTextDocument *>(story));
+                c.setPosition(at + 1);
+                const QTextCharFormat f = c.charFormat();
+                return look.kind == 0 ? f.fontWeight() >= QFont::DemiBold : look.kind == 1 ? f.fontItalic() : f.fontUnderline();
+            };
+            QTRY_VERIFY(w.act(QString::fromLatin1(look.action))->isEnabled());
+            w.act(QString::fromLatin1(look.action))->trigger();   // (what Ctrl+B, Ctrl+I, and Ctrl+U run)
+            ed->insertText(QStringLiteral(" notes"));
+            QVERIFY2(!on(8), look.action);   // "plan"
+            QVERIFY2(on(12), look.action);   // " notes"
+            ed->endTextEdit();
+        }
+    }
+
     // ---- Fill & Line
 
     // A solid fill's transparency and color change every shape selected and leave what they don't share alone: shapes with different colors
