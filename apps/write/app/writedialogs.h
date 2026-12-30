@@ -14,6 +14,7 @@ namespace jp::write {
 class PageView;
 class WriteDoc;
 struct Source;
+struct FormatFilter;
 
 // The four boxes below are for the selection of `cursor`; given the view, for every range selected in it (PageView::forEachRange): a value the ranges do not share is shown as
 // blank, or partly checked, and what is chosen goes to each range, as one step.
@@ -24,6 +25,9 @@ void fontDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *v
 void tabsDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *view = nullptr);
 // Alignment, indents, spacing, and line spacing of the paragraphs the cursor selects (those it changes, and only those the person changed).
 void paragraphDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *view = nullptr);
+// Find > Format > Paragraph and Tabs: each shows the paragraph (or tab stop) choices of `filter` and, when OK is clicked, puts the new ones in it (clamped to what the boxes take) and returns true.
+bool findParagraphDialog(QWidget *parent, FormatFilter *filter);
+bool findTabsDialog(QWidget *parent, FormatFilter *filter);
 // Borders and Shading of paragraphs: which sides have a line, its style, width, color, and distance from the text, and the fill; false when canceled. One step of the history.
 bool paragraphBordersDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, PageView *view = nullptr);
 // The Page Setup dialog for the section `section`: margins and gutter, orientation, paper size, and layout (how the section starts, a different first page, different odd and even

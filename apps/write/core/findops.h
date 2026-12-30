@@ -105,7 +105,23 @@ struct FormatFilter {
     QString style;   // the paragraph style's id
     int align = -1;  // the paragraph's alignment: 0 left, 1 centered, 2 right, 3 justified (alignmentOf)
     QString language;   // the proofing language's tag (compared as the same language however it is written)
-    bool any() const { return bold >= 0 || italic >= 0 || underline >= 0 || strike >= 0 || highlighted >= 0 || !font.isEmpty() || !style.isEmpty() || align >= 0 || !language.isEmpty(); }
+    // The paragraph's indents and spacing, in points (off at -1; each from 0 to kMostLength, the farthest the Paragraph window takes): left, right, before, and after.
+    double left = -1, right = -1, before = -1, after = -1;
+    int first = -1;      // the special indent: 0 none, 1 first line, 2 hanging (then `firstBy` is how far)
+    double firstBy = 0;
+    int lineKind = -1;   // the line spacing, as the Paragraph window lists it: 0 single, 1 1.5 lines, 2 double, 3 at least, 4 exactly, 5 multiple (`lineAmount` is points for 3 and 4, the multiple for 5)
+    double lineAmount = 0;
+    // The paragraph's tab stops: one of them must have the position (points), the kind (0 left, 1 center, 2 right, 3 decimal, 4 bar), and the leader (0 none, 1 dots, 2 dashes, 3 line) that are set.
+    double tabAt = -1;
+    int tabKind = -1, tabLeader = -1;
+    static constexpr double kMostLength = 72 * 240;
+    bool anyIndentOrSpacing() const { return left >= 0 || right >= 0 || before >= 0 || after >= 0 || first >= 0 || lineKind >= 0; }
+    bool anyTab() const { return tabAt >= 0 || tabKind >= 0 || tabLeader >= 0; }
+    // Brings every value within what the Paragraph and Tabs windows take (a value out of range is the nearest one in range; an unset one stays unset).
+    void clampParagraphChoices();
+    bool matchesIndentAndSpacing(const QTextBlockFormat &paragraph) const;
+    bool matchesTabs(const QTextBlockFormat &paragraph) const;
+    bool any() const { return anyIndentOrSpacing() || anyTab() || bold >= 0 || italic >= 0 || underline >= 0 || strike >= 0 || highlighted >= 0 || !font.isEmpty() || !style.isEmpty() || align >= 0 || !language.isEmpty(); }
     // The character choices of the filter (the run's language, where it has none of its own, is `documentLanguage`, empty for US English), and the paragraph's style (given by the caller, which knows the paragraph).
     bool matchesChar(const QTextCharFormat &format, const QString &documentLanguage = QString()) const;
     bool matchesStyle(const QString &paragraphStyle) const { return style.isEmpty() || style == paragraphStyle; }
