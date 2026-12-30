@@ -1078,7 +1078,10 @@ PictureInfo pictureAt(const WriteDoc &doc, const QTextDocument *story, int posit
             }
         }
         auto rgb = [](const ColorRef &c) { return c.rgbValue().isValid() ? c.rgbValue().name(QColor::HexRgb).mid(1).toUpper() : QString(); };
-        if (!look->fill.isNone() && look->fill.type == Fill::Solid) info.fillColor = rgb(look->fill.color);
+        if (!look->fill.isNone() && look->fill.type == Fill::Solid) {
+            info.fillColor = rgb(look->fill.color);
+            info.fillTransparency = look->fill.transparency;
+        }
         if (look->fill.type == Fill::Gradient) {
             const Fill &g = look->fill;
             info.gradientFrom = rgb(g.stops.isEmpty() ? g.color : g.stops.first().color);
@@ -3340,6 +3343,24 @@ QByteArray lineWithEnds(const QByteArray &old, bool atStart, bool atEnd)
     return "<a:ln" + written(attrs) + ">" + before + head + tail + after + "</a:ln>";
 }
 
+// A solid fill with its color's alpha set (0 is none: the color is as it was before it was given an alpha); empty for a fill that is not one color.
+QByteArray fillWithAlpha(const QByteArray &fill, double transparency)
+{
+    static const QRegularExpression alpha(QStringLiteral("<a:alpha\\b[^>]*/>|<a:alpha\\b[^>]*></a:alpha>"));
+    static const QRegularExpression color(QStringLiteral("<a:(srgbClr|schemeClr|sysClr|prstClr|hslClr|scrgbClr)\\b([^>]*?)(/?)>"));
+    if (!fill.startsWith("<a:solidFill")) return {};
+    QString text = QString::fromUtf8(fill);
+    text.remove(alpha);
+    const QRegularExpressionMatch m = color.match(text);
+    if (!m.hasMatch()) return {};
+    if (transparency <= 0.0000005) return text.toUtf8();
+    const qint64 val = qint64(std::llround((1.0 - std::clamp(transparency, 0.0, 1.0)) * 100000.0));
+    const QString name = m.captured(1), amount = QStringLiteral("<a:alpha val=\"%1\"/>").arg(val);
+    const QString now = m.captured(3).isEmpty() ? m.captured(0) + amount : QStringLiteral("<a:%1%2>%3</a:%1>").arg(name, m.captured(2), amount);
+    text.replace(m.capturedStart(0), m.capturedLength(0), now);
+    return text.toUtf8();
+}
+
 } // namespace
 
 bool setShapeLineEnds(WriteDoc &doc, int position, bool atStart, bool atEnd)
@@ -3350,6 +3371,17 @@ bool setShapeLineEnds(WriteDoc &doc, int position, bool atStart, bool atEnd)
         const QByteArray now = lineWithEnds(before, atStart, atEnd);
         if (before == now) return false;
         setSlot(sp, SlotLine, "ln", now);
+        return true;
+    });
+}
+
+bool setShapeFillTransparency(WriteDoc &doc, int position, double transparency)
+{
+    if (!std::isfinite(transparency)) return false;
+    return changeSpPrOf(doc, position, true, [&](SpPr *sp, const Model &) {
+        const QByteArray before = childRaw(*sp, SlotFill), now = fillWithAlpha(before, transparency);
+        if (now.isEmpty() || before == now) return false;
+        setSlot(sp, SlotFill, "solidFill", now);
         return true;
     });
 }

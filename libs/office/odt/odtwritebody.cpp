@@ -1282,6 +1282,14 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         }
         return hex;
     };
+    // How solid a fill is, as the format keeps it (draw:opacity): the alpha of the fill's color, as a share; empty for a solid one.
+    auto opacityOf = [&](int fill) {
+        const int c = fill >= 0 ? t.firstChild(fill) : -1;
+        const int alpha = c >= 0 ? t.child(c, "alpha", t.ns(c)) : -1;
+        if (alpha < 0) return QByteArray();
+        const double share = std::clamp(t.attr(alpha, "val").toDouble() / 1000.0, 0.0, 100.0);
+        return share >= 99.999 ? QByteArray() : QByteArray::number(share, 'f', 2) + "%";
+    };
     // (The same reading serves the parts of a group of freeform shapes: `root` is the drawing, or one part.)
     auto freeform = [&](int root, QByteArray &pathD, qint64 &pathW, qint64 &pathH, QByteArray &pathStyle) -> bool {
         int geom = -1, shapeProps = -1;
@@ -1325,6 +1333,7 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
                 const QString hex = colorOf(k);
                 pr.insert("draw:fill", "solid");
                 pr.insert("draw:fill-color", "#" + (hex.isEmpty() ? QByteArray("000000") : hex.toUtf8()));
+                if (const QByteArray op = opacityOf(k); !op.isEmpty()) pr.insert("draw:opacity", op);
             } else if (t.localName(k) == "ln" && t.child(k, "noFill", t.ns(k)) < 0) {
                 const QString hex = colorOf(t.child(k, "solidFill", t.ns(k)));
                 pr.insert("draw:stroke", "solid");
@@ -1556,6 +1565,7 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
                     if (!hex.isEmpty()) {
                         pr.insert("draw:fill", "solid");
                         pr.insert("draw:fill-color", "#" + hex.toUtf8());
+                        if (const QByteArray op = opacityOf(source); !op.isEmpty()) pr.insert("draw:opacity", op);
                     }
                 } else if (t.localName(k) == "ln" && t.child(k, "noFill", t.ns(k)) < 0) {
                     const int sf = t.child(k, "solidFill", t.ns(k));

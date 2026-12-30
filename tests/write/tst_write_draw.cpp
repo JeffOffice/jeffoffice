@@ -6785,6 +6785,68 @@ private Q_SLOTS:
         }
     }
 
+    // Shape Fill > Transparency: for a solid fill, 0, 25, 50, or 75 percent see-through; one step to Undo, drawn, kept in .docx and .odt, and shown checked.
+    void theTransparencyMenuSetsHowSeeThroughASolidFillIsAndKeepsItInBothFormats()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Win win;
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(at >= 0);
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(setShapeFill(*doc, at, QStringLiteral("C0504D")));
+        win.w.view()->refresh();
+        win.w.refreshNow();
+        auto drawn = [&](Win &w) {
+            const ItemList items = objectsOfPage(*w.w.document());
+            return items.size() == 1 ? items[0]->fill.transparency : -1.0;
+        };
+        QTRY_VERIFY(win.w.act("shape.transparency.50")->isEnabled());
+        QVERIFY(win.w.act("shape.transparency.0")->isChecked());
+        for (const int percent : {25, 50, 75}) {
+            const int before = int(doc->lastStepSerial());
+            win.w.act(QStringLiteral("shape.transparency.%1").arg(percent))->trigger();
+            QVERIFY(int(doc->lastStepSerial()) > before);
+            win.w.view()->refresh();
+            win.w.refreshNow();
+            QVERIFY2(std::abs(pictureAt(*doc, doc->story(), at).fillTransparency - percent / 100.0) < 0.01, qPrintable(QString::number(percent) + QLatin1Char(' ') + QString::number(pictureAt(*doc, doc->story(), at).fillTransparency)));
+            QCOMPARE(pictureAt(*doc, doc->story(), at).fillColor, QStringLiteral("C0504D"));
+            QVERIFY(std::abs(drawn(win) - percent / 100.0) < 0.01);
+            QVERIFY(win.w.act(QStringLiteral("shape.transparency.%1").arg(percent))->isChecked());
+            QVERIFY(!win.w.act("shape.transparency.0")->isChecked());
+            for (const QString ending : {QStringLiteral(".docx"), QStringLiteral(".odt")}) {
+                int found = -1;
+                std::unique_ptr<Win> back = shapeReopened(win, dir.path(), ending, &found);
+                QVERIFY2(back && found >= 0, qPrintable(ending));
+                const write::PictureInfo kept = pictureAt(*back->w.document(), back->w.document()->story(), found);
+                QVERIFY2(std::abs(kept.fillTransparency - percent / 100.0) < 0.01, qPrintable(ending + QString::number(percent)));
+                QCOMPARE(kept.fillColor, QStringLiteral("C0504D"));
+                QVERIFY(std::abs(drawn(*back) - percent / 100.0) < 0.01);
+            }
+            win.w.act("edit.undo")->trigger();
+            win.w.view()->refresh();
+            QCOMPARE(pictureAt(*doc, doc->story(), at).fillTransparency, 0.0);
+            QCOMPARE(drawn(win), 0.0);
+        }
+        // Back to solid by the 0% entry.
+        win.w.act("shape.transparency.75")->trigger();
+        win.w.act("shape.transparency.0")->trigger();
+        QCOMPARE(pictureAt(*doc, doc->story(), at).fillTransparency, 0.0);
+        // A gradient fill, and a shape with no fill, have no one color to set: off, with the reason.
+        win.w.act("shape.gradient.down")->trigger();
+        win.w.refreshNow();
+        for (const int percent : {0, 25, 50, 75}) {
+            QAction *a = win.w.act(QStringLiteral("shape.transparency.%1").arg(percent));
+            QVERIFY(!a->isEnabled());
+            QVERIFY2(a->toolTip().contains(QStringLiteral("solid fill")), qPrintable(a->toolTip()));
+        }
+        QVERIFY(setShapeFill(*doc, at, QString()));
+        win.w.view()->refresh();
+        win.w.refreshNow();
+        QVERIFY(!win.w.act("shape.transparency.50")->isEnabled());
+    }
+
     // Select Objects (Home > Editing > Select): a click chooses the object under it, a drag draws a rectangle that chooses the objects wholly inside it, a click on nothing lets the choice go, no
     // text is selected on the way, and Esc goes back to the text.
     void selectObjectsChoosesObjectsByClickAndByRectangle()
