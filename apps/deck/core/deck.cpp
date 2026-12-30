@@ -1,4 +1,5 @@
 #include "core/chartobject.h"
+#include "core/animation.h"
 #include "core/deck.h"
 #include "core/items.h"
 
@@ -888,25 +889,36 @@ void applyLayout(Document &d, Page &slide, const MasterPage &layout)
             }
         }
     }
-    // A placeholder the new layout has no place for goes when it is empty, and stays where it is, as an ordinary box, when it holds something.
+    // A placeholder the new layout has no place for goes when it is empty, and stays as it is when it holds something.
     // (The footers follow the footer options, not the layout's places.)
+    QSet<int> gone;
     for (auto at = slide.items.begin(); at != slide.items.end();) {
         Item &it = **at;
         const QString type = placeholderType(it);
-        if (type.isEmpty() || isFooterType(type) || placed.contains(&it)) {
+        if (type.isEmpty() || isFooterType(type) || placed.contains(&it) || it.type() != ItemType::Text) {
             ++at;
             continue;
         }
-        const bool text = it.type() == ItemType::Text;
-        const QTextDocument *sd = text ? d.storyDoc(static_cast<TextItem &>(it).storyId) : nullptr;
-        if (text && (!sd || sd->isEmpty())) {
-            d.removeStory(static_cast<TextItem &>(it).storyId);
-            at = slide.items.erase(at);
+        const QTextDocument *sd = d.storyDoc(static_cast<TextItem &>(it).storyId);
+        if (sd && !sd->isEmpty()) {
+            ++at;
             continue;
         }
-        it.role.clear();
-        if (text) static_cast<TextItem &>(it).prompt.clear();
-        ++at;
+        d.removeStory(static_cast<TextItem &>(it).storyId);
+        if (it.sourceId > 0) gone.insert(it.sourceId);
+        at = slide.items.erase(at);
+    }
+    if (!gone.isEmpty()) {
+        // What waits on a shape that goes goes with it (two shapes can share a number after a paste: it stays while one of them does).
+        walkItems(slide.items, [&](const ItemPtr &it) { gone.remove(it->sourceId); });
+        AnimSequence seq = readAnimations(slide);   // (with no document: it would already leave out what aims at a shape that is gone, and rewrite nothing)
+        bool changed = false;
+        for (int row = seq.rowCount() - 1; seq.editable && row >= 0; --row) {
+            if (!gone.contains(seq.anim(row).shape)) continue;
+            seq.removeRow(row);
+            changed = true;
+        }
+        if (changed) setAnimations(d, slide, seq);
     }
     // The new layout's places that nothing filled get empty placeholders.
     const FooterOptions footers = footerOptions(d), filled = forLayout(d, footers, &layout);
