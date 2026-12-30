@@ -316,6 +316,7 @@
               "keytip": "SL",
               "menu": [
                 "edit.selectAll",
+                "edit.selectSimilar",
                 "edit.selectObjects"
               ]
             }

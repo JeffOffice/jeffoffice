@@ -587,6 +587,7 @@ void WriteWindow::createFormatActions()
         showClipboardPane(this, ClipboardPaneHost{[this] { act("edit.paste")->trigger(); }, [v] { v->setFocus(); }, [v] { v->beginPasteGroup(); }, [v] { v->endPasteGroup(); }});
     });
     mk("edit.selectAll", tr("Select All"), "", QKeySequence::SelectAll, [v] { v->selectAll(); });
+    mk("edit.selectSimilar", tr("Select Text with Similar Formatting"), "", QKeySequence(), [v] { v->selectSimilarFormatting(); });
     mk("edit.extendSelection", tr("Extend Selection"), "", QKeySequence(Qt::Key_F8), [v] { v->extendSelection(); });
     mk("edit.shrinkSelection", tr("Shrink Selection"), "", QKeySequence(Qt::SHIFT | Qt::Key_F8), [v] { v->shrinkExtendedSelection(); });
     {
@@ -824,6 +825,7 @@ void WriteWindow::refreshUi()
             id == QLatin1String("edit.pasteFormat") || id == QLatin1String("edit.goTo"))
             a->setEnabled(has);
     }
+    act(QStringLiteral("edit.selectSimilar"))->setEnabled(has && m_doc->story()->characterCount() > 1);
     if (!has) {
         updateRepeatActions();
         for (const char *id : {"refs.updateTable", "refs.removeTable", "refs.nextFootnote", "refs.previousFootnote", "refs.showNotes", "refs.nextEndnote", "refs.previousEndnote", "fields.update", "fields.unlink", "fields.lock", "fields.unlock", "fields.toggleCode", "fields.toggleAllCodes"}) act(QString::fromLatin1(id))->setEnabled(false);

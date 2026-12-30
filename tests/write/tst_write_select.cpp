@@ -21,6 +21,7 @@
 #include "core/fieldops.h"
 #include "core/homeops.h"
 #include "core/rulerops.h"
+#include "core/similarops.h"
 #include <QAction>
 #include <QBuffer>
 #include <QCheckBox>
@@ -136,6 +137,17 @@ void onDialog(const std::function<void()> &open, const QString &name, const std:
 }
 
 QByteArray para(const QByteArray &text) { return "<w:p><w:r><w:t xml:space=\"preserve\">" + text + "</w:t></w:r></w:p>"; }
+
+// A run of text with the run properties `rpr` (what goes inside w:rPr), and a paragraph of runs with the paragraph style `style` (none when empty).
+QByteArray runOf(const QByteArray &text, const QByteArray &rpr = QByteArray())
+{
+    return "<w:r>" + (rpr.isEmpty() ? QByteArray() : "<w:rPr>" + rpr + "</w:rPr>") + "<w:t xml:space=\"preserve\">" + text + "</w:t></w:r>";
+}
+QByteArray paraOfRuns(const QByteArray &runs, const QByteArray &style = QByteArray())
+{
+    return "<w:p>" + (style.isEmpty() ? QByteArray() : "<w:pPr><w:pStyle w:val=\"" + style + "\"/></w:pPr>") + runs + "</w:p>";
+}
+const QByteArray kBoldRed = "<w:b/><w:color w:val=\"C00000\"/>";
 
 QByteArray partOf(const QByteArray &zip, const QString &name)
 {
@@ -1598,6 +1610,136 @@ private Q_SLOTS:
         QVERIFY(!x.w.view()->hasMoreRanges());   // (a key that is not a move of the ranges leaves the others)
         QTest::keyClick(x.w.view(), Qt::Key_Escape);
         QVERIFY(!x.w.view()->extendMode());
+    }
+
+    // ---- Select Text with Similar Formatting
+
+    // Three bold red words among plain text are all selected from one of them (the same paragraph style, character style, and direct look); the plain words and a bold word of another color are not.
+    void similarFormattingSelectsEveryWordWithTheSameLook()
+    {
+        Words x(paraOfRuns(runOf("plain ") + runOf("apple", kBoldRed) + runOf(" text ") + runOf("berry", "<w:b/>")) + paraOfRuns(runOf("mild ") + runOf("cherry", kBoldRed)) +
+                paraOfRuns(runOf("dull ") + runOf("damson", kBoldRed) + runOf(" end")));
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.w.view()->setCursor(x.range("cherry"));
+        QVERIFY(x.w.act(QStringLiteral("edit.selectSimilar"))->isEnabled());
+        x.w.act(QStringLiteral("edit.selectSimilar"))->trigger();
+        QCOMPARE(x.selectedWords(), (QStringList{QStringLiteral("apple"), QStringLiteral("cherry"), QStringLiteral("damson")}));
+        QVERIFY(x.w.view()->hasMoreRanges());
+        // The first match at or after the caret is the cursor's own (the caret was on "cherry", so that one; from before it, "apple").
+        QCOMPARE(x.w.view()->cursor().selectedText(), QStringLiteral("cherry"));
+        // A caret in plain text selects the plain stretches, not the red ones.
+        x.w.view()->setCursor(x.range("plain"));
+        x.w.act(QStringLiteral("edit.selectSimilar"))->trigger();
+        const QStringList plain = x.selectedWords();
+        QVERIFY(plain.contains(QStringLiteral("plain ")));
+        QVERIFY(!plain.join(QString()).contains(QLatin1String("apple")));
+        QVERIFY(!plain.join(QString()).contains(QLatin1String("berry")));
+    }
+
+    // A word with the same direct look in a paragraph of another style is not the same look.
+    void similarFormattingNeedsTheSameParagraphStyle()
+    {
+        Words x(paraOfRuns(runOf("apple", kBoldRed)) + paraOfRuns(runOf("grape", kBoldRed), "Heading2") + paraOfRuns(runOf("berry", kBoldRed)));
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.w.view()->setCursor(x.range("apple"));
+        x.w.act(QStringLiteral("edit.selectSimilar"))->trigger();
+        QCOMPARE(x.selectedWords(), (QStringList{QStringLiteral("apple"), QStringLiteral("berry")}));
+    }
+
+    // Two runs that touch and look the same are one range (here they differ only in the language they are marked with, which is not part of the look); a range stops at the end of a paragraph.
+    void similarFormattingJoinsRunsThatTouchAndStopsAtTheParagraphEnd()
+    {
+        Words x(paraOfRuns(runOf("ab", kBoldRed + "<w:lang w:val=\"en-US\"/>") + runOf("cd", kBoldRed + "<w:lang w:val=\"fr-FR\"/>")) + paraOfRuns(runOf("ef", kBoldRed)));
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        int fragments = 0;
+        for (QTextBlock::iterator it = x.w.document()->story()->begin().begin(); !it.atEnd(); ++it) ++fragments;
+        QVERIFY2(fragments == 2, "the two runs are two pieces of the paragraph");
+        // (The view's list joins ranges that touch, so the matcher's own list is looked at.)
+        const SimilarText found = similarFormatting(*x.w.document(), x.range("ab"));
+        const int ab = x.at("ab"), ef = x.at("ef");
+        QCOMPARE(found.ranges, (QVector<QPair<int, int>>{{ab, ab + 4}, {ef, ef + 2}}));
+        QVERIFY(!found.tooMany && !found.tooLong);
+        x.w.view()->setCursor(x.range("ab"));
+        x.w.act(QStringLiteral("edit.selectSimilar"))->trigger();
+        QCOMPARE(x.selectedWords(), (QStringList{QStringLiteral("abcd"), QStringLiteral("ef")}));
+    }
+
+    // At most kMostSelectedRanges places are selected, and the person is told that there are more.
+    void similarFormattingStopsAtTheRangeCap()
+    {
+        QByteArray runs;
+        const int count = kMostSelectedRanges + 5;
+        for (int i = 0; i < count; ++i) runs += runOf("x", kBoldRed) + runOf(" ");
+        Words x(paraOfRuns(runs));
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.w.statusBar()->clearMessage();
+        QSignalSpy told(x.w.view(), &write::PageView::notice);
+        x.w.view()->setCursor(x.range("x"));
+        x.w.act(QStringLiteral("edit.selectSimilar"))->trigger();
+        QCOMPARE(x.selectedWords().size(), int(kMostSelectedRanges));
+        QCOMPARE(told.count(), 1);
+        QCOMPARE(told.at(0).at(0).toString(), QCoreApplication::translate("jp::write::PageView", "Selected the first %1 places with this look. There are more.").arg(int(kMostSelectedRanges)));
+        QCOMPARE(x.w.statusBar()->currentMessage(), told.at(0).at(0).toString());
+    }
+
+    // A command of the look that follows acts on every selected range, as one step: Clear All Formatting takes the red off all of them, one Undo gives it back to all.
+    void aCommandAfterSelectSimilarChangesEveryRangeInOneStep()
+    {
+        Words x(paraOfRuns(runOf("apple", kBoldRed) + runOf(" plain ") + runOf("berry", kBoldRed)) + paraOfRuns(runOf("cherry", kBoldRed)));
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.w.view()->setCursor(x.range("apple"));
+        x.w.act(QStringLiteral("edit.selectSimilar"))->trigger();
+        QCOMPARE(x.selectedWords().size(), 3);
+        auto red = [&](const char *word) {
+            QTextCursor c(x.w.document()->story());
+            c.setPosition(x.at(word) + 1);
+            return c.charFormat().foreground().color() == QColor(0xC0, 0, 0);
+        };
+        for (const char *word : {"apple", "berry", "cherry"}) QVERIFY2(red(word) && x.bold(word), word);
+        x.w.act(QStringLiteral("fmt.clear"))->trigger();
+        for (const char *word : {"apple", "berry", "cherry"}) QVERIFY2(!red(word) && !x.bold(word), word);
+        x.w.act(QStringLiteral("edit.undo"))->trigger();
+        for (const char *word : {"apple", "berry", "cherry"}) QVERIFY2(red(word) && x.bold(word), word);
+        // Bold, with all of them bold, takes it off all of them, in one step too (an Undo leaves the ranges, so they are selected again).
+        x.w.act(QStringLiteral("edit.selectSimilar"))->trigger();
+        QCOMPARE(x.selectedWords().size(), 3);
+        x.w.act(QStringLiteral("fmt.bold"))->trigger();
+        for (const char *word : {"apple", "berry", "cherry"}) QVERIFY2(!x.bold(word), word);
+        x.w.act(QStringLiteral("edit.undo"))->trigger();
+        for (const char *word : {"apple", "berry", "cherry"}) QVERIFY2(x.bold(word), word);
+    }
+
+    // The command only selects: the document is not marked changed and no step is made, also in a document protected against changes (where the selection is made all the same). With no text, it is dimmed.
+    void selectSimilarChangesNothingAndIsDimmedWithoutText()
+    {
+        Words x(paraOfRuns(runOf("apple", kBoldRed) + runOf(" plain ") + runOf("berry", kBoldRed)));
+        QVERIFY(QTest::qWaitForWindowActive(&x.w));
+        x.w.document()->setModified(false);   // (as the file was just saved)
+        const bool modified = false;
+        const quint64 steps = x.w.document()->nextStepSerial();
+        x.w.view()->setCursor(x.range("apple"));
+        x.w.act(QStringLiteral("edit.selectSimilar"))->trigger();
+        QCOMPARE(x.selectedWords().size(), 2);
+        QCOMPARE(x.w.document()->isModified(), modified);
+        QCOMPARE(x.w.document()->nextStepSerial(), steps);
+        QVERIFY(!x.w.document()->canUndo());
+        QCOMPARE(x.w.document()->story()->toPlainText(), x.text);
+        // Protected: nothing may be changed, and the selection is made.
+        office::wml::DocumentProtection protection;
+        protection.edit = QStringLiteral("readOnly");
+        protection.enforced = true;
+        x.w.document()->setProtection(protection);
+        x.w.document()->setModified(false);
+        x.w.view()->setCursor(x.range("berry"));
+        x.w.act(QStringLiteral("edit.selectSimilar"))->trigger();
+        QCOMPARE(x.selectedWords().size(), 2);
+        QCOMPARE(x.w.document()->isModified(), modified);
+        QCOMPARE(x.w.document()->nextStepSerial(), steps);
+        QVERIFY(!x.w.document()->canUndo());
+        // No text: dimmed.
+        Words empty(QByteArray("<w:p/>"));
+        QVERIFY(QTest::qWaitForWindowActive(&empty.w));
+        QVERIFY(!empty.w.act(QStringLiteral("edit.selectSimilar"))->isEnabled());
     }
 };
 
