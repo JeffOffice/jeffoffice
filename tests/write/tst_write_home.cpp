@@ -24,6 +24,7 @@
 #include "render/pdfpage.h"
 #include "render/renderer.h"
 #include "flow/paginator.h"
+#include "text/dictionaries.h"
 #include "text/textengine.h"
 #include "../pdfmarkcheck.h"
 #include <QBuffer>
@@ -124,7 +125,7 @@ const char kNs[] = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml
 
 QByteArray xml(const QByteArray &body) { return QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n") + body; }
 
-QByteArray makeDocx(const QByteArray &body, const QByteArray &settings = QByteArray())
+QByteArray makeDocx(const QByteArray &body, const QByteArray &settings = QByteArray(), const QByteArray &styles = QByteArray())
 {
     office::PackageWriter w;
     const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
@@ -135,6 +136,11 @@ QByteArray makeDocx(const QByteArray &body, const QByteArray &settings = QByteAr
         w.addPart(QStringLiteral("/word/settings.xml"), xml(QByteArray("<w:settings ") + kNs + ">" + settings + "</w:settings>"),
                   QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"));
         w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("settings"), QStringLiteral("/word/settings.xml"));
+    }
+    if (!styles.isEmpty()) {
+        w.addPart(QStringLiteral("/word/styles.xml"), xml(QByteArray("<w:styles ") + kNs + ">" + styles + "</w:styles>"),
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"));
+        w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("styles"), QStringLiteral("/word/styles.xml"));
     }
     return w.finish();
 }
@@ -5307,6 +5313,95 @@ private Q_SLOTS:
         f = FormatFilter();
         f.style = QStringLiteral("Heading1");
         QVERIFY(f.matchesStyle(QStringLiteral("Heading1")) && !f.matchesStyle(QString()));
+        // By alignment and by language.
+        f = FormatFilter();
+        f.align = 1;
+        QTextBlockFormat centered, left;
+        centered.setAlignment(Qt::AlignHCenter);
+        QVERIFY(f.any() && f.matchesParagraph(centered) && !f.matchesParagraph(left));
+        f.align = 0;
+        QVERIFY(f.matchesParagraph(left) && !f.matchesParagraph(centered));
+        f = FormatFilter();
+        f.language = QStringLiteral("fr-FR");
+        QTextCharFormat french;
+        french.setProperty(tp::Language, QStringLiteral("fr_FR"));
+        QVERIFY(f.any() && f.matchesChar(french) && !f.matchesChar(plain) && f.matchesChar(plain, QStringLiteral("fr-FR")));
+    }
+
+    void theFindPaneFindsByAlignmentAndByLanguage()
+    {
+        const QByteArray styles = "<w:style w:type=\"paragraph\" w:styleId=\"Mid\"><w:name w:val=\"Mid\"/><w:pPr><w:jc w:val=\"center\"/></w:pPr></w:style>"
+                                  "<w:style w:type=\"paragraph\" w:styleId=\"FrenchStyle\"><w:name w:val=\"French Style\"/><w:rPr><w:lang w:val=\"fr-FR\"/></w:rPr></w:style>";
+        const QByteArray body = para(run("Left words"))
+                                + para(run("Styled words"), "<w:pStyle w:val=\"Mid\"/>")
+                                + para(run("Direct words"), "<w:jc w:val=\"center\"/>")
+                                + para(run("Right words"), "<w:jc w:val=\"right\"/>")
+                                + para(run("Justified words"), "<w:jc w:val=\"both\"/>")
+                                + para(run("Bonjour ", "<w:lang w:val=\"fr-FR\"/>") + run("hello words"))
+                                + para(run("Styled French"), "<w:pStyle w:val=\"FrenchStyle\"/>");
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(open(makeDocx(body, QByteArray(), styles)), QString());
+        w.act(QStringLiteral("edit.replace"))->trigger();
+        WriteFindPane *pane = w.findPane();
+        QVERIFY(pane);
+        QLabel *label = pane->findChild<QLabel *>(QStringLiteral("findFormatLabel"));
+        // Alignment alone: each paragraph with it is a match, from its style or by hand.
+        write::FormatFilter f;
+        f.align = 1;
+        pane->setFormatFilter(f);
+        QTRY_COMPARE(pane->matchCount(), 2);
+        QVERIFY(pane->findNext());
+        QCOMPARE(w.view()->cursor().selectedText(), QStringLiteral("Styled words"));
+        QVERIFY(pane->findNext());
+        QCOMPARE(w.view()->cursor().selectedText(), QStringLiteral("Direct words"));
+        QVERIFY(label->isVisible() && label->text().contains(w.act(QStringLiteral("fmt.alignCenter"))->text()));
+        f.align = 2;
+        pane->setFormatFilter(f);
+        QTRY_COMPARE(pane->matchCount(), 1);
+        f.align = 3;
+        pane->setFormatFilter(f);
+        QTRY_COMPARE(pane->matchCount(), 1);
+        // With words, the match must lie in such a paragraph.
+        f.align = 1;
+        pane->setFormatFilter(f);
+        pane->findBox()->setText(QStringLiteral("words"));
+        QTRY_COMPARE(pane->matchCount(), 2);
+        // Replace All is limited by it.
+        pane->replaceBox()->setText(QStringLiteral("text"));
+        pane->replaceAll();
+        QVERIFY(w.document()->story()->toPlainText().startsWith(QStringLiteral("Left words\nStyled text\nDirect text\nRight words\n")));
+        // The language, alone: each stretch in it, by hand or from a style.
+        pane->findBox()->clear();
+        f = write::FormatFilter();
+        f.language = QStringLiteral("fr-FR");
+        pane->setFormatFilter(f);
+        QTRY_COMPARE(pane->matchCount(), 2);
+        QVERIFY(pane->findNext());
+        QCOMPARE(w.view()->cursor().selectedText(), QStringLiteral("Bonjour "));
+        QVERIFY(pane->findNext());
+        QCOMPARE(w.view()->cursor().selectedText(), QStringLiteral("Styled French"));
+        QVERIFY(label->text().contains(jp::dict::languageName(QStringLiteral("fr-FR"))));
+        // With words.
+        pane->findBox()->setText(QStringLiteral("French"));
+        QTRY_COMPARE(pane->matchCount(), 1);
+        pane->findBox()->setText(QStringLiteral("words"));
+        QTRY_COMPARE(pane->matchCount(), 0);
+        f.language = QStringLiteral("en-US");
+        pane->setFormatFilter(f);
+        QTRY_COMPARE(pane->matchCount(), 4);
+        // Replace All, in the language only.
+        f.language = QStringLiteral("fr-FR");
+        pane->setFormatFilter(f);
+        pane->findBox()->setText(QStringLiteral("Bonjour"));
+        pane->replaceBox()->setText(QStringLiteral("Salut"));
+        pane->replaceAll();
+        QVERIFY(w.document()->story()->toPlainText().contains(QStringLiteral("Salut hello words")));
+        // Cleared.
+        pane->setFormatFilter(write::FormatFilter());
+        QVERIFY(!label->isVisible());
     }
 
     void theFindPaneSearchesBySoundByWordFormsAndByLettersWithPunctuationBetween()

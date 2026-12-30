@@ -15,6 +15,7 @@
 #include "core/workthread.h"
 #include "core/writeprops.h"
 #include "flow/flowdocument.h"
+#include "text/dictionaries.h"
 #include "text/textprops.h"
 
 #include <QAction>
@@ -343,8 +344,41 @@ WriteFindPane::WriteFindPane(WriteWindow *win, QWidget *parent) : QWidget(parent
         f.style = ids.value(name);
         setFormatFilter(f);
     });
-    connect(formats->addAction(tr("No Formatting")), &QAction::triggered, this, [this, formats] {
+    connect(formats->addAction(tr("Language...")), &QAction::triggered, this, [this] {
+        QStringList names;
+        QHash<QString, QString> tags;
+        for (const jp::dict::Language &l : jp::dict::allLanguages()) {
+            names << l.name;
+            tags.insert(l.name, l.code);
+        }
+        bool ok = false;
+        const QString name = QInputDialog::getItem(this, tr("Find Language"), tr("Language:"), names, 0, false, &ok);
+        if (!ok) return;
+        write::FormatFilter f = m_format;
+        f.language = tags.value(name);
+        setFormatFilter(f);
+    });
+    QMenu *alignMenu = formats->addMenu(tr("Alignment"));
+    static const char *const alignActs[] = {"fmt.alignLeft", "fmt.alignCenter", "fmt.alignRight", "fmt.justify"};
+    for (int i = 0; i < 4; ++i) {
+        QAction *a = alignMenu->addAction(m_win->act(QString::fromLatin1(alignActs[i]))->text());   // (the ribbon's own words)
+        a->setCheckable(true);
+        connect(a, &QAction::toggled, this, [this, alignMenu, a, i](bool on) {
+            if (on)
+                for (QAction *other : alignMenu->actions())
+                    if (other != a) {
+                        const QSignalBlocker quiet(other);
+                        other->setChecked(false);
+                    }
+            if (!on && m_format.align != i) return;
+            write::FormatFilter f = m_format;
+            f.align = on ? i : -1;
+            setFormatFilter(f);
+        });
+    }
+    connect(formats->addAction(tr("No Formatting")), &QAction::triggered, this, [this, formats, alignMenu] {
         for (QAction *a : formats->actions()) a->setChecked(false);
+        for (QAction *a : alignMenu->actions()) a->setChecked(false);
         setFormatFilter(write::FormatFilter());
     });
     m_formatButton->setMenu(formats);
@@ -453,6 +487,11 @@ void WriteFindPane::updateFormatLabel()
     name(m_format.highlighted, tr("Highlighted"));
     if (!m_format.font.isEmpty()) parts << tr("Font: %1").arg(m_format.font);
     if (!m_format.style.isEmpty()) parts << tr("Style: %1").arg(m_format.style);
+    if (m_format.align >= 0) {
+        static const char *const alignActs[] = {"fmt.alignLeft", "fmt.alignCenter", "fmt.alignRight", "fmt.justify"};
+        parts << tr("Alignment: %1").arg(m_win->act(QString::fromLatin1(alignActs[std::min(m_format.align, 3)]))->text());
+    }
+    if (!m_format.language.isEmpty()) parts << tr("Language: %1").arg(jp::dict::languageName(m_format.language));
     m_formatLabel->setText(parts.isEmpty() ? QString() : tr("Format: %1").arg(parts.join(QStringLiteral(", "))));
     m_formatLabel->setVisible(!parts.isEmpty());
 }
@@ -605,20 +644,21 @@ QTextCursor WriteFindPane::matchIn(StoryWords *text, int from, QString *error)
 {
     if (!m_format.any()) return rawMatchIn(text, from, error);
     QTextDocument *story = text->story();
-    auto styleOfBlock = [&](int storyPos) { return story->findBlock(storyPos).blockFormat().stringProperty(tp::StyleName); };
+    const QString docLanguage = m_win->document() ? m_win->document()->proofingLanguage() : QString();
+    auto charOk = [&](const QTextCharFormat &f) { return m_format.matchesChar(f, docLanguage); };
     if (m_find->text().isEmpty()) {
         // Only a look: each stretch of one paragraph's text that has it is a match.
         int runFrom = -1, runTo = -1;
         const int begin = text->toStory(from);
         for (QTextBlock b = story->findBlock(begin); b.isValid(); b = b.next()) {
             runFrom = -1;
-            const bool styleOk = m_format.matchesStyle(styleOfBlock(b.position()));
+            const bool styleOk = m_format.matchesParagraph(b.blockFormat());
             for (QTextBlock::iterator it = b.begin(); styleOk && !it.atEnd(); ++it) {
                 const QTextFragment f = it.fragment();
                 if (write::isInvisibleAtom(f.charFormat()) || f.charFormat().hasProperty(write::prop::TrackedDeleted)) continue;
                 const int a = std::max(f.position(), begin), e = f.position() + f.length();
                 if (a >= e) continue;
-                if (m_format.matchesChar(f.charFormat())) {
+                if (charOk(f.charFormat())) {
                     if (runFrom < 0) runFrom = a;
                     runTo = e;
                 } else if (runFrom >= 0) {
@@ -637,7 +677,7 @@ QTextCursor WriteFindPane::matchIn(StoryWords *text, int from, QString *error)
         const QTextCursor m = rawMatchIn(text, at, error);
         if (m.isNull()) return m;
         const QTextCursor shown = shownIn(text, story, m);
-        if (m_format.matchesStyle(styleOfBlock(shown.selectionStart())) && write::allSelected(shown, [&](const QTextCharFormat &f) { return m_format.matchesChar(f); })) return m;
+        if (m_format.matchesParagraph(story->findBlock(shown.selectionStart()).blockFormat()) && write::allSelected(shown, charOk)) return m;
         at = nextPlace(m, at);
     }
 }
