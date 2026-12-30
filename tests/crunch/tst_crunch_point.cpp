@@ -16,6 +16,7 @@
 #include "grid/gridview.h"
 #include "testrunner.h"
 
+#include "../composinghelpers.h"
 #include <QInputMethodEvent>
 #include <QApplication>
 #include <QImage>
@@ -636,6 +637,17 @@ private Q_SLOTS:
         });
         w.act(QStringLiteral("formulas.insertFunction"))->trigger();
         QCOMPARE(seen, QStringList({QStringLiteral("A:A"), QStringLiteral("B:D"), QStringLiteral("3:3"), QStringLiteral("2:5"), QStringLiteral("B2:D4")}));
+    }
+
+    // What an input method is composing is drawn at the caret, and is no part of the text until it is committed (#87).
+    void composingTextIsDrawnInTheCell()
+    {
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        CrunchWindow &w = e.win.w;
+        e.select(QStringLiteral("F1"));
+        jp::testing::composingIsDrawnUntilItIsCommitted(e.view(), [&] { return w.cellEditor()->isVisible() ? w.cellEditor()->text() : QString(); });
+        e.key(Qt::Key_Escape);
     }
 
     // Each reference of the formula is outlined in a color of its own, and its text has the same color.

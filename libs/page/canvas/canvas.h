@@ -5,6 +5,7 @@
 #include "core/export.h"
 #include "app/editor.h"
 #include "core/comments.h"
+#include "text/composingtext.h"
 
 #include <QAbstractScrollArea>
 #include <QPainterPath>
@@ -95,7 +96,7 @@ public:
     Ruler *vRuler() const { return m_vRuler; }
     QWidget *rulerCorner() const { return m_corner; }   // the box where the rulers meet
     void setRulersVisible(bool on);
-    QRectF caretViewRect() const;
+    QRectF caretViewRect(int atPos = -1) const;
     // Where the menu opens when the keyboard asks for it (Shift+F10, the Menu key), on the screen: below the text cursor, else in the middle of the selection, else in the middle of the view.
     QPoint menuAnchor() const;
     // For screen readers: a rectangle of the page on the screen, and where
@@ -233,6 +234,9 @@ private:
     QWidget *m_corner;
     QTimer m_caretTimer;
     bool m_caretOn = true;
+    ComposingText m_composing;   // what an input method is composing at the caret: drawn, and no part of the text yet
+    QRectF composingCaret() const;   // (the start of a selection it will replace)
+    ComposingText::Look composingLook(const QRectF &caret) const;
 
     // drag state
     Drag m_drag = Drag::None;

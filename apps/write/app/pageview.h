@@ -27,6 +27,7 @@ namespace jp { class ShapeTextEdit; }
 #include "core/pathops.h"
 #include "core/writedoc.h"
 #include "ole/embedobj.h"
+#include "text/composingtext.h"
 #include "wml/wmlhtmlread.h"
 
 #include <QAbstractScrollArea>
@@ -1270,6 +1271,9 @@ private:
     QTimer m_pagination, m_blink, m_autoscroll;
     int m_filterListener = 0;   // (blipeffects.h: the view draws again when a picture's filters are done)
     bool m_caretOn = true;
+    ComposingText m_composing;   // what an input method is composing at the caret: drawn, and no part of the document yet
+    // Where it is drawn (the start of a selection it will replace), how, and the part of the view it has. False when the caret is not shown.
+    bool composingPlace(QRectF *caret, QRectF *bounds, ComposingText::Look *look);
     double m_wantedX = -1;          // the x that Up and Down keep (frame-local), -1 for none
     bool m_dragging = false;
     int m_guideRow = -1;

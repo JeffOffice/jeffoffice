@@ -378,6 +378,7 @@ qt_add_executable(jptests
   tests/shell/tst_shell_shapetext.cpp
   tests/shell/tst_shell_proofing.cpp
   tests/shell/tst_shell_endguard.cpp
+  tests/shell/tst_shell_composing.cpp
   tests/shell/tst_shell_pasteoffer.cpp
   tests/shell/tst_shell_clipboardpane.cpp
   tests/shell/tst_shell_pastedefaults.cpp

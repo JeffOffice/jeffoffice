@@ -1288,6 +1288,9 @@ void GridView::paintEvent(QPaintEvent *e)
     paintOverlay(&p, e->rect());
     paintMarks(&p, e->rect());
     paintNotes(&p, e->rect());
+    if (ComposingText::Look look; m_composing.active()) {
+        if (const QRectF at = composingPlace(&look); at.isValid()) m_composing.paint(p, at, viewport()->rect(), look);
+    }
     p.end();
     if (m_paintTimes.size() < 100000) {
         m_paintTimes.push_back(double(t.nsecsElapsed()) / 1e6);
@@ -1367,16 +1370,40 @@ void GridView::resizeEvent(QResizeEvent *e)
     layoutChanged();
 }
 
-// What an input method (for Chinese, Japanese, and Korean, or accents made of two keys) finishes writing starts an entry in the cell; what it is still composing is not shown here.
+// What an input method (for Chinese, Japanese, and Korean, or accents made of two keys) finishes writing starts an entry in the cell; what it is still composing is drawn over the cell, in the cell's font.
 void GridView::inputMethodEvent(QInputMethodEvent *e)
 {
+    if (m_composing.take(*e)) {
+        if (!m_cellsEnabled) m_composing.clear();
+        viewport()->update();
+        updateMicroFocus(Qt::ImCursorRectangle);
+    }
     if (m_cellsEnabled && !e->commitString().isEmpty()) Q_EMIT typingStarted(e->commitString());
     e->accept();
+}
+
+// The left edge of the active cell, and how its letters look.
+QRectF GridView::composingPlace(ComposingText::Look *look) const
+{
+    const QRect cell = cellRect(m_selection.activeRow, m_selection.activeCol);
+    if (!cell.isValid()) return QRectF();
+    const quint32 row = quint32(m_selection.activeRow), col = quint32(m_selection.activeCol);
+    const CellLook &l = m_sheet.looks().look(m_sheet.styleOf(row, col, m_sheet.cellAt(row, col)));
+    look->font = QFont(l.family);
+    look->font.setBold(l.bold);
+    look->font.setItalic(l.italic);
+    look->font.setPixelSize(std::max(1, int(std::lround(l.pointSize * 96.0 / 72.0 * m_sheet.layout().zoom()))));
+    look->ink = QColor::fromRgb(l.textColor);
+    return QRectF(cell.left() + 2, cell.top(), 1, cell.height());
 }
 
 QVariant GridView::inputMethodQuery(Qt::InputMethodQuery query) const
 {
     if (query == Qt::ImEnabled) return true;
+    if (ComposingText::Look look; query == Qt::ImCursorRectangle) {
+        const QRectF at = composingPlace(&look);
+        if (at.isValid()) return m_composing.caretRect(at, viewport()->rect(), look).translated(viewport()->pos()).toAlignedRect();
+    }
     return QAbstractScrollArea::inputMethodQuery(query);
 }
 
@@ -1388,6 +1415,7 @@ void GridView::focusInEvent(QFocusEvent *e)
 void GridView::focusOutEvent(QFocusEvent *e)
 {
     QAbstractScrollArea::focusOutEvent(e);
+    if (m_composing.clear()) viewport()->update();
     if (m_noteKeys && e->reason() != Qt::PopupFocusReason && e->reason() != Qt::MenuBarFocusReason) endNoteKeys(false);   // (a box being moved with the keys is let go of when the keys go elsewhere)
 }
 
@@ -1477,6 +1505,7 @@ void GridView::dragTo(const QPoint &pos)
 
 void GridView::mousePressEvent(QMouseEvent *e)
 {
+    m_composing.finish();
     if (m_endMode) {
         // (a click ends End mode, as any other key does)
         m_endMode = false;

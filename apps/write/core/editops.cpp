@@ -114,6 +114,8 @@ QTextCharFormat charAt(QTextDocument *doc, int position)
     return t.charFormat();
 }
 
+} // namespace
+
 QTextCharFormat typingFormat(const QTextCursor &c)
 {
     QTextCharFormat f = c.charFormat();
@@ -140,6 +142,8 @@ QTextCharFormat typingFormat(const QTextCursor &c)
     }
     return withoutAtom(markFormat(b));
 }
+
+namespace {
 
 // The format for text typed at the cursor, with the look of the tracked changes the place is inside of (text put between the pieces of an insertion, by a person who does not track, is in it).
 QTextCharFormat typingFormatIn(WriteDoc &doc, const QTextCursor &c)

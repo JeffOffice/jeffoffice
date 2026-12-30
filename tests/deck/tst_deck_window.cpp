@@ -8,6 +8,7 @@
 #include "../withdialog.h"
 #include "../zoomboxchecks.h"
 #include "../dockpanechecks.h"
+#include "../composinghelpers.h"
 #include <QInputMethodEvent>
 #include <QLabel>
 #include "app/theme.h"
@@ -6726,6 +6727,24 @@ private Q_SLOTS:
         });
         QVERIFY(!ed->overtype());
         QVERIFY(indicator()->isHidden());
+        ed->endTextEdit();
+    }
+
+    // What an input method is composing is drawn at the caret, and is no part of the text until it is committed (#87).
+    void composingTextIsDrawnInDeck()
+    {
+        DeckWindow w;
+        w.show();
+        Editor *ed = w.editor();
+        const auto *title = placeholderOfSlide(*ed->doc(), 0, 0);
+        ed->beginTextEdit(title->id);
+        const QString story = title->storyId;
+        QTextCursor c = ed->cursor();
+        c.select(QTextCursor::Document);
+        c.insertText(QStringLiteral("ab"));
+        c.movePosition(QTextCursor::End);
+        ed->setCursor(c);
+        jp::testing::composingIsDrawnUntilItIsCommitted(w.canvas(), [&] { return ed->doc()->storyDoc(story)->toPlainText(); });
         ed->endTextEdit();
     }
 

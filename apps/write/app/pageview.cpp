@@ -1013,8 +1013,10 @@ void PageView::paintEvent(QPaintEvent *e)
         p.restore();
     }
     if (!m_hf.active && !m_note.active && !m_draft) paintCollapseMarks(p, e->rect());
+    ComposingText::Look composing;
+    if (QRectF at, bounds; m_composing.active() && composingPlace(&at, &bounds, &composing)) m_composing.paint(p, at, bounds, composing);
     // The caret.
-    if (m_caretOn && (hasFocus() || m_caretWithoutFocus) && !m_cursor.hasSelection()) {
+    if (m_caretOn && !m_composing.active() && (hasFocus() || m_caretWithoutFocus) && !m_cursor.hasSelection()) {
         QRect r;
         if (caretRect(&r) && r.intersects(e->rect())) {
             p.setRenderHint(QPainter::Antialiasing, false);
@@ -1906,6 +1908,7 @@ void PageView::focusOutEvent(QFocusEvent *e)
     QAbstractScrollArea::focusOutEvent(e);
     endMoreRange();   // (a press with Ctrl whose release was lost is over)
     m_pasteOffer->cancelTap();
+    m_composing.clear();   // (the input method has committed or given up what it had)
     m_columnDrag.active = m_columnDrag.pending = false;   // (a pull that was going on is let go)
     m_tableMove = TableMove();
     m_toolDrag = ToolDrag();
