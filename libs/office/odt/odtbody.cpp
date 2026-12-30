@@ -30,6 +30,16 @@ QByteArray num(qint64 v)
     return QByteArray::number(v);
 }
 
+// A solid fill of one color, as the drawing format keeps it, with the style's draw:opacity (a share such as "50%"; none or 100% is solid) as the color's alpha.
+QByteArray solidFillWithOpacity(const QByteArray &hex, const QString &opacity)
+{
+    bool ok = false;
+    const double share = opacity.trimmed().chopped(opacity.trimmed().endsWith(QLatin1Char('%')) ? 1 : 0).toDouble(&ok) / (opacity.contains(QLatin1Char('%')) ? 100.0 : 1.0);
+    QByteArray alpha;
+    if (ok && share >= 0 && share < 0.99999) alpha = "<a:alpha val=\"" + num(qint64(std::llround(share * 100000.0))) + "\"/>";
+    return "<a:solidFill><a:srgbClr val=\"" + hex + (alpha.isEmpty() ? QByteArray("\"/>") : "\">" + alpha + "</a:srgbClr>") + "</a:solidFill>";
+}
+
 // Text fit to be a w:t: the characters XML has no place for are left out.
 QString xmlSafe(const QString &s)
 {
@@ -936,7 +946,7 @@ QByteArray Reader::drawing(const Odf &o, int frame, ParaCtx *pc, bool *ok)
         const Props &sp = resolved(QStringLiteral("graphic"), o.at(frame, "draw:style-name"));
         auto sg = [&](const char *k) { return sp.value(QStringLiteral("gr:") + QLatin1String(k)); };
         QByteArray fill = "<a:noFill/>";
-        if (sg("draw:fill") == QLatin1String("solid") && !colorHex(sg("draw:fill-color")).isEmpty()) fill = "<a:solidFill><a:srgbClr val=\"" + colorHex(sg("draw:fill-color")).toLatin1() + "\"/></a:solidFill>";
+        if (sg("draw:fill") == QLatin1String("solid") && !colorHex(sg("draw:fill-color")).isEmpty()) fill = solidFillWithOpacity(colorHex(sg("draw:fill-color")).toLatin1(), sg("draw:opacity"));
         QByteArray line = "<a:ln><a:noFill/></a:ln>";
         auto joAttr = [&](const char *name) { return ourAttr(o, frame, name); };
         static const QRegularExpression plainWord(QStringLiteral("^[A-Za-z0-9]{1,24}$"));
@@ -1011,7 +1021,7 @@ QByteArray Reader::drawing(const Odf &o, int frame, ParaCtx *pc, bool *ok)
         const Props &gp = resolved(QStringLiteral("graphic"), o.at(frame, "draw:style-name"));
         auto g = [&](const char *k) { return gp.value(QStringLiteral("gr:") + QLatin1String(k)); };
         QByteArray fill = "<a:noFill/>";
-        if (g("draw:fill") == QLatin1String("solid") && !colorHex(g("draw:fill-color")).isEmpty()) fill = "<a:solidFill><a:srgbClr val=\"" + colorHex(g("draw:fill-color")).toLatin1() + "\"/></a:solidFill>";
+        if (g("draw:fill") == QLatin1String("solid") && !colorHex(g("draw:fill-color")).isEmpty()) fill = solidFillWithOpacity(colorHex(g("draw:fill-color")).toLatin1(), g("draw:opacity"));
         QByteArray line = "<a:ln><a:noFill/></a:ln>";
         if (!g("draw:stroke").isEmpty() && g("draw:stroke") != QLatin1String("none")) {
             bool wOk = false;
@@ -1110,7 +1120,7 @@ QByteArray Reader::drawing(const Odf &o, int frame, ParaCtx *pc, bool *ok)
             return okp ? std::max<qint64>(0, e) : qint64(0);
         };
         QByteArray fill = "<a:noFill/>";
-        if (g("draw:fill") == QLatin1String("solid") && !colorHex(g("draw:fill-color")).isEmpty()) fill = "<a:solidFill><a:srgbClr val=\"" + colorHex(g("draw:fill-color")).toLatin1() + "\"/></a:solidFill>";
+        if (g("draw:fill") == QLatin1String("solid") && !colorHex(g("draw:fill-color")).isEmpty()) fill = solidFillWithOpacity(colorHex(g("draw:fill-color")).toLatin1(), g("draw:opacity"));
         QByteArray line = "<a:ln><a:noFill/></a:ln>";
         const QString border = g("fo:border");
         if (!border.isEmpty() && border != QLatin1String("none")) line = "<a:ln w=\"6350\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill></a:ln>";

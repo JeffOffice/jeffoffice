@@ -140,6 +140,7 @@ QVector<GalleryItem> textArtItems()
 }
 
 const double kWeights[] = {0.25, 0.5, 0.75, 1, 1.5, 2.25, 3, 4.5, 6};
+const int kTransparencies[] = {0, 25, 50, 75};   // percent: the presets of Shape Fill > Transparency
 
 QString hexOf(const ColorRef &c, const ColorScheme &scheme)
 {
@@ -330,6 +331,12 @@ void WriteWindow::createShapeActions()
         const bool atStart = r.atStart, atEnd = r.atEnd;
         mk(QStringLiteral("shape.arrows.") + QLatin1String(r.id), QCoreApplication::translate("jp::WriteWindow", r.text), "move-right", QKeySequence(), [this, atStart, atEnd] {
             m_view->changeSelectedPicture([=](write::WriteDoc &d, int position) { return write::setShapeLineEnds(d, position, atStart, atEnd); });
+            m_view->setFocus(Qt::OtherFocusReason);
+        }, true);
+    }
+    for (const int percent : kTransparencies) {
+        mk(QStringLiteral("shape.transparency.%1").arg(percent), tr("%1%").arg(percent), "blend", QKeySequence(), [this, percent] {
+            m_view->changeSelectedPicture([percent](write::WriteDoc &d, int position) { return write::setShapeFillTransparency(d, position, percent / 100.0); });
             m_view->setFocus(Qt::OtherFocusReason);
         }, true);
     }
@@ -1143,6 +1150,17 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
         }
         return m;
     };
+    parts.menus[QStringLiteral("shapeTransparency")] = [this](QWidget *owner) {
+        auto *m = new QMenu(owner);
+        m->setToolTipsVisible(true);
+        auto *group = new QActionGroup(m);
+        for (const int percent : kTransparencies) {
+            QAction *a = act(QStringLiteral("shape.transparency.%1").arg(percent));
+            group->addAction(a);
+            m->addAction(a);
+        }
+        return m;
+    };
     parts.menus[QStringLiteral("equationGallery")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
         for (int i = 0; i < write::equationGallery().size(); ++i) m->addAction(act(QStringLiteral("insert.equation.design.%1").arg(i)));
@@ -1461,16 +1479,24 @@ void WriteWindow::refreshShapeUi()
     for (const char *id : {"solid", "dot", "sysDot", "dash", "dashDot", "lgDash"})
         act(QStringLiteral("shape.dash.") + QLatin1String(id))->setChecked(drawn && (info.lineDash.isEmpty() ? QLatin1String(id) == QLatin1String("solid") : info.lineDash == QLatin1String(id)));
     {
-        // (Arrowheads are for a line, an arrow, or a connector. What is not offered says why in its tip.)
+        // (Arrowheads are for a line, an arrow, or a connector; transparency for a shape whose fill is one color. What is not offered says why in its tip.)
         const bool lineShape = drawn && info.kind == write::DrawnKind::Line;
         const QString noEnds = lineShape ? QString() : tr("Arrowheads are for a line, an arrow, or a connector.");
         const bool noLine = lineShape && info.lineColor.isEmpty();
+        const bool solid = editable && !info.fillColor.isEmpty() && !info.pictureFill && info.gradientFrom.isEmpty();
+        const QString noClear = solid ? QString() : tr("Transparency is for a shape with a solid fill. A shape with no fill, or a gradient or picture fill, has none to set.");
         const struct { const char *id; bool on; } ends[] = {{"none", !info.arrowStart && !info.arrowEnd}, {"end", !info.arrowStart && info.arrowEnd}, {"start", info.arrowStart && !info.arrowEnd}, {"both", info.arrowStart && info.arrowEnd}};
         for (const auto &e : ends) {
             QAction *a = act(QStringLiteral("shape.arrows.") + QLatin1String(e.id));
             a->setEnabled(lineShape && !noLine);
             a->setToolTip(jp::plainToolTip(noEnds.isEmpty() && noLine ? tr("This line has no outline to put an arrowhead on.") : noEnds.isEmpty() ? a->text() : noEnds));
             a->setChecked(lineShape && e.on);
+        }
+        for (const int percent : kTransparencies) {
+            QAction *a = act(QStringLiteral("shape.transparency.%1").arg(percent));
+            a->setEnabled(solid);
+            a->setToolTip(jp::plainToolTip(solid ? a->text() : noClear));
+            a->setChecked(solid && std::abs(info.fillTransparency * 100.0 - percent) < 0.5);
         }
     }
     m_updatingFields = true;

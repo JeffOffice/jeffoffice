@@ -179,6 +179,7 @@
     QT_TRANSLATE_NOOP("Ribbon", "Themes"),
     QT_TRANSLATE_NOOP("Ribbon", "Tools"),
     QT_TRANSLATE_NOOP("Ribbon", "Tracking"),
+    QT_TRANSLATE_NOOP("Ribbon", "Transparency"),
     QT_TRANSLATE_NOOP("Ribbon", "Type"),
     QT_TRANSLATE_NOOP("Ribbon", "View"),
     QT_TRANSLATE_NOOP("Ribbon", "Views"),

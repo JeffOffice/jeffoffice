@@ -2780,6 +2780,12 @@
               "keytip": "GR",
               "menu": "@shapeGradient"
             },
+            {
+              "large": {
+                "id": "ribbon.shapeTransparency",
+                "text": "Transparency",
+                "icon": "blend"
+              },
               "keytip": "ST",
               "menu": "@shapeTransparency"
             },
