@@ -1056,8 +1056,9 @@ private:
                 if (word.startsWith(QLatin1String("_xlpm."), Qt::CaseInsensitive)) return false;   // (a name a LET or LAMBDA gives: the standard has no such form)
                 if (j < n && text[j] == QLatin1Char('(')) {
                     // (the later additions of the .xlsx form carry its prefix in the model's text: the standard's form of the name has the other one)
-                    const bool filePrefix = word.startsWith(QLatin1String("_xlfn."), Qt::CaseInsensitive) || word.startsWith(QLatin1String("_xlws."), Qt::CaseInsensitive);
-                    res += odfFunctionName(filePrefix ? word.mid(6) : word);
+                    QString plain = word;
+                    while (plain.startsWith(QLatin1String("_xlfn."), Qt::CaseInsensitive) || plain.startsWith(QLatin1String("_xlws."), Qt::CaseInsensitive)) plain.remove(0, 6);
+                    res += odfFunctionName(plain);
                 } else if (word.compare(QLatin1String("TRUE"), Qt::CaseInsensitive) == 0 || word.compare(QLatin1String("FALSE"), Qt::CaseInsensitive) == 0) {
                     res += word.toUpper() + QStringLiteral("()");
                 } else {
@@ -2137,13 +2138,14 @@ private:
             const bool standard = !text.isEmpty() && toOpenFormula(text, &f);
             if (!standard && !text.isEmpty() && text.size() <= kMaxOwnFormChars) f = QStringLiteral("msoxl:=") + text;
             if (text.isEmpty() || (!standard && text.size() > kMaxOwnFormChars)) {
-                ++m_reasons[text.isEmpty() ? QStringLiteral("no text") : QStringLiteral("a formula longer than a copy writes")];
+                ++m_reasons[text.isEmpty() ? QStringLiteral("no text") : QStringLiteral("a formula of a form the standard has no name for, longer than a copy writes")];
                 ++m_formulasAsValues;
             } else {
                 x += QStringLiteral(" table:formula=\"%1\"").arg(esc(f));
                 if (c.flags & (ArrayFormula | SpillFormula)) {
                     const CellRange r = sheet.formulaRange(c);
                     if (r.valid && (!(c.flags & SpillFormula) || r.cellCount() > 1)) x += QStringLiteral(" table:number-matrix-columns-spanned=\"%1\" table:number-matrix-rows-spanned=\"%2\"").arg(r.col2 - r.col1 + 1).arg(r.row2 - r.row1 + 1);
+                    if (r.valid && (c.flags & SpillFormula) && r.cellCount() > 1) x += QStringLiteral(" jo:spill=\"true\"");   // (other programs read it as an array; ours spills again)
                 }
                 ++m_formulas;
             }

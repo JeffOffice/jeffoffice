@@ -156,6 +156,78 @@ private Q_SLOTS:
         QVERIFY(formulaOf(bad, QStringLiteral("B1")).isEmpty());
         QVERIFY(formulaOf(bad, QStringLiteral("C1")).isEmpty());
     }
+
+    // A spilled (dynamic array) formula is saved with its block as the array range the standard has, and a mark of ours: reopened, the formula is in the anchor cell and spills again (a larger input
+    // makes a larger block), where an array formula without the mark stays the fixed array it is.
+    static QByteArray arrayBook(bool spill)
+    {
+        const QString attrs = QStringLiteral("table:formula=\"of:=COM.MICROSOFT.SEQUENCE([.A1])\" table:number-matrix-columns-spanned=\"1\" table:number-matrix-rows-spanned=\"3\" office:value-type=\"float\" office:value=\"1\"")
+                              + (spill ? QStringLiteral(" xmlns:jo=\"urn:jeffoffice:odf-extension\" jo:spill=\"true\"") : QString());
+        const QString covered = QStringLiteral("<table:covered-table-cell office:value-type=\"float\" office:value=\"%1\"/>");
+        return buildOds(contentXml(table(QStringLiteral("S"), columns(2) + row(floatCell(3) + cell(attrs, QStringLiteral("<text:p>1</text:p>"))) + row(emptyCell() + covered.arg(2)) + row(emptyCell() + covered.arg(3)))));
+    }
+    // The cell's text in the engine's words, after the input A1 was set to `input` and the workbook worked out.
+    static QStringList afterInput(const QByteArray &ods, double input, bool *anchor)
+    {
+        Workbook wb = open(ods);
+        Calculation calc(wb, CalcOptions());
+        QStringList out;
+        if (!calc.load()) return out;
+        calc.recalculate();
+        *anchor = calc.isSpillAnchor(0, 0, 1);
+        if (!calc.setValue(0, 0, 0, jp::calc::Value::number(input))) return out;
+        calc.recalculate();
+        for (quint32 r = 0; r < 6; ++r) out << calc.cell(0, r, 1).debug();
+        return out;
+    }
+
+private Q_SLOTS:
+    void aSpilledFormulaSpillsAgainAfterReopening()
+    {
+        const QByteArray file = arrayBook(true);
+        bool anchor = false;
+        const QStringList grown = {QStringLiteral("n:1"), QStringLiteral("n:2"), QStringLiteral("n:3"), QStringLiteral("n:4"), QStringLiteral("n:5"), QStringLiteral("-")};
+        QCOMPARE(afterInput(file, 5, &anchor), grown);
+        QVERIFY(anchor);
+        // saved again: the formula in the anchor cell, the array range, the mark; and the same again from that file
+        const QByteArray saved = save(open(file));
+        const QString x = content(saved);
+        QVERIFY(x.contains(QLatin1String("table:number-matrix-rows-spanned=\"3\"")));
+        QVERIFY(x.contains(QLatin1String("jo:spill=\"true\"")));
+        QCOMPARE(formulasIn(saved), QStringList{QStringLiteral("of:=COM.MICROSOFT.SEQUENCE([.A1])")});
+        QCOMPARE(afterInput(saved, 5, &anchor), grown);
+        QVERIFY(anchor);
+        QCOMPARE(afterInput(save(open(saved)), 2, &anchor), (QStringList{QStringLiteral("n:1"), QStringLiteral("n:2"), QStringLiteral("-"), QStringLiteral("-"), QStringLiteral("-"), QStringLiteral("-")}));
+    }
+
+    void anArrayFormulaWithoutTheMarkStaysAFixedArray()
+    {
+        bool anchor = true;
+        const QByteArray file = arrayBook(false);
+        const QStringList out = afterInput(file, 5, &anchor);
+        QVERIFY(!anchor);
+        QCOMPARE(out.mid(3), (QStringList{QStringLiteral("-"), QStringLiteral("-"), QStringLiteral("-")}));
+        QVERIFY(!content(save(open(file))).contains(QLatin1String("jo:spill")));
+    }
+
+    // The notice names only what is still lost: forms and functions the standard lacks are kept (no reason told), a formula of such a form too long to write is the one told, and keeps its value.
+    void theNoticeNamesOnlyWhatIsStillLost()
+    {
+        QString longForm = QStringLiteral("msoxl:=_xlfn.LET(_xlpm.x,A1,_xlpm.x");
+        for (int i = 0; i < 3000; ++i) longForm += QStringLiteral("+1+1");
+        longForm += QLatin1Char(')');
+        CopyReport kept;
+        save(open(book({QStringLiteral("msoxl:=SUM(A1#)"), QStringLiteral("of:=COM.MICROSOFT.XLOOKUP([.A1];[.A1:.A2];[.A1:.A2])")})), &kept);
+        QCOMPARE(kept.formulasAsValues, qint64(0));
+        QVERIFY(kept.formulaReasons.isEmpty());
+        CopyReport lost;
+        const QByteArray out = save(open(book({longForm, QStringLiteral("msoxl:=SUM(A1#)")})), &lost);
+        QCOMPARE(lost.formulasAsValues, qint64(1));
+        QCOMPARE(lost.formulas, qint64(1));
+        QCOMPARE(lost.formulaReasons, QStringList{QStringLiteral("1 x a formula of a form the standard has no name for, longer than a copy writes")});
+        QCOMPARE(formulasIn(out), QStringList{QStringLiteral("msoxl:=SUM(A1#)")});
+        QVERIFY(content(out).contains(QLatin1String("office:value=\"7\"")));
+    }
 };
 
 JP_TEST_CLASS(SheetOdsExtFnTests)

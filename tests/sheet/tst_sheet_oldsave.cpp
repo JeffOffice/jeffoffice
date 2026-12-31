@@ -1047,8 +1047,8 @@ private Q_SLOTS:
         for (int i = 0; i < formulas.size(); ++i) {
             const QString ref = QStringLiteral("B%1").arg(i + 1);
             QVERIFY2(formula(a, ref) == formulas[i], qPrintable(ref + QLatin1Char(' ') + formula(a, ref)));
-            // (the .ods form writes TRUE as TRUE() and reads a newer function's prefix in capitals)
-            const QString back = formula(o, ref).toUpper().replace(QLatin1String("TRUE()"), QLatin1String("TRUE")).replace(QLatin1String("FALSE()"), QLatin1String("FALSE"));
+            // (the .ods form writes TRUE as TRUE() and reads a newer function's prefix in capitals, and SORT with its second prefix)
+            const QString back = formula(o, ref).toUpper().replace(QLatin1String("TRUE()"), QLatin1String("TRUE")).replace(QLatin1String("FALSE()"), QLatin1String("FALSE")).replace(QLatin1String("_XLFN._XLWS."), QLatin1String("_XLFN."));   // (SORT is read with the form the engine writes it in)
             QVERIFY2(back == formulas[i].toUpper(), qPrintable(QStringLiteral("ods %1: %2").arg(ref, formula(o, ref))));
             // the old form holds the functions it has a number for; the others keep the value they came to (and are counted)
             const std::optional<Cell> cell = b.cells.find(quint32(i), 1);
