@@ -3495,12 +3495,15 @@ PictureResult setShapePictureFill(WriteDoc &doc, int position, const QByteArray 
     {
         Inline atom;
         Model m;
-        if (!drawingAtomOf(formatAfter(doc.story(), position), &atom) || !parseDrawing(atom.raw, &m) || !m.graphic.contains("wsp") || m.graphic.contains("<pic:pic") || m.graphic.contains("<wpg:wgp")) return PictureResult::Refused;
+        if (!drawingAtomOf(formatAfter(doc.pictureStory(), position), &atom) || !parseDrawing(atom.raw, &m) || !m.graphic.contains("wsp") || m.graphic.contains("<pic:pic") || m.graphic.contains("<wpg:wgp")) return PictureResult::Refused;
     }
+    // (A shape of a header or footer keeps its picture with that part, as the pictures of its words are kept.)
+    const bool inSide = doc.pictureStory() != doc.story() && doc.isHeaderFooterStory(doc.pictureStory());
+    const QString part = inSide ? doc.partOfPictureAt(doc.pictureStory(), position) : QString();
     bool added = false;
-    const QString rid = doc.addMedia(p.bytes, p.extension, p.contentType, &added);
+    const QString rid = doc.addPartMedia(part, p.bytes, p.extension, p.contentType, &added);
     if (added && doc.mediaBytes() > doc.mediaLimit) {
-        doc.removeMedia(rid);
+        doc.removePartMedia(part, rid);
         doc.pictureNotice = QCoreApplication::translate("jp::write::Pictures", "The pictures in this document are as large together as JeffWrite puts in one, so this one is not added.");
         return PictureResult::TooLarge;
     }
@@ -3509,7 +3512,7 @@ PictureResult setShapePictureFill(WriteDoc &doc, int position, const QByteArray 
         return true;
     });
     if (!changed) {
-        if (added) doc.removeMedia(rid);
+        if (added) doc.removePartMedia(part, rid);
         return PictureResult::Refused;
     }
     return PictureResult::Ok;

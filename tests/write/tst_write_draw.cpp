@@ -3958,6 +3958,64 @@ private Q_SLOTS:
         QVERIFY(std::abs(shapeAdjustHandles(*p.doc(), p.at)[0].at.y() - now[0].at.y()) < 0.01);
     }
 
+    void pictureFillFillsAShapeInAHeaderWithAPictureKeptWithTheHeaderInBothFormats()
+    {
+        HeaderShapePage p;
+        p.win.w.ribbon()->buildAllTabs();
+        p.view->selectSidePicture(p.at);
+        p.win.w.refreshNow();
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString file = dir.filePath(QStringLiteral("fill.png"));
+        {
+            QFile f(file);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(pngOf(40, 40, QColor(10, 200, 10)));
+        }
+        p.win.w.setPictureChooser([file] { return file; });
+        QAction *fill = p.win.w.act(QStringLiteral("shape.pictureFill"));
+        QVERIFY(fill->isEnabled());
+        QVERIFY(!fill->toolTip().contains(QLatin1String("header or footer")));
+        const int steps = int(p.doc()->undoNames(1000).size());
+        fill->trigger();
+        QCOMPARE(int(p.doc()->undoNames(1000).size()), steps + 1);
+        QVERIFY(pictureAt(*p.doc(), p.story, p.at).pictureFill);
+        QVERIFY(p.view->inHeaderFooter());
+        QCOMPARE(p.view->selectedSidePicture(), p.at);
+        for (int i = 0; i < p.doc()->story()->characterCount(); ++i) QVERIFY(!isDrawnObjectAt(p.doc()->story(), i));
+        // the picture is stored where a header's pictures are: the header part's own relationship names an image part that is in the file
+        office::Package pkg;
+        QVERIFY(pkg.read(p.doc()->toDocx()));
+        QString headerPart;
+        for (const QString &name : pkg.partNames())
+            if (name.toLower().contains(QLatin1String("header")) && !name.endsWith(QLatin1String(".rels"))) headerPart = name;
+        QVERIFY(!headerPart.isEmpty());
+        const QByteArray headerXml = pkg.part(headerPart);
+        const qsizetype blip = headerXml.indexOf("<a:blip r:embed=\"");
+        QVERIFY2(blip >= 0, headerXml.left(1500).constData());
+        const QByteArray rid = headerXml.mid(blip + 17, headerXml.indexOf('"', blip + 17) - blip - 17);
+        QVERIFY(pkg.partNames().join(QLatin1Char(' ')).contains(QLatin1String("word/media/")));
+        // read again, the header's own relationship leads to the picture's bytes
+        QString err;
+        auto back = WriteDoc::fromDocx(p.doc()->toDocx(), &err);
+        QVERIFY(back);
+        QTextDocument *backStory = back->editableHeaderFooter(0, false, WriteDoc::kDefaultSlot);
+        QVERIFY(backStory);
+        int shape = -1;
+        for (int i = 0; i < backStory->characterCount(); ++i)
+            if (isDrawnObjectAt(backStory, i)) shape = i;
+        QVERIFY(shape >= 0);
+        QVERIFY(back->partMediaData(back->partOfPictureAt(backStory, shape), QString::fromLatin1(rid)).startsWith("\x89PNG"));
+        // a .docx gives the shape its picture back; a .odt keeps the shape and, as for a shape in the text, has no place for the picture
+        const QVector<PictureInfo> saved = headerShapeAfterSaving(*p.doc());
+        QVERIFY(saved[0].valid && saved[0].pictureFill);
+        QVERIFY(saved[1].valid && !saved[1].pictureFill);
+        QVERIFY(p.doc()->undo());
+        QVERIFY(!pictureAt(*p.doc(), p.story, p.at).pictureFill);
+        QVERIFY(p.doc()->redo());
+        QVERIFY(pictureAt(*p.doc(), p.story, p.at).pictureFill);
+    }
+
     void aShapeInAHeaderIsTurnedByItsTurnHandleInOneStep()
     {
         HeaderShapePage p;
@@ -4018,7 +4076,7 @@ private Q_SLOTS:
         for (const PictureInfo &kept : headerShapeAfterSaving(*p.doc())) QVERIFY(kept.valid && std::abs(kept.rotation - 90) < 0.5 && std::abs(kept.width - now.width) < 0.5);
     }
 
-    // The Shape Format commands on a shape of a header: each acts on that shape (never on one in the text), is one step of Undo, and is kept in the header part; Edit Points is off there, with its reason.
+    // The Shape Format commands on a shape of a header: each acts on that shape (never on one in the text), is one step of Undo, and is kept in the header part; Edit Points is off there, with its reason (Picture Fill has its own test).
     void theShapeFormatCommandsActOnAShapeInAHeaderOrAreOffThereWithAReason()
     {
         HeaderShapePage p;
@@ -4067,9 +4125,9 @@ private Q_SLOTS:
         for (const QString &name : pkg.partNames())
             if (name.toLower().contains(QLatin1String("header"))) header += pkg.part(name);
         QVERIFY(!header.contains("<a:outerShdw"));
-        // picture fill is off in a header, with its reason, and comes back with its own tip in the text
-        QVERIFY(!act("shape.pictureFill")->isEnabled());
-        QVERIFY(act("shape.pictureFill")->toolTip().contains(QLatin1String("header or footer")));
+        // picture fill is on in a header (its own test follows)
+        QVERIFY(act("shape.pictureFill")->isEnabled());
+        QVERIFY(!act("shape.pictureFill")->toolTip().contains(QLatin1String("header or footer")));
         // a gradient
         QVERIFY(oneStep("shape.gradient.down"));
         const PictureInfo graded = info();

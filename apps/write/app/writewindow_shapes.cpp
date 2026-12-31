@@ -1526,19 +1526,6 @@ void WriteWindow::refreshShapeUi()
         act("shape.editPoints")->setEnabled(!inSide && editable && m_doc && problem.isEmpty() && !write::shapePoints(*m_doc, bodyAt).isEmpty());
         act("shape.editPoints")->setToolTip(jp::plainToolTip(inSide ? tr("Edit Points is off for a shape in a header or footer.") : problem.isEmpty() ? tr("Edit Points") : problem));
     }
-    {
-        // (A picture fill is kept with the document's own pictures, which a header or footer's shape does not reach: off there, and the tip says so.)
-        QAction *fill = act("shape.pictureFill");
-        const bool inSide = m_view->inHeaderFooter();
-        if (inSide) {
-            fill->setEnabled(false);
-            if (!fill->property("tipBeforeSidePicture").isValid()) fill->setProperty("tipBeforeSidePicture", fill->toolTip());
-            fill->setToolTip(jp::plainToolTip(tr("Picture Fill is off for a shape in a header or footer.")));
-        } else if (fill->property("tipBeforeSidePicture").isValid()) {
-            fill->setToolTip(fill->property("tipBeforeSidePicture").toString());   // plain: reviewed: the tip this action had before, set by the program
-            fill->setProperty("tipBeforeSidePicture", QVariant());
-        }
-    }
     if (!act("shape.editPoints")->isEnabled() || !m_view->editingShapePoints()) act("shape.editPoints")->setChecked(m_view->editingShapePoints());
     act("shape.editText")->setEnabled(editable && write::textBoxText(*m_doc, bodyAt).has_value());
     act("shape.textOptions")->setEnabled(editable && write::textBoxTakesOptions(*m_doc, bodyAt));
