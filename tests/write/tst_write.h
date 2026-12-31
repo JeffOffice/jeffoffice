@@ -1086,6 +1086,7 @@ private Q_SLOTS:
     void aCaretInANoteOrABoxChangesNoTableOfTheText();
     void aSelectionFromAHeaderTableIntoTheHeadersOtherTextChangesNoTextOfTheBody();
     void undoAfterTheHeaderIsClosedGivesTheHeaderTableBack();
+    void aFormattedHeaderTableIsSavedAsRtfAsATableOfTheTextIs();
     void aHeaderTableThatGrowsTallerPushesTheFirstLineOfTheTextDown();
     void theTableCommandsOutsideTheTableTabsAreOffOrChangeOnlyTheHeadersTable();
     void aTableOfAHeaderTwoSectionsShareIsFittedOnceToTheFirstSectionsWidth();
