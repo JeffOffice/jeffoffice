@@ -573,16 +573,16 @@ static bool tableCommandWorksInHeaderFooter(const QString &id)
 // With the caret in a table of a header or a footer, the commands that are not made for it are off and say why; with it anywhere else they are as they were.
 void WriteWindow::refreshHeaderFooterTableUi(bool inHeaderFooterTable)
 {
+    const QString notAvailable = tr("Not available for a table in a header or footer.");
     for (auto it = m_actions.constBegin(); it != m_actions.constEnd(); ++it) {
         if (!it.key().startsWith(QLatin1String("table."))) continue;
         QAction *a = it.value();
         if (inHeaderFooterTable && !tableCommandWorksInHeaderFooter(it.key())) {
             a->setEnabled(false);
-            if (!a->property("tipBeforeSideTable").isValid()) a->setProperty("tipBeforeSideTable", a->toolTip());
-            a->setToolTip(jp::plainToolTip(tr("Not available for a table in a header or footer.")));   // plain: reviewed: the program's own words
-        } else if (a->property("tipBeforeSideTable").isValid()) {
-            a->setToolTip(a->property("tipBeforeSideTable").toString());
-            a->setProperty("tipBeforeSideTable", QVariant());
+            a->setToolTip(jp::plainToolTip(notAvailable));
+        } else if (a->toolTip() == jp::plainToolTip(notAvailable)) {
+            // (back as mk() made it: the shortcut's tip, or none, so that the command's own words show)
+            a->setToolTip(a->shortcut().isEmpty() ? QString() : jp::plainToolTip(tr("%1 (%2)").arg(jp::withoutMnemonic(a->text()), a->shortcut().toString(QKeySequence::NativeText))));
         }
     }
 }

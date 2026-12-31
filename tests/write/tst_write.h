@@ -1078,6 +1078,7 @@ private Q_SLOTS:
     void tableCommandsOfAHeaderTableTrackAsTheyDoInTheBody();
     void aHeaderTablesLookIsSavedAndOpenedAgain();
     void tableCommandsNotMadeForAHeaderTableRefuseAtTheCore();
+    void aCommandsTipComesBackWhenTheCaretLeavesAHeaderTable();
     void removeHeaderAndFooterLetGoOfTheSectionsOwnAndBlankWhatItWouldShare();
     void headerDesignsFillAHeaderWithFieldsAndTabsInOneStep();
     // The Page Number gallery (tst_write_pagenum.cpp)
