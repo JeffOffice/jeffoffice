@@ -923,6 +923,7 @@ public:
     // the history (Undo does not take them back); a change marks the document modified, and the file formats that have a place for them keep them (.docx and .odt).
     const office::wml::RulerGuideSet &rulerGuides() const { return m_rulerGuides; }
     void setRulerGuides(const office::wml::RulerGuideSet &guides);
+    void skipRulerGuidesWhenSavingForTest(bool on) { m_skipGuidesForTest = on; }   // (a save that never looks at the guides: what the writer made before they were kept)
     // The settings of the file the program reads.
     int defaultTabStop() const { return m_wml.defaultTabStop; }
     // The drawing grid's unit in points, when the document has its own (the settings' w:drawingGridHorizontalSpacing, or one set here); 0 when it has none. One step of the history.
@@ -1278,6 +1279,7 @@ private:
     bool m_trackChanges = false, m_trackAtOpen = false;
     std::optional<office::wml::DocumentProtection> m_protection, m_protectionAtOpen;
     office::wml::RulerGuideSet m_rulerGuides, m_rulerGuidesAtOpen;
+    bool m_skipGuidesForTest = false;
     QString m_reviewer = QStringLiteral("Author"), m_reviewerInitials;
     QStringList m_reviewers;
     QHash<QString, int> m_reviewerPlaces;   // (the place of each, to find one without looking through the list)

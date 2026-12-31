@@ -924,14 +924,22 @@ private Q_SLOTS:
         QCOMPARE(fromDocx->rulerGuides(), g);
         QCOMPARE(odtPart(fromDocx->toOdt(&err, &notes), QStringLiteral("settings.xml")).count("JeffOfficeRulerGuides"), 1);
         QCOMPARE(WriteDoc::fromFile(fromDocx->toOdt(&err, &notes), &err)->rulerGuides(), g);
-        // guides made and taken away again: the package is the one of a document that never had any
+        // none: the settings part is the one the writer makes when the guides are not looked at at all, with nothing of our namespace in it (a document that had some and had them taken away too)
+        auto untouched = WriteDoc::fromFile(makeOdt(kBody, kAuto), &err);
+        untouched->skipRulerGuidesWhenSavingForTest(true);
+        QMap<QString, QByteArray> skipped;
+        QVERIFY(jp::readZip(untouched->toDocx(), skipped));
         auto plain2 = WriteDoc::fromFile(makeOdt(kBody, kAuto), &err);
         plain2->setRulerGuides(g);
         plain2->setRulerGuides(office::wml::RulerGuideSet());
         QMap<QString, QByteArray> same;
         QVERIFY(jp::readZip(plain2->toDocx(), same));
-        QCOMPARE(same.keys(), docxParts.keys());
-        for (auto it = same.cbegin(); it != same.cend(); ++it) QVERIFY2(it.value() == docxParts.value(it.key()), qPrintable(it.key()));
+        QCOMPARE(same.keys(), skipped.keys());
+        QCOMPARE(docxParts.keys(), skipped.keys());
+        for (auto it = skipped.cbegin(); it != skipped.cend(); ++it) {
+            QVERIFY2(same.value(it.key()) == it.value() && docxParts.value(it.key()) == it.value(), qPrintable(it.key()));
+            QVERIFY2(!it.value().contains("ns/write/2026") && !it.value().contains("jwr:"), qPrintable(it.key()));
+        }
         // plain formats keep none, and say nothing of it
         QStringList rtfNotes;
         const QByteArray rtf = plain->toRtf(&err, &rtfNotes);

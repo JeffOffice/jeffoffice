@@ -3284,8 +3284,13 @@ private Q_SLOTS:
         QVERIFY(!page.view->showGuides());
         QCOMPARE(page.view->guideCount(), 1);
         QVERIFY(!page.view->snapTargetsForTest(0, {}).ys.contains(guide));
+        // (the page has no other target, and the guide is all that could pull the box: it lands exactly where the pointer put it)
+        QVERIFY(!page.view->snapTargetsForTest(0, {}).ys.contains(guide));
+        QVERIFY(page.view->snapTargetsForTest(0, {}).ys.isEmpty() && page.view->snapTargetsForTest(0, {}).xs.isEmpty());
+        const double topBefore = page.box(0).top();
         page.carry(0, 0, up);
-        QVERIFY(std::abs(page.box(0).top() - guide) > 0.5);
+        QVERIFY2(std::abs(page.box(0).top() - (topBefore + up / page.pixels())) < 0.01, qPrintable(QString::number(page.box(0).top())));
+        QVERIFY(std::abs(page.box(0).top() - guide) > 1.0);
         QVERIFY(!pullHorizontalGuide(page, 300));
         QCOMPARE(page.view->guideCount(), 1);
         sendMouse(*page.view, QEvent::MouseButtonPress, viewAt(*page.view, 0, 100, guide), Qt::LeftButton, Qt::NoModifier);
@@ -3297,11 +3302,123 @@ private Q_SLOTS:
         check->trigger();
         QVERIFY(page.view->showGuides());
         QVERIFY(page.view->snapTargetsForTest(0, {}).ys.contains(guide));
+        QVERIFY(page.view->snapTargetsForTest(0, {}).ys == QVector<double>{guide});
         QVERIFY(setPicturePlace(*page.win.w.document(), 0, 300, 200));
         page.view->refresh();
         page.carry(0, 0, up);
         QVERIFY(std::abs(page.box(0).top() - guide) < 0.01);
         QCOMPARE(trackPolicyOf(QStringLiteral("view.rulerGuides")), TrackPolicy::Neutral);
+    }
+
+    // Where the document is held (Read Mode, opened read only, protected to read only or to forms), the guides still show but none is pulled out, taken up, or removed, and the document is not marked changed.
+    void guidesStayAsTheyAreWhereTheDocumentIsHeld()
+    {
+        for (int state = 0; state < 4; ++state) {
+            SnapPage page({});
+            WriteDoc *doc = page.win.w.document();
+            QVERIFY(pullHorizontalGuide(page, 200));
+            const office::wml::RulerGuideSet kept = doc->rulerGuides();
+            QCOMPARE(kept.h.size(), 1);
+            // (a drag that is on when the document becomes held ends with nothing changed)
+            QVERIFY(page.view->beginGuideDrag(true, 0));
+            if (state == 0) page.win.w.setReadMode(true);
+            if (state == 1) page.win.w.setReadOnly(true);
+            if (state == 2) doc->setProtection(office::wml::makeDocumentProtection(QStringLiteral("readOnly"), QString()));
+            if (state == 3) doc->setProtection(office::wml::makeDocumentProtection(QStringLiteral("forms"), QString()));
+            QVERIFY2(page.view->readOnly(), qPrintable(QString::number(state)));
+            doc->setModified(false);
+            page.view->moveGuideDrag(QPoint(-5, -5));
+            page.view->endGuideDrag();
+            QVERIFY(!page.view->guideDragging());
+            QVERIFY2(!doc->isModified() && doc->rulerGuides() == kept, qPrintable(QString::number(state)));
+            // still shown, and not taken up, pulled, or removed by hand
+            QVERIFY(page.view->showGuides());
+            QVERIFY(page.view->snapTargetsForTest(0, {}).ys.contains(kept.h[0]));
+            QVERIFY(!page.view->beginGuideDrag(true, 0));
+            QVERIFY(!page.view->beginGuideDrag(false));
+            const QPoint on = viewAt(*page.view, 0, 300, kept.h[0]);
+            sendMouse(*page.view, QEvent::MouseButtonPress, on, Qt::LeftButton, Qt::NoModifier);
+            QVERIFY(!page.view->guideDragging());
+            sendMouse(*page.view, QEvent::MouseMove, on + QPoint(0, 30), Qt::LeftButton, Qt::NoModifier);
+            sendMouse(*page.view, QEvent::MouseButtonRelease, on + QPoint(0, 30), Qt::NoButton, Qt::NoModifier);
+            QAction *clear = page.win.w.act(QStringLiteral("view.clearRulerGuides"));
+            QVERIFY(clear && !clear->isEnabled() && !clear->toolTip().isEmpty());
+            clear->trigger();
+            QVERIFY2(!doc->isModified() && doc->rulerGuides() == kept && page.view->pageGuides() == kept, qPrintable(QString::number(state)));
+        }
+    }
+
+    // Another window of the document changes the guides while one is being dragged: the drag ends where it is, and the guide stays where the document has it.
+    void aDragEndsWhenAnotherWindowChangesTheGuides()
+    {
+        SnapPage page({});
+        WriteDoc *doc = page.win.w.document();
+        office::wml::RulerGuideSet two;
+        two.h << 100 << 200;
+        doc->setRulerGuides(two);
+        PageView second;
+        second.setDocument(doc);
+        QVERIFY(page.view->beginGuideDrag(true, 0));
+        page.view->moveGuideDrag(viewAt(*page.view, 0, 300, 150));
+        QVERIFY(page.view->guideDragging());
+        office::wml::RulerGuideSet others;   // (the other window took the first one away)
+        others.h << 200;
+        doc->setRulerGuides(others);
+        QVERIFY(!page.view->guideDragging());
+        page.view->endGuideDrag();
+        QCOMPARE(doc->rulerGuides(), others);
+        // a drag begun after the change works on the document's list
+        QVERIFY(page.view->beginGuideDrag(true, 0));
+        QVERIFY(page.view->guideDragging());
+        page.view->cancelGuideDrag();
+        // a view that has left the document is not told of its changes: a drag in the new one goes on
+        auto other = open(makeDocx("<w:p><w:r><w:t>x</w:t></w:r></w:p>"));
+        QVERIFY(other);
+        second.setDocument(other.get());
+        QVERIFY(second.beginGuideDrag(true));
+        doc->setRulerGuides(two);
+        QVERIFY(second.guideDragging());
+        second.setDocument(doc);
+    }
+
+    // Showing the guides is the window's choice and starts on for each document it opens; where they are not drawn (Draft, Web Layout) the command is off and says why.
+    void showingGuidesIsPerWindowAndOffWhereTheyAreNotDrawn()
+    {
+        SnapPage page({});
+        QAction *check = page.win.w.act(QStringLiteral("view.rulerGuides"));
+        check->trigger();
+        QVERIFY(!check->isChecked() && !page.view->showGuides());
+        page.win.w.setDocument(open(makeDocx("<w:p><w:r><w:t>next</w:t></w:r></w:p>", QByteArray())), QString());
+        QVERIFY(check->isChecked() && page.view->showGuides());
+        QVERIFY(check->isEnabled());
+        for (const char *view : {"view.draft", "view.webLayout"}) {
+            page.win.w.act(QString::fromLatin1(view))->trigger();
+            QVERIFY2(!check->isEnabled(), view);
+            QVERIFY2(check->toolTip().contains(QStringLiteral("Print Layout")), qPrintable(check->toolTip()));
+            page.win.w.act(QStringLiteral("view.printLayout"))->trigger();
+            QVERIFY2(check->isEnabled(), view);
+        }
+    }
+
+    // A guide that lies past a smaller page can still be taken away: Clear Ruler Guides removes every one, is not a step of Undo, and is off when there is none.
+    void clearRulerGuidesRemovesEveryGuideEvenOneBeyondThePage()
+    {
+        SnapPage page({});
+        WriteDoc *doc = page.win.w.document();
+        QAction *clear = page.win.w.act(QStringLiteral("view.clearRulerGuides"));
+        QVERIFY(clear && !clear->isEnabled());
+        office::wml::RulerGuideSet g;
+        g.h << 36 << office::wml::kFarthestRulerGuide;
+        g.v << office::wml::kFarthestRulerGuide;
+        doc->setRulerGuides(g);
+        QVERIFY(clear->isEnabled());
+        doc->setModified(false);
+        const quint64 steps = doc->nextStepSerial();
+        clear->trigger();
+        QVERIFY(doc->rulerGuides().isEmpty() && page.view->pageGuides().isEmpty());
+        QVERIFY(doc->isModified());
+        QCOMPARE(doc->nextStepSerial(), steps);
+        QVERIFY(!clear->isEnabled());
     }
 
     // No more than 100 guides: the next pull makes none.
