@@ -2113,9 +2113,9 @@ QVector<Paginator::Wrapped> Paginator::wrappersOf(const Run &run, int index, con
                     if (!moved) break;
                 }
                 if (blockedBy >= 0 && r.bottom() > body.bottom() + 0.01) {
-                    // (It cannot be below the earlier table on this page: it goes to the next page with its paragraph, if that is not the earlier table's own; else it stays on the page.)
+                    // (It cannot be below the earlier table on this page: it goes to the next page with its paragraph, if that is not the earlier table's own. Else it stays below the
+                    // earlier table and runs to the foot, as a table that is too tall for the page does; it is never put back onto the earlier one.)
                     if (moveBefore && a.paragraph >= 0 && a.paragraph != blockedBy && (*moveBefore < 0 || a.paragraph < *moveBefore)) *moveBefore = a.paragraph;
-                    else r.moveBottom(std::min(r.bottom(), body.bottom()));
                 }
                 if (setTables.size() < kMostWrapped) setTables.push_back({r, o.overlap, a.paragraph});
             }
