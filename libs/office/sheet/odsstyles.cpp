@@ -59,7 +59,12 @@ QString canonicalName(const QString &uri, const QString &local)
         {QStringLiteral("urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0"), QStringLiteral("loext")},
     };
     const auto it = known.constFind(uri);
-    return it == known.constEnd() ? local : it.value() + QLatin1Char(':') + local;
+    if (it != known.constEnd()) return it.value() + QLatin1Char(':') + local;
+    // The project's own chart names (jo:plot and the rest) are read only in the project's namespace: the same local name in another program's namespace keeps a prefix no reader looks for.
+    static const QSet<QString> own = {QStringLiteral("plot"), QStringLiteral("plot-position"), QStringLiteral("plot-settings"), QStringLiteral("drop-lines"), QStringLiteral("stock-gain-marker"),
+                                      QStringLiteral("stock-loss-marker"), QStringLiteral("stock-range-line"), QStringLiteral("up-down-gap")};
+    if (!uri.isEmpty() && uri != QLatin1String("urn:jeffoffice:odf-extension") && uri != QLatin1String("urn:jeffoffice:names:extension:1.0") && own.contains(local)) return QStringLiteral("foreign:") + local;
+    return local;
 }
 
 QString encodeStyleName(const QString &display)

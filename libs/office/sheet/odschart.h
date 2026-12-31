@@ -35,4 +35,7 @@ bool parseStyles(const QByteArray &content, const Limits &limits, ods::StyleStor
 // The chart as the bytes of `Object N/content.xml`, `widthEmu` and `heightEmu` its size. `notes` gets what the chart has that the document cannot say, or that was cut to the limits, in words.
 QByteArray chartToOdf(const jp::office::Chart &chart, qint64 widthEmu, qint64 heightEmu, QStringList *notes);
 
+// For tests: while on, a chart is written as if no two of its plots shared a kind (no plot index on any series, no plot settings): what a chart with one plot of each kind is written as.
+void setOneKindOnePlotForTest(bool on);
+
 } // namespace jp::office::sheet::odschart
