@@ -2,6 +2,7 @@
 #include "tst_write.h"
 #include "core/commentops.h"
 #include <QClipboard>
+#include <QScrollBar>
 #include <QGuiApplication>
 
 
@@ -3160,4 +3161,60 @@ void WriteTests::theTableCommandsOutsideTheTableTabsAreOffOrChangeOnlyTheHeaders
         ++proven;
     }
     QVERIFY(proven >= 8);
+}
+
+
+// A change of a header's table is undone from the text, with the header closed: the table is as it was, and the text's table was never touched.
+void WriteTests::undoAfterTheHeaderIsClosedGivesTheHeaderTableBack()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    h.caretIn(true);
+    QTRY_VERIFY(h.w.act("table.border.all")->isEnabled());
+    const QByteArray head = h.headerParts(), bodyBefore = h.bodyPart();
+    h.w.act("table.border.all")->trigger();
+    const QByteArray changed = h.headerParts();
+    QVERIFY(changed != head);
+    h.w.view()->leaveHeaderFooter();
+    QVERIFY(!h.w.view()->inHeaderFooter());
+    QVERIFY2(h.doc->undo(), "undo");
+    QCOMPARE(h.headerParts(), head);
+    QCOMPARE(h.bodyPart(), bodyBefore);
+    QCOMPARE(cellsOf(h.doc->headerFooterStory(0, false, WriteDoc::kDefaultSlot)), 4);
+    QVERIFY2(h.doc->redo(), "redo");
+    QCOMPARE(h.headerParts(), changed);
+    QVERIFY(h.doc->undo());
+    QCOMPARE(h.headerParts(), head);
+}
+
+
+// A table of a header that is made taller (a row height typed in the Table Layout tab) moves the first line of the text down the page: the caret at the start of the text is lower after.
+void WriteTests::aHeaderTableThatGrowsTallerPushesTheFirstLineOfTheTextDown()
+{
+    HeaderTableWindow h(kHfKinds[0]);   // (the first page's header: the text's table is on that page)
+    QVERIFY(h.story);
+    auto firstLineTop = [&] {
+        QTextCursor c(h.doc->story());
+        c.setPosition(h.doc->story()->toPlainText().indexOf(QLatin1String("a1")));
+        h.w.view()->setCursor(c);
+        h.w.view()->paginateAll();
+        QRect r;
+        return h.w.view()->caretRect(&r) ? double(r.top() + h.w.view()->verticalScrollBar()->value()) : -1.0;   // (in the view's own space, whatever it is scrolled to)
+    };
+    h.w.view()->leaveHeaderFooter();
+    const double before = firstLineTop();
+    QVERIFY(before >= 0);
+    QVERIFY(h.w.view()->enterHeaderFooter(kHfKinds[0].page, kHfKinds[0].footer));
+    h.caretIn(true);
+    auto *spin = h.w.findChild<MeasureSpin *>(QStringLiteral("tableRowHeightField"));
+    QVERIFY(spin);
+    const double room = h.doc->flow().section(0).margins.top();
+    spin->setPoints(room * 2);   // (each of the two rows: the table is taller than the room the page has above its text)
+    const QByteArray head = h.headerParts();
+    Q_EMIT spin->editingFinished();
+    QVERIFY2(h.headerParts().count("trHeight") > head.count("trHeight"), "the row height was not set");
+    h.w.view()->leaveHeaderFooter();
+    h.w.view()->refresh();
+    const double after = firstLineTop();
+    QVERIFY2(after > before + room, qPrintable(QStringLiteral("%1 before, %2 after").arg(before).arg(after)));
 }
