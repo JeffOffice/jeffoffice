@@ -158,7 +158,7 @@ private Q_SLOTS:
     // A conversation as one annotation the way this program writes it: the visible words, then the comments in the extension (id, parent, author, date, resolved, and the words).
     static QString oneAnnotationWithComments(const QString &visible, const QString &comments, const QString &attrs = QString())
     {
-        return notedCell(annotation(QStringLiteral("<dc:creator></dc:creator>") + visible + QStringLiteral("<jo:thread>") + comments + QStringLiteral("</jo:thread>"), attrs));
+        return notedCell(annotation(QStringLiteral("<dc:creator></dc:creator>") + visible + QStringLiteral("<jo:thread xmlns:jo=\"urn:jeffoffice:odf-extension\">") + comments + QStringLiteral("</jo:thread>"), attrs));
     }
     static QString visibleOf(const QStringList &lines)
     {
