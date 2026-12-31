@@ -539,6 +539,32 @@ QString equationLine(const QByteArray &markup)
     return equationText(t, n, 4000).text;
 }
 
+QByteArray equationSingle(const QByteArray &markup, qint64 mostBytes)
+{
+    if (markup.isEmpty() || markup.size() > mostBytes) return {};
+    XmlTree t;
+    if (!t.parse("<x>" + markup + "</x>", nullptr)) return {};
+    const int math = t.namespaceId("http://schemas.openxmlformats.org/officeDocument/2006/math");
+    if (math < 0) return {};
+    int one = -1, count = 0;
+    for (int c = t.firstChild(t.root()); c >= 0; c = t.next(c)) ++count, one = c;
+    if (count != 1 || t.ns(one) != math || !t.textAfter(t.root(), -1).trimmed().isEmpty() || !t.textAfter(t.root(), one).trimmed().isEmpty()) return {};
+    if (t.localName(one) == "oMathPara") {
+        int inner = -1, equations = 0;
+        for (int c = t.firstChild(one); c >= 0; c = t.next(c)) {
+            if (t.localName(c) == "oMathParaPr" && t.ns(c) == math) continue;
+            ++equations;
+            inner = c;
+        }
+        if (equations != 1 || t.ns(inner) != math) return {};
+        one = inner;
+    }
+    if (t.localName(one) != "oMath" || t.ns(one) != math) return {};
+    const QByteArray out = t.raw(one);
+    if (out.isEmpty() || out.size() > mostBytes || equationLine(out).isEmpty()) return {};
+    return out;
+}
+
 const QVector<EquationDesign> &equationGallery()
 {
     static const QVector<EquationDesign> designs = {

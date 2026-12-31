@@ -16,6 +16,9 @@ constexpr int kMostEquationDepth = 24;
 QByteArray equationMarkup(const QString &linear, bool *ok = nullptr);
 // The line the pages show for the markup (what reading a file with the same equation gives).
 QString equationLine(const QByteArray &markup);
+// The one equation `markup` holds, re-made from the validated element alone: an m:oMath (or an m:oMathPara holding exactly one, which is unwrapped), declared in the math namespace, with
+// nothing before or after it, no larger than `mostBytes`, and with something in it. Empty for markup that is none of these (trailing XML, a second equation, text, a DOCTYPE).
+QByteArray equationSingle(const QByteArray &markup, qint64 mostBytes = 64 * 1024);
 // The name of a symbol written \\name as the character it stands for, or an empty string for a name that is none.
 QString equationSymbol(const QString &name);
 

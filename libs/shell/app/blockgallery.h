@@ -64,6 +64,9 @@ JO_COMMON_EXPORT bool saveBlock(QWidget *parent, const BlockInfo &info, const QB
 // The galleries it lists are the blocks and the text shortcuts, and `more`: the galleries of one's own that the app uses (an app lists only the galleries it uses).
 JO_COMMON_EXPORT void manageBlocksBox(QWidget *parent, const QString &format, const BlockPreview &preview, const QStringList &more = QStringList());
 
+// The width a block's name is shown in, in a gallery (a longer name is cut short with an ellipsis): the menus that list a person's own items under a gallery use it too.
+JO_COMMON_EXPORT int blockGalleryNameWidth();
+
 // The names of the galleries, as the person reads them.
 JO_COMMON_EXPORT QString blockGalleryName(const QString &gallery);
 
