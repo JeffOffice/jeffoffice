@@ -74,6 +74,7 @@ struct RibbonParts;
 class SizeCombo;
 class StylesPane;
 class AppliedFormatPane;
+class WriteFormatPane;
 class NavigationPane;
 class WriteOutlineView;
 class WriteFileScreen;
@@ -653,6 +654,9 @@ private:
     void compressPicturesDialog();
     void shapeRibbonParts(RibbonParts &parts);
     void refreshShapeUi();
+    // Format Shape and Format Picture: the pane for the look of the selected object, and the command that opens it.
+    void showFormatPane(bool show);
+    void refreshFormatPane();
     void refreshShapeEffectsMenus();
     void editShapeText();
     void turnSelectedShape(double degrees, bool relative);
@@ -884,6 +888,8 @@ private:
     AppliedFormatPane *m_inspector = nullptr;
     bool m_menuOpen = false;   // the right-click menu is up
     QDockWidget *m_inspectorDock = nullptr;
+    WriteFormatPane *m_formatPane = nullptr;   // the Format pane of the selected picture, shape, or text box (made when it is first opened)
+    QDockWidget *m_formatDock = nullptr;
     void refreshStyleInspector();
     void refreshStyleGallery();   // picks out, in the Styles gallery, the style of the text at the caret
     PainterMode m_painter = PainterMode::Off;

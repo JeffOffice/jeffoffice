@@ -260,6 +260,8 @@ public:
     // The fills of the objects now. None: nothing is selected, and the editor is turned off.
     void setFills(const QVector<Fill> &fills);
     QVector<Fill> fills() const { return m_fills; }
+    // Only what the host's own files keep: no fill and a solid fill (the gradient, picture or texture, and pattern choices are left off, and a fill of those kinds shows no choice). Set before it is shown.
+    void setBasicOnly(bool on);
 
 Q_SIGNALS:
     void changed(const FillChange &change);
@@ -286,6 +288,7 @@ private:
     ColorScheme m_scheme;
     ImageLookup m_images;
     bool m_loading = false;
+    bool m_basic = false;
 };
 
 using StrokeChange = std::function<void(Stroke &)>;
@@ -300,6 +303,8 @@ public:
     // A line with no ends (a shape's outline) has no arrows to choose.
     void setArrowsShown(bool shown);
     QVector<Stroke> strokes() const { return m_strokes; }
+    // Only what the host's own files keep: no gradient line, and an arrowhead is there or not (its kind and size are left to the file). Set before it is shown.
+    void setBasicOnly(bool on);
 
 Q_SIGNALS:
     void changed(const StrokeChange &change);
@@ -312,6 +317,8 @@ private:
     QButtonGroup *m_group;
     QFormLayout *m_form;
     QWidget *m_details, *m_arrows;
+    QFormLayout *m_arrowForm = nullptr;
+    bool m_basic = false;
     GradientEditor *m_gradient;
     ColorButton *m_color;
     NumberField *m_transparency, *m_width;
