@@ -300,7 +300,8 @@ struct TableProps {
     bool wrapAround = false;            // the table is set at a place with the text going round it (w:tblpPr)
     // Where a table that wraps goes (what the table keeps of its file's w:tblpPr and w:tblOverlap); a table that does not wrap has the usual place, which turning wrapping on gives it.
     flow::TableData::Place place = defaultTablePlace();
-    bool canFloat = true;               // false for a table the layout does not set at a place (tableFloatsAt)
+    bool canFloat = true;               // false for a table the layout does not set at a place (tableFloatsAt), or one its paragraphs' frame settings place
+    bool placedByFrames = false;        // the place is the paragraphs' frame settings, not the table's own (w:tblpPr): it shows as around, and is not changed here
     bool operator==(const TableProps &o) const;
 };
 TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c);
