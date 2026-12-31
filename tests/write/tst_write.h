@@ -1614,6 +1614,10 @@ private Q_SLOTS:
     void aParagraphStylesFrameIsItsParagraphsFrameWithTheirOwnOverIt();
     void aFramesTextIsNotPutOutOfItsBoxByAnotherFrameAtThePlace();
     void aFramesPropertiesAreRead();
+    void aFramesSettingsAreTypedAndWrittenBackAsTheyWere();
+    void aFramesHostileSettingsAreBoundedAndTheFirstElementWins();
+    void aFramesLayoutObjectIsAsTheOldReadingMadeIt();
+    void settingAFrameIsOneStepAndTrackedAndMergesAndSplitsFrames();
     static QStringList kindsOf(WriteDoc &doc);
     static QByteArray aFramePr();
     static QTextBlock blockNumber(WriteDoc &doc, int n);

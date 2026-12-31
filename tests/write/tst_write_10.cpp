@@ -1,4 +1,5 @@
 #include "tst_write.h"
+#include "core/frameops.h"
 
 
 // A group of drawn objects that is not set at a place is in the line, as tall and as wide as it says: an empty object holds its room, and the shapes of a picture type that
@@ -2136,7 +2137,7 @@ void WriteTests::copyFindAndSpellingLeaveTheEndnotesOfASectionAlone()
     // Select All and typing: the text is replaced by what is typed, a paragraph to each stretch of text, and the notes and the saved part of them are as they were.
     QTextCursor everything(story);
     everything.select(QTextCursor::Document);
-    write::insertText(doc, everything, QStringLiteral("Z"));
+    jp::write::insertText(doc, everything, QStringLiteral("Z"));
     QVERIFY(story->findBlockByNumber(0).text().startsWith(QLatin1Char('Z')));
     // (The references went with the text they were in, and so did their notes; an undo brings both back.)
     QCOMPARE(tailOf(doc), 0);
@@ -2316,4 +2317,336 @@ void WriteTests::aMiddleSectionKeepsItsVerticalAlignmentAndACenteredTableMovesWi
     const double textShift = boxTop(*a) - boxTop(*t), tableShift = a->tables[0]->rect().top() - t->tables[0]->rect().top();
     QVERIFY2(textShift > 50, qPrintable(QString::number(textShift)));
     QVERIFY2(std::abs(textShift - tableShift) < 0.5, qPrintable(QString::number(textShift) + " vs " + QString::number(tableShift)));
+}
+
+
+// ---- the settings of a frame
+
+namespace {
+
+using jp::office::wml::FrameProps;
+
+// The frames the file's paragraphs come to, as the reading before frames had typed settings made them (a copy of that reading: the attributes by name as written, the last of a repeated
+// one winning, and the object made from the attribute texts), to hold the typed reading to it.
+QHash<QString, QString> oldAttributesOf(const QByteArray &element)
+{
+    static const QRegularExpression attribute(QStringLiteral("\\s(?!xmlns)(?:[\\w.-]+:)?([\\w.-]+)\\s*=\\s*\"([^\"]*)\""));
+    QHash<QString, QString> out;
+    const QString head = QString::fromUtf8(element.left(3000));
+    const int close = head.indexOf(QLatin1Char('>'));
+    auto it = attribute.globalMatch(head.left(close < 0 ? head.size() : close));
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        out.insert(m.captured(1), m.captured(2));
+    }
+    return out;
+}
+
+flow::FloatingObject oldObjectOf(const QHash<QString, QString> &at)
+{
+    using FO = flow::FloatingObject;
+    auto points = [&](const char *name) { return std::clamp(std::isfinite(at.value(QString::fromLatin1(name)).toDouble()) ? at.value(QString::fromLatin1(name)).toDouble() / 20.0 : 0.0, -10000.0, 10000.0); };
+    FO o;
+    o.frameWidth = std::max(0.0, points("w"));
+    const QString rule = at.value(QStringLiteral("hRule"));
+    o.frameHeight = rule == QLatin1String("auto") ? 0.0 : std::max(0.0, points("h"));
+    o.frameExactHeight = rule == QLatin1String("exact");
+    const QString hAnchor = at.value(QStringLiteral("hAnchor")), vAnchor = at.value(QStringLiteral("vAnchor"));
+    o.hRel = hAnchor == QLatin1String("margin") ? FO::Rel::Margin : hAnchor == QLatin1String("page") ? FO::Rel::Page : FO::Rel::Column;
+    o.vRel = vAnchor == QLatin1String("margin") ? FO::Rel::Margin : vAnchor == QLatin1String("page") ? FO::Rel::Page : FO::Rel::Paragraph;
+    o.dx = points("x");
+    o.dy = points("y");
+    const QString xAlign = at.value(QStringLiteral("xAlign")), yAlign = at.value(QStringLiteral("yAlign"));
+    o.hAlign = xAlign == QLatin1String("center") ? FO::Align::Center : xAlign == QLatin1String("right") ? FO::Align::End : xAlign == QLatin1String("left") ? FO::Align::Start
+               : xAlign == QLatin1String("outside") ? FO::Align::Outside : xAlign == QLatin1String("inside") ? FO::Align::Inside : FO::Align::None;
+    o.vAlign = yAlign == QLatin1String("center") ? FO::Align::Center : yAlign == QLatin1String("bottom") || yAlign == QLatin1String("outside") ? FO::Align::End
+               : yAlign == QLatin1String("top") || yAlign == QLatin1String("inside") ? FO::Align::Start : FO::Align::None;
+    const double hSpace = std::max(0.0, points("hSpace")), vSpace = std::max(0.0, points("vSpace"));
+    o.gap = QMarginsF(hSpace, vSpace, hSpace, vSpace);
+    const QString wrap = at.value(QStringLiteral("wrap"));
+    o.wrap = wrap == QLatin1String("none") ? FO::Wrap::None : wrap == QLatin1String("notBeside") ? FO::Wrap::TopBottom : FO::Wrap::Square;
+    if (!at.value(QStringLiteral("dropCap")).isEmpty() && at.value(QStringLiteral("dropCap")) != QLatin1String("none")) {
+        o.hRel = FO::Rel::Column;
+        o.vRel = FO::Rel::Paragraph;
+        o.dx = o.dy = 0;
+        o.hAlign = FO::Align::Start;
+        o.vAlign = FO::Align::None;
+        o.wrap = FO::Wrap::Square;
+        o.frameShrinks = true;
+    }
+    return o;
+}
+
+QByteArray oldKeyOf(const QHash<QString, QString> &at)
+{
+    QStringList names = at.keys();
+    names.sort();
+    QByteArray key;
+    for (const QString &n : names) key += n.toUtf8() + '=' + at.value(n).toUtf8() + ';';
+    return key.isEmpty() ? QByteArray("frame") : key;
+}
+
+// Elements of every kind: each attribute alone, all together, odd values, unknown attributes, repeated attributes, other quotes, and a start tag that is closed apart.
+QVector<QByteArray> frameElements()
+{
+    QVector<QByteArray> out;
+    const char *const each[] = {"w:w=\"2400\"", "w:h=\"1000\"", "w:hRule=\"exact\"", "w:hRule=\"atLeast\"", "w:hRule=\"auto\"", "w:hSpace=\"180\"", "w:vSpace=\"60\"", "w:wrap=\"around\"", "w:wrap=\"notBeside\"",
+                                "w:wrap=\"none\"", "w:wrap=\"tight\"", "w:wrap=\"through\"", "w:wrap=\"auto\"", "w:hAnchor=\"margin\"", "w:hAnchor=\"page\"", "w:hAnchor=\"text\"", "w:vAnchor=\"margin\"",
+                                "w:vAnchor=\"page\"", "w:vAnchor=\"text\"", "w:x=\"-120\"", "w:y=\"900\"", "w:xAlign=\"left\"", "w:xAlign=\"center\"", "w:xAlign=\"right\"", "w:xAlign=\"inside\"", "w:xAlign=\"outside\"",
+                                "w:yAlign=\"inline\"", "w:yAlign=\"top\"", "w:yAlign=\"center\"", "w:yAlign=\"bottom\"", "w:yAlign=\"inside\"", "w:yAlign=\"outside\"", "w:dropCap=\"drop\" w:lines=\"3\"",
+                                "w:dropCap=\"margin\" w:lines=\"2\"", "w:dropCap=\"none\"", "w:anchorLock=\"1\"", "w:anchorLock=\"0\"", "w:anchorLock=\"true\"", "w:anchorLock=\"off\"",
+                                // odd values
+                                "w:w=\"abc\"", "w:w=\"\"", "w:w=\"1e3\"", "w:w=\"12.5\"", "w:h=\"-40\"", "w:hAnchor=\"bogus\"", "w:wrap=\"Around\"", "w:dropCap=\"\"", "w:dropCap=\"sideways\"", "w:lines=\"x\"", "w:lines=\"99\"",
+                                "w:anchorLock=\"maybe\"", "w:w=\"99999999999999999999\"", "w:x=\"-99999999999\"", "w:y=\"nan\"", "w:hSpace=\"inf\"", "w:w='700'",
+                                // unknown and repeated
+                                "w:foo=\"bar\" w:w=\"100\"", "w:w=\"100\" w:extra=\"7\"", "xmlns:q=\"urn:q\" q:w=\"5\"", "w:w=\"100\" w:w=\"200\"", "w:x=\"5\" w:y=\"6\" w:x=\"7\"", "w:wrap=\"around\"  w:w=\"9\""};
+    for (const char *a : each) out << QByteArray("<w:framePr ") + a + "/>";
+    out << "<w:framePr w:w=\"2400\" w:h=\"1000\" w:hRule=\"atLeast\" w:hSpace=\"180\" w:vSpace=\"60\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"margin\" w:xAlign=\"right\" w:y=\"200\" w:anchorLock=\"1\"/>";
+    out << "<w:framePr w:dropCap=\"drop\" w:lines=\"3\" w:w=\"900\" w:h=\"700\" w:vSpace=\"1\" w:hSpace=\"2\" w:wrap=\"around\" w:hAnchor=\"page\" w:vAnchor=\"margin\" w:x=\"4\" w:yAlign=\"bottom\" w:hRule=\"exact\"/>";
+    out << "<w:framePr/>" << "<w:framePr w:w=\"5\"></w:framePr>" << "<w:framePr  w:w = \"5\"  w:h=\"6\" />";
+    return out;
+}
+
+} // namespace
+
+
+// Every attribute of a frame is a typed setting of the paragraph, and a frame that nobody changed is written back byte for byte: each attribute alone, all together, odd values, unknown
+// attributes, repeated ones, and other quotes, as the paragraph's properties and as the element.
+void WriteTests::aFramesSettingsAreTypedAndWrittenBackAsTheyWere()
+{
+    // The values, as the format names them.
+    FrameProps f = FrameProps::read("<w:framePr w:dropCap=\"drop\" w:lines=\"3\" w:w=\"2400\" w:h=\"1000\" w:vSpace=\"60\" w:hSpace=\"180\" w:wrap=\"notBeside\" w:hAnchor=\"margin\" w:vAnchor=\"page\" w:x=\"-120\" w:xAlign=\"outside\" "
+                                    "w:y=\"900\" w:yAlign=\"bottom\" w:hRule=\"exact\" w:anchorLock=\"1\"/>");
+    QCOMPARE(f.w, std::optional<double>(2400));
+    QCOMPARE(f.h, std::optional<double>(1000));
+    QCOMPARE(f.x, std::optional<double>(-120));
+    QCOMPARE(f.y, std::optional<double>(900));
+    QCOMPARE(f.hSpace, std::optional<double>(180));
+    QCOMPARE(f.vSpace, std::optional<double>(60));
+    QCOMPARE(f.lines, std::optional<int>(3));
+    QVERIFY(f.hRule == FrameProps::Rule::Exact && f.hAnchor == FrameProps::Anchor::Margin && f.vAnchor == FrameProps::Anchor::Page && f.xAlign == FrameProps::XAlign::Outside);
+    QVERIFY(f.yAlign == FrameProps::YAlign::Bottom && f.wrap == FrameProps::Wrap::NotBeside && f.dropCap == FrameProps::DropCap::Drop && f.anchorLock == std::optional<bool>(true) && f.isDropCap());
+    QVERIFY(!FrameProps::read("<w:pStyle w:val=\"x\"/>").isDropCap() && FrameProps::read("<w:pStyle w:w=\"1\"/>").raw.isEmpty());
+
+    for (const QByteArray &el : frameElements()) {
+        // As the element: nothing changed, the bytes as they were; a change of one setting changes that attribute and no other.
+        const FrameProps p = FrameProps::read(el);
+        QCOMPARE(p.xml(), el);
+        // As the paragraph's properties in a file, through the program's own save.
+        auto doc = open(makeDocx(plainP("a") + framedP("framed", el) + plainP("b"), kStyles));
+        QVERIFY2(doc, el.constData());
+        const QByteArray out = documentXml(doc->toDocx());
+        QVERIFY2(out.contains("<w:pPr>" + el + "</w:pPr>"), (el + "\n" + out.left(1200)).constData());
+        QCOMPARE(jp::write::ownFrameOf(doc->story()->findBlockByNumber(1)).xml(), el);
+    }
+    // A change of one setting changes that attribute and keeps the rest as they were (the unknown ones, their order, their quotes).
+    FrameProps g = FrameProps::read("<w:framePr w:foo=\"bar\" w:w='700' w:h=\"10\" w:extra=\"7\" w:wrap=\"around\"/>");
+    g.w = 800;
+    QCOMPARE(g.xml(), QByteArray("<w:framePr w:foo=\"bar\" w:w=\"800\" w:h=\"10\" w:extra=\"7\" w:wrap=\"around\"/>"));
+    g.h.reset();
+    g.hAnchor = FrameProps::Anchor::Page;
+    g.wrap = FrameProps::Wrap::Unset;
+    QCOMPARE(g.xml(), QByteArray("<w:framePr w:foo=\"bar\" w:w=\"800\" w:extra=\"7\" w:hAnchor=\"page\"/>"));
+    // A value this program has no name for stays where it was not changed, and goes where it was.
+    FrameProps h = FrameProps::read("<w:framePr w:hAnchor=\"bogus\" w:w=\"5\"/>");
+    QVERIFY(h.hAnchor == FrameProps::Anchor::Other);
+    h.w = 6;
+    QCOMPARE(h.xml(), QByteArray("<w:framePr w:hAnchor=\"bogus\" w:w=\"6\"/>"));
+    h.hAnchor = FrameProps::Anchor::Margin;
+    QCOMPARE(h.xml(), QByteArray("<w:framePr w:hAnchor=\"margin\" w:w=\"6\"/>"));
+    // A repeated attribute: the last is the one read, and the one changed.
+    FrameProps r = FrameProps::read("<w:framePr w:w=\"100\" w:w=\"200\"/>");
+    QCOMPARE(r.w, std::optional<double>(200));
+    r.w = 300;
+    QCOMPARE(r.xml(), QByteArray("<w:framePr w:w=\"100\" w:w=\"300\"/>"));
+    // A new frame has its attributes in the order the format lists them.
+    FrameProps n;
+    n.anchorLock = true;
+    n.w = 1440;
+    n.wrap = FrameProps::Wrap::Around;
+    n.xAlign = FrameProps::XAlign::Center;
+    QCOMPARE(n.xml(), QByteArray("<w:framePr w:w=\"1440\" w:wrap=\"around\" w:xAlign=\"center\" w:anchorLock=\"1\"/>"));
+}
+
+
+// Hostile settings are read within the limits the layout has for sizes and offsets, and nothing is lost: a size past ten thousand points, a number that is none, a repeated attribute (the last
+// wins, as it did), and a frame element repeated in one paragraph (the first wins, as it did).
+void WriteTests::aFramesHostileSettingsAreBoundedAndTheFirstElementWins()
+{
+    FrameProps f = FrameProps::read("<w:framePr w:w=\"99999999999999999999\" w:x=\"-99999999999\" w:y=\"nan\" w:hSpace=\"inf\" w:h=\"abc\" w:lines=\"99\"/>");
+    QCOMPARE(f.w, std::optional<double>(jp::office::wml::kMostFrameTwips));
+    QCOMPARE(f.x, std::optional<double>(-jp::office::wml::kMostFrameTwips));
+    QVERIFY(!f.y && !f.hSpace && !f.h);
+    QCOMPARE(f.lines, std::optional<int>(jp::office::wml::kMostFrameDropLines));
+    const flow::FloatingObject o = jp::write::frameObjectOf(f);
+    QCOMPARE(o.frameWidth, 10000.0);
+    QCOMPARE(o.dx, -10000.0);
+    QCOMPARE(o.dy, 0.0);
+    // A start tag that is more than is looked at is not edited in place: the element is made from the settings.
+    QByteArray big = "<w:framePr w:w=\"5\"";
+    while (big.size() < 4000) big += " w:z=\"1234567890\"";
+    big += "/>";
+    FrameProps b = FrameProps::read(big);
+    QCOMPARE(b.xml(), big);
+    b.w = 7;
+    QVERIFY(b.xml().size() < 200 && b.xml().contains("w:w=\"7\""));
+    // Two frame elements in one paragraph: the first is the frame (and the second is kept as it was).
+    const QByteArray first = "<w:framePr w:w=\"1000\" w:hAnchor=\"page\"/>", second = "<w:framePr w:w=\"2000\" w:hAnchor=\"margin\"/>";
+    auto doc = open(makeDocx(plainP("a") + framedP("two", first + second) + plainP("b"), kStyles));
+    QVERIFY(doc);
+    QCOMPARE(int(doc->flow().frames.size()), 1);
+    const flow::FloatingObject &fo = doc->flow().objects[doc->flow().frames[0] - 1];
+    QCOMPARE(fo.frameWidth, 50.0);
+    QVERIFY(fo.hRel == flow::FloatingObject::Rel::Page);
+    QVERIFY(documentXml(doc->toDocx()).contains("<w:pPr>" + first + second + "</w:pPr>"));
+    // Setting the frame of that paragraph changes the first only.
+    QTextCursor c(doc->story()->findBlockByNumber(1));
+    FrameProps changed = jp::write::ownFrameOf(c.block());
+    changed.w = 3000;
+    QVERIFY(jp::write::setFrame(*doc, c, changed));
+    QVERIFY(documentXml(doc->toDocx()).contains("<w:pPr><w:framePr w:w=\"3000\" w:hAnchor=\"page\"/>" + second + "</w:pPr>"));
+    // A frame element in the paragraph of a table is no frame, and nothing is set there.
+    auto cellDoc = open(makeDocx(plainP("Before") + tableX(rowX(cellX(framedP("in a cell", first))), 1) + plainP("After"), kStyles));
+    QVERIFY(cellDoc);
+    QTextCursor cc(cellDoc->story());
+    cc.select(QTextCursor::Document);
+    const QByteArray before = documentXml(cellDoc->toDocx());
+    QVERIFY(jp::write::setFrame(*cellDoc, cc, FrameProps::read(second)));   // (the plain paragraphs before and after take it)
+    const QByteArray after = documentXml(cellDoc->toDocx());
+    QVERIFY(after.contains("<w:pPr>" + first + "</w:pPr>") && !after.contains("<w:pPr>" + second + "</w:pPr><w:r><w:t xml:space=\"preserve\">in a cell"));
+    QVERIFY(after != before);
+}
+
+
+// The object the layout makes of a frame is the one the reading before the settings were typed made, whatever the file says: for every kind of element above, alone and put together with
+// the others in paragraphs next to one another (the paragraphs of one frame are those whose settings come to the same). The pages are laid out from these and the paragraphs' frame keys.
+void WriteTests::aFramesLayoutObjectIsAsTheOldReadingMadeIt()
+{
+    const QVector<QByteArray> elements = frameElements();
+    QByteArray body = plainP("start");
+    QVector<QByteArray> second;
+    QRandomGenerator rng(7);
+    // (Each element, then the next paragraph is the same element or another: the frames next to one another that are the same are one.)
+    for (int i = 0; i < elements.size(); ++i) {
+        const QByteArray other = rng.bounded(3) == 0 ? elements[rng.bounded(int(elements.size()))] : elements[i];
+        second << other;
+        body += framedP("a", elements[i]) + framedP("b", other) + plainP("between");
+    }
+    auto doc = open(makeDocx(body, kStyles));
+    QVERIFY(doc);
+    int expectedFrames = 0;
+    for (int i = 0; i < elements.size(); ++i) expectedFrames += oldKeyOf(oldAttributesOf(elements[i])) == oldKeyOf(oldAttributesOf(second[i])) ? 1 : 2;
+    QCOMPARE(int(doc->flow().frames.size()), expectedFrames);
+    int frame = 0;
+    for (int i = 0; i < elements.size(); ++i) {
+        const QHash<QString, QString> one = oldAttributesOf(elements[i]), two = oldAttributesOf(second[i]);
+        const int k = doc->story()->findBlockByNumber(1 + 3 * i).blockFormat().intProperty(flow::fp::Frame), k2 = doc->story()->findBlockByNumber(2 + 3 * i).blockFormat().intProperty(flow::fp::Frame);
+        QVERIFY2(k > 0 && k2 > 0 && (k == k2) == (oldKeyOf(one) == oldKeyOf(two)), elements[i].constData());
+        for (int part = 0; part < 2; ++part) {
+            const int key = part == 0 ? k : k2;
+            if (part == 1 && k == k2) continue;
+            ++frame;
+            const flow::FloatingObject &got = doc->flow().objects[doc->flow().frames[key - 1] - 1];
+            const flow::FloatingObject want = oldObjectOf(part == 0 ? one : two);
+            const QByteArray what = (part == 0 ? elements[i] : second[i]);
+            QVERIFY2(got.frameWidth == want.frameWidth && got.frameHeight == want.frameHeight && got.frameExactHeight == want.frameExactHeight && got.frameShrinks == want.frameShrinks, what.constData());
+            QVERIFY2(got.hRel == want.hRel && got.vRel == want.vRel && got.dx == want.dx && got.dy == want.dy && got.hAlign == want.hAlign && got.vAlign == want.vAlign, what.constData());
+            QVERIFY2(got.gap == want.gap && got.wrap == want.wrap, what.constData());
+        }
+    }
+    QCOMPARE(frame, expectedFrames);
+}
+
+
+// Setting the frame of paragraphs is one step of Undo, a change of the paragraphs' properties when Track Changes is on, and the paragraphs next to one another with the same settings are
+// one frame: setting a paragraph's frame to its neighbor's joins them, and changing one paragraph of a frame splits it.
+void WriteTests::settingAFrameIsOneStepAndTrackedAndMergesAndSplitsFrames()
+{
+    using P = FrameProps;
+    const QByteArray original = plainP("one") + plainP("two") + plainP("three") + plainP("four");
+    auto keyOf = [](QTextDocument *story, int n) { return story->findBlockByNumber(n).blockFormat().intProperty(flow::fp::Frame); };
+    auto selection = [](QTextDocument *story, int from, int to) {
+        QTextCursor c(story);
+        c.setPosition(story->findBlockByNumber(from).position());
+        c.setPosition(story->findBlockByNumber(to).position() + 1, QTextCursor::KeepAnchor);
+        return c;
+    };
+    P want;
+    want.w = 2000;
+    want.wrap = P::Wrap::Around;
+    want.hAnchor = P::Anchor::Margin;
+    want.vAnchor = P::Anchor::Text;
+    want.xAlign = P::XAlign::Right;
+    const QByteArray element = want.xml();
+    for (const bool tracking : {false, true}) {
+        auto doc = open(makeDocx(original, kStyles));
+        QVERIFY(doc);
+        const QByteArray before = documentXml(doc->toDocx());
+        doc->setTrackChanges(tracking);
+        QTextCursor c = selection(doc->story(), 1, 2);
+        QVERIFY(jp::write::setFrame(*doc, c, want));
+        // Two paragraphs, one frame, the object as set.
+        QCOMPARE(int(doc->flow().frames.size()), 1);
+        QVERIFY(keyOf(doc->story(), 0) == 0 && keyOf(doc->story(), 1) == 1 && keyOf(doc->story(), 2) == 1 && keyOf(doc->story(), 3) == 0);
+        QVERIFY(doc->story()->findBlockByNumber(1).blockFormat().boolProperty(tp::OutOfLayout));
+        const flow::FloatingObject &o = doc->flow().objects[doc->flow().frames[0] - 1];
+        QCOMPARE(o.frameWidth, 100.0);
+        QVERIFY(o.hAlign == flow::FloatingObject::Align::End && o.hRel == flow::FloatingObject::Rel::Margin);
+        const QByteArray out = documentXml(doc->toDocx());
+        QCOMPARE(int(out.count(element)), 2);
+        QCOMPARE(int(out.count("<w:pPrChange")), tracking ? 2 : 0);
+        // The same settings again change nothing.
+        QVERIFY(!jp::write::setFrame(*doc, c, want));
+        // One step of Undo takes it all back.
+        doc->undo();
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        QVERIFY(keyOf(doc->story(), 1) == 0 && keyOf(doc->story(), 2) == 0);
+        doc->redo();
+        QCOMPARE(documentXml(doc->toDocx()), out);
+        QVERIFY(keyOf(doc->story(), 1) == 1 && keyOf(doc->story(), 2) == 1);
+    }
+    // Splits and joins (not tracked).
+    auto doc = open(makeDocx(original, kStyles));
+    QVERIFY(doc);
+    QTextCursor all = selection(doc->story(), 0, 3);
+    QVERIFY(jp::write::setFrame(*doc, all, want));
+    QCOMPARE(int(doc->flow().frames.size()), 1);
+    QVERIFY(keyOf(doc->story(), 0) == 1 && keyOf(doc->story(), 3) == 1);
+    // A change to one paragraph in the middle splits the frame: three, and its neighbors are not part of it.
+    P wider = want;
+    wider.w = 3000;
+    QTextCursor middle = selection(doc->story(), 1, 1);
+    QVERIFY(jp::write::setFrame(*doc, middle, wider));
+    QVERIFY(keyOf(doc->story(), 1) > 0 && keyOf(doc->story(), 1) != keyOf(doc->story(), 0) && keyOf(doc->story(), 1) != keyOf(doc->story(), 2));
+    QVERIFY(keyOf(doc->story(), 2) == keyOf(doc->story(), 3) && keyOf(doc->story(), 0) > 0);
+    QCOMPARE(doc->flow().objects[doc->flow().frames[keyOf(doc->story(), 1) - 1] - 1].frameWidth, 150.0);
+    // The middle one set the same as its neighbors joins them again.
+    QVERIFY(jp::write::setFrame(*doc, middle, want));
+    QVERIFY(keyOf(doc->story(), 0) == keyOf(doc->story(), 1) && keyOf(doc->story(), 1) == keyOf(doc->story(), 2) && keyOf(doc->story(), 2) == keyOf(doc->story(), 3));
+    // The frame is the paragraphs' own settings, each in its own properties, kept as they were beside the others.
+    const QByteArray x = documentXml(doc->toDocx());
+    QCOMPARE(int(x.count(element)), 4);
+    // Taking the frame away: from one paragraph of the four (two frames are left, and the one taken out is in none), then from the rest.
+    QTextCursor third = selection(doc->story(), 2, 2);
+    QVERIFY(jp::write::removeFrame(*doc, third));
+    QVERIFY(keyOf(doc->story(), 2) == 0 && keyOf(doc->story(), 1) > 0 && keyOf(doc->story(), 3) > 0 && keyOf(doc->story(), 3) != keyOf(doc->story(), 1));
+    QVERIFY(!jp::write::removeFrame(*doc, third));
+    QCOMPARE(int(documentXml(doc->toDocx()).count(element)), 3);
+    QTextCursor everything = selection(doc->story(), 0, 3);
+    QVERIFY(jp::write::removeFrame(*doc, everything));
+    QVERIFY(!documentXml(doc->toDocx()).contains("w:framePr"));
+    for (int i = 0; i < 4; ++i) QCOMPARE(keyOf(doc->story(), i), 0);
+    // A frame a paragraph's style gives is not taken away with the paragraph's own: the paragraph stays in it.
+    const QByteArray styles = kStyles + "<w:style w:type=\"paragraph\" w:styleId=\"Boxed\"><w:name w:val=\"Boxed\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:framePr w:w=\"3000\" w:wrap=\"around\"/></w:pPr></w:style>";
+    auto styled = open(makeDocx("<w:p><w:pPr><w:pStyle w:val=\"Boxed\"/></w:pPr><w:r><w:t>x</w:t></w:r></w:p>" + plainP("y"), styles));
+    QVERIFY(styled);
+    QCOMPARE(keyOf(styled->story(), 0), 1);
+    QTextCursor sc = selection(styled->story(), 0, 0);
+    QVERIFY(!jp::write::removeFrame(*styled, sc));
+    QCOMPARE(keyOf(styled->story(), 0), 1);
+    QCOMPARE(jp::write::frameOf(*styled, styled->story()->findBlockByNumber(0)).w, std::optional<double>(3000));
+    P over = jp::write::frameOf(*styled, styled->story()->findBlockByNumber(0));
+    over.w = 1000;
+    QVERIFY(jp::write::setFrame(*styled, sc, over));
+    QCOMPARE(styled->flow().objects[styled->flow().frames[keyOf(styled->story(), 0) - 1] - 1].frameWidth, 50.0);
 }
