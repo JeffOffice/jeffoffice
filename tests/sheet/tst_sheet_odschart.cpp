@@ -1570,6 +1570,36 @@ private Q_SLOTS:
         jp::office::sheet::odschart::chartToOdf(c, 4000000, 3000000, &notes);
         QVERIFY2(notes.join(QLatin1Char('|')).contains(fills), qPrintable(notes.join(QLatin1Char('|'))));
     }
+
+    // A stock chart and a line chart with none of the parts are written as before: the plot area has the axes, the series, and the wall, and nothing between the legend and the plot area (the
+    // shape of the code that wrote them before the parts: legend, then the plot area's opening tag with its axes, the series, and the wall closing it).
+    void aStockChartAndALineChartWithNoPartsAreWrittenAsBefore()
+    {
+        const QRegularExpression plotArea(QStringLiteral("<chart:plot-area [^>]*chart:data-source-has-labels=\"both\">(<chart:axis [^>]*/>|<chart:axis [^>]*>.*?</chart:axis>)*(<chart:series .*?</chart:series>|<chart:series [^>]*/>)+<chart:wall chart:style-name=\"[^\"]*\"/></chart:plot-area>"),
+                                          QRegularExpression::DotMatchesEverythingOption);
+        for (const int count : {0, 3, 4}) {
+            QVector<SeriesSpec> series = twoSeries();
+            while (count && series.size() < count) {
+                SeriesSpec more = series[0];
+                more.name = QStringLiteral("Third%1").arg(series.size());
+                more.nameRef = QStringLiteral("Sheet1!$%1$1").arg(QChar(char('B' + int(series.size()))));
+                more.valRef = QStringLiteral("Sheet1!$%1$2:$%1$4").arg(QChar(char('B' + int(series.size()))));
+                series << more;
+            }
+            QByteArray part = chartPart(count ? QStringLiteral("stockChart") : QStringLiteral("lineChart"), series, QStringLiteral("Prices"));
+            if (count)
+                part.replace("<c:axId val=\"111\"/><c:axId val=\"222\"/></c:stockChart>",
+                             QByteArray("<c:hiLowLines/>") + (count == 4 ? "<c:upDownBars><c:gapWidth val=\"150\"/></c:upDownBars>" : "") + "<c:axId val=\"111\"/><c:axId val=\"222\"/></c:stockChart>");
+            const Chart c = modelOf(part);
+            if (count) QVERIFY(c.plots[0].stock && c.plots[0].hiLowLines && c.plots[0].upDownBars == (count == 4));
+            const QString xml = QString::fromUtf8(jp::office::sheet::odschart::chartToOdf(c, 4000000, 3000000, nullptr));
+            QVERIFY2(!xml.contains(QStringLiteral("stock-range-line")) && !xml.contains(QStringLiteral("stock-gain-marker")) && !xml.contains(QStringLiteral("stock-loss-marker")) && !xml.contains(QStringLiteral("jo:")) && !xml.contains(QStringLiteral("data-table")), qPrintable(QString::number(count)));
+            const QRegularExpressionMatch m = plotArea.match(xml);
+            QVERIFY2(m.hasMatch(), qPrintable(QString::number(count)));
+            QVERIFY(xml.contains(QStringLiteral("</chart:series><chart:wall chart:style-name=\"")));
+            QVERIFY(xml.contains(count ? QStringLiteral("chart:japanese-candle-stick=\"%1\"").arg(count == 4 ? QStringLiteral("true") : QStringLiteral("false")) : QStringLiteral("chart:symbol-type")));
+        }
+    }
 };
 
 JP_TEST_CLASS(SheetOdsChartTests)

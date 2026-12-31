@@ -507,7 +507,7 @@ private:
         if (p.type == ChartType::Bar) s.chart += QStringLiteral(" chart:gap-width=\"%1\" chart:overlap=\"%2\"").arg(p.gapWidth).arg(p.overlap);
         if (p.type == ChartType::Pie || p.type == ChartType::Doughnut) s.chart += QStringLiteral(" chart:angle-offset=\"%1\"").arg(((90 - p.firstSliceAngle) % 360 + 360) % 360);   // (counter-clockwise from three o'clock; the model counts clockwise from twelve)
         for (const ChartPlot &q : m_c.plots)
-            if (q.upDownBars) {
+            if (hasBarsToWrite(q)) {
                 if (q.upDownGap != 150) s.chart += QStringLiteral(" jo:up-down-gap=\"%1\"").arg(std::clamp(q.upDownGap, 0, 500));
                 break;
             }
@@ -689,6 +689,17 @@ private:
         return QStringLiteral("<loext:data-table chart:style-name=\"%1\"/>").arg(styleName(st));
     }
 
+    // Whether a plot's up and down bars, and its high-low lines, have something to write. A stock plot is read back with its bars (four series) and its range line whatever the file says, so a stock
+    // plot whose bars and lines say nothing of their own is written as it always was, with neither element.
+    static bool hasBarsToWrite(const ChartPlot &p)
+    {
+        if (!p.upDownBars) return false;
+        return !p.stock || p.upBarFill.isValid() || p.downBarFill.isValid() || p.upBarLine.set || p.upBarLine.none || p.downBarLine.set || p.downBarLine.none || p.upDownGap != 150;
+    }
+    static bool hasRangeToWrite(const ChartPlot &p)
+    {
+        return p.hiLowLines && (!p.stock || p.hiLowLine.set || p.hiLowLine.none);
+    }
     // The lines and bars between the series, in the plot area: the standard's stock elements for the up and down bars (the gain and loss markers, each with its fill and border in its style) and the
     // high-low lines (the range line), after the series; and, as the format has no form of its own for drop lines, the project's own element. The first plot that has each is the one written.
     QString barsXml()
@@ -696,8 +707,8 @@ private:
         const ChartPlot *drop = nullptr, *range = nullptr, *bars = nullptr;
         for (const ChartPlot &p : m_c.plots) {
             if (p.dropLines && !drop) drop = &p;
-            if (p.hiLowLines && !range) range = &p;
-            if (p.upDownBars && !bars) bars = &p;
+            if (hasRangeToWrite(p) && !range) range = &p;
+            if (hasBarsToWrite(p) && !bars) bars = &p;
         }
         QString x;
         if (bars) {
