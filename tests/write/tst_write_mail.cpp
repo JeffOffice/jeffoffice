@@ -3959,6 +3959,37 @@ private Q_SLOTS:
         });
     }
 
+    void aWorkbookThatCannotBeReadStopsTheStepWithTheReadersWords()
+    {
+        QTemporaryDir dir;
+        const QString path = writeFile(dir, "broken.xlsx", QByteArray("this is not a workbook at all"));
+        QString reader;
+        QVector<QStringList> rows;
+        QVERIFY(!readSpreadsheetRows(path, &rows, &reader));
+        QVERIFY(!reader.isEmpty());
+        QWidget parent;
+        QString said;
+        bool dialogShown = false;
+        QTimer poll;
+        QObject::connect(&poll, &QTimer::timeout, [&] {
+            QWidget *top = QApplication::activeModalWidget();
+            if (auto *box = qobject_cast<QMessageBox *>(top)) {
+                said = box->text();
+                box->accept();
+            } else if (top) {
+                dialogShown = top->objectName() == QLatin1String("workbookSourceDialog");
+                top->close();
+            }
+        });
+        poll.start(20);
+        SheetPick pick;
+        const bool went = chooseWorkbookSource(&parent, path, &pick);
+        poll.stop();
+        QVERIFY(!went);
+        QVERIFY(!dialogShown);
+        QCOMPARE(said, reader);
+    }
+
     void theStepThatChoosesWhatToReadOfAWorkbookShowsTheParts()
     {
         QTemporaryDir dir;
