@@ -1016,7 +1016,7 @@ public:
         // the data table, after the legend: its borders and keys, its line and fill, its text
         if (const NodePtr table = child(root, "loext:data-table")) {
             const Props tp = props(table->attrs.value(QStringLiteral("chart:style-name")));
-            const auto on = [&tp](const char *name) { return tp.value(QStringLiteral("chart:loext:") + QLatin1String(name)) == QLatin1String("true"); };
+            const auto on = [&tp](const char *name) { const QString v = tp.value(QStringLiteral("chart:loext:") + QLatin1String(name)); return v.isEmpty() || v == QLatin1String("true"); };   // (said nothing: shown)
             ChartDataTable &t = c.dataTable;
             t.present = true;
             t.horzBorder = on("show-horizontal-border");
