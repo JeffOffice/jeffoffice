@@ -15,6 +15,7 @@
 #include "../chartsheethelpers.h"
 #include "../chartgrowthhelpers.h"
 #include "../chartmenu.h"
+#include <functional>
 #include <QStatusBar>
 #include <QTableWidget>
 #include "sheet/sheetreader.h"
@@ -7179,6 +7180,91 @@ private Q_SLOTS:
         win.w.view()->refresh();
         win.w.refreshNow();
         QVERIFY(!win.w.act("shape.transparency.50")->isEnabled());
+    }
+
+    // Shape Format > Outline Options: the outline's transparency, cap, join, and compound type; each is one step to Undo, drawn, kept in .docx and .odt, and shown checked.
+    void theOutlineOptionsSetTransparencyCapJoinAndCompoundAndKeepThemInBothFormats()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        Win win;
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(at >= 0);
+        write::WriteDoc *doc = win.w.document();
+        QVERIFY(setShapeLine(*doc, at, QStringLiteral("2F5597"), 3, QStringLiteral("dash")));
+        win.w.view()->refresh();
+        win.w.refreshNow();
+        auto stroke = [&](Win &w) {
+            const ItemList items = objectsOfPage(*w.w.document());
+            return items.size() == 1 ? items[0]->stroke : Stroke();
+        };
+        struct Setting {
+            QString action;
+            std::function<bool(const write::PictureInfo &)> held;
+            std::function<bool(const Stroke &)> drawnSo;
+            std::function<bool(const write::PictureInfo &)> usual;
+            bool inOdt;
+        };
+        const Setting settings[] = {
+            {QStringLiteral("shape.lineTransparency.50"), [](const write::PictureInfo &i) { return std::abs(i.lineTransparency - 0.5) < 0.01; }, [](const Stroke &s) { return std::abs(s.transparency - 0.5) < 0.01; },
+             [](const write::PictureInfo &i) { return i.lineTransparency == 0.0; }, true},
+            {QStringLiteral("shape.cap.round"), [](const write::PictureInfo &i) { return i.lineCap == Qt::RoundCap; }, [](const Stroke &s) { return s.cap == Qt::RoundCap; },
+             [](const write::PictureInfo &i) { return i.lineCap == Qt::FlatCap; }, true},
+            {QStringLiteral("shape.cap.square"), [](const write::PictureInfo &i) { return i.lineCap == Qt::SquareCap; }, [](const Stroke &s) { return s.cap == Qt::SquareCap; },
+             [](const write::PictureInfo &i) { return i.lineCap == Qt::FlatCap; }, true},
+            {QStringLiteral("shape.join.round"), [](const write::PictureInfo &i) { return i.lineJoin == Qt::RoundJoin; }, [](const Stroke &s) { return s.join == Qt::RoundJoin; },
+             [](const write::PictureInfo &i) { return i.lineJoin == Qt::MiterJoin; }, true},
+            {QStringLiteral("shape.join.bevel"), [](const write::PictureInfo &i) { return i.lineJoin == Qt::BevelJoin; }, [](const Stroke &s) { return s.join == Qt::BevelJoin; },
+             [](const write::PictureInfo &i) { return i.lineJoin == Qt::MiterJoin; }, true},
+            {QStringLiteral("shape.compound.1"), [](const write::PictureInfo &i) { return i.lineCompound == int(Stroke::Double); }, [](const Stroke &s) { return s.compound == Stroke::Double; },
+             [](const write::PictureInfo &i) { return i.lineCompound == 0; }, true},
+            {QStringLiteral("shape.compound.2"), [](const write::PictureInfo &i) { return i.lineCompound == int(Stroke::ThickThin); }, [](const Stroke &s) { return s.compound == Stroke::ThickThin; },
+             [](const write::PictureInfo &i) { return i.lineCompound == 0; }, true},
+            {QStringLiteral("shape.compound.3"), [](const write::PictureInfo &i) { return i.lineCompound == int(Stroke::ThinThick); }, [](const Stroke &s) { return s.compound == Stroke::ThinThick; },
+             [](const write::PictureInfo &i) { return i.lineCompound == 0; }, true},
+            {QStringLiteral("shape.compound.4"), [](const write::PictureInfo &i) { return i.lineCompound == int(Stroke::Triple); }, [](const Stroke &s) { return s.compound == Stroke::Triple; },
+             [](const write::PictureInfo &i) { return i.lineCompound == 0; }, true},
+        };
+        QTRY_VERIFY(win.w.act("shape.cap.round")->isEnabled());
+        QVERIFY(win.w.act("shape.cap.flat")->isChecked());
+        QVERIFY(win.w.act("shape.join.miter")->isChecked());
+        QVERIFY(win.w.act("shape.compound.0")->isChecked());
+        QVERIFY(win.w.act("shape.lineTransparency.0")->isChecked());
+        for (const Setting &st : settings) {
+            const int before = int(doc->lastStepSerial());
+            win.w.act(st.action)->trigger();
+            QVERIFY2(int(doc->lastStepSerial()) > before, qPrintable(st.action));
+            win.w.view()->refresh();
+            win.w.refreshNow();
+            QVERIFY2(st.held(pictureAt(*doc, doc->story(), at)), qPrintable(st.action));
+            QVERIFY2(st.drawnSo(stroke(win)), qPrintable(st.action));
+            QVERIFY2(win.w.act(st.action)->isChecked(), qPrintable(st.action));
+            // (The rest of the line stays: its color, its weight, and its dash.)
+            QCOMPARE(pictureAt(*doc, doc->story(), at).lineColor, QStringLiteral("2F5597"));
+            QCOMPARE(pictureAt(*doc, doc->story(), at).lineDash, QStringLiteral("dash"));
+            QVERIFY(std::abs(pictureAt(*doc, doc->story(), at).lineWeight - 3) < 0.01);
+            for (const QString ending : {QStringLiteral(".docx"), QStringLiteral(".odt")}) {
+                int found = -1;
+                std::unique_ptr<Win> back = shapeReopened(win, dir.path(), ending, &found);
+                QVERIFY2(back && found >= 0, qPrintable(ending));
+                const write::PictureInfo kept = pictureAt(*back->w.document(), back->w.document()->story(), found);
+                QVERIFY2(st.held(kept), qPrintable(ending + st.action));
+                QVERIFY2(st.drawnSo(stroke(*back)), qPrintable(ending + st.action));
+                QCOMPARE(kept.lineColor, QStringLiteral("2F5597"));
+            }
+            win.w.act("edit.undo")->trigger();
+            win.w.view()->refresh();
+            QVERIFY2(st.usual(pictureAt(*doc, doc->story(), at)), qPrintable(st.action));
+        }
+        // A shape with no outline has none of these to set: off, with the reason.
+        QVERIFY(setShapeLine(*doc, at, QString(), 1, QStringLiteral("solid")));
+        win.w.view()->refresh();
+        win.w.refreshNow();
+        for (const QString id : {QStringLiteral("shape.cap.round"), QStringLiteral("shape.join.bevel"), QStringLiteral("shape.compound.1"), QStringLiteral("shape.lineTransparency.25")}) {
+            QVERIFY(!win.w.act(id)->isEnabled());
+            QVERIFY2(win.w.act(id)->toolTip().contains(QStringLiteral("no outline")), qPrintable(win.w.act(id)->toolTip()));
+        }
     }
 
     // Select Objects (Home > Editing > Select): a click chooses the object under it, a drag draws a rectangle that chooses the objects wholly inside it, a click on nothing lets the choice go, no

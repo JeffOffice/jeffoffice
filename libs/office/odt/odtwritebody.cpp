@@ -1245,6 +1245,7 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         if (ln >= 0) {
             const int dash = t.child(ln, "prstDash", t.ns(ln)), head = t.child(ln, "headEnd", t.ns(ln)), tail = t.child(ln, "tailEnd", t.ns(ln));
             if (dash >= 0 && t.attr(dash, "val") != QLatin1String("solid")) shapeAttrs += " jo:dash=\"" + esc(t.attr(dash, "val")) + "\"";
+            if (const QString cmpd = t.attr(ln, "cmpd"); !cmpd.isEmpty() && cmpd != QLatin1String("sng")) shapeAttrs += " jo:cmpd=\"" + esc(cmpd) + "\"";   // (the format has no compound line of its own)
             if (head >= 0) markerAttrs += lineEndAttrs("start", t.attr(head, "type"), t.attr(ln, "w").toLongLong());
             if (tail >= 0) markerAttrs += lineEndAttrs("end", t.attr(tail, "type"), t.attr(ln, "w").toLongLong());
         }
@@ -1573,6 +1574,13 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
                     pr.insert("draw:stroke", "solid");
                     pr.insert("svg:stroke-color", "#" + (hex.isEmpty() ? QByteArray("000000") : hex.toUtf8()));
                     pr.insert("svg:stroke-width", emuLength(std::max<qint64>(6350, t.attr(k, "w").toLongLong())));
+                    // The cap, the join, and how see-through the line is: the format's own properties.
+                    const QString cap = t.attr(k, "cap");
+                    if (cap == QLatin1String("rnd")) pr.insert("svg:stroke-linecap", "round");
+                    else if (cap == QLatin1String("sq")) pr.insert("svg:stroke-linecap", "square");
+                    if (t.child(k, "round", t.ns(k)) >= 0) pr.insert("draw:stroke-linejoin", "round");
+                    else if (t.child(k, "bevel", t.ns(k)) >= 0) pr.insert("draw:stroke-linejoin", "bevel");
+                    if (const QByteArray op = opacityOf(sf); !op.isEmpty()) pr.insert("svg:stroke-opacity", op);
                 }
             }
         }
