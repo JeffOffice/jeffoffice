@@ -432,6 +432,8 @@ void WriteWindow::setDocument(std::unique_ptr<write::WriteDoc> doc, const QStrin
         connect(m_doc->story(), &QTextDocument::contentsChange, this, [this](int position, int removed, int added) { recordPlace(position + added, removed, added); });
     }
     m_view->setDocument(m_doc.get());
+    act(QStringLiteral("view.rulerGuides"))->setChecked(true);   // (the view shows a new document's guides)
+    if (m_doc) connect(m_doc.get(), &write::WriteDoc::rulerGuidesChanged, this, [this] { refreshGuidesUi(); });
     applyGridView();   // (the new document's own grid, when it has one)
     watchProofing();
     if (m_split->isVisible()) m_split->setDocument(m_doc.get());
@@ -732,6 +734,12 @@ void WriteWindow::createViewActions()
         m_view->setShowGuides(on);
         statusBar()->showMessage(on ? tr("Ruler Guides are shown. Drag from a ruler onto the page to make one.") : tr("Ruler Guides are hidden."), 6000);
     }, true)->setChecked(true);
+    // (A guide that lies past a smaller page or section cannot be picked up there; this takes every one away, as one change.)
+    mk("view.clearRulerGuides", tr("Clear Ruler Guides"), "ruler", QKeySequence(), [this] {
+        if (!m_doc || m_view->readOnly() || m_doc->rulerGuides().isEmpty()) return;
+        m_doc->setRulerGuides(office::wml::RulerGuideSet());
+        statusBar()->showMessage(tr("All ruler guides were cleared."), 6000);
+    });
     mk("zoom.in", tr("Zoom In"), "zoom-in", QKeySequence(), [v] { v->setZoom(std::round(v->zoom() * 10 + 1) / 10); });
     mk("zoom.out", tr("Zoom Out"), "zoom-out", QKeySequence(), [v] { v->setZoom(std::round(v->zoom() * 10 - 1) / 10); });
     for (int pct : {200, 150, 100, 75, 50, 25, 10}) {

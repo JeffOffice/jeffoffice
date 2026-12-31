@@ -676,6 +676,7 @@ private:
     void refreshViewUi();
     QString sectionMoveBlocker(int *heading = nullptr) const;
     void refreshSectionMoveUi();
+    void refreshGuidesUi();   // View > Ruler Guides and Clear Ruler Guides: off, with the reason, where the guides are not drawn or may not be changed
     void layoutRibbonParts(RibbonParts &parts);
     void themeRibbonParts(RibbonParts &parts);
     void createThemeActions();

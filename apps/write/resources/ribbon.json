@@ -1506,6 +1506,10 @@
               "keytip": "SL"
             },
             {
+              "large": "view.clearRulerGuides",
+              "keytip": "SC"
+            },
+            {
               "large": "view.navigationPane",
               "keytip": "SN"
             },
