@@ -1322,7 +1322,18 @@ private Q_SLOTS:
         QVERIFY(o.open(oldBookWithChart(0x1017, false, QString(), false, true)));
         crunch::SheetObjects *objects = o.win.w.objects();
         QTRY_COMPARE(int(objects->describe(0).size()), 1);
-        QCOMPARE(int(objects->chartNow(0, objects->describe(0)[0].id).plots[0].series.size()), 2);
+        const jp::office::Chart stale = objects->chartNow(0, objects->describe(0)[0].id);
+        QCOMPARE(int(stale.plots[0].series.size()), 2);
+        // (the look that came after the series ended is on no series: each has the look the file gave it, none, so the chart is the very chart the same file has without that look)
+        for (const jp::office::ChartSeries &cs : stale.plots[0].series) {
+            QVERIFY(!cs.colorFromFile);
+            QVERIFY(!cs.noFill);
+        }
+        OldWindow clean;
+        QVERIFY(clean.open(oldBookWithChart(0x1017, false)));
+        QTRY_COMPARE(int(clean.win.w.objects()->describe(0).size()), 1);
+        const jp::office::Chart plain = clean.win.w.objects()->chartNow(0, clean.win.w.objects()->describe(0)[0].id);
+        QCOMPARE(jp::office::writeChartPart(stale, false), jp::office::writeChartPart(plain, false));
     }
 
     // A workbook with far more charts than any real one opens with the charts up to the limit shown, the rest left out with a word, and its cells as they were.
