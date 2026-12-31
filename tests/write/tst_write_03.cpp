@@ -2509,7 +2509,9 @@ void WriteTests::tableCommandsNotMadeForAHeaderTableRefuseAtTheCore()
     const QByteArray bodyBefore = h.bodyPart(), headBefore = h.headerParts();
     const QString text = h.doc->story()->toPlainText(), headText = h.story->toPlainText();
     const QString reason = QCoreApplication::translate("jp::write::Tables", kHfReason);
+    QSet<QString> tested;
     auto refuses = [&](const char *what, const std::function<void(QTextCursor &)> &run) {
+        tested.insert(QString::fromLatin1(what));
         QTextCursor c(h.story);
         c.setPosition(0);
         h.doc->tableNotice.clear();
@@ -2538,6 +2540,30 @@ void WriteTests::tableCommandsNotMadeForAHeaderTableRefuseAtTheCore()
     refuses("setTableWidth", [&](QTextCursor &c) { setTableWidth(*h.doc, c, 200); });
     refuses("moveTableByParagraph", [&](QTextCursor &c) { QVERIFY(!moveTableByParagraph(*h.doc, c, false)); });
     refuses("setTableProps", [&](QTextCursor &c) { TableProps was = tablePropsAt(*h.doc, c), now = was; now.header = !was.header; setTableProps(*h.doc, c, was, now); });
+    refuses("pasteCells", [&](QTextCursor &c) { office::wml::ClipTable clip; clip.rows = {{QStringLiteral("x"), QStringLiteral("y")}}; QVERIFY(!pasteCells(*h.doc, c, clip, TablePaste::NewRows)); });
+    refuses("canPasteCells", [&](QTextCursor &c) { QVERIFY(!canPasteCells(*h.doc, c, TablePaste::NewTable)); });
+    refuses("canMoveTableByParagraph", [&](QTextCursor &c) { QVERIFY(!canMoveTableByParagraph(*h.doc, c, true)); });
+    refuses("tableMoveRoom", [&](QTextCursor &c) { QCOMPARE(tableMoveRoom(*h.doc, c).first, -1); });
+    refuses("canMergeCells", [&](QTextCursor &c) { QVERIFY(!canMergeCells(*h.doc, c)); });
+    refuses("canSplitCell", [&](QTextCursor &c) { QVERIFY(!canSplitCell(*h.doc, c)); });
+    refuses("hasTurnedText", [&](QTextCursor &c) { QVERIFY(!hasTurnedText(*h.doc, c)); });
+    refuses("canConvertTextToTable", [&](QTextCursor &c) { QVERIFY(!canConvertTextToTable(*h.doc, c)); });
+    refuses("canSplitTable", [&](QTextCursor &c) { QVERIFY(!canSplitTable(*h.doc, c)); });
+    // Every function of the table commands that has the guard is in the list above: the guarded ones are read from the source, so one added without a test fails here.
+    QFile src(QStringLiteral(JW_SOURCE_DIR "/apps/write/core/tableops.cpp"));
+    QVERIFY(src.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QRegularExpression definition(QStringLiteral("^[A-Za-z][^;=]*?\\b(\\w+)\\(WriteDoc &doc"));
+    QString current;
+    QStringList guarded, missing;
+    for (const QString &line : QString::fromUtf8(src.readAll()).split(QLatin1Char('\n'))) {
+        const QRegularExpressionMatch m = definition.match(line);
+        if (m.hasMatch() && !line.contains(QLatin1Char(';'))) current = m.captured(1);
+        else if (line.contains(QLatin1String("if (notInHeaderFooter(doc, c))"))) guarded << current;
+    }
+    QVERIFY2(guarded.size() >= 27, qPrintable(QString::number(guarded.size())));
+    for (const QString &name : std::as_const(guarded))
+        if (!tested.contains(name)) missing << name;
+    QVERIFY2(missing.isEmpty(), qPrintable(QStringLiteral("guarded and not tried here: ") + missing.join(QLatin1String(", "))));
 }
 
 
