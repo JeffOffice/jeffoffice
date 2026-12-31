@@ -292,8 +292,9 @@ private Q_SLOTS:
         }
         // (the entries are the window's own commands, so each is off exactly when the ribbon's is)
         QVERIFY(actionOf(w, "picture.sizePosition")->isEnabled());
-        // Format has no window in this program: it is left out.
-        QVERIFY(!seen.texts.contains(QStringLiteral("Format…")));
+        // Format Picture opens the Format pane: the window's own command.
+        QVERIFY(seen.texts.contains(QStringLiteral("Format Picture…")));
+        QVERIFY(seen.actions.contains(actionOf(w, "object.format")));
     }
 
     // The menu key opens the same menu where the picture is.
