@@ -2862,7 +2862,8 @@ void WriteTests::settingSeveralParagraphsChangesOnlyWhatWasSet()
     QVERIFY2(x.contains("<w:pPr><w:framePr w:w=\"3000\" w:foo=\"1\" w:wrap=\"around\"/></w:pPr>") && x.contains("<w:pPr><w:framePr w:bar='x' w:w=\"3000\" w:hAnchor=\"page\"/></w:pPr>")
                  && x.contains("<w:pPr><w:framePr w:w=\"3000\"/></w:pPr>"), x.mid(x.indexOf("<w:body")).left(900).constData());
     QVERIFY(agreesWithReload(*doc));
-    QCOMPARE(int(doc->flow().frames.size()), 3);
+    const QList<int> groups = frameGrouping(*doc);
+    QCOMPARE(groups.value(0) + groups.value(2) + groups.value(4), 1 + 2 + 3);   // (three frames: the settings round the width differ)
 }
 // A paragraph of a header, a footer, a footnote, or a table cell is not set a frame (and none is taken away): nothing changes.
 void WriteTests::framesAreNotSetInStoriesOtherThanTheBody()
@@ -2956,5 +2957,61 @@ void WriteTests::aLongFrameElementIsEditedInPlace()
     out = broken.xml(&dropped);
     QVERIFY(dropped && out == "<w:framePr w:w=\"6\"/>");
 }
-void WriteTests::aFramesTypedReadingIsAsTheOldOneInStylesAndHeaders() {}
-void WriteTests::aNewFramesPrefixIsDeclaredInTheSavedPart() {}
+// The typed reading is the old one for the forms a number can have and for frames that come through a style (and a chain of styles, one setting on the paragraph, and a paragraph that says an empty
+// value): the same object for each. One difference is accepted: a number so small that it is not a normal number (1e-310) is no setting now, and was a tiny one.
+void WriteTests::aFramesTypedReadingIsAsTheOldOneInStylesAndHeaders()
+{
+    using FO = flow::FloatingObject;
+    auto same = [](const FO &a, const FO &b) { return a.frameWidth == b.frameWidth && a.frameHeight == b.frameHeight && a.dx == b.dx && a.dy == b.dy && a.hRel == b.hRel && a.vRel == b.vRel && a.hAlign == b.hAlign && a.gap == b.gap && a.wrap == b.wrap; };
+    for (const char *v : {" 5", "+5", "5pt", "5.5", "-0", "1e3", "", "bogus", "0x10", "5 ", "1,5"}) {
+        const QByteArray el = QByteArray("<w:framePr w:w=\"") + v + "\" w:x=\"" + v + "\" w:h=\"" + v + "\" w:hAnchor=\"" + v + "\" w:hRule=\"" + v + "\" w:wrap=\"" + v + "\"/>";
+        QVERIFY2(same(jp::write::frameObjectOf(FrameProps::read(el)), oldObjectOf(oldAttributesOf(el))), el.constData());
+    }
+    const FrameProps tiny = FrameProps::read("<w:framePr w:x=\"1e-310\"/>");
+    QVERIFY(jp::write::frameObjectOf(tiny).dx == 0.0);   // (accepted difference)
+    // Through styles.
+    const QByteArray styles = kStyles
+        + "<w:style w:type=\"paragraph\" w:styleId=\"Boxed\"><w:name w:val=\"Boxed\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:framePr w:w=\"3000\" w:wrap=\"around\" w:hAnchor=\"margin\" w:y=\"889\" w:xAlign=\"center\"/></w:pPr></w:style>"
+          "<w:style w:type=\"paragraph\" w:styleId=\"BoxedToo\"><w:name w:val=\"Boxed too\"/><w:basedOn w:val=\"Boxed\"/><w:pPr><w:framePr w:w=\"2000\" w:vAnchor=\"page\"/></w:pPr></w:style>";
+    const QHash<QString, QString> boxed = oldAttributesOf("<w:framePr w:w=\"3000\" w:wrap=\"around\" w:hAnchor=\"margin\" w:y=\"889\" w:xAlign=\"center\"/>");
+    const QHash<QString, QString> boxedToo = [&] { auto m = boxed; for (auto it = oldAttributesOf("<w:framePr w:w=\"2000\" w:vAnchor=\"page\"/>").cbegin(); it != oldAttributesOf("<w:framePr w:w=\"2000\" w:vAnchor=\"page\"/>").cend(); ++it) m.insert(it.key(), it.value()); return m; }();
+    struct Case { const char *style; QByteArray own; QHash<QString, QString> own_; };
+    QVector<Case> cases = {{"BoxedToo", "<w:framePr w:y=\"5\"/>", {}}, {"BoxedToo", "<w:framePr w:wrap=\"none\"/>", {}}, {"Boxed", "<w:framePr w:w=\"\"/>", {}}, {"BoxedToo", "<w:framePr w:xAlign=\"bogus\" w:h=\" 7\"/>", {}}, {"Boxed", QByteArray(), {}}};
+    for (const Case &k : cases) {
+        const QByteArray body = "<w:p><w:pPr><w:pStyle w:val=\"" + QByteArray(k.style) + "\"/>" + k.own + "</w:pPr><w:r><w:t>x</w:t></w:r></w:p>" + plainP("y");
+        auto doc = open(makeDocx(body, styles));
+        QVERIFY(doc);
+        QHash<QString, QString> at = QByteArray(k.style) == "Boxed" ? boxed : boxedToo;
+        const QHash<QString, QString> own = k.own.isEmpty() ? QHash<QString, QString>() : oldAttributesOf(k.own);
+        for (auto it = own.cbegin(); it != own.cend(); ++it) at.insert(it.key(), it.value());
+        const int key = doc->story()->findBlockByNumber(0).blockFormat().intProperty(flow::fp::Frame);
+        QVERIFY2(key > 0, k.own.constData());
+        QVERIFY2(same(doc->flow().objects[doc->flow().frames[key - 1] - 1], oldObjectOf(at)), k.own.constData());
+    }
+}
+// A saved part always declares the prefix a new frame element uses: a file whose word-processing namespace has another prefix is saved with a frame the file reads back.
+void WriteTests::aNewFramesPrefixIsDeclaredInTheSavedPart()
+{
+    const QByteArray ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+    jp::office::PackageWriter w;
+    w.addPart(QStringLiteral("/word/document.xml"), QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><x:document xmlns:x=\"") + ns + "\"><x:body><x:p><x:pPr><x:snapToGrid x:val=\"0\"/></x:pPr><x:r><x:t>one</x:t></x:r></x:p>"
+              "<x:p><x:r><x:t>two</x:t></x:r></x:p></x:body></x:document>", QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+    w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    auto doc = open(w.finish());
+    QVERIFY(doc);
+    QTextCursor c = selectBlocks(*doc, 0, 1);
+    QVERIFY(jp::write::setFrame(*doc, c, someFrame()));
+    const QByteArray saved = doc->toDocx();
+    QByteArray part = documentXml(saved);
+    QXmlStreamReader reader(part);
+    int frames = 0;
+    while (!reader.atEnd()) {
+        reader.readNext();
+        if (reader.isStartElement() && reader.name() == QLatin1String("framePr") && reader.namespaceUri() == QLatin1String(ns)) ++frames;
+    }
+    QVERIFY2(!reader.hasError() && frames == 2, qPrintable(reader.errorString() + QString::fromUtf8(part.left(600))));
+    auto back = open(saved);
+    QVERIFY(back);
+    QCOMPARE(frameGrouping(*back), frameGrouping(*doc));
+}
