@@ -841,15 +841,24 @@ QVector<QPointF> PageView::pointViewPositions()
 QVector<std::pair<int, QPointF>> PageView::adjustHandlePoints()
 {
     QVector<std::pair<int, QPointF>> out;
-    const int position = selectedPicture();
-    if (!m_doc || position < 0 || editsBlockedAtSelection() || m_hf.active || m_note.active) return out;
-    const PictureInfo &info = shapeCache().info;
+    // (A shape of a header or footer being edited has its yellow handles too.)
+    const int position = selectedPictureForCommands();
+    if (!m_doc || position < 0 || editsBlockedAtSelection() || m_note.active) return out;
+    PictureInfo info;
+    QVector<ShapeHandle> handles;
+    if (m_hf.active) {
+        info = pictureAt(*m_doc, m_hf.story, position);
+        if (info.valid && info.editable && (info.kind == DrawnKind::Shape || info.kind == DrawnKind::TextBox)) handles = shapeAdjustHandles(*m_doc, position);
+    } else {
+        info = shapeCache().info;
+        handles = shapeCache().handles;
+    }
     if (!info.valid || !info.editable || (info.kind != DrawnKind::Shape && info.kind != DrawnKind::TextBox)) return out;
     QRectF r;
     if (m_pictureDrag.active && (m_pictureDrag.handle == PictureHandle::Body || m_pictureDrag.handle == PictureHandle::Rotate)) r = m_pictureDrag.now;
-    else if (!pictureRect(position, &r)) return out;
+    else if (!(m_hf.active ? sidePictureRect(position, &r) : pictureRect(position, &r))) return out;
     const double s = scale();
-    for (const ShapeHandle &h : shapeCache().handles) {
+    for (const ShapeHandle &h : handles) {
         QPointF at(r.left() + h.at.x() * s, r.top() + h.at.y() * s);
         if (m_pictureDrag.active && m_pictureDrag.handle == PictureHandle::Adjust && m_pictureDrag.adjust == h.index) at = turnedAboutCenter(m_pictureDrag.at, r, -info.rotation);
         out.push_back({h.index, turnedAboutCenter(at, r, info.rotation)});
@@ -880,6 +889,11 @@ PageView::PictureHandle PageView::pictureHandleAt(const QPoint &pos)
         if (m_pictureDrag.active) r = m_pictureDrag.now;
         const double turn = selectedTurn();   // (a turned shape has its handles on its turned outline)
         if (pictureAt(*m_doc, m_hf.story, side).editable) {
+            for (const auto &h : adjustHandlePoints())
+                if (std::abs(pos.x() - h.second.x()) <= kHandleSize / 2 + 2 && std::abs(pos.y() - h.second.y()) <= kHandleSize / 2 + 2) {
+                    m_adjustHandleHit = h.first;
+                    return PictureHandle::Adjust;
+                }
             if (QPointF at; rotateHandlePoint(&at) && std::abs(pos.x() - at.x()) <= kHandleSize / 2 + 2 && std::abs(pos.y() - at.y()) <= kHandleSize / 2 + 2) return PictureHandle::Rotate;
             for (PictureHandle h : {PictureHandle::TopLeft, PictureHandle::TopRight, PictureHandle::BottomRight, PictureHandle::BottomLeft, PictureHandle::Top, PictureHandle::Right,
                                     PictureHandle::Bottom, PictureHandle::Left}) {
@@ -958,6 +972,7 @@ bool PageView::beginSidePictureDrag(QMouseEvent *e)
     m_pictureDrag.at = pos;
     m_pictureDrag.from = pos;
     m_pictureDrag.position = side;
+    m_pictureDrag.adjust = m_adjustHandleHit;
     m_pictureDrag.scrollAtStart = QPoint(horizontalScrollBar()->value(), verticalScrollBar()->value());
     m_pictureDrag.start = m_pictureDrag.now = r;
     m_pictureDrag.info = pictureAt(*m_doc, m_hf.story, side);
@@ -1143,6 +1158,11 @@ void PageView::endPictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifiers
             if (modifiers & Qt::ShiftModifier) degrees = std::round(degrees / 15.0) * 15.0;
             degrees = std::fmod(std::fmod(degrees, 360.0) + 360.0, 360.0);
             changeSelectedPicture([&](WriteDoc &doc, int position) { return setShapeRotation(doc, position, degrees); });
+            return;
+        }
+        if (d.handle == PictureHandle::Adjust) {
+            const QPointF local = turnedAboutCenter(d.at, d.start, -d.info.rotation);
+            changeSelectedPicture([&](WriteDoc &doc, int position) { return setShapeAdjustment(doc, position, d.adjust, QPointF((local.x() - d.start.left()) / s, (local.y() - d.start.top()) / s)); });
             return;
         }
         // (A side that moves moves the place of a floating one too, as in the text.)
@@ -1435,6 +1455,13 @@ void PageView::paintPictureHandles(QPainter &p)
                 p.setRenderHint(QPainter::Antialiasing, true);
                 p.drawLine(turnedAboutCenter(QPointF(r.center().x(), r.top()), r, turn), at);
                 p.drawEllipse(at, kHandleSize / 2.0, kHandleSize / 2.0);
+            }
+            p.setBrush(QColor(0xFF, 0xC0, 0x00));
+            p.setPen(QPen(QColor(0x80, 0x60, 0x00), 1));
+            for (const auto &h : adjustHandlePoints()) {
+                const QPointF c = h.second;
+                const double k = kHandleSize / 2.0 + 1;
+                p.drawPolygon(QPolygonF({QPointF(c.x(), c.y() - k), QPointF(c.x() + k, c.y()), QPointF(c.x(), c.y() + k), QPointF(c.x() - k, c.y())}));
             }
         }
         p.restore();

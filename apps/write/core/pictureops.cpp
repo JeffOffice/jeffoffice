@@ -2499,7 +2499,7 @@ constexpr qsizetype kMostDrawingBytes = 256 << 10;
 
 bool smallDrawingAt(const WriteDoc &doc, int position, Inline *atom)
 {
-    const QTextDocument *story = doc.story();
+    const QTextDocument *story = doc.pictureStory();   // (the header or footer being edited has its shapes' forms changed too)
     if (!story || position < 0 || position + 1 > story->characterCount() - 1) return false;
     return drawingAtomOf(formatAfter(story, position), atom) && atom->raw.size() <= kMostDrawingBytes;
 }
