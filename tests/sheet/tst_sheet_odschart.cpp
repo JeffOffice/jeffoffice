@@ -206,6 +206,17 @@ Chart readOfOtherForm(const QString &inPlot, const QString &beforePlot, const QS
     return back;
 }
 
+// A chart model written as an OpenDocument chart and read back with no other step between (a plot of any kind may hold what the model holds).
+Chart throughOdf(const Chart &c, QByteArray *xml)
+{
+    *xml = jp::office::sheet::odschart::chartToOdf(c, 4000000, 3000000, nullptr);
+    jp::office::sheet::ods::StyleStore store;
+    QString why;
+    Chart back;
+    if (!jp::office::sheet::odschart::parseStyles(*xml, Limits(), &store, &why) || !jp::office::sheet::odschart::chartFromOdf(*xml, store, nullptr, &back, &why, nullptr)) qWarning("%s", qPrintable(why));
+    return back;
+}
+
 } // namespace
 
 class SheetOdsChartTests : public QObject {
@@ -1389,7 +1400,7 @@ private Q_SLOTS:
             c->plots[0].dropLine.width = 1.5;
         }, &before, &after, &xml, &why), qPrintable(why));
         QVERIFY(before.plots[0].dropLines);
-        QVERIFY(xml.contains("<jo:drop-lines chart:style-name=\""));
+        QVERIFY(xml.contains("<jo:drop-lines jo:plot=\"0\" chart:style-name=\""));
         QVERIFY(!xml.contains("stock-range-line") && !xml.contains("stock-gain-marker"));
         QVERIFY(after.plots[0].dropLines && !after.plots[0].hiLowLines && !after.plots[0].upDownBars);
         QCOMPARE(after.plots[0].dropLine.color, before.plots[0].dropLine.color);
@@ -1409,7 +1420,7 @@ private Q_SLOTS:
             c->plots[0].hiLowLine.width = 2.5;
         }, &before, &after, &xml, &why), qPrintable(why));
         QVERIFY(before.plots[0].hiLowLines);
-        QVERIFY(xml.contains("<chart:stock-range-line chart:style-name=\""));
+        QVERIFY(xml.contains("<chart:stock-range-line jo:plot=\"0\" chart:style-name=\""));
         QVERIFY(!xml.contains("<jo:drop-lines") && !xml.contains("stock-gain-marker"));
         QVERIFY(after.plots[0].hiLowLines && !after.plots[0].dropLines && !after.plots[0].upDownBars);
         QCOMPARE(after.plots[0].hiLowLine.color, before.plots[0].hiLowLine.color);
@@ -1434,7 +1445,7 @@ private Q_SLOTS:
             p.upDownGap = 80;
         }, &before, &after, &xml, &why), qPrintable(why));
         QVERIFY(before.plots[0].upDownBars);
-        QVERIFY(xml.contains("<chart:stock-gain-marker chart:style-name=\"") && xml.contains("<chart:stock-loss-marker chart:style-name=\""));
+        QVERIFY(xml.contains("<chart:stock-gain-marker jo:plot=\"0\" chart:style-name=\"") && xml.contains("<chart:stock-loss-marker jo:plot=\"0\" chart:style-name=\""));
         QVERIFY(xml.contains("jo:up-down-gap=\"80\""));
         QVERIFY(!xml.contains("<jo:drop-lines") && !xml.contains("stock-range-line"));
         const ChartPlot &p = after.plots[0];
@@ -1552,21 +1563,91 @@ private Q_SLOTS:
         QCOMPARE(gapOf("99999999999999999999"), 150);
     }
 
-
-
-
-
-
-    // A data table that says nothing of its borders or keys shows them (another program's file); the four our own writer writes are kept as they are.
-    void aDataTableWithNoSettingsShowsEverything()
+    // With no jo:plot (another program's file) the elements go on the first line, area, or stock plot; a number that names no plot, or a plot that takes none (a bar plot), or is not a number, leaves them out.
+    void thePlotAnElementNamesIsTheOneItGoesOn()
     {
-        const Chart c = readOfOtherForm(QString(), QStringLiteral("<loext:data-table chart:style-name=\"dt\"/>"),
-                                        QStringLiteral("<style:style style:name=\"dt\" style:family=\"chart\"><style:graphic-properties draw:stroke=\"solid\"/></style:style><style:style style:name=\"p1\" style:family=\"chart\"/>"));
-        QVERIFY(c.dataTable.present && c.dataTable.horzBorder && c.dataTable.vertBorder && c.dataTable.outline && c.dataTable.keys);
-        const Chart off = readOfOtherForm(QString(), QStringLiteral("<loext:data-table chart:style-name=\"dt\"/>"),
-                                          QStringLiteral("<style:style style:name=\"dt\" style:family=\"chart\"><style:chart-properties loext:show-horizontal-border=\"false\" loext:show-vertical-border=\"false\" loext:show-outline=\"false\" loext:show-keys=\"false\"/></style:style>"
-                                                         "<style:style style:name=\"p1\" style:family=\"chart\"/>"));
-        QVERIFY(off.dataTable.present && !off.dataTable.horzBorder && !off.dataTable.vertBorder && !off.dataTable.outline && !off.dataTable.keys);
+        const QString styles = QStringLiteral("<style:style style:name=\"r1\" style:family=\"chart\"><style:graphic-properties draw:stroke=\"solid\" svg:stroke-color=\"#ff0000\"/></style:style>"
+                                              "<style:style style:name=\"p1\" style:family=\"chart\"/>");
+        const QString bar = QStringLiteral("<chart:series chart:values-cell-range-address=\"local-table.B1:local-table.B3\" chart:class=\"chart:bar\"/>");
+        const QString area = QStringLiteral("<chart:series chart:values-cell-range-address=\"local-table.B1:local-table.B3\" chart:class=\"chart:area\"/>");
+        // plots: line (0), bar (1), area (2)
+        const auto read = [&](const char *at) {
+            return readOfOtherForm(bar + area + QStringLiteral("<jo:drop-lines %1 chart:style-name=\"r1\"/>").arg(QLatin1String(at)), QString(), styles);
+        };
+        const Chart none = read("");
+        QCOMPARE(int(none.plots.size()), 3);
+        QVERIFY(none.plots[0].dropLines && !none.plots[1].dropLines && !none.plots[2].dropLines);
+        const Chart second = read("jo:plot=\"2\"");
+        QVERIFY(!second.plots[0].dropLines && !second.plots[1].dropLines && second.plots[2].dropLines);
+        QCOMPARE(second.plots[2].dropLine.color, QColor(255, 0, 0));
+        for (const char *bad : {"jo:plot=\"1\"", "jo:plot=\"3\"", "jo:plot=\"-1\"", "jo:plot=\"x\"", "jo:plot=\"\""}) {
+            const Chart c = read(bad);
+            QVERIFY2(!c.plots[0].dropLines && !c.plots[1].dropLines && !c.plots[2].dropLines, bad);
+        }
+        // nothing in the chart takes them: the elements are told as left out
+        QStringList notes;
+        const Chart barOnly = readOfOtherForm(QStringLiteral("<chart:stock-range-line chart:style-name=\"r1\"/>"), QString(), styles, QString(), &notes, QStringLiteral("chart:bar"));
+        QVERIFY(!barOnly.plots[0].hiLowLines);
+        QVERIFY2(notes.join(QLatin1Char('|')).contains(QStringLiteral("high-low lines")), qPrintable(notes.join(QLatin1Char('|'))));
+        // (and a chart with none of the elements is told nothing)
+        notes.clear();
+        readOfOtherForm(QString(), QString(), styles, QString(), &notes, QStringLiteral("chart:bar"));
+        QVERIFY(notes.isEmpty());
+    }
+
+    // Parts of a plot that is not the first are kept on it: a second drawing's drop lines stay on it, and two drawings keep their own high-low lines and bars.
+    void thePartsOfASecondPlotStayOnIt()
+    {
+        {
+            Chart before, after;
+            QByteArray xml;
+            QString why;
+            QVERIFY2(throughOds([](Chart *c) {
+                ChartPlot q = c->plots[0];
+                q.type = ChartType::Area;
+                for (auto &s : q.series) s.name += QStringLiteral(" (area)");
+                q.dropLines = true;
+                q.dropLine.set = true;
+                q.dropLine.color = QColor(0x80, 0x10, 0x20);
+                c->plots.append(q);
+            }, &before, &after, &xml, &why), qPrintable(why));
+            QCOMPARE(int(after.plots.size()), 2);
+            QCOMPARE(int(after.plots[1].type), int(ChartType::Area));
+            QVERIFY(!after.plots[0].dropLines);
+            QVERIFY(after.plots[1].dropLines);
+            QCOMPARE(after.plots[1].dropLine.color, QColor(0x80, 0x10, 0x20));
+            QVERIFY(xml.contains("<jo:drop-lines jo:plot=\"1\" "));
+        }
+        Chart c = modelOf(chartPart(QStringLiteral("lineChart"), twoSeries(), QStringLiteral("Parts")));
+        ChartPlot q = c.plots[0];
+        q.type = ChartType::Area;
+        for (auto &s : q.series) s.name += QStringLiteral(" (area)");
+        for (ChartPlot *p : {&c.plots[0], &q}) {
+            p->hiLowLines = true;
+            p->upDownBars = true;
+            p->hiLowLine.set = true;
+            p->upBarFill = QColor(0x11, 0xAA, 0x33);
+            p->downBarFill = QColor(0xCC, 0x22, 0x11);
+        }
+        c.plots[0].hiLowLine.color = QColor(0x10, 0x20, 0x30);
+        c.plots[0].upDownGap = 60;
+        q.hiLowLine.color = QColor(0x90, 0x80, 0x70);
+        q.upBarFill = QColor(0x01, 0x02, 0x03);
+        q.upDownGap = 300;
+        c.plots.append(q);
+        QByteArray xml;
+        const Chart after = throughOdf(c, &xml);
+        QCOMPARE(int(after.plots.size()), 2);
+        QCOMPARE(after.plots[0].hiLowLine.color, QColor(0x10, 0x20, 0x30));
+        QCOMPARE(after.plots[1].hiLowLine.color, QColor(0x90, 0x80, 0x70));
+        QCOMPARE(after.plots[0].upBarFill, QColor(0x11, 0xAA, 0x33));
+        QCOMPARE(after.plots[1].upBarFill, QColor(0x01, 0x02, 0x03));
+        QCOMPARE(after.plots[0].downBarFill, QColor(0xCC, 0x22, 0x11));
+        QCOMPARE(after.plots[1].downBarFill, QColor(0xCC, 0x22, 0x11));
+        QCOMPARE(after.plots[0].upDownGap, 60);
+        QCOMPARE(after.plots[1].upDownGap, 300);
+        QVERIFY(xml.contains("<chart:stock-range-line jo:plot=\"0\" ") && xml.contains("<jo:stock-range-line jo:plot=\"1\" "));
+        QVERIFY(xml.contains("<jo:stock-gain-marker jo:plot=\"1\" ") && xml.contains("<jo:stock-loss-marker jo:plot=\"1\" "));
     }
 
     // A gradient, pattern, or picture fill of a data table or of the bars is not kept (a solid color is); the loss is told, and a solid fill says nothing.
@@ -1596,6 +1677,18 @@ private Q_SLOTS:
         c.dataTable.kept.fill = "<a:gradFill/>";
         jp::office::sheet::odschart::chartToOdf(c, 4000000, 3000000, &notes);
         QVERIFY2(notes.join(QLatin1Char('|')).contains(fills), qPrintable(notes.join(QLatin1Char('|'))));
+    }
+
+    // A data table that says nothing of its borders or keys shows them (another program's file); the four our own writer writes are kept as they are.
+    void aDataTableWithNoSettingsShowsEverything()
+    {
+        const Chart c = readOfOtherForm(QString(), QStringLiteral("<loext:data-table chart:style-name=\"dt\"/>"),
+                                        QStringLiteral("<style:style style:name=\"dt\" style:family=\"chart\"><style:graphic-properties draw:stroke=\"solid\"/></style:style><style:style style:name=\"p1\" style:family=\"chart\"/>"));
+        QVERIFY(c.dataTable.present && c.dataTable.horzBorder && c.dataTable.vertBorder && c.dataTable.outline && c.dataTable.keys);
+        const Chart off = readOfOtherForm(QString(), QStringLiteral("<loext:data-table chart:style-name=\"dt\"/>"),
+                                          QStringLiteral("<style:style style:name=\"dt\" style:family=\"chart\"><style:chart-properties loext:show-horizontal-border=\"false\" loext:show-vertical-border=\"false\" loext:show-outline=\"false\" loext:show-keys=\"false\"/></style:style>"
+                                                         "<style:style style:name=\"p1\" style:family=\"chart\"/>"));
+        QVERIFY(off.dataTable.present && !off.dataTable.horzBorder && !off.dataTable.vertBorder && !off.dataTable.outline && !off.dataTable.keys);
     }
 
     // A stock chart and a line chart with none of the parts are written as before: the plot area has the axes, the series, and the wall, and nothing between the legend and the plot area (the
