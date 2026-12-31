@@ -2888,15 +2888,238 @@ private Q_SLOTS:
         QTimer::singleShot(0, [&found] {
             auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
             if (!dlg) return;
-            if (auto *around = dlg->findChild<QCheckBox *>(QStringLiteral("wrapAround"))) {
+            if (auto *around = dlg->findChild<QComboBox *>(QStringLiteral("textWrapping"))) {
                 found = true;
-                around->setChecked(true);
+                around->setCurrentIndex(around->findText(QStringLiteral("Around")));
             }
             dlg->accept();
         });
         tablePropertiesDialog(nullptr, doc.get(), &c);
         QVERIFY(found);
         QVERIFY(tablePropsAt(*doc, c).wrapAround);
+    }
+
+    // ---------------------------------------------------------------- Table positioning
+    static std::unique_ptr<WriteDoc> positioningDoc(QTextCursor *c, const QByteArray &extra = QByteArray())
+    {
+        const QByteArray table = "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/>" + extra + "</w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>a1</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+        QString err;
+        auto doc = WriteDoc::fromDocx(makeDocx(table, QByteArray()), &err);
+        if (doc) {
+            *c = QTextCursor(doc->story());
+            c->setPosition(doc->story()->toPlainText().indexOf(QLatin1String("a1")) + 1);
+        }
+        return doc;
+    }
+
+    // Opens Table Properties, sets Text wrapping to Around, opens Positioning, lets `inner` set it and answers OK in both; false when a window was not there.
+    static bool positionTable(WriteDoc *doc, QTextCursor *c, const std::function<void(QDialog *)> &inner)
+    {
+        bool ok = false;
+        QTimer::singleShot(0, [&ok, &inner] {
+            auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dlg) return;
+            auto *wrapping = dlg->findChild<QComboBox *>(QStringLiteral("textWrapping"));
+            auto *button = dlg->findChild<QPushButton *>(QStringLiteral("positioningButton"));
+            if (!wrapping || !button) {
+                dlg->reject();
+                return;
+            }
+            wrapping->setCurrentIndex(wrapping->findText(QStringLiteral("Around")));
+            if (!button->isEnabled()) {
+                dlg->reject();
+                return;
+            }
+            QTimer::singleShot(0, [&ok, &inner] {
+                auto *positioning = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                if (!positioning || positioning->objectName() != QLatin1String("tablePositioningDialog")) return;
+                ok = true;
+                inner(positioning);
+                positioning->accept();
+            });
+            button->click();
+            dlg->accept();
+        });
+        tablePropertiesDialog(nullptr, doc, c);
+        return ok;
+    }
+
+    static void pick(QDialog *d, const char *combo, const QString &text)
+    {
+        auto *box = d->findChild<QComboBox *>(QLatin1String(combo));
+        QVERIFY2(box, combo);
+        const int at = box->findText(text);
+        QVERIFY2(at >= 0, qPrintable(text));
+        box->setCurrentIndex(at);
+    }
+
+    static void typeDistance(QDialog *d, const char *name, double value)
+    {
+        auto *spin = d->findChild<QDoubleSpinBox *>(QLatin1String(name));
+        QVERIFY2(spin, name);
+        spin->setValue(value);
+        QMetaObject::invokeMethod(spin, "editingFinished", Qt::DirectConnection);
+    }
+
+    void thePositioningWindowSetsEveryControlAsOneStepAndTheFileKeepsIt()
+    {
+        QTextCursor c;
+        auto doc = positioningDoc(&c);
+        QVERIFY(doc);
+        QVERIFY(!doc->canUndo());
+        using Place = flow::TableData::Place;
+        QVERIFY(positionTable(doc.get(), &c, [](QDialog *d) {
+            pick(d, "horizontalPosition", QStringLiteral("Distance"));
+            typeDistance(d, "horizontalDistance", 36.5);
+            pick(d, "horizontalRelativeTo", QStringLiteral("Page"));
+            pick(d, "verticalPosition", QStringLiteral("Bottom"));
+            pick(d, "verticalRelativeTo", QStringLiteral("Margin"));
+            typeDistance(d, "textTop", 3);
+            typeDistance(d, "textBottom", 4);
+            typeDistance(d, "textLeft", 5);
+            typeDistance(d, "textRight", 6);
+            auto *overlap = d->findChild<QCheckBox *>(QStringLiteral("allowOverlap"));
+            QVERIFY(overlap && overlap->isChecked());
+            overlap->setChecked(false);
+        }));
+        TableProps now = tablePropsAt(*doc, c);
+        QVERIFY(now.wrapAround);
+        QVERIFY(now.place.acrossSpec == Place::Spec::None && now.place.across == Place::From::Page && now.place.x == 36.5);
+        QVERIFY(now.place.downSpec == Place::Spec::End && now.place.down == Place::From::Margin);
+        QCOMPARE(now.place.room, QMarginsF(5, 3, 6, 4));
+        QVERIFY(!now.place.overlap);
+        // (The model of the layout has it too.)
+        QVERIFY(doc->flow().tables.get(cellKeyOf(c.block()))->table->place.has_value());
+        QVERIFY(!doc->flow().tables.get(cellKeyOf(c.block()))->table->place->overlap);
+        // One step: Undo puts the table back in the text, and there is no step before it.
+        QVERIFY(doc->canUndo());
+        doc->undo();
+        QVERIFY(!tablePropsAt(*doc, c).wrapAround);
+        QVERIFY(!doc->canUndo());
+        doc->redo();
+        QVERIFY(sameTablePlace(tablePropsAt(*doc, c).place, now.place));
+        // Saved and opened again: the same.
+        QString err;
+        auto back = WriteDoc::fromDocx(doc->toDocx(), &err);
+        QVERIFY(back);
+        QTextCursor d(back->story());
+        d.setPosition(back->story()->toPlainText().indexOf(QLatin1String("a1")) + 1);
+        const TableProps again = tablePropsAt(*back, d);
+        QVERIFY(again.wrapAround);
+        QVERIFY2(sameTablePlace(again.place, now.place), "the place changed in the file");
+        // The other choices, one pass each: the alignments across and down, and the column and the paragraph.
+        const QStringList across = {QStringLiteral("Left"), QStringLiteral("Center"), QStringLiteral("Right"), QStringLiteral("Inside"), QStringLiteral("Outside")};
+        const QStringList down = {QStringLiteral("Top"), QStringLiteral("Center"), QStringLiteral("Bottom"), QStringLiteral("Inside"), QStringLiteral("Outside")};
+        for (int i = 0; i < across.size(); ++i) {
+            QVERIFY(positionTable(doc.get(), &c, [&](QDialog *w) {
+                pick(w, "horizontalPosition", across[i]);
+                pick(w, "horizontalRelativeTo", i % 2 ? QStringLiteral("Margin") : QStringLiteral("Column"));
+                pick(w, "verticalPosition", down[i]);
+                pick(w, "verticalRelativeTo", i % 2 ? QStringLiteral("Page") : QStringLiteral("Paragraph"));
+                w->findChild<QCheckBox *>(QStringLiteral("allowOverlap"))->setChecked(true);
+            }));
+            const TableProps got = tablePropsAt(*doc, c);
+            auto again2 = WriteDoc::fromDocx(doc->toDocx(), &err);
+            QVERIFY(again2);
+            QTextCursor e(again2->story());
+            e.setPosition(again2->story()->toPlainText().indexOf(QLatin1String("a1")) + 1);
+            QVERIFY2(sameTablePlace(tablePropsAt(*again2, e).place, got.place), qPrintable(across[i]));
+            QVERIFY(got.place.acrossSpec != Place::Spec::None && got.place.downSpec != Place::Spec::None);
+            QVERIFY(got.place.overlap);
+        }
+    }
+
+    void typedPositionDistancesAreKeptToWhatTheTableKeepsAndShown()
+    {
+        QTextCursor c;
+        auto doc = positioningDoc(&c);
+        QVERIFY(doc);
+        double shownBig = 0, shownSmall = 0, shownRoom = 0, shownFine = 0;
+        QVERIFY(positionTable(doc.get(), &c, [&](QDialog *d) {
+            pick(d, "horizontalPosition", QStringLiteral("Distance"));
+            pick(d, "verticalPosition", QStringLiteral("Distance"));
+            typeDistance(d, "horizontalDistance", 99999);
+            typeDistance(d, "verticalDistance", -99999);
+            typeDistance(d, "textTop", -5);
+            typeDistance(d, "textLeft", 12.337);
+            shownBig = d->findChild<QDoubleSpinBox *>(QStringLiteral("horizontalDistance"))->value();
+            shownSmall = d->findChild<QDoubleSpinBox *>(QStringLiteral("verticalDistance"))->value();
+            shownRoom = d->findChild<QDoubleSpinBox *>(QStringLiteral("textTop"))->value();
+            shownFine = d->findChild<QDoubleSpinBox *>(QStringLiteral("textLeft"))->value();
+        }));
+        const flow::TableData::Place p = tablePropsAt(*doc, c).place;
+        QCOMPARE(shownBig, kMostTablePlaceDistance);
+        QCOMPARE(shownSmall, -kMostTablePlaceDistance);
+        QCOMPARE(shownRoom, 0.0);
+        QCOMPARE(p.x, shownBig);
+        QCOMPARE(p.y, shownSmall);
+        QCOMPARE(p.room.top(), 0.0);
+        QCOMPARE(p.room.left(), shownFine);
+        QCOMPARE(shownFine, 12.35);
+    }
+
+    void aTableInAHeaderOrInsideATableCannotWrapAndSaysWhy()
+    {
+        auto offered = [](WriteDoc *doc, QTextCursor *c, bool *enabled, QString *tip) {
+            bool seen = false;
+            QTimer::singleShot(0, [&] {
+                auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                if (!dlg) return;
+                auto *wrapping = dlg->findChild<QComboBox *>(QStringLiteral("textWrapping"));
+                auto *button = dlg->findChild<QPushButton *>(QStringLiteral("positioningButton"));
+                if (wrapping && button) {
+                    seen = true;
+                    *enabled = wrapping->isEnabled() || button->isEnabled();
+                    *tip = wrapping->toolTip();
+                }
+                dlg->reject();
+            });
+            tablePropertiesDialog(nullptr, doc, c);
+            return seen;
+        };
+        bool enabled = true;
+        QString tip;
+        {   // (A table in the text of the page: it can.)
+            QTextCursor c;
+            auto doc = positioningDoc(&c);
+            QVERIFY(doc);
+            QVERIFY(offered(doc.get(), &c, &enabled, &tip));
+            QVERIFY(enabled && tip.isEmpty());
+        }
+        {   // (A table in a header.)
+            QTextCursor c0;
+            auto doc = positioningDoc(&c0);
+            QVERIFY(doc);
+            QVERIFY(doc->createHeaderFooter(0, false, WriteDoc::kDefaultSlot));
+            QTextCursor c(doc->headerFooterStory(0, false, WriteDoc::kDefaultSlot));
+            NewTable table;
+            table.rows = 1;
+            table.columns = 2;
+            QVERIFY(insertTable(*doc, c, table));
+            QVERIFY(!tablePropsAt(*doc, c).canFloat);
+            QVERIFY(offered(doc.get(), &c, &enabled, &tip));
+            QVERIFY(!enabled && !tip.isEmpty());
+            // (And a command that asks for it changes nothing.)
+            const TableProps was = tablePropsAt(*doc, c);
+            TableProps now = was;
+            now.wrapAround = true;
+            setTableProps(*doc, c, was, now);
+            QVERIFY(!tablePropsAt(*doc, c).wrapAround);
+        }
+        {   // (A table inside a table's cell.)
+            const QByteArray inner = "<w:tbl><w:tblPr><w:tblW w:w=\"1000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"1000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>in1</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+            const QByteArray table = "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>a1</w:t></w:r></w:p>" + inner + "</w:tc></w:tr></w:tbl><w:p/>";
+            QString err;
+            auto doc = WriteDoc::fromDocx(makeDocx(table, QByteArray()), &err);
+            QVERIFY(doc);
+            QTextCursor c(doc->story());
+            c.setPosition(doc->story()->toPlainText().indexOf(QLatin1String("in1")) + 1);
+            QVERIFY(!tablePropsAt(*doc, c).canFloat);
+            QVERIFY(offered(doc.get(), &c, &enabled, &tip));
+            QVERIFY(!enabled && !tip.isEmpty());
+            c.setPosition(doc->story()->toPlainText().indexOf(QLatin1String("a1")) + 1);
+            QVERIFY(tablePropsAt(*doc, c).canFloat);
+        }
     }
 
     // ---------------------------------------------------------------- Paper sizes

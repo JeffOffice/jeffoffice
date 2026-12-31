@@ -15,6 +15,9 @@ class WriteDoc;
 bool insertTableDialog(QWidget *parent, NewTable *table);
 // Split Cells: into how many columns and rows. False when cancelled.
 bool splitCellsDialog(QWidget *parent, int *columns, int *rows, int mostRows);
+// Table Positioning: where a table that has the text going round it is set (across and down: from the column, margin, or page, by an alignment or a typed distance), how far the
+// text keeps from it, and whether it may be over another such table. `place` is changed only when the person says OK (and is then as the table keeps it); false when cancelled.
+bool tablePositioningDialog(QWidget *parent, flow::TableData::Place *place);
 // Table Properties for the table, rows, columns, and cells the cursor selects; what the person changed is applied as one step. False when cancelled.
 bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor);
 // Borders and Shading: the lines (their style, width, and color, and which sides) and the fill of the cells selected, or of the whole table.
