@@ -769,24 +769,28 @@ QPointF PageView::turnedAboutCenter(const QPointF &p, const QRectF &frame, doubl
 
 const PageView::ShapeCache &PageView::shapeCache() const
 {
-    const int position = selectedPicture(), revision = m_doc ? m_doc->story()->revision() : -1;
+    // (The shape of a header or footer being edited is read from its own story.)
+    const int position = selectedPictureForCommands();
+    const QTextDocument *story = !m_doc ? nullptr : m_hf.active ? m_hf.story : m_doc->story();
+    const int revision = story ? story->revision() : -1;
     ShapeCache &c = m_shapeCache;
-    if (c.valid && c.position == position && c.revision == revision && c.editPoints == m_editPoints && c.editWrap == m_editWrap) return c;
+    if (c.valid && c.position == position && c.revision == revision && c.story == story && c.editPoints == m_editPoints && c.editWrap == m_editWrap) return c;
     c = ShapeCache();
     c.valid = true;
     c.position = position;
     c.revision = revision;
+    c.story = story;
     c.editPoints = m_editPoints;
     c.editWrap = m_editWrap;
     if (m_doc && position >= 0 && !editsBlockedAtSelection()) {
-        c.info = pictureAt(*m_doc, m_doc->story(), position);
+        c.info = pictureAt(*m_doc, m_hf.active ? m_hf.story : m_doc->story(), position);
         if (c.info.valid && c.info.editable && (c.info.kind == DrawnKind::Shape || c.info.kind == DrawnKind::TextBox)) {
             if (!m_editWrap) c.handles = shapeAdjustHandles(*m_doc, position);
             if (m_editPoints) c.points = shapePoints(*m_doc, position);
         }
         // The points of a tight wrap's outline, in points from the picture's corner.
         // (A square wrap shows the outline it would start with; it becomes a tight one with the first point that is moved, put in, or taken out, so that ending the mode with none leaves it as it was.)
-        const bool wrapEdited = m_editWrap && c.info.valid && c.info.editable && hasWrapPoints(c.info.kind) && c.info.floating;
+        const bool wrapEdited = m_editWrap && !m_hf.active && c.info.valid && c.info.editable && hasWrapPoints(c.info.kind) && c.info.floating;
         if (wrapEdited) c.info.wrapOutline = startingWrapOutline(*m_doc, position, c.info);
         if (wrapEdited && (c.info.wrap == PictureWrap::Tight || c.info.wrap == PictureWrap::Square))
             for (const QPointF &p : c.info.wrapOutline) c.points.push_back(QPointF(p.x() * c.info.width, p.y() * c.info.height));
@@ -796,7 +800,8 @@ const PageView::ShapeCache &PageView::shapeCache() const
 
 bool PageView::pointsActive() const
 {
-    return (m_editPoints || m_editWrap) && m_doc && !editsBlockedAtSelection() && !m_hf.active && !m_note.active && !shapeCache().points.isEmpty();
+    // (The points of a shape are pulled in a header or footer too; the outline a wrap goes round is a body picture's.)
+    return (m_editPoints || (m_editWrap && !m_hf.active)) && m_doc && !editsBlockedAtSelection() && !m_note.active && !shapeCache().points.isEmpty();
 }
 
 void PageView::setEditWrap(bool on)
@@ -810,9 +815,20 @@ void PageView::setEditWrap(bool on)
     viewport()->update();
 }
 
+// Going into, between, or out of the header or footer ends Edit Points (its points belong to the shape of one story) and drops what was worked out for the shape of the other.
+void PageView::endShapePointsForStoryChange()
+{
+    m_shapeCache = ShapeCache();
+    m_pictureDrag = PictureDrag();
+    if (!m_editPoints) return;
+    m_editPoints = false;   // (the caller's own caretMoved tells the commands)
+    viewport()->update();
+}
+
 void PageView::setEditPoints(bool on)
 {
     m_editPoints = on;
+    m_editPointsAt = on ? selectedPictureForCommands() : -1;
     if (on && m_editWrap) {
         m_editWrap = false;
         Q_EMIT caretChanged();
@@ -824,10 +840,10 @@ QVector<QPointF> PageView::pointViewPositions()
 {
     QVector<QPointF> out;
     if (!pointsActive()) return out;
-    const int position = selectedPicture();
+    const int position = selectedPictureForCommands();
     QRectF r;
     if (m_pictureDrag.active && m_pictureDrag.handle == PictureHandle::Body) r = m_pictureDrag.now;
-    else if (!pictureRect(position, &r)) return out;
+    else if (!(m_hf.active ? sidePictureRect(position, &r) : pictureRect(position, &r))) return out;
     const double s = scale(), rotation = shapeCache().info.rotation;
     const QVector<QPointF> &points = shapeCache().points;
     for (int i = 0; i < points.size(); ++i) {
@@ -889,6 +905,14 @@ PageView::PictureHandle PageView::pictureHandleAt(const QPoint &pos)
         if (m_pictureDrag.active) r = m_pictureDrag.now;
         const double turn = selectedTurn();   // (a turned shape has its handles on its turned outline)
         if (pictureAt(*m_doc, m_hf.story, side).editable) {
+            if (m_editPoints) {
+                const QVector<QPointF> points = pointViewPositions();
+                for (int i = 0; i < points.size(); ++i)
+                    if (std::abs(pos.x() - points[i].x()) <= kHandleSize / 2 + 2 && std::abs(pos.y() - points[i].y()) <= kHandleSize / 2 + 2) {
+                        m_adjustHandleHit = i;
+                        return PictureHandle::Point;
+                    }
+            }
             for (const auto &h : adjustHandlePoints())
                 if (std::abs(pos.x() - h.second.x()) <= kHandleSize / 2 + 2 && std::abs(pos.y() - h.second.y()) <= kHandleSize / 2 + 2) {
                     m_adjustHandleHit = h.first;
@@ -951,8 +975,24 @@ int PageView::pictureAtPoint(const QPoint &pos)
 
 bool PageView::beginSidePictureDrag(QMouseEvent *e)
 {
-    if (!m_doc || !m_hf.active || e->button() != Qt::LeftButton || (e->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier))) return false;
+    if (!m_doc || !m_hf.active || e->button() != Qt::LeftButton) return false;
     const QPoint pos = e->position().toPoint();
+    if (e->modifiers() == Qt::ControlModifier && m_editPoints && pointsActive()) {
+        // Ctrl+click on a point of the shape takes it away; on the outline, puts one in (each one step, kept in the header or footer).
+        const int target = selectedSidePicture();
+        QRectF frame;
+        if (target < 0 || !sidePictureRect(target, &frame)) return false;
+        const bool onPoint = pictureHandleAt(pos) == PictureHandle::Point;
+        const int hit = m_adjustHandleHit;
+        const double s = scale(), rotation = pictureAt(*m_doc, m_hf.story, target).rotation;
+        const QPointF local = turnedAboutCenter(pos, frame, -rotation);
+        changeSelectedPicture([&](WriteDoc &d, int at) {
+            return onPoint ? deleteShapePoint(d, at, hit) : insertShapePoint(d, at, QPointF((local.x() - frame.left()) / s, (local.y() - frame.top()) / s), 6.0 / s);
+        });
+        m_pictureDrag = PictureDrag();
+        return true;
+    }
+    if (e->modifiers() & (Qt::ShiftModifier | Qt::ControlModifier)) return false;
     PictureHandle handle = pictureHandleAt(pos);
     // (A handle starts a size; the body of a floating object starts a move, as in the text. A press on any other picture selects it, as before.)
     if (handle == PictureHandle::None) {
@@ -1158,6 +1198,11 @@ void PageView::endPictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifiers
             if (modifiers & Qt::ShiftModifier) degrees = std::round(degrees / 15.0) * 15.0;
             degrees = std::fmod(std::fmod(degrees, 360.0) + 360.0, 360.0);
             changeSelectedPicture([&](WriteDoc &doc, int position) { return setShapeRotation(doc, position, degrees); });
+            return;
+        }
+        if (d.handle == PictureHandle::Point) {
+            const QPointF local = turnedAboutCenter(d.at, d.start, -d.info.rotation);
+            changeSelectedPicture([&](WriteDoc &doc, int position) { return moveShapePoint(doc, position, d.adjust, QPointF((local.x() - d.start.left()) / s, (local.y() - d.start.top()) / s)); });
             return;
         }
         if (d.handle == PictureHandle::Adjust) {
@@ -1450,6 +1495,16 @@ void PageView::paintPictureHandles(QPainter &p)
                                       QPointF(b.left(), b.center().y())}) {
                 const QPointF c = turn == 0 ? c0 : turnedAboutCenter(c0, b, turn);
                 p.drawRect(QRectF(c.x() - kHandleSize / 2, c.y() - kHandleSize / 2, kHandleSize, kHandleSize));
+            }
+            if (m_editPoints) {
+                const QVector<QPointF> points = pointViewPositions();
+                p.setRenderHint(QPainter::Antialiasing, true);
+                p.setPen(QPen(accent, 1, Qt::DashLine));
+                if (points.size() > 1) p.drawPolygon(QPolygonF(points));
+                p.setPen(QPen(accent, 1));
+                p.setBrush(QColor(0x20, 0x20, 0x20));
+                for (const QPointF &pt : points) p.drawRect(QRectF(pt.x() - 3, pt.y() - 3, 6, 6));
+                p.setBrush(Qt::white);
             }
             if (QPointF at; rotateHandlePoint(&at)) {
                 p.setRenderHint(QPainter::Antialiasing, true);

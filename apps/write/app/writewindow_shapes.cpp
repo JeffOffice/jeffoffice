@@ -1522,11 +1522,10 @@ void WriteWindow::refreshShapeUi()
     }
     {
         // (Edit Points says why it is not offered for a shape drawn in more than one part, a flipped one, or one with too many points.)
-        const QString problem = editable && m_doc ? write::editPointsProblem(*m_doc, bodyAt) : QString();
-        // (Points are pulled on the text's own page: a shape of a header or footer has none to pull, and its tip says so.)
-        const bool inSide = m_view->inHeaderFooter();
-        act("shape.editPoints")->setEnabled(!inSide && editable && m_doc && problem.isEmpty() && !write::shapePoints(*m_doc, bodyAt).isEmpty());
-        act("shape.editPoints")->setToolTip(jp::plainToolTip(inSide ? tr("Edit Points is off for a shape in a header or footer.") : problem.isEmpty() ? tr("Edit Points") : problem));
+        // (A shape of a header or footer being edited has its points too: `at` is in the story the shape is in.)
+        const QString problem = editable && m_doc ? write::editPointsProblem(*m_doc, at) : QString();
+        act("shape.editPoints")->setEnabled(editable && m_doc && problem.isEmpty() && !write::shapePoints(*m_doc, at).isEmpty());
+        act("shape.editPoints")->setToolTip(jp::plainToolTip(problem.isEmpty() ? tr("Edit Points") : problem));
     }
     if (!act("shape.editPoints")->isEnabled() || !m_view->editingShapePoints()) act("shape.editPoints")->setChecked(m_view->editingShapePoints());
     act("shape.editText")->setEnabled(editable && write::textBoxText(*m_doc, bodyAt).has_value());

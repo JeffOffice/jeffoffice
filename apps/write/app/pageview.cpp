@@ -168,6 +168,7 @@ void PageView::setDocument(WriteDoc *doc)
             m_doc->setPictureStory(nullptr);
         }
         m_hf = HeaderFooterEdit();
+        endShapePointsForStoryChange();
         m_hfSpell.reset();
         Q_EMIT headerFooterModeChanged();
     }
@@ -1778,6 +1779,7 @@ void PageView::ensureCaretVisible()
 void PageView::caretMoved(bool keepWanted)
 {
     if (!m_more.isEmpty() && !m_multiHold) m_more.clear();   // (a move of the caret, or any edit that ends in one, leaves the other ranges)
+    if (m_editPoints && m_hf.active && selectedSidePicture() != m_editPointsAt) m_editPoints = false;   // (Edit Points on a shape of a header or footer ends when another selection is made)
     if (m_cropMode && !cropOn()) setCropMode(false);   // (the selection has left the picture: the crop is over, and does not come back with the next pick)
     if (m_doc && m_doc->numberSelection().numId > 0 && !(m_shapeEditor && m_doc->numberStory() == m_shapeEditor->document()) && (m_cursor.hasSelection() || m_cursor.position() != m_numberCaret || m_cursor.document() != m_doc->numberStory())) {
         m_doc->clearNumberSelection();
@@ -1946,6 +1948,7 @@ bool PageView::enterHeaderFooterFor(int section, bool footer, int slot, int page
     QTextDocument *story = m_doc->editableHeaderFooter(section, footer, slot);
     if (!story) return false;
     const bool was = m_hf.active;
+    endShapePointsForStoryChange();
     if (!was) m_bodyCursor = m_cursor;
     else QObject::disconnect(m_hfEdit);
     m_hf = HeaderFooterEdit{true, section, slot, page, footer, story};
@@ -2000,6 +2003,7 @@ void PageView::leaveHeaderFooter()
         m_doc->setPictureStory(nullptr);
     }
     m_hf = HeaderFooterEdit();
+    endShapePointsForStoryChange();
     m_hfSpell.reset();
     m_dragging = false;
     m_editEnd = -1;
