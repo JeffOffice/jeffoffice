@@ -2118,6 +2118,420 @@ void WriteTests::theTableGridPutsATableInAHeaderAndSaysWhyNotInAFootnote()
 }
 
 
+// ---- the Table Design and Table Layout tabs for a table of a header or a footer
+
+namespace {
+
+struct HfKind {
+    int page;
+    bool footer;
+    int slot;
+};
+const HfKind kHfKinds[] = {{0, false, WriteDoc::kFirstSlot}, {1, false, WriteDoc::kEvenSlot}, {2, false, WriteDoc::kDefaultSlot},
+                           {0, true, WriteDoc::kFirstSlot},  {1, true, WriteDoc::kEvenSlot},  {2, true, WriteDoc::kDefaultSlot}};
+const char kHfReason[] = "Not available for a table in a header or footer.";
+
+// A document of three pages with a first-page, an even, and an odd header and footer.
+std::unique_ptr<WriteDoc> documentOfAllHeaderKinds()
+{
+    const QByteArray sect = sectionNaming({{"default", "rIdheader1"}, {"first", "rIdheader2"}, {"even", "rIdheader3"}, {"f-default", "rIdfooter1"}, {"f-first", "rIdfooter2"}, {"f-even", "rIdfooter3"}},
+                                          "<w:titlePg/>");
+    QMap<QString, QByteArray> parts;
+    for (int i = 1; i <= 3; ++i) {
+        parts.insert(QStringLiteral("/word/header%1.xml").arg(i), headerPart("hdr", {"<w:r><w:t>H</w:t></w:r>"}));
+        parts.insert(QStringLiteral("/word/footer%1.xml").arg(i), headerPart("ftr", {"<w:r><w:t>F</w:t></w:r>"}));
+    }
+    return open(makeDocxWithParts(paragraphs(40, 50), sect, parts, "<w:evenAndOddHeaders/>"));
+}
+
+int cellsOf(const QTextDocument *d)
+{
+    int n = 0;
+    for (QTextBlock b = d->begin(); b.isValid(); b = b.next()) n += cellKeyOf(b) != 0;
+    return n;
+}
+
+// A window on a document with a table of two rows and two columns (words a1 to b2) in the text, and one of the same shape in the header or footer of the kind given, the caret in the
+// header's first cell.
+struct HeaderTableWindow {
+    WriteWindow w;
+    WriteDoc *doc = nullptr;
+    QTextDocument *story = nullptr;
+    explicit HeaderTableWindow(const HfKind &kind, std::unique_ptr<WriteDoc> given = nullptr)
+    {
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(given ? std::move(given) : documentOfAllHeaderKinds(), QString());
+        doc = w.document();
+        w.view()->paginateAll();
+        NewTable table;
+        table.rows = 2;
+        table.columns = 2;
+        QTextCursor body(doc->story());
+        fill(body, table);
+        w.view()->paginateAll();
+        if (!w.view()->enterHeaderFooter(kind.page, kind.footer)) return;
+        story = w.view()->cursor().document();
+        QTextCursor c = w.view()->cursor();
+        c.setPosition(0);
+        fill(c, table);
+        w.view()->setCursor(c);
+        w.view()->refresh();
+    }
+    void fill(QTextCursor &c, const NewTable &table)
+    {
+        QVERIFY2(insertTable(*doc, c, table), qPrintable(doc->tableNotice));
+        typeText(*doc, c, QStringLiteral("a1"));
+        insertTab(*doc, c, false);
+        typeText(*doc, c, QStringLiteral("a2"));
+        insertTab(*doc, c, false);
+        typeText(*doc, c, QStringLiteral("b1"));
+        insertTab(*doc, c, false);
+        typeText(*doc, c, QStringLiteral("b2"));
+    }
+    // The caret in the header's table (its first cell), or the paragraph after it.
+    void caretIn(bool table)
+    {
+        QTextCursor c(story);
+        c.setPosition(table ? 0 : story->characterCount() - 1);
+        w.view()->setCursor(c);
+    }
+    bool tab(const char *name) const
+    {
+        for (int i = 0; i < w.ribbon()->tabCount(); ++i)
+            if (w.ribbon()->tabName(i) == QLatin1String(name)) return w.ribbon()->tabVisible(i);
+        return false;
+    }
+    QByteArray bodyPart() { return partOf(doc->toDocx(), QStringLiteral("/word/document.xml")); }
+    // The part of the header or footer of the story being edited (the first of the files that holds its table).
+    QByteArray headerParts()
+    {
+        const QByteArray docx = doc->toDocx();
+        QByteArray all;
+        for (int i = 1; i <= 4; ++i) {
+            all += partOf(docx, QStringLiteral("/word/header%1.xml").arg(i));
+            all += partOf(docx, QStringLiteral("/word/footer%1.xml").arg(i));
+        }
+        return all;
+    }
+};
+
+} // namespace
+
+
+// The two table tabs show while the caret is in a table of any kind of header or footer (a first-page, an even, and an odd one, made here or read from a file), go while it is in the
+// paragraph after the table or outside the header, and show for a table in a cell of such a table.
+void WriteTests::theTableTabsShowForATableInEachKindOfHeaderAndFooter()
+{
+    for (const HfKind &kind : kHfKinds) {
+        HeaderTableWindow h(kind);
+        QVERIFY(h.story);
+        QVERIFY(h.w.view()->inHeaderFooter());
+        QCOMPARE(cellsOf(h.story), 4);
+        h.caretIn(true);
+        QTRY_VERIFY2(h.tab("Table Design") && h.tab("Table Layout"), qPrintable(QStringLiteral("page %1 footer %2").arg(kind.page).arg(kind.footer)));
+        h.caretIn(false);
+        QTRY_VERIFY(!h.tab("Table Design") && !h.tab("Table Layout"));
+        h.caretIn(true);
+        QTRY_VERIFY(h.tab("Table Layout"));
+        h.w.view()->leaveHeaderFooter();
+        QTRY_VERIFY(!h.tab("Table Design") && !h.tab("Table Layout"));
+    }
+    // A table read from a file (saved from one made here, in each format of the header).
+    {
+        HeaderTableWindow h(kHfKinds[2]);
+        QVERIFY(h.story);
+        const QByteArray docx = h.doc->toDocx();
+        WriteWindow again;
+        again.resize(1100, 800);
+        again.show();
+        std::unique_ptr<WriteDoc> back = open(docx);
+        QVERIFY(back);
+        again.setDocument(std::move(back), QString());
+        again.view()->paginateAll();
+        QVERIFY(again.view()->enterHeaderFooter(2, false));
+        QTextDocument *story = again.view()->cursor().document();
+        QCOMPARE(cellsOf(story), 4);
+        QTextCursor c(story);
+        c.setPosition(0);
+        again.view()->setCursor(c);
+        auto shown = [&](const char *name) {
+            for (int i = 0; i < again.ribbon()->tabCount(); ++i)
+                if (again.ribbon()->tabName(i) == QLatin1String(name)) return again.ribbon()->tabVisible(i);
+            return false;
+        };
+        QTRY_VERIFY(shown("Table Design") && shown("Table Layout"));
+    }
+    // A table in a cell of a header's table.
+    {
+        HeaderTableWindow h(kHfKinds[2]);
+        QVERIFY(h.story);
+        QTextCursor c(h.story);
+        c.setPosition(0);
+        NewTable inner;
+        inner.rows = 1;
+        inner.columns = 2;
+        inner.nested = true;
+        QVERIFY2(insertTable(*h.doc, c, inner), qPrintable(h.doc->tableNotice));
+        QCOMPARE(cellsOf(h.story), 6);
+        h.w.view()->setCursor(c);
+        QTRY_VERIFY(h.tab("Table Design") && h.tab("Table Layout"));
+        QCOMPARE(cellPlace(*h.doc, c).inTable, true);
+        QCOMPARE(cellPlace(*h.doc, c).columns, 2);
+    }
+}
+
+
+// The commands of a table's two tabs for a table of a header or a footer: each is either on, and then changes only the header's table (the text's table of the same shape stays byte for
+// byte as it was) in one step that Undo and Redo go back and forth while the header is edited, or off with the reason in its tip. Nothing that is on is left out of the list below, so a
+// command made on without a test fails here.
+void WriteTests::everyTableCommandOfTheTabsIsOffOrChangesOnlyTheHeadersTable()
+{
+    // (the commands that are on: a change of the header's table, a change that may be none for this table, a move of the caret, a dialog, or a setting of the view)
+    const QStringList changes = {"table.border.bottom", "table.border.top", "table.border.left", "table.border.right", "table.border.none", "table.border.all", "table.border.outside", "table.border.inside",
+                                 "table.border.insideH", "table.border.insideV", "table.align.tl", "table.align.tc", "table.align.tr", "table.align.ml", "table.align.mc", "table.align.mr", "table.align.bl",
+                                 "table.align.bc", "table.align.br", "table.look.header", "table.look.total", "table.look.firstColumn", "table.look.lastColumn", "table.look.bandedRows", "table.look.bandedColumns",
+                                 "table.style.clear"};
+    const QStringList mayChangeNothing = {"table.autofitContents", "table.autofitWindow", "table.fixedWidth", "table.distributeRows", "table.distributeColumns"};
+    const QStringList selects = {"table.selectTable", "table.selectRow", "table.selectColumn", "table.selectCell"};
+    const QStringList others = {"table.bordersShading", "table.style.new", "table.gridlines"};
+    for (const HfKind &kind : kHfKinds) {
+        HeaderTableWindow h(kind);
+        QVERIFY(h.story);
+        h.caretIn(true);
+        QTRY_VERIFY2(h.tab("Table Layout") && h.w.act("table.border.all")->isEnabled(), qPrintable(QStringLiteral("page %1 footer %2").arg(kind.page).arg(kind.footer)));
+        const QByteArray bodyBefore = h.bodyPart();
+        QVERIFY(bodyBefore.contains("<w:tbl>"));
+        QStringList ids;
+        for (const QString &id : h.w.actionIds())
+            if (id.startsWith(QLatin1String("table."))) ids << id;
+        QVERIFY(ids.size() > 50);
+        for (const QString &id : ids) {
+            QAction *a = h.w.act(id);
+            QVERIFY(a);
+            const bool known = changes.contains(id) || mayChangeNothing.contains(id) || selects.contains(id) || others.contains(id);
+            if (!a->isEnabled()) {
+                QVERIFY2(!known, qPrintable(id + " is off"));
+                QVERIFY2(a->toolTip().contains(QLatin1String(kHfReason)), qPrintable(id + " is off without a reason: " + a->toolTip()));
+                continue;
+            }
+            QVERIFY2(known, qPrintable(id + " is on for a table of a header and has no test"));
+            if (others.contains(id)) continue;
+            h.caretIn(true);
+            if (!selects.contains(id)) {
+                QTextCursor whole = h.w.view()->cursor();
+                selectInTable(*h.doc, whole, TableUnit::Table);
+                h.w.view()->setCursor(whole);
+            }
+            const QByteArray head = h.headerParts();
+            const int stepsBefore = int(h.doc->nextStepSerial());
+            const bool wasChecked = a->isCheckable() && a->isChecked();
+            a->trigger();
+            QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(id + " changed the text"));
+            QVERIFY(h.w.view()->inHeaderFooter());
+            QCOMPARE(h.w.view()->cursor().document(), h.story);
+            const QByteArray after = h.headerParts();
+            if (selects.contains(id) || id == QLatin1String("table.gridlines")) {
+                QCOMPARE(after, head);
+                if (selects.contains(id)) {
+                    QVERIFY2(h.w.view()->cursor().hasSelection(), qPrintable(id));
+                    QCOMPARE(h.w.view()->cursor().document(), h.story);
+                }
+                continue;
+            }
+            if (!mayChangeNothing.contains(id)) QVERIFY2(after != head, qPrintable(id + " changed nothing"));
+            if (after == head) continue;
+            QCOMPARE(int(h.doc->nextStepSerial()) - stepsBefore, 1);   // (one step)
+            QVERIFY2(h.doc->undo(), qPrintable(id));
+            QVERIFY2(h.headerParts() == head, qPrintable(id + " is not one step to undo"));
+            QVERIFY(h.bodyPart() == bodyBefore);
+            QVERIFY(h.w.view()->inHeaderFooter());
+            QVERIFY2(h.doc->redo(), qPrintable(id));
+            QVERIFY2(h.headerParts() == after, qPrintable(id + " redo"));
+            QVERIFY(h.bodyPart() == bodyBefore);
+            QVERIFY(h.doc->undo());
+            QVERIFY(h.headerParts() == head);
+            if (a->isCheckable()) a->setChecked(wasChecked);
+        }
+        // The cells' fill, the style gallery, and the row height and column width the Table Layout tab types in.
+        h.caretIn(true);
+        auto step = [&](const char *what, const std::function<void()> &run) {
+            h.caretIn(true);
+            const QByteArray head = h.headerParts();
+            run();
+            const QByteArray after = h.headerParts();
+            QVERIFY2(after != head, what);
+            QVERIFY2(h.bodyPart() == bodyBefore, what);
+            QVERIFY2(h.doc->undo(), what);
+            QVERIFY2(h.headerParts() == head, what);
+            QVERIFY(h.doc->redo());
+            QVERIFY2(h.headerParts() == after, what);
+            QVERIFY(h.doc->undo());
+            QVERIFY2(h.bodyPart() == bodyBefore, what);
+        };
+        step("shading", [&] {
+            for (ColorButton *b : h.w.findChildren<ColorButton *>())
+                if (b->toolTip().contains(QLatin1String("Shading"))) {
+                    Q_EMIT b->colorPicked(ColorRef::rgb(QColor(0x33, 0x99, 0xCC)));
+                    return;
+                }
+            QFAIL("no Shading button");
+        });
+        step("table style", [&] {
+            Gallery *g = nullptr;
+            for (Gallery *each : h.w.findChildren<Gallery *>())
+                if (each->accessibleName() == QLatin1String("Table Styles")) g = each;
+            QVERIFY(g);
+            g->activate(QStringLiteral("GridTable4-Accent1"));
+        });
+        step("row height", [&] {
+            auto *spin = h.w.findChild<MeasureSpin *>(QStringLiteral("tableRowHeightField"));
+            QVERIFY(spin);
+            spin->setPoints(61);
+            Q_EMIT spin->editingFinished();
+        });
+        step("column width", [&] {
+            auto *spin = h.w.findChild<MeasureSpin *>(QStringLiteral("tableColumnWidthField"));
+            QVERIFY(spin);
+            spin->setPoints(97);
+            Q_EMIT spin->editingFinished();
+        });
+        step("Borders and Shading, borders", [&] {
+            QTextCursor c = h.w.view()->cursor();
+            setBorders(*h.doc, c, BorderSide::All, flow::TableLine{flow::TableLine::Style::Double, 1.5, QColor(0xAA, 0x22, 0x22)});
+        });
+        step("Borders and Shading, fill", [&] {
+            QTextCursor c = h.w.view()->cursor();
+            setShading(*h.doc, c, QColor(0xEE, 0xEE, 0x44));
+        });
+    }
+}
+
+
+// With Track Changes on, a command of the table tabs does to a table of a header what it does to the table in the text: the same marks of a change, and the same word about what it did not record.
+void WriteTests::tableCommandsOfAHeaderTableTrackAsTheyDoInTheBody()
+{
+    const QStringList ids = {"table.border.all", "table.border.none", "table.border.outside", "table.align.mc", "table.look.total", "table.look.bandedRows", "table.autofitContents", "table.autofitWindow",
+                             "table.distributeColumns", "table.style.clear"};
+    auto marks = [](const QByteArray &x) { return x.count("PrChange") + x.count("<w:ins ") + x.count("<w:del "); };
+    for (const QString &id : ids) {
+        int inBody = -1, inHeader = -1;
+        QString noticeBody, noticeHeader;
+        for (const bool header : {false, true}) {
+            HeaderTableWindow h(kHfKinds[2]);
+            QVERIFY(h.story);
+            if (!header) h.w.view()->leaveHeaderFooter();
+            h.doc->setTrackChanges(true);
+            QTextCursor c(header ? h.story : h.doc->story());
+            c.setPosition(header ? 0 : h.doc->story()->toPlainText().indexOf(QLatin1String("a1")));
+            h.w.view()->setCursor(c);
+            QTRY_VERIFY2(h.w.act(id)->isEnabled(), qPrintable(id + (header ? " in the header" : " in the text")));
+            const QByteArray bodyBefore = h.bodyPart(), headBefore = h.headerParts();
+            h.doc->trackNotice.clear();
+            h.w.act(id)->trigger();
+            const int n = header ? int(marks(h.headerParts()) - marks(headBefore)) : int(marks(h.bodyPart()) - marks(bodyBefore));
+            (header ? inHeader : inBody) = n;
+            (header ? noticeHeader : noticeBody) = h.doc->trackNotice;
+            if (header) QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(id));
+        }
+        QVERIFY2(inHeader == inBody, qPrintable(QStringLiteral("%1: %2 marks in the header, %3 in the text").arg(id).arg(inHeader).arg(inBody)));
+        QCOMPARE(noticeHeader, noticeBody);
+    }
+}
+
+
+// A header table's borders, shading, alignment, style, and sizes are saved and opened again: in .docx all of them, in .odt as far as a table of the text is.
+void WriteTests::aHeaderTablesLookIsSavedAndOpenedAgain()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    h.caretIn(true);
+    QTRY_VERIFY(h.w.act("table.border.none")->isEnabled());
+    for (const char *id : {"table.border.none", "table.align.mc", "table.look.total"}) {
+        h.caretIn(true);
+        h.w.act(id)->trigger();
+    }
+    {
+        QTextCursor c = h.w.view()->cursor();
+        c.setPosition(0);
+        setShading(*h.doc, c, QColor(0x33, 0x99, 0xCC));
+        setBorders(*h.doc, c, BorderSide::Bottom, flow::TableLine{flow::TableLine::Style::Double, 1.5, QColor(0xAA, 0x22, 0x22)});
+        setColumnWidth(*h.doc, c, 97);
+    }
+    const QByteArray docx = h.doc->toDocx();
+    const QByteArray part = partOf(docx, QStringLiteral("/word/header1.xml"));
+    QVERIFY2(part.contains("3399CC") && part.contains("w:vAlign") && part.contains("w:val=\"double\""), part.constData());
+    QVERIFY(!partOf(docx, QStringLiteral("/word/document.xml")).contains("3399CC"));
+    QString error;
+    auto again = WriteDoc::fromFile(docx, &error);
+    QVERIFY2(again, qPrintable(error));
+    QCOMPARE(cellsOf(again->editableHeaderFooter(0, false, WriteDoc::kDefaultSlot)), 4);
+    QCOMPARE(again->toDocx(), docx);   // (opened again, it saves as it was)
+    // .odt: as the text's table is. The fill and the double line a header's table has are in the saved part of the header, as the body table's would be.
+    QByteArray odt = h.doc->toOdt(&error);
+    QVERIFY2(!odt.isEmpty(), qPrintable(error));
+    auto fromOdt = WriteDoc::fromFile(odt, &error);
+    QVERIFY2(fromOdt, qPrintable(error));
+    QCOMPARE(cellsOf(fromOdt->editableHeaderFooter(0, false, WriteDoc::kDefaultSlot)), 4);
+    // (the same commands on the text's table: what the header's table loses, if anything, is what it loses too)
+    {
+        QTextCursor c(h.doc->story());
+        c.setPosition(h.doc->story()->toPlainText().indexOf(QLatin1String("a1")));
+        setShading(*h.doc, c, QColor(0x33, 0x99, 0xCC));
+        setBorders(*h.doc, c, BorderSide::Bottom, flow::TableLine{flow::TableLine::Style::Double, 1.5, QColor(0xAA, 0x22, 0x22)});
+        odt = h.doc->toOdt(&error);
+        QVERIFY2(!odt.isEmpty(), qPrintable(error));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(odt, parts));
+        const QByteArray all = (parts.value(QStringLiteral("content.xml")) + parts.value(QStringLiteral("styles.xml"))).toLower();
+        QVERIFY2(all.contains("table-cell"), "no table in the .odt");
+        // the fill and the line are in the file twice, once for the text's table and once for the header's
+        QVERIFY2(all.count("3399cc") >= 2 && all.count("aa2222") >= 2, qPrintable(QString::number(all.count("3399cc")) + " " + QString::number(all.count("aa2222"))));
+    }
+}
+
+
+// The commands that are not made for a table of a header or a footer say so and change nothing when they are asked to, from the window or from code.
+void WriteTests::tableCommandsNotMadeForAHeaderTableRefuseAtTheCore()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    h.caretIn(true);
+    const QByteArray bodyBefore = h.bodyPart(), headBefore = h.headerParts();
+    const QString text = h.doc->story()->toPlainText(), headText = h.story->toPlainText();
+    const QString reason = QCoreApplication::translate("jp::write::Tables", kHfReason);
+    auto refuses = [&](const char *what, const std::function<void(QTextCursor &)> &run) {
+        QTextCursor c(h.story);
+        c.setPosition(0);
+        h.doc->tableNotice.clear();
+        run(c);
+        QVERIFY2(h.doc->tableNotice == reason, what);
+        QVERIFY2(h.bodyPart() == bodyBefore, what);
+        QVERIFY2(h.headerParts() == headBefore, what);
+        QVERIFY2(h.doc->story()->toPlainText() == text && h.story->toPlainText() == headText, what);
+    };
+    refuses("insertTableRow", [&](QTextCursor &c) { insertTableRow(*h.doc, c, true); });
+    refuses("insertTableRows", [&](QTextCursor &c) { insertTableRows(*h.doc, c, false, 2); });
+    refuses("insertTableColumn", [&](QTextCursor &c) { insertTableColumn(*h.doc, c, true); });
+    refuses("insertTableColumns", [&](QTextCursor &c) { insertTableColumns(*h.doc, c, true, 2); });
+    refuses("deleteTableRows", [&](QTextCursor &c) { deleteTableRows(*h.doc, c); });
+    refuses("deleteTableColumns", [&](QTextCursor &c) { deleteTableColumns(*h.doc, c); });
+    refuses("deleteTable", [&](QTextCursor &c) { deleteTable(*h.doc, c); });
+    refuses("deleteTableCellsShiftLeft", [&](QTextCursor &c) { QVERIFY(!deleteTableCellsShiftLeft(*h.doc, c)); });
+    refuses("deleteTableCellsShiftUp", [&](QTextCursor &c) { QVERIFY(!deleteTableCellsShiftUp(*h.doc, c)); });
+    refuses("mergeCells", [&](QTextCursor &c) { c.setPosition(h.story->characterCount() > 12 ? 4 : 1, QTextCursor::KeepAnchor); QVERIFY(!mergeCells(*h.doc, c)); });
+    refuses("splitCells", [&](QTextCursor &c) { QVERIFY(!splitCells(*h.doc, c, 2, 1)); });
+    refuses("splitTable", [&](QTextCursor &c) { QVERIFY(!splitTable(*h.doc, c)); });
+    refuses("sortTableRows", [&](QTextCursor &c) { QVERIFY(!sortTableRows(*h.doc, c, QVector<TableSortKey>(1), false)); });
+    refuses("convertTableToText", [&](QTextCursor &c) { QVERIFY(!convertTableToText(*h.doc, c, TextSeparator::Tabs, QChar())); });
+    refuses("convertTextToTable", [&](QTextCursor &c) { QVERIFY(!convertTextToTable(*h.doc, c, TextSeparator::Tabs, QChar(), 1)); });
+    refuses("setCellTextDirection", [&](QTextCursor &c) { setCellTextDirection(*h.doc, c, flow::CellDirection::TopToBottom); });
+    refuses("setTableWidth", [&](QTextCursor &c) { setTableWidth(*h.doc, c, 200); });
+    refuses("moveTableByParagraph", [&](QTextCursor &c) { QVERIFY(!moveTableByParagraph(*h.doc, c, false)); });
+    refuses("setTableProps", [&](QTextCursor &c) { TableProps was = tablePropsAt(*h.doc, c), now = was; now.header = !was.header; setTableProps(*h.doc, c, was, now); });
+}
+
+
 void WriteTests::removeHeaderAndFooterLetGoOfTheSectionsOwnAndBlankWhatItWouldShare()
 {
     const QByteArray one = sectionNaming({{"default", "rIdheader1"}});

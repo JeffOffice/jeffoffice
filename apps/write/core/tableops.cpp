@@ -63,6 +63,9 @@ struct TableStoryScope {
 // text's are in), else the one the commands work in now.
 QTextDocument *storyAtCursor(WriteDoc &doc, const QTextCursor &c) { return doc.isHeaderFooterStory(c.document()) ? c.document() : tableStory(doc); }
 
+// The commands that do not yet work in a header's or a footer's table turn the caret there down (and say so), so that none can change the text's tables in its place.
+bool notInHeaderFooter(WriteDoc &doc, const QTextCursor &c);
+
 // ---- the table the cursor is in, as the commands see it
 
 // What the story's tables come to at one moment, kept for as long as the story is as it was (the caret moving about a table, a command that asks twice): every paragraph's
@@ -258,6 +261,13 @@ bool refuse(WriteDoc &doc, const QString &why)
 {
     doc.tableNotice = why;
     return false;
+}
+
+bool notInHeaderFooter(WriteDoc &doc, const QTextCursor &c)
+{
+    if (!doc.isHeaderFooterStory(c.document())) return false;
+    refuse(doc, QCoreApplication::translate("jp::write::Tables", "Not available for a table in a header or footer."));
+    return true;
 }
 
 bool rowSays(WriteDoc &doc, const flow::TableLayout::Row &row, const char *name, bool byReviewer);
@@ -854,6 +864,7 @@ CellRoom cellRoomAt(WriteDoc &doc, QTextDocument *story, int position)
 
 CellPlace cellPlace(WriteDoc &doc, const QTextCursor &c)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     CellPlace p;
     const auto v = viewAt(doc, c.position());
     if (!v) return p;
@@ -882,6 +893,7 @@ void giveCellKey(QTextBlock first, QTextBlock last, int key)
 
 bool removeSelectionAcrossCells(WriteDoc &doc, QTextCursor &c)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, true);   // (the keys it takes out of the story go with the step that the caller's edit makes; the caller's edit is tracked)
     if (!c.hasSelection() || doc.flow().tables.isEmpty()) return false;
     QTextDocument *d = c.document();
@@ -957,6 +969,7 @@ void insertTableRow(WriteDoc &doc, QTextCursor &c, bool below) { insertTableRows
 
 void insertTableRows(WriteDoc &doc, QTextCursor &c, bool below, int rows)
 {
+    if (notInHeaderFooter(doc, c)) return;
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
     TableCommand command(doc, true);
     auto v = viewAt(doc, c.selectionStart());
@@ -1006,6 +1019,7 @@ bool insertTableRowRuns(WriteDoc &doc, const QVector<RowRun> &runs)
 
 void insertTableColumns(WriteDoc &doc, QTextCursor &c, bool right, int count)
 {
+    if (notInHeaderFooter(doc, c)) return;
     if (count <= 0) return;
     if (lockedByControl(c)) return;
     TableCommand command(doc, trackedMarksCanBeResolved(doc));
@@ -1020,6 +1034,7 @@ void insertTableColumns(WriteDoc &doc, QTextCursor &c, bool right, int count)
 
 void insertTableColumn(WriteDoc &doc, QTextCursor &c, bool right)
 {
+    if (notInHeaderFooter(doc, c)) return;
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, true);
@@ -1133,6 +1148,7 @@ void insertTableColumn(WriteDoc &doc, QTextCursor &c, bool right)
 
 void deleteTable(WriteDoc &doc, QTextCursor &c)
 {
+    if (notInHeaderFooter(doc, c)) return;
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
     TableCommand command(doc, true);
     auto v = viewAt(doc, c.selectionStart());
@@ -1155,6 +1171,7 @@ void deleteTable(WriteDoc &doc, QTextCursor &c)
 
 void deleteTableRows(WriteDoc &doc, QTextCursor &c)
 {
+    if (notInHeaderFooter(doc, c)) return;
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
     TableCommand command(doc, true);
     auto v = viewAt(doc, c.selectionStart());
@@ -1255,6 +1272,7 @@ void deleteTableRows(WriteDoc &doc, QTextCursor &c)
 
 void deleteTableColumns(WriteDoc &doc, QTextCursor &c)
 {
+    if (notInHeaderFooter(doc, c)) return;
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
     TableCommand command(doc, trackedMarksCanBeResolved(doc));
     auto v = viewAt(doc, c.selectionStart());
@@ -1385,6 +1403,7 @@ void deleteTableColumns(WriteDoc &doc, QTextCursor &c)
 
 bool deleteTableCellsShiftLeft(WriteDoc &doc, QTextCursor &c, bool apply)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
     TableCommand command(doc, !apply || trackedMarksCanBeResolved(doc));
     auto v = viewAt(doc, c.selectionStart());
@@ -1494,6 +1513,7 @@ bool deleteTableCellsShiftLeft(WriteDoc &doc, QTextCursor &c, bool apply)
 
 bool deleteTableCellsShiftUp(WriteDoc &doc, QTextCursor &c, bool apply)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
     TableCommand command(doc, !apply);
     auto v = viewAt(doc, c.selectionStart());
@@ -2190,6 +2210,7 @@ double naturalWidth(const QTextDocument *d, int from, int to, QHash<QString, QFo
 
 void setShading(WriteDoc &doc, QTextCursor &c, const QColor &fill)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, false);
     c.beginEditBlock();
@@ -2203,6 +2224,7 @@ void setShading(WriteDoc &doc, QTextCursor &c, const QColor &fill)
 
 void setBorders(WriteDoc &doc, QTextCursor &c, int sides, const flow::TableLine &line)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, false);
     c.beginEditBlock();
@@ -2305,6 +2327,7 @@ qint64 g_moveLooks = 0, g_moveBlocks = 0;
 
 TableMoveRoom tableMoveRoom(WriteDoc &doc, const QTextCursor &c)
 {
+    if (notInHeaderFooter(doc, c)) return {};
     ++g_moveLooks;
     TableMoveRoom room;
     QTextDocument *story = doc.story();
@@ -2357,12 +2380,14 @@ qint64 tableMoveBlocksLookedAtForTest() { return g_moveBlocks; }
 
 bool canMoveTableByParagraph(WriteDoc &doc, const QTextCursor &c, bool up)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     const TableMoveRoom room = tableMoveRoom(doc, c);
     return up ? room.upTarget >= 0 : room.downTarget >= 0;
 }
 
 bool moveTableByParagraph(WriteDoc &doc, QTextCursor &c, bool up)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     doc.tableNotice.clear();
     const TableMoveRoom room = tableMoveRoom(doc, c);
     const int target = up ? room.upTarget : room.downTarget;
@@ -2406,6 +2431,7 @@ bool paintBorderEdges(WriteDoc &doc, const QVector<BorderEdge> &edges, const flo
 
 void setCellAlignment(WriteDoc &doc, QTextCursor &c, Qt::Alignment across, flow::CellAlign down)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded; the paragraphs' own alignment is recorded as any other)
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return;
@@ -2433,6 +2459,7 @@ void setCellAlignment(WriteDoc &doc, QTextCursor &c, Qt::Alignment across, flow:
 
 bool hasTurnedText(WriteDoc &doc, const QTextCursor &c)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return false;
     const Area area = areaOf(*v, c);
@@ -2443,6 +2470,7 @@ bool hasTurnedText(WriteDoc &doc, const QTextCursor &c)
 
 void setCellTextDirection(WriteDoc &doc, QTextCursor &c, flow::CellDirection direction)
 {
+    if (notInHeaderFooter(doc, c)) return;
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, false);
     c.beginEditBlock();
@@ -2465,6 +2493,7 @@ void setCellTextDirection(WriteDoc &doc, QTextCursor &c, flow::CellDirection dir
 
 void setColumnWidth(WriteDoc &doc, QTextCursor &c, double points)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, true);
     c.beginEditBlock();
@@ -2483,6 +2512,7 @@ void setColumnWidth(WriteDoc &doc, QTextCursor &c, double points)
 
 void setTableWidth(WriteDoc &doc, QTextCursor &c, double points)
 {
+    if (notInHeaderFooter(doc, c)) return;
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, true);
     c.beginEditBlock();
@@ -2502,6 +2532,7 @@ void setTableWidth(WriteDoc &doc, QTextCursor &c, double points)
 
 void setRowHeight(WriteDoc &doc, QTextCursor &c, double points, bool exact)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, false);
     c.beginEditBlock();
@@ -2516,6 +2547,7 @@ void setRowHeight(WriteDoc &doc, QTextCursor &c, double points, bool exact)
 
 void distributeColumns(WriteDoc &doc, QTextCursor &c)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, true);
     c.beginEditBlock();
@@ -2538,6 +2570,7 @@ void distributeColumns(WriteDoc &doc, QTextCursor &c)
 
 void distributeRows(WriteDoc &doc, QTextCursor &c)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, true);
     c.beginEditBlock();
@@ -2570,6 +2603,7 @@ double textWidthAt(WriteDoc &doc, int position)
 
 void fitTable(WriteDoc &doc, QTextCursor &c, TableFit fit)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const double room = textWidthAt(doc, c.selectionStart());
     const auto look = beginLookChange(doc, c, true);
@@ -2658,6 +2692,7 @@ bool TableProps::operator==(const TableProps &o) const
 
 TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableProps p;
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return p;
@@ -2705,6 +2740,7 @@ TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
 
 void setTableProps(WriteDoc &doc, QTextCursor &c, const TableProps &was, const TableProps &now)
 {
+    if (notInHeaderFooter(doc, c)) return;
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, false);
     if (!now.style.isEmpty() && now.style != was.style) doc.ensureTableStyle(now.style);
@@ -2770,6 +2806,7 @@ void setTableProps(WriteDoc &doc, QTextCursor &c, const TableProps &was, const T
 
 void setTableStyle(WriteDoc &doc, QTextCursor &c, const QString &styleId)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, true);
     if (!styleId.isEmpty()) doc.ensureTableStyle(styleId);
@@ -2819,6 +2856,7 @@ void restyleTablesOfStyles(WriteDoc &doc, const QSet<QString> &styleIds)
 
 void setTableLook(WriteDoc &doc, QTextCursor &c, int mask, bool on)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto lookRecord = beginLookChange(doc, c, true);
     c.beginEditBlock();
@@ -3191,6 +3229,7 @@ std::optional<bool> trackedMerge(WriteDoc &doc, QTextCursor &c, const View &v, c
 
 bool canMergeCells(WriteDoc &doc, const QTextCursor &c)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return false;
     const Area a = closedArea(*v, areaOf(*v, c));
@@ -3203,6 +3242,7 @@ bool canMergeCells(WriteDoc &doc, const QTextCursor &c)
 
 bool mergeCells(WriteDoc &doc, QTextCursor &c)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a merge is recorded where it can be)
     const auto v = viewAt(doc, c.selectionStart());
@@ -3357,6 +3397,7 @@ bool mergeCells(WriteDoc &doc, QTextCursor &c)
 
 bool canSplitCell(WriteDoc &doc, const QTextCursor &c)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return false;
     const int li = v->layout->cellOfPosition(c.selectionStart());
@@ -3365,6 +3406,7 @@ bool canSplitCell(WriteDoc &doc, const QTextCursor &c)
 
 bool splitCells(WriteDoc &doc, QTextCursor &c, int columns, int rows)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a split is recorded where it can be)
     if (columns < 1 || rows < 1 || columns * rows < 2) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell is split into at least two cells.")));
@@ -3595,6 +3637,7 @@ qint64 tableFontMeasuresMadeForTest() { return g_fontMeasures; }
 
 void selectInTable(WriteDoc &doc, QTextCursor &c, TableUnit unit)
 {
+    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return;
     const flow::TableLayout &t = *v->layout;
@@ -3769,6 +3812,7 @@ std::optional<QVector<double>> tableCellValues(WriteDoc &doc, int position, cons
 
 bool canConvertTextToTable(WriteDoc &doc, const QTextCursor &c)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     const QTextDocument *d = tableStory(doc);
     if (c.document() != d || inEndnoteWords(c)) return false;
     int a = c.selectionStart(), b = c.selectionEnd();
@@ -3780,6 +3824,7 @@ bool canConvertTextToTable(WriteDoc &doc, const QTextCursor &c)
 
 bool convertTextToTable(WriteDoc &doc, QTextCursor &c, TextSeparator separator, QChar other, int columns)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     TableCommand command(doc);
     QTextDocument *d = tableStory(doc);
     if (!canConvertTextToTable(doc, c)) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "Text that is in a table can't be made into a table.")));
@@ -3977,6 +4022,7 @@ bool fillCells(WriteDoc &doc, int position, int r0, int c0, const office::wml::C
 
 bool canPasteCells(WriteDoc &doc, const QTextCursor &c, TablePaste how)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     QTextDocument *d = tableStory(doc);
     if (c.document() != d) return false;
     const bool in = cellKeyOf(d->findBlock(c.selectionStart())) != 0;
@@ -3986,6 +4032,7 @@ bool canPasteCells(WriteDoc &doc, const QTextCursor &c, TablePaste how)
 
 bool pasteCells(WriteDoc &doc, QTextCursor &c, const office::wml::ClipTable &cells, TablePaste how)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
     TableCommand command(doc);
     if (cells.rows.isEmpty() || cells.rows[0].isEmpty() || !canPasteCells(doc, c, how)) return false;
@@ -4062,6 +4109,7 @@ bool pasteCells(WriteDoc &doc, QTextCursor &c, const office::wml::ClipTable &cel
 
 bool convertTableToText(WriteDoc &doc, QTextCursor &c, TextSeparator separator, QChar other)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
     TableCommand command(doc);
     const auto v = viewAt(doc, c.selectionStart());
@@ -4096,6 +4144,7 @@ bool convertTableToText(WriteDoc &doc, QTextCursor &c, TextSeparator separator, 
 
 bool canSplitTable(WriteDoc &doc, const QTextCursor &c)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return false;
     const flow::TableLayout &t = *v->layout;
@@ -4110,6 +4159,7 @@ bool canSplitTable(WriteDoc &doc, const QTextCursor &c)
 
 bool splitTable(WriteDoc &doc, QTextCursor &c)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
     TableCommand command(doc);
     const auto v = viewAt(doc, c.selectionStart());
@@ -4159,6 +4209,7 @@ bool splitTable(WriteDoc &doc, QTextCursor &c)
 
 bool sortTableRows(WriteDoc &doc, QTextCursor &c, const QVector<TableSortKey> &keys, bool header)
 {
+    if (notInHeaderFooter(doc, c)) return false;
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
     TableCommand command(doc);
     if (keys.isEmpty()) return false;

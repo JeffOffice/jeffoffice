@@ -736,6 +736,7 @@ private:
     void tableCommand(const std::function<void(write::WriteDoc &, QTextCursor &)> &fn);
     void insertTableNow(const write::NewTable &table);
     void refreshTableUi();
+    void refreshHeaderFooterTableUi(bool inHeaderFooterTable);
     bool cursorInTable() const;
     void addTableContextMenu(QMenu &menu);
     void headerFooterModeChanged();
