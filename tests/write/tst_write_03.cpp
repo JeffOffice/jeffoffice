@@ -2863,3 +2863,21 @@ void WriteTests::modifyTableStyleRestylesTheTablesOfAHeaderToo()
     QCOMPARE(h.bodyPart(), bodyBytes);
 }
 
+
+// Moving the caret about a table of a header says nothing: the window's looks at what is possible are not commands, so they leave no notice.
+void WriteTests::movingTheCaretAboutAHeaderTableLeavesNoNotice()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    h.doc->tableNotice.clear();
+    for (const int at : {0, 4, 7, 11, 0}) {
+        QTextCursor c(h.story);
+        c.setPosition(at);
+        h.w.view()->setCursor(c);
+        h.w.view()->refresh();
+        QTRY_VERIFY(h.tab("Table Layout"));
+        QVERIFY2(h.doc->tableNotice.isEmpty(), qPrintable(h.doc->tableNotice));
+        QVERIFY(!h.w.act("table.moveUp")->isEnabled());
+    }
+}
+

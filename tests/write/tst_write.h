@@ -1082,6 +1082,7 @@ private Q_SLOTS:
     void aTableCommandIsRefusedForACaretOutsideTheStoryThatIsOpen();
     void aFormulaInAHeaderTableAddsTheHeadersCells();
     void modifyTableStyleRestylesTheTablesOfAHeaderToo();
+    void movingTheCaretAboutAHeaderTableLeavesNoNotice();
     void aTableCopiedFromTheTextPastesIntoAHeaderAndLeavesTheTextAlone();
     void theEmptyParagraphBesideAPastedTableGoesFromTheHeaderNotTheText();
     void removeHeaderAndFooterLetGoOfTheSectionsOwnAndBlankWhatItWouldShare();

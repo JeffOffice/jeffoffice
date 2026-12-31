@@ -507,13 +507,14 @@ bool WriteWindow::cursorInTable() const
 void WriteWindow::refreshTableUi()
 {
     const bool in = cursorInTable();
+    const bool inSide = m_view->inHeaderFooter();   // (the probes below are for the text's tables: they refuse a header's table and say so, which a look at the caret must not)
     for (auto it = m_actions.constBegin(); it != m_actions.constEnd(); ++it)
         if (it.key().startsWith(QLatin1String("table."))) it.value()->setEnabled(in);
     if (in) {
         // Merging needs cells in more than one place; the rest is worked out when it is run.
         const QTextCursor &c = m_view->cursor();
         const QTextDocument *d = c.document();
-        const write::TableMoveRoom room = m_doc ? write::tableMoveRoom(*m_doc, c) : write::TableMoveRoom();   // (one look serves both)
+        const write::TableMoveRoom room = m_doc && !inSide ? write::tableMoveRoom(*m_doc, c) : write::TableMoveRoom();   // (one look serves both)
         act("table.moveUp")->setEnabled(room.upTarget >= 0);
         act("table.moveDown")->setEnabled(room.downTarget >= 0);
         act("table.merge")->setEnabled(c.hasSelection() && write::cellKeyOf(d->findBlock(c.selectionStart())) != write::cellKeyOf(d->findBlock(c.selectionEnd())));
@@ -529,11 +530,11 @@ void WriteWindow::refreshTableUi()
     act("insert.convertTextToTable")->setEnabled(inBody && !in);
     {
         QTextCursor probe = m_view->cursor();
-        act("table.deleteCells")->setEnabled(in && write::deleteTableCellsShiftLeft(*m_doc, probe, false));   // (a cell with others left in its row, not joined down)
-        act("table.deleteCellsUp")->setEnabled(in && write::deleteTableCellsShiftUp(*m_doc, probe, false));   // (cells in the same columns down to the end of the table, none joined down)
+        act("table.deleteCells")->setEnabled(in && !inSide && write::deleteTableCellsShiftLeft(*m_doc, probe, false));   // (a cell with others left in its row, not joined down)
+        act("table.deleteCellsUp")->setEnabled(in && !inSide && write::deleteTableCellsShiftUp(*m_doc, probe, false));   // (cells in the same columns down to the end of the table, none joined down)
     }
-    act("table.direction.across")->setEnabled(in && write::hasTurnedText(*m_doc, m_view->cursor()));   // (nothing to put back where the text runs across)
-    act("table.splitTable")->setEnabled(in && write::canSplitTable(*m_doc, m_view->cursor()));   // (a table is cut above the caret's row: not the first, and not through a cell joined down)
+    act("table.direction.across")->setEnabled(in && !inSide && write::hasTurnedText(*m_doc, m_view->cursor()));   // (nothing to put back where the text runs across)
+    act("table.splitTable")->setEnabled(in && !inSide && write::canSplitTable(*m_doc, m_view->cursor()));   // (a table is cut above the caret's row: not the first, and not through a cell joined down)
     act("table.gridlines")->setEnabled(in || act("table.gridlines")->isChecked());   // (it shows the edges of the cells of tables: nothing to show elsewhere, except to turn it off)
     refreshHeaderFooterTableUi(in && m_view->inHeaderFooter());
     m_ribbon->setContextVisible(QStringLiteral("Table Tools"), in, false);
