@@ -3659,7 +3659,7 @@ private Q_SLOTS:
         QVERIFY(SheetPick().queryText().isEmpty());
         // What a file may say that is not a pick: a path, text with a lone backtick, a range that is not one.
         SheetPick none;
-        for (const char *text : {"SELECT * FROM C:\\data\\list.xlsx", "`", "``", "`a`b`", "`Sheet1$nonsense`", ""}) QVERIFY2(!SheetPick::fromQueryText(QString::fromLatin1(text), &none), text);
+        for (const char *text : {"SELECT * FROM C:\\data\\list.xlsx", "`", "``", "`a`b`", "`Sheet1$A1:`", "`Sheet1$two words`", ""}) QVERIFY2(!SheetPick::fromQueryText(QString::fromLatin1(text), &none), text);
     }
 
     void thePickIsSavedWithTheLetterAndFoundAgainWhenItIsOpened()
@@ -3776,6 +3776,61 @@ private Q_SLOTS:
             QVERIFY(marked);
         });
         QVERIFY(shown);
+    }
+
+    void theSameNameOnTwoSheetsIsListedWithItsSheetAndEachReadsItsOwnCells()
+    {
+        QTemporaryDir dir;
+        const QByteArray ns = "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
+        office::PackageWriter w;
+        w.addPart(QStringLiteral("/xl/workbook.xml"),
+                  "<?xml version=\"1.0\"?><workbook " + ns + "><sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Sheet2\" sheetId=\"2\" r:id=\"rId2\"/></sheets><definedNames>"
+                  "<definedName name=\"Total\" localSheetId=\"0\">Sheet1!$A$1:$A$2</definedName><definedName name=\"Total\" localSheetId=\"1\">Sheet2!$A$1:$A$2</definedName>"
+                  "<definedName name=\"Wide\">Sheet2!$A$1:$A$2</definedName></definedNames></workbook>",
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"));
+        w.addRelationship(QStringLiteral("/"), kRel + QStringLiteral("officeDocument"), QStringLiteral("/xl/workbook.xml"));
+        for (int i = 1; i <= 2; ++i) {
+            w.addPart(QStringLiteral("/xl/worksheets/sheet%1.xml").arg(i),
+                      "<?xml version=\"1.0\"?><worksheet " + ns + "><sheetData>" + rowOf(1, inl("A1", "H")) + rowOf(2, inl("A2", i == 1 ? "first" : "second")) + "</sheetData></worksheet>",
+                      QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"));
+            w.addRelationship(QStringLiteral("/xl/workbook.xml"), kRel + QStringLiteral("worksheet"), QStringLiteral("/xl/worksheets/sheet%1.xml").arg(i));
+        }
+        const QString path = writeFile(dir, "twice.xlsx", w.finish());
+        WorkbookParts parts;
+        QString error;
+        QVERIFY2(listWorkbookParts(path, &parts, &error), qPrintable(error));
+        QCOMPARE(parts.names, (QStringList{"Total (Sheet1)", "Total (Sheet2)", "Wide"}));
+        QCOMPARE(parts.nameSheets, (QStringList{"Sheet1", "Sheet2", QString()}));
+        // Each reads its own cells.
+        for (const char *sheetName : {"Sheet1", "Sheet2"}) {
+            MergeSource m;
+            const SheetPick pick = pickOf(QString::fromLatin1(sheetName), QString(), QStringLiteral("Total"));
+            QVERIFY2(loadMergeSource(path, &m, &error, kMostMergeFileBytes, &pick), qPrintable(error));
+            QCOMPARE(m.rows, (QVector<QStringList>{{QString::fromLatin1(sheetName) == QLatin1String("Sheet1") ? "first" : "second"}}));
+        }
+        // The workbook-wide name stays plain.
+        MergeSource wide;
+        const SheetPick plain = pickOf(QString(), QString(), QStringLiteral("Wide"));
+        QVERIFY2(loadMergeSource(path, &wide, &error, kMostMergeFileBytes, &plain), qPrintable(error));
+        QCOMPARE(wide.rows, (QVector<QStringList>{{"second"}}));
+        QCOMPARE(plain.queryText(), QStringLiteral("`Wide`"));
+        // The query of the letter keeps the sheet beside the name, in the form a range has, and reads back.
+        const SheetPick second = pickOf(QStringLiteral("Sheet2"), QString(), QStringLiteral("Total"));
+        QCOMPARE(second.queryText(), QStringLiteral("`Sheet2$Total`"));
+        SheetPick back;
+        QVERIFY(SheetPick::fromQueryText(QStringLiteral("SELECT * FROM ") + second.queryText(), &back));
+        QCOMPARE(back, second);
+        // The box lists each with its sheet, starts on the stored one, and keeps the sheet of the one chosen.
+        QWidget parent;
+        SheetPick stored = second;
+        withDialog([&] { chooseWorkbookSource(&parent, path, &stored); }, QStringLiteral("workbookSourceDialog"), [&](QDialog *d) {
+            auto *names = d->findChild<QComboBox *>(QStringLiteral("workbookNames"));
+            QCOMPARE(names->itemText(1), QStringLiteral("Total (Sheet2)"));
+            QVERIFY(d->findChild<QRadioButton *>(QStringLiteral("workbookNamed"))->isChecked());
+            QCOMPARE(names->currentIndex(), 1);
+            names->setCurrentIndex(0);
+        });
+        QCOMPARE(stored, pickOf(QStringLiteral("Sheet1"), QString(), QStringLiteral("Total")));
     }
 
     void aStoredNameIsFoundByTheWholeNameNotAPartOfOne()

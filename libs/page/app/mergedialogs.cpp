@@ -399,8 +399,14 @@ bool chooseWorkbookSource(QWidget *p, const QString &path, SheetPick *pick)
     };
     whole->setChecked(true);
     if (!pick->name.isEmpty()) {
-        const int t = indexOfName(parts.tables, pick->name);
-        const int n = indexOfName(parts.names, pick->name);
+        const int t = pick->sheet.isEmpty() ? indexOfName(parts.tables, pick->name) : -1;
+        // (a name of one sheet is found with its sheet; one kept with no sheet is the whole workbook's, else the first of that name)
+        auto same = [](const QString &x, const QString &y) { return x.toCaseFolded() == y.toCaseFolded(); };
+        int n = -1;
+        for (int i = 0; i < parts.nameBare.size() && n < 0; ++i)
+            if (same(parts.nameBare[i], pick->name) && same(parts.nameSheets[i], pick->sheet)) n = i;
+        for (int i = 0; i < parts.nameBare.size() && n < 0 && pick->sheet.isEmpty(); ++i)
+            if (same(parts.nameBare[i], pick->name)) n = i;
         if (t >= 0) { table->setChecked(true); tables->setCurrentIndex(t); }
         else if (n >= 0) { named->setChecked(true); names->setCurrentIndex(n); }
         else sayLost();
@@ -432,7 +438,10 @@ bool chooseWorkbookSource(QWidget *p, const QString &path, SheetPick *pick)
     SheetPick chosen;
     chosen.firstRowHeaders = headers->isChecked();
     // (the first sheet whole is the default: it is not named, so a list kept that way reads the first sheet whatever it is called later)
-    if (named->isChecked()) chosen.name = names->currentText();
+    if (named->isChecked()) {
+        chosen.name = parts.nameBare.value(names->currentIndex());
+        chosen.sheet = parts.nameSheets.value(names->currentIndex());
+    }
     else if (table->isChecked()) chosen.name = tables->currentText();
     else {
         if (sheet->currentIndex() > 0 || cells->isChecked()) chosen.sheet = sheet->currentText();
