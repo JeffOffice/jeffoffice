@@ -10555,6 +10555,25 @@ private Q_SLOTS:
         QCOMPARE(setShapePictureFill(*doc, 7, QByteArray("not a picture")), PictureResult::Unreadable);
     }
 
+    void aShapeFilledWithAPictureKeepsTheFillInOdt()
+    {
+        auto doc = textDoc({"Before after"});
+        QTextCursor c(doc->story());
+        c.setPosition(7);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect")), PictureResult::Ok);
+        QCOMPARE(setShapePictureFill(*doc, 7, pngOf(40, 40)), PictureResult::Ok);
+        QString err;
+        QStringList notes;
+        const QByteArray odt = doc->toOdt(&err, &notes);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        auto back = WriteDoc::fromOdt(odt, &err);
+        QVERIFY(back);
+        const PictureInfo again = pictureAt(*back, back->story(), 0);
+        QVERIFY(again.valid);
+        QCOMPARE(int(again.kind), int(DrawnKind::Shape));
+        QVERIFY(again.pictureFill);
+    }
+
     void aShapeTakesAGradientFill()
     {
         auto doc = textDoc({"Before after"});
