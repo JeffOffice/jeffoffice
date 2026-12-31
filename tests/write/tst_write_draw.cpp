@@ -64,6 +64,9 @@
 #include "app/paneframe.h"
 #include "app/propertyeditors.h"
 #include <QRadioButton>
+#include <QSlider>
+#include <QDockWidget>
+#include <QPointer>
 #include "core/appinfo.h"
 #include "app/writeinfo.h"
 #include "core/boxlinks.h"
@@ -4191,6 +4194,26 @@ private Q_SLOTS:
         win.w.refreshNow();
         return win.w.findChild<QWidget *>(QStringLiteral("writeFormatPane"));
     }
+    // The frame of the pane, found through the pane's own name (the window may have other panes).
+    static PaneFrame *frameOf(Win &win)
+    {
+        QWidget *pane = win.w.findChild<QWidget *>(QStringLiteral("writeFormatPane"));
+        return pane ? pane->findChild<PaneFrame *>() : nullptr;
+    }
+    static QDockWidget *formatDockOf(Win &win) { return win.w.findChild<QDockWidget *>(QStringLiteral("formatShapeDock")); }
+    // Two shapes in the text, the first at `first` and the second at `second`, both selected together.
+    static void twoShapes(Win &win, int *first, int *second)
+    {
+        WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        *first = win.w.view()->selectedPicture();
+        QTextCursor end(doc->story());
+        end.movePosition(QTextCursor::End);
+        win.w.view()->setCursor(end);
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        *second = win.w.view()->selectedPicture();
+        QVERIFY(*first >= 0 && *second > *first);
+    }
     // The text of the object menu's Format entry, or empty when the menu has none.
     static QString formatEntryOf(Win &win)
     {
@@ -4247,14 +4270,14 @@ private Q_SLOTS:
         QCOMPARE(control<QComboBox>(pane, "lineCap")->currentIndex(), 1);
         QCOMPARE(control<QComboBox>(pane, "lineJoin")->currentIndex(), 1);
         QCOMPARE(control<QComboBox>(pane, "lineCompound")->currentIndex(), 2);
-        QCOMPARE(win.w.findChild<PaneFrame *>()->title(), QStringLiteral("Format Shape"));
+        QCOMPARE(frameOf(win)->title(), QStringLiteral("Format Shape"));
         // a picture: its corrections, under its own title
         QVERIFY(win.w.view()->insertPictureBytes(pngOf(50, 50), QStringLiteral("p")));
         const int picture = win.w.view()->selectedPicture();
         QVERIFY(setPictureCorrections(*doc, picture, 0.3, -0.2));
         win.w.view()->refresh();
         win.w.refreshNow();
-        QCOMPARE(win.w.findChild<PaneFrame *>()->title(), QStringLiteral("Format Picture"));
+        QCOMPARE(frameOf(win)->title(), QStringLiteral("Format Picture"));
         QCOMPARE(control<NumberField>(pane, "imageBrightness")->value(), 30.0);
         QCOMPARE(control<NumberField>(pane, "imageContrast")->value(), -20.0);
     }
@@ -4354,7 +4377,7 @@ private Q_SLOTS:
         win.w.view()->refresh();
         QWidget *pane = formatPaneOf(win);
         QVERIFY(pane);
-        auto *frame = win.w.findChild<PaneFrame *>();
+        auto *frame = frameOf(win);
         QCOMPARE(control<NumberField>(pane, "lineWidth")->value(), 6.0);
         win.w.view()->selectPicture(first);
         win.w.refreshNow();
@@ -4411,6 +4434,298 @@ private Q_SLOTS:
         QVERIFY(info().lineColor.isEmpty());
         // (and the text has no shape that any of this could have reached)
         for (int i = 0; i < p.doc()->story()->characterCount(); ++i) QVERIFY(!isDrawnObjectAt(p.doc()->story(), i));
+    }
+
+    // Several shapes selected: a setting is made to all of them as one step of Undo, and a control shows a value only where they agree.
+    void theFormatPaneFormatsAllSelectedObjectsAsOneStep()
+    {
+        Win win;
+        WriteDoc *doc = win.w.document();
+        int first = 0, second = 0;
+        twoShapes(win, &first, &second);
+        QVERIFY(setShapeLine(*doc, first, QStringLiteral("112233"), 2, QStringLiteral("solid")));
+        QVERIFY(setShapeLine(*doc, second, QStringLiteral("112233"), 6, QStringLiteral("solid")));
+        QVERIFY(setShapeFill(*doc, first, QStringLiteral("336699")));
+        QVERIFY(setShapeFill(*doc, second, QStringLiteral("336699")));
+        win.w.view()->refresh();
+        win.w.view()->selectObjects({first, second});
+        QWidget *pane = formatPaneOf(win);
+        QVERIFY(pane);
+        QCOMPARE(win.w.view()->selectedObjects(), (QVector<int>{first, second}));
+        QVERIFY(control<NumberField>(pane, "lineWidth")->isMixed());
+        QVERIFY(!control<NumberField>(pane, "fillTransparency")->isMixed());
+        auto weights = [&] { return QVector<double>{pictureAt(*doc, doc->story(), first).lineWeight, pictureAt(*doc, doc->story(), second).lineWeight}; };
+        const int count = int(doc->undoNames(1000).size());
+        control<NumberField>(pane, "lineWidth")->box()->setValue(4);
+        win.w.refreshNow();
+        QCOMPARE(weights(), (QVector<double>{4, 4}));
+        QCOMPARE(int(doc->undoNames(1000).size()), count + 1);
+        QCOMPARE(win.w.view()->selectedObjects(), (QVector<int>{first, second}));
+        QVERIFY(!control<NumberField>(pane, "lineWidth")->isMixed());
+        // another setting of both, and the one Undo for the one change
+        control<NumberField>(pane, "fillTransparency")->box()->setValue(30);
+        win.w.refreshNow();
+        QVERIFY(std::abs(pictureAt(*doc, doc->story(), first).fillTransparency - 0.3) < 0.01 && std::abs(pictureAt(*doc, doc->story(), second).fillTransparency - 0.3) < 0.01);
+        win.w.act("edit.undo")->trigger();
+        win.w.act("edit.undo")->trigger();
+        win.w.refreshNow();
+        QCOMPARE(weights(), (QVector<double>{2, 6}));
+        win.w.view()->selectObjects({first, second});   // (Undo selects the one object it changed)
+        QTRY_VERIFY(control<NumberField>(pane, "lineWidth")->isMixed());
+        // a setting that only one of them differs in keeps what each has
+        QVERIFY(setShapeLineCap(*doc, first, Qt::RoundCap));
+        win.w.view()->refresh();
+        win.w.view()->selectObjects({first, second});
+        win.w.refreshNow();
+        control<QComboBox>(pane, "lineJoin")->setCurrentIndex(0);
+        win.w.refreshNow();
+        QCOMPARE(weights(), (QVector<double>{2, 6}));
+        QCOMPARE(pictureAt(*doc, doc->story(), first).lineCap, Qt::RoundCap);
+        QCOMPARE(pictureAt(*doc, doc->story(), second).lineJoin, Qt::RoundJoin);
+        // a picture selected with a shape has no line or fill to take: the shape's changes, the picture's does not
+        QTextCursor end(doc->story());
+        end.movePosition(QTextCursor::End);
+        win.w.view()->setCursor(end);
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(50, 50), QStringLiteral("p")));
+        const int picture = win.w.view()->selectedPicture();
+        QVERIFY(picture > second);
+        win.w.view()->selectObjects({first, picture});
+        win.w.refreshNow();
+        QCOMPARE(frameOf(win)->title(), QStringLiteral("Format Shape"));
+        QVERIFY(frameOf(win)->isPageVisible(0) && !frameOf(win)->isPageVisible(1));
+        control<NumberField>(pane, "lineWidth")->box()->setValue(5);
+        win.w.refreshNow();
+        QCOMPARE(pictureAt(*doc, doc->story(), first).lineWeight, 5.0);
+        QVERIFY(pictureAt(*doc, doc->story(), picture).lineWeight < 0.01);
+    }
+
+    // The width of the line is the model's: 0.25 to 100 points, typed or not, and no line is the choice of No line, never a typed 0.
+    void theFormatPaneWidthIsWhatTheModelKeeps()
+    {
+        Win win;
+        WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(setShapeLine(*doc, at, QStringLiteral("112233"), 0.25, QStringLiteral("solid")));
+        win.w.view()->refresh();
+        QWidget *pane = formatPaneOf(win);
+        QVERIFY(pane);
+        NumberField *width = control<NumberField>(pane, "lineWidth");
+        QCOMPARE(width->box()->minimum(), 0.25);
+        QCOMPARE(width->box()->maximum(), 100.0);
+        QCOMPARE(width->value(), 0.25);   // a stored width shows as stored
+        auto typeWidth = [&](const char *text) {
+            QLineEdit *edit = width->box()->findChild<QLineEdit *>();
+            edit->setFocus();
+            edit->selectAll();
+            QTest::keyClicks(edit, QLatin1String(text));
+            QTest::keyClick(edit, Qt::Key_Return);
+            win.w.refreshNow();
+        };
+        typeWidth("0");
+        QVERIFY(!pictureAt(*doc, doc->story(), at).lineColor.isEmpty());
+        QVERIFY(pictureAt(*doc, doc->story(), at).lineWeight >= 0.25);
+        QVERIFY(control<QRadioButton>(pane, "lineSolid")->isChecked());
+        width->box()->setValue(500);   // (a number past the end is the end; typing one more digit than fits is not taken)
+        win.w.refreshNow();
+        QCOMPARE(pictureAt(*doc, doc->story(), at).lineWeight, 100.0);
+        QCOMPARE(width->value(), 100.0);
+        typeWidth("1.5");
+        QCOMPARE(pictureAt(*doc, doc->story(), at).lineWeight, 1.5);
+        control<QRadioButton>(pane, "lineNone")->click();
+        win.w.refreshNow();
+        QVERIFY(pictureAt(*doc, doc->story(), at).lineColor.isEmpty());
+    }
+
+    // After Undo and after Redo, the controls (not only the object) show the object's values again.
+    void theFormatPaneControlsFollowUndoAndRedo()
+    {
+        Win win;
+        WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(setShapeFill(*doc, at, QStringLiteral("336699")));
+        QVERIFY(setShapeLine(*doc, at, QStringLiteral("112233"), 1.5, QStringLiteral("solid")));
+        win.w.view()->refresh();
+        QWidget *pane = formatPaneOf(win);
+        QVERIFY(pane);
+        NumberField *clear = control<NumberField>(pane, "fillTransparency"), *width = control<NumberField>(pane, "lineWidth");
+        clear->box()->setValue(40);
+        win.w.refreshNow();
+        QCOMPARE(clear->value(), 40.0);
+        width->box()->setValue(4.5);
+        win.w.refreshNow();
+        QCOMPARE(width->value(), 4.5);
+        win.w.act("edit.undo")->trigger();
+        QTRY_COMPARE(width->value(), 1.5);
+        QCOMPARE(clear->value(), 40.0);
+        win.w.act("edit.undo")->trigger();
+        QTRY_COMPARE(clear->value(), 0.0);
+        win.w.act("edit.redo")->trigger();
+        QTRY_COMPARE(clear->value(), 40.0);
+        win.w.act("edit.redo")->trigger();
+        QTRY_COMPARE(width->value(), 4.5);
+    }
+
+    // A slider dragged is one step when it is let go of; the selection changed in the middle of the drag ends it, and nothing is made to the object newly selected.
+    void aSelectionChangedInTheMiddleOfADragEndsTheDrag()
+    {
+        Win win;
+        WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(50, 50), QStringLiteral("p")));
+        const int first = win.w.view()->selectedPicture();
+        QTextCursor end(doc->story());
+        end.movePosition(QTextCursor::End);
+        win.w.view()->setCursor(end);
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(50, 50), QStringLiteral("q")));
+        const int second = win.w.view()->selectedPicture();
+        QVERIFY(second > first);
+        QVERIFY(setPictureCorrections(*doc, second, 0.2, 0));
+        win.w.view()->selectPicture(first);
+        win.w.view()->refresh();
+        QWidget *pane = formatPaneOf(win);
+        QVERIFY(pane);
+        NumberField *brightness = control<NumberField>(pane, "imageBrightness");
+        QSlider *slider = brightness->slider();
+        QVERIFY(slider);
+        auto steps = [&] { return int(doc->undoNames(1000).size()); };
+        // a whole drag is one step
+        int count = steps();
+        slider->setSliderDown(true);
+        slider->setValue(10);
+        slider->setValue(30);
+        QCOMPARE(steps(), count);
+        slider->setSliderDown(false);
+        win.w.refreshNow();
+        QCOMPARE(steps(), count + 1);
+        QVERIFY(std::abs(pictureAt(*doc, doc->story(), first).brightness - 0.3) < 0.01);
+        // a drag, and the selection changes before it is let go of
+        count = steps();
+        slider->setSliderDown(true);
+        slider->setValue(60);
+        win.w.view()->selectPicture(second);
+        win.w.refreshNow();
+        QCOMPARE(brightness->value(), 20.0);   // the control shows the object now selected, while the drag is still held
+        slider->setValue(70);                    // (more of the same drag says nothing)
+        slider->setSliderDown(false);
+        win.w.refreshNow();
+        QCOMPARE(steps(), count);
+        QVERIFY(std::abs(pictureAt(*doc, doc->story(), second).brightness - 0.2) < 0.01);
+        QVERIFY(std::abs(pictureAt(*doc, doc->story(), first).brightness - 0.3) < 0.01);
+        QCOMPARE(brightness->value(), 20.0);
+    }
+
+    // The title of the pane (and of its dock) follows the selection, in the words of the menu entry without its dots.
+    void theFormatPaneTitleFollowsTheSelection()
+    {
+        Win win;
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        const int shape = win.w.view()->selectedPicture();
+        formatPaneOf(win);
+        QCOMPARE(frameOf(win)->title(), QStringLiteral("Format Shape"));
+        QCOMPARE(formatDockOf(win)->windowTitle(), QStringLiteral("Format Shape"));
+        QTextCursor end(win.w.document()->story());
+        end.movePosition(QTextCursor::End);
+        win.w.view()->setCursor(end);
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(50, 50), QStringLiteral("p")));
+        const int shapeNow = shape;
+        win.w.refreshNow();
+        QCOMPARE(frameOf(win)->title(), QStringLiteral("Format Picture"));
+        QCOMPARE(formatDockOf(win)->windowTitle(), QStringLiteral("Format Picture"));
+        QCOMPARE(win.w.act("object.format")->text(), formatDockOf(win)->windowTitle() + QStringLiteral("…"));
+        win.w.view()->selectPicture(shapeNow);
+        win.w.refreshNow();
+        QCOMPARE(formatDockOf(win)->windowTitle(), QStringLiteral("Format Shape"));
+        QCOMPARE(win.w.act("object.format")->text(), formatDockOf(win)->windowTitle() + QStringLiteral("…"));
+    }
+
+    // A window closed with the pane open, a document put in its place, and two windows each with a pane: the pane follows its own window's document, and holds none.
+    void theFormatPaneFollowsItsWindowsDocument()
+    {
+        {
+            auto *gone = new WriteWindow;
+            gone->resize(1100, 800);
+            gone->show();
+            gone->setDocument(open(makeDocx("<w:p><w:r><w:t>Hello</w:t></w:r></w:p>")), QString());
+            QVERIFY(gone->view()->insertShapeObject(QStringLiteral("rect")));
+            gone->refreshNow();
+            gone->act("object.format")->trigger();
+            gone->refreshNow();
+            QPointer<QWidget> pane = gone->findChild<QWidget *>(QStringLiteral("writeFormatPane"));
+            QVERIFY(pane && pane->isVisible());
+            delete gone;
+            QVERIFY(!pane);
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        }
+        Win one, other;
+        int a = 0, b = 0;
+        twoShapes(one, &a, &b);
+        QVERIFY(setShapeLine(*one.w.document(), a, QStringLiteral("112233"), 3, QStringLiteral("solid")));
+        one.w.view()->refresh();
+        QVERIFY(other.w.view()->insertShapeObject(QStringLiteral("rect")));
+        QVERIFY(setShapeLine(*other.w.document(), other.w.view()->selectedPicture(), QStringLiteral("445566"), 7, QStringLiteral("solid")));
+        other.w.view()->refresh();
+        one.w.view()->selectPicture(a);
+        QWidget *paneOne = formatPaneOf(one), *paneOther = formatPaneOf(other);
+        QVERIFY(paneOne && paneOther && paneOne != paneOther);
+        QCOMPARE(control<NumberField>(paneOne, "lineWidth")->value(), 3.0);
+        QCOMPARE(control<NumberField>(paneOther, "lineWidth")->value(), 7.0);
+        control<NumberField>(paneOne, "lineWidth")->box()->setValue(9);
+        one.w.refreshNow();
+        QCOMPARE(pictureAt(*one.w.document(), one.w.document()->story(), a).lineWeight, 9.0);
+        QCOMPARE(pictureAt(*other.w.document(), other.w.document()->story(), other.w.view()->selectedPicture()).lineWeight, 7.0);
+        // the document of the window put in its place: the pane has nothing selected, then follows the new document's picture
+        one.w.setDocument(open(makeDocx("<w:p><w:r><w:t>Another</w:t></w:r></w:p>")), QString());
+        one.w.refreshNow();
+        QTRY_VERIFY(!frameOf(one)->message().isEmpty());
+        QVERIFY(!one.w.act("object.format")->isEnabled());
+        QVERIFY(one.w.view()->insertPictureBytes(pngOf(50, 50), QStringLiteral("p")));
+        one.w.refreshNow();
+        QCOMPARE(frameOf(one)->title(), QStringLiteral("Format Picture"));
+        control<NumberField>(paneOne, "imageBrightness")->box()->setValue(25);
+        one.w.refreshNow();
+        QVERIFY(std::abs(pictureAt(*one.w.document(), one.w.document()->story(), one.w.view()->selectedPicture()).brightness - 0.25) < 0.01);
+        QCOMPARE(pictureAt(*other.w.document(), other.w.document()->story(), other.w.view()->selectedPicture()).lineWeight, 7.0);
+    }
+
+    // A group is one object whose parts take no fill or line through it (as the Shape Format tab's effects, which are off for it): the pane is refused for it, and a group picked with a shape is left alone while the shape changes.
+    void theFormatPaneRefusesAGroupAndFormatsTheRest()
+    {
+        Win win;
+        WriteDoc *doc = win.w.document();
+        int a = 0, b = 0;
+        twoShapes(win, &a, &b);
+        QVERIFY(setShapeLine(*doc, a, QStringLiteral("112233"), 2, QStringLiteral("solid")));
+        QVERIFY(setShapeLine(*doc, b, QStringLiteral("112233"), 2, QStringLiteral("solid")));
+        win.w.view()->refresh();
+        QWidget *pane = formatPaneOf(win);
+        QVERIFY(pane);
+        win.w.view()->selectObjects({a, b});
+        win.w.refreshNow();
+        win.w.act("arrange.group")->trigger();
+        win.w.refreshNow();
+        QVERIFY(isGroupAt(*doc, a));
+        QVERIFY(!win.w.act("object.format")->isEnabled());
+        QTRY_VERIFY(!frameOf(win)->message().isEmpty());
+        QVERIFY(!frameOf(win)->isPageVisible(0) && !frameOf(win)->isPageVisible(1));
+        // a shape beside the group
+        QTextCursor end(doc->story());
+        end.movePosition(QTextCursor::End);
+        win.w.view()->setCursor(end);
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        const int other = win.w.view()->selectedPicture();
+        QVERIFY(other > a);
+        QVERIFY(setShapeLine(*doc, other, QStringLiteral("445566"), 6, QStringLiteral("solid")));
+        win.w.view()->refresh();
+        win.w.view()->selectObjects({a, other});
+        win.w.refreshNow();
+        QVERIFY(win.w.act("object.format")->isEnabled());
+        QCOMPARE(control<NumberField>(pane, "lineWidth")->value(), 6.0);
+        const double group = pictureAt(*doc, doc->story(), a).lineWeight;
+        control<NumberField>(pane, "lineWidth")->box()->setValue(8);
+        win.w.refreshNow();
+        QCOMPARE(pictureAt(*doc, doc->story(), other).lineWeight, 8.0);
+        QCOMPARE(pictureAt(*doc, doc->story(), a).lineWeight, group);
     }
 
     void aShapeOfAHeaderDraggedOutOfTheHeaderAreaStaysInTheHeader()
