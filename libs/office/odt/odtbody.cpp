@@ -1606,8 +1606,9 @@ QByteArray Reader::commentXml(const Odf &o, int annotation, ParaCtx *pc)
         m_commentLinks[size_t(id)] = odfthread::Link{name.left(odfthread::kMaxNameChars), o.at(annotation, "loext:parent-name"), odfthread::isResolved(o.at(annotation, "loext:resolved"))};
         qsizetype at = body.lastIndexOf("<w:p>");
         at = std::max(at, body.lastIndexOf("<w:p "));
-        if (at >= 0)
-            body.insert(at + 4, " xmlns:w14=\"" + QByteArray(kW14) + "\" w14:paraId=\"" + commentParaId(id) + "\"");
+        const QByteArray paraId = " xmlns:w14=\"" + QByteArray(kW14) + "\" w14:paraId=\"" + commentParaId(id) + "\"";
+        if (at >= 0) body.insert(at + 4, paraId);
+        else body += "<w:p" + paraId + "/>";   // (a comment with no words has a paragraph all the same: the replies and the mark name it)
     }
     if (date.size() >= 19) date = date.left(19) + QLatin1Char('Z');
     m_commentsBody += "<w:comment w:id=\"" + num(id) + "\" w:author=\"" + esc(author.isEmpty() ? QStringLiteral("Author") : author) + "\"" + (date.isEmpty() ? QByteArray() : " w:date=\"" + esc(date) + "\"") +
