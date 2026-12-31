@@ -22,6 +22,10 @@
 namespace jp::office::odt {
 
 const char kXmlHeader[] = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n";
+// The id of a comment's last paragraph that the extended comments name it by (eight hexadecimal digits below 80000000, as the other form wants).
+QByteArray commentParaId(int id) { return QByteArray::number(0x1C000000 + id, 16).toUpper().rightJustified(8, '0'); }
+const char kW15[] = "http://schemas.microsoft.com/office/word/2012/wordml";
+const char kW14[] = "http://schemas.microsoft.com/office/word/2010/wordml";
 const char kRelBase[] = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
 const char kWml[] = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
 
@@ -911,6 +915,7 @@ void Reader::convertBody(const Odf &o, int body)
     // The comments that have an end in the text.
     for (int i = 0; i < t.count(); ++i)
         if (o.is(i, "office:annotation-end")) m_annotationEnds.insert(o.at(i, "office:name"));
+        else if (o.is(i, "office:annotation") && (!o.at(i, "loext:parent-name").isEmpty() || odfthread::isResolved(o.at(i, "loext:resolved")))) m_commentThreads = true;
     collectChanges(o);
     m_sect = SectionState();
     {
@@ -1077,6 +1082,17 @@ bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
     if (!m_commentsBody.isEmpty()) {
         m_out.addPart(QStringLiteral("/word/comments.xml"), QByteArray(kXmlHeader) + "<w:comments " + docxNamespaces() + ">" + m_commentsBody + "</w:comments>", wml + QStringLiteral("comments+xml"));
         m_out.addRelationship(mainName, rel + QStringLiteral("comments"), QStringLiteral("/word/comments.xml"));
+        if (m_commentThreads) {
+            // The replies and the resolved marks, as the extended comments of the other form say them (each names a comment by the id of its last paragraph).
+            const std::vector<int> parents = odfthread::parentsOf(m_commentLinks);
+            QByteArray x = QByteArray(kXmlHeader) + "<w15:commentsEx xmlns:w15=\"" + kW15 + "\">";
+            for (size_t i = 0; i < m_commentLinks.size(); ++i)
+                x += "<w15:commentEx w15:paraId=\"" + commentParaId(int(i)) + "\"" + (parents[i] >= 0 ? " w15:paraIdParent=\"" + commentParaId(parents[i]) + "\"" : QByteArray()) +
+                     " w15:done=\"" + (m_commentLinks[i].resolved ? "1" : "0") + "\"/>";
+            x += "</w15:commentsEx>";
+            m_out.addPart(QStringLiteral("/word/commentsExtended.xml"), x, QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtended+xml"));
+            m_out.addRelationship(mainName, QStringLiteral("http://schemas.microsoft.com/office/2011/relationships/commentsExtended"), QStringLiteral("/word/commentsExtended.xml"));
+        }
     }
     m_out.addPart(mainName, QByteArray(kXmlHeader) + "<w:document " + docxNamespaces() + ">" + (m_pageColor.isEmpty() ? QByteArray() : "<w:background w:color=\"" + m_pageColor.toLatin1() + "\"/>") + "<w:body>" + m_body + m_finalSect + "</w:body></w:document>", wml + QStringLiteral("document.main+xml"));
     // The properties the file names.

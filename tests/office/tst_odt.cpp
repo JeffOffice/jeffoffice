@@ -72,6 +72,9 @@ struct Made {
     }
 };
 
+using Threads = QMap<int, QPair<int, bool>>;
+using Link = QPair<int, bool>;
+
 const QByteArray kPng = QByteArray::fromBase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 
 // The .docx the reader makes, and one of its parts.
@@ -748,6 +751,145 @@ private Q_SLOTS:
         QVERIFY(all.contains(QLatin1String("NUMPAGES")));
         wml::Document doc;
         QVERIFY(wml::readDocx(docx, &doc));
+    }
+
+    // ---- the conversations of comments (loext:parent-name and loext:resolved on the annotation)
+
+    // Three comments of one paragraph (ids 1 to 3, the last paragraph of each with the id "0000000N"): 2 and 3 reply to 1, and 2 is resolved.
+    static DocxHeld threadHeld(bool withThread)
+    {
+        DocxHeld h;
+        h.body = "<w:p><w:commentRangeStart w:id=\"1\"/><w:commentRangeStart w:id=\"2\"/><w:commentRangeStart w:id=\"3\"/><w:r><w:t>text</w:t></w:r>"
+                 "<w:commentRangeEnd w:id=\"1\"/><w:commentRangeEnd w:id=\"2\"/><w:commentRangeEnd w:id=\"3\"/><w:r><w:commentReference w:id=\"1\"/></w:r></w:p>";
+        for (int i = 1; i <= 3; ++i)
+            h.comments += "<w:comment w:id=\"" + QByteArray::number(i) + "\" w:author=\"A" + QByteArray::number(i) + "\"><w:p w14:paraId=\"0000000" + QByteArray::number(i) + "\"><w:r><w:t>words " + QByteArray::number(i) + "</w:t></w:r></w:p></w:comment>";
+        if (withThread)
+            h.commentsExtended = "<w15:commentEx w15:paraId=\"00000001\" w15:done=\"0\"/><w15:commentEx w15:paraId=\"00000002\" w15:paraIdParent=\"00000001\" w15:done=\"1\"/>"
+                                 "<w15:commentEx w15:paraId=\"00000003\" w15:paraIdParent=\"00000001\" w15:done=\"0\"/>";
+        return h;
+    }
+    // The extended comments the reader made, as "comment id -> parent comment id (-1 for none), resolved".
+    static Threads threadsOf(const QByteArray &docx)
+    {
+        const QString comments = part(docx, QStringLiteral("/word/comments.xml")), ext = part(docx, QStringLiteral("/word/commentsExtended.xml"));
+        QMap<QString, int> idOf;
+        QRegularExpressionMatchIterator it = QRegularExpression(QStringLiteral("<w:comment w:id=\"(\\d+)\"[^>]*>(?:(?!</w:comment>).)*?w14:paraId=\"(\\w+)\"")).globalMatch(comments);
+        while (it.hasNext()) {
+            const auto m = it.next();
+            idOf.insert(m.captured(2), m.captured(1).toInt());
+        }
+        Threads out;
+        it = QRegularExpression(QStringLiteral("<w15:commentEx w15:paraId=\"(\\w+)\"(?: w15:paraIdParent=\"(\\w+)\")? w15:done=\"(\\d)\"/>")).globalMatch(ext);
+        while (it.hasNext()) {
+            const auto m = it.next();
+            out.insert(idOf.value(m.captured(1), -2), {m.captured(2).isEmpty() ? -1 : idOf.value(m.captured(2), -2), m.captured(3) == QLatin1String("1")});
+        }
+        return out;
+    }
+    static Threads threadsOfAnnotations(const QByteArray &attrsOf2, const QByteArray &attrsOf3)
+    {
+        Made m;
+        m.body = "<text:p>x<office:annotation office:name=\"c1\"><dc:creator>A</dc:creator><text:p>one</text:p></office:annotation>"
+                 "<office:annotation office:name=\"c2\"" + attrsOf2 + "><dc:creator>B</dc:creator><text:p>two</text:p></office:annotation>"
+                 "<office:annotation office:name=\"c3\"" + attrsOf3 + "><dc:creator>C</dc:creator><text:p>three</text:p></office:annotation>y</text:p>";
+        return threadsOf(docxOf(m.build()));
+    }
+
+    void aThreadAndAResolvedMarkAreWrittenOnTheAnnotations()
+    {
+        const QByteArray odt = odtOfHeld(threadHeld(true));
+        QMap<QString, QByteArray> files;
+        QVERIFY(jp::readZip(odt, files));
+        const QString c = QString::fromUtf8(files.value(QStringLiteral("content.xml")));
+        QVERIFY(wellFormed(files.value(QStringLiteral("content.xml"))));
+        QVERIFY(c.contains(QLatin1String("xmlns:loext=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\"")));
+        QVERIFY(c.contains(QLatin1String("<office:annotation office:name=\"cmt1\">")));
+        QVERIFY(c.contains(QLatin1String("<office:annotation office:name=\"cmt2\" loext:resolved=\"true\" loext:parent-name=\"cmt1\">")));
+        QVERIFY(c.contains(QLatin1String("<office:annotation office:name=\"cmt3\" loext:parent-name=\"cmt1\">")));
+        QCOMPARE(c.count(QLatin1String("loext:resolved")), 1);
+        // (and they read back: the replies and the mark where they were; the reader numbers the comments from 0)
+        const Threads back = threadsOf(docxOf(odt));
+        QCOMPARE(back.size(), 3);
+        QCOMPARE(back.value(0), (Link{-1, false}));
+        QCOMPARE(back.value(1), (Link{0, true}));
+        QCOMPARE(back.value(2), (Link{0, false}));
+    }
+
+    void aDocumentWithNoRepliesAndNothingResolvedIsWrittenAsBefore()
+    {
+        DocxHeld none = threadHeld(false), flat = threadHeld(false);
+        flat.commentsExtended = "<w15:commentEx w15:paraId=\"00000001\" w15:done=\"0\"/><w15:commentEx w15:paraId=\"00000002\" w15:done=\"0\"/><w15:commentEx w15:paraId=\"00000003\" w15:done=\"false\"/>";
+        QMap<QString, QByteArray> a, b;
+        QVERIFY(jp::readZip(odtOfHeld(none), a));
+        QVERIFY(jp::readZip(odtOfHeld(flat), b));
+        QCOMPARE(a.value(QStringLiteral("content.xml")), b.value(QStringLiteral("content.xml")));
+        QVERIFY(!a.value(QStringLiteral("content.xml")).contains("loext:parent-name"));
+        QVERIFY(!a.value(QStringLiteral("content.xml")).contains("loext:resolved"));
+        QVERIFY(a.value(QStringLiteral("content.xml")).contains("<office:annotation office:name=\"cmt2\"><dc:creator>A2</dc:creator>"));
+    }
+
+    void aFileWithTheOtherSuitesAttributesIsReadAsAThread()
+    {
+        const Threads t = threadsOfAnnotations(" loext:parent-name=\"c1\" loext:resolved=\"true\"", " loext:parent-name=\"c2\"");
+        QCOMPARE(t.size(), 3);
+        QCOMPARE(t.value(0), (Link{-1, false}));
+        QCOMPARE(t.value(1), (Link{0, true}));
+        QCOMPARE(t.value(2), (Link{1, false}));
+        // (a file that says the same under another prefix is read the same)
+        Made m;
+        m.body = "<text:p>x<office:annotation xmlns:zz=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\" office:name=\"p\"><text:p>one</text:p></office:annotation>"
+                 "<office:annotation xmlns:zz=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\" office:name=\"q\" zz:parent-name=\"p\" zz:resolved=\"1\"><text:p>two</text:p></office:annotation>y</text:p>";
+        QCOMPARE(threadsOf(docxOf(m.build())).value(1), (Link{0, true}));
+        // (a file with none of them has no extended comments at all)
+        QVERIFY(part(docxOf([&] { Made p; p.body = "<text:p>x<office:annotation office:name=\"c1\"><text:p>one</text:p></office:annotation>y</text:p>"; return p.build(); }()), QStringLiteral("/word/commentsExtended.xml")).isEmpty());
+    }
+
+    void aParentThatIsNoCommentItselfOrALoopMakesATopComment()
+    {
+        // names no comment
+        Threads t = threadsOfAnnotations(" loext:parent-name=\"nobody\"", " loext:parent-name=\"c1\"");
+        QCOMPARE(t.value(1).first, -1);
+        QCOMPARE(t.value(2).first, 0);
+        // names itself
+        t = threadsOfAnnotations(" loext:parent-name=\"c2\"", " loext:parent-name=\"c1\"");
+        QCOMPARE(t.value(1).first, -1);
+        QCOMPARE(t.value(2).first, 0);
+        // a loop of two
+        t = threadsOfAnnotations(" loext:parent-name=\"c3\"", " loext:parent-name=\"c2\"");
+        QCOMPARE(t.value(1).first, -1);
+        QCOMPARE(t.value(2).first, -1);
+        // a loop of two, and a reply to a comment of the loop (which keeps its parent)
+        Made m;
+        m.body = "<text:p>x<office:annotation office:name=\"a\" loext:parent-name=\"b\"><text:p>1</text:p></office:annotation><office:annotation office:name=\"b\" loext:parent-name=\"a\"><text:p>2</text:p></office:annotation>"
+                 "<office:annotation office:name=\"c\" loext:parent-name=\"a\"><text:p>3</text:p></office:annotation>y</text:p>";
+        t = threadsOf(docxOf(m.build()));
+        QCOMPARE(t.size(), 3);
+        QCOMPARE(t.value(0).first, -1);
+        QCOMPARE(t.value(1).first, -1);
+        QCOMPARE(t.value(2).first, 0);
+        // a parent too long to be a name
+        t = threadsOfAnnotations(" loext:parent-name=\"" + QByteArray(5000, 'z') + "\"", QByteArray());
+        QCOMPARE(t.value(1).first, -1);
+        // two comments of one name (a reply names the first)
+        Made twin;
+        twin.body = "<text:p>x<office:annotation office:name=\"n\"><text:p>1</text:p></office:annotation><office:annotation office:name=\"n\"><text:p>2</text:p></office:annotation>"
+                    "<office:annotation office:name=\"r\" loext:parent-name=\"n\"><text:p>3</text:p></office:annotation>y</text:p>";
+        t = threadsOf(docxOf(twin.build()));
+        QCOMPARE(t.value(2).first, 0);
+    }
+
+    void aLongChainOfRepliesIsReadWithoutDepthTrouble()
+    {
+        Made m;
+        QByteArray body = "<text:p>x";
+        const int n = 3000;
+        for (int i = 0; i < n; ++i)
+            body += "<office:annotation office:name=\"c" + QByteArray::number(i) + "\"" + (i > 0 ? " loext:parent-name=\"c" + QByteArray::number(i - 1) + "\"" : QByteArray()) + "><text:p>w</text:p></office:annotation>";
+        m.body = body + "y</text:p>";
+        const Threads t = threadsOf(docxOf(m.build()));
+        QCOMPARE(t.size(), n);
+        QCOMPARE(t.value(0).first, -1);
+        QCOMPARE(t.value(n - 1).first, n - 2);
     }
 
     void notesAndComments()

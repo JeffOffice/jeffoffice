@@ -3,6 +3,7 @@
 
 #include "odt/odt.h"
 #include "odt/odtcommon.h"
+#include "office/odfthread.h"
 #include "office/package.h"
 #include "ole/odfobject.h"
 #include "wml/xmltree.h"
@@ -13,6 +14,7 @@
 #include <QStringList>
 #include <QVector>
 #include <memory>
+#include <vector>
 
 namespace jp::office::odt {
 
@@ -73,6 +75,8 @@ struct SectionState {
 // The names the readers share (odtread.cpp).
 const char *docxNamespaces();
 extern const char kXmlHeader[];
+extern const char kW14[], kW15[];
+QByteArray commentParaId(int id);
 extern const char kRelBase[];
 extern const char kWml[];
 // Whether a style of the family with this name as the person sees it is one the .docx format names (and that name).
@@ -261,6 +265,8 @@ private:
     bool m_objectsPastLimit = false;
     int m_imageCount = 0, m_docPrId = 0, m_bookmarkId = 0, m_footnoteCount = 0, m_endnoteCount = 0, m_commentCount = 0;
     QByteArray m_footnotesBody, m_endnotesBody, m_commentsBody;
+    bool m_commentThreads = false;                  // some comment of the file is a reply or is resolved (the comments then carry the ids the extended comments name)
+    std::vector<jp::office::odfthread::Link> m_commentLinks;   // the place of each comment (by its number) in a conversation
     QHash<QString, QString> m_headerParts;            // "tree:node" -> relationship Id
     int m_headerCount = 0;
     bool m_evenOdd = false;
