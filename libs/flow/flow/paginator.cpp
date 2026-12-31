@@ -2076,7 +2076,7 @@ QVector<Paginator::Wrapped> Paginator::wrappersOf(const Run &run, int index, con
     };
     int made = 0;
     // The tables set at a place so far on this page, with whether each may be over another: a later one that would be over an earlier, when either says it may not, is moved down.
-    struct SetTable { QRectF rect; bool overlap; int paragraph; };
+    struct SetTable { QRectF rect; bool overlap; int paragraph; double below; };   // (below: the room the text keeps under it)
     QVector<SetTable> setTables;
     for (const Anchor &anchored : anchors)
         for (int id = anchored.object; (anchored.frame || (id > 0 && id <= m_doc->objects.size())) && id > 0 && made < kMostObjects; id = objectAt(anchored, id).next, ++made) {
@@ -2106,7 +2106,7 @@ QVector<Paginator::Wrapped> Paginator::wrappersOf(const Run &run, int index, con
                     bool moved = false;
                     for (const SetTable &s : std::as_const(setTables)) {
                         if ((s.overlap && o.overlap) || !r.intersects(s.rect)) continue;
-                        r.moveTop(s.rect.bottom());
+                        r.moveTop(s.rect.bottom() + s.below + o.gap.top());   // (the room under the earlier and the room over this one: the text keeps both from a table)
                         blockedBy = s.paragraph;
                         moved = true;
                     }
@@ -2117,7 +2117,7 @@ QVector<Paginator::Wrapped> Paginator::wrappersOf(const Run &run, int index, con
                     // earlier table and runs to the foot, as a table that is too tall for the page does; it is never put back onto the earlier one.)
                     if (moveBefore && a.paragraph >= 0 && a.paragraph != blockedBy && (*moveBefore < 0 || a.paragraph < *moveBefore)) *moveBefore = a.paragraph;
                 }
-                if (setTables.size() < kMostWrapped) setTables.push_back({r, o.overlap, a.paragraph});
+                if (setTables.size() < kMostWrapped) setTables.push_back({r, o.overlap, a.paragraph, o.gap.bottom()});
             }
             // A table that leaves no room beside it: the paragraph it is set from goes below it, and has its space before there.
             double below = 0;

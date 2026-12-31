@@ -2367,3 +2367,44 @@ void FlowTests::aNeverOverlapTableOfTheSameParagraphIsKeptBelowItsBlocker()
     QVERIFY2(tall.second[1].top() >= tall.second[0].bottom() - 0.01, qPrintable(audit::rectText(tall.second[0]) + QLatin1Char(' ') + audit::rectText(tall.second[1])));
     QVERIFY(tall.second[1].top() >= body.top());
 }
+
+
+// The later table moved below the earlier one keeps the room the text keeps under the earlier table and over its own.
+void FlowTests::aTableMovedBelowAnotherKeepsTheRoomOfBothFromText()
+{
+    auto lay = [](double earlierBelow, double laterAbove) {
+        auto fd = std::make_unique<FlowDocument>();
+        fd->env.wordLines = true;
+        fillStory(fd->story(), 6, 17, {}, 3, 6);
+        auto put = [&](int after, double y, double above, double below) {
+            TestTable spec;
+            spec.rows = 2;
+            spec.cols = 2;
+            spec.columnWidth = 60;
+            spec.setTable = [=](TableData &t) {
+                TableData::Place p;
+                p.across = TableData::Place::From::Margin;
+                p.down = TableData::Place::From::Margin;
+                p.y = y;
+                p.room = QMarginsF(0, above, 0, below);
+                p.overlap = false;
+                t.place = p;
+            };
+            addTableAfter(*fd, after, spec);
+        };
+        put(2, 130, laterAbove, 0);
+        put(0, 120, 0, earlierBelow);
+        QVector<QRectF> rects;
+        Paginator pg(fd.get());
+        if (const auto page = pg.materialize(0))
+            for (const auto &t : page->tables)
+                if (t->floating) rects << t->rect();
+        std::sort(rects.begin(), rects.end(), [](const QRectF &a, const QRectF &b) { return a.top() < b.top(); });
+        return rects;
+    };
+    const QVector<QRectF> none = lay(0, 0), roomy = lay(15, 10);
+    QCOMPARE(none.size(), 2);
+    QCOMPARE(roomy.size(), 2);
+    QVERIFY(std::abs(none[1].top() - none[0].bottom()) < 0.01);
+    QVERIFY2(std::abs(roomy[1].top() - (roomy[0].bottom() + 25)) < 0.01, qPrintable(audit::rectText(roomy[0]) + QLatin1Char(' ') + audit::rectText(roomy[1])));
+}

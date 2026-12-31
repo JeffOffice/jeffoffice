@@ -1733,6 +1733,7 @@ private Q_SLOTS:
     void aLoneFloatingTableAndNoTablesAreLaidOutAsTheyWere();
     void framesThatOverlapAreWhereTheyAreAsked();
     void aNeverOverlapTableOfTheSameParagraphIsKeptBelowItsBlocker();
+    void aTableMovedBelowAnotherKeepsTheRoomOfBothFromText();
     void floatingTablesThatMayNotOverlapAreLookedAtWithinTheLimit();
     void aFloatingTableThatCannotGoBelowTheEarlierOneGoesToTheNextPage();
     void anObjectSetFromAParagraphIsSetAboveTheSpaceBeforeIt();
