@@ -4593,35 +4593,18 @@ private Q_SLOTS:
         }
     }
 
-    // Comment replies and resolved comments have no place in the standard's comment (it is one note with an author, a date, and text): both are written as the comments they are, and the notice names what the thread and the mark lose.
-    void commentRepliesAndResolvedStateAreNamedInTheNotice()
+    // The comments of a conversation are kept as replies and a resolved mark in the .odt file: the notice names neither, and still names what is lost (a drop cap here).
+    void aThreadedResolvedDocumentSavedAsOdtNamesNeitherButStillNamesWhatIsLost()
     {
-        const QByteArray body = "<w:p><w:commentRangeStart w:id=\"0\"/><w:commentRangeStart w:id=\"1\"/><w:r><w:t>Hello</w:t></w:r><w:commentRangeEnd w:id=\"0\"/><w:commentRangeEnd w:id=\"1\"/></w:p>";
-        const QByteArray comments = "<w:comment w:id=\"0\" w:author=\"A\"><w:p w14:paraId=\"00000001\"><w:r><w:t>first</w:t></w:r></w:p></w:comment><w:comment w:id=\"1\" w:author=\"B\"><w:p w14:paraId=\"00000002\"><w:r><w:t>reply</w:t></w:r></w:p></w:comment>";
-        bool allKept = true;
-        auto notesOf = [&](const QByteArray &extended) {
-            DocxHeld h;
-            h.body = body;
-            h.comments = comments;
-            h.commentsExtended = extended;
-            QStringList notes;
-            const QByteArray odt = odtOfHeld(h, &notes);
-            allKept = allKept && QString::fromUtf8(filesOf(odt).value(QStringLiteral("content.xml"))).count(QLatin1String("<office:annotation ")) == 2;   // (both are in the file, as notes of their own)
-            return notes;
-        };
-        QStringList notes = notesOf("<w15:commentEx w15:paraId=\"00000001\" w15:done=\"0\"/><w15:commentEx w15:paraId=\"00000002\" w15:paraIdParent=\"00000001\" w15:done=\"0\"/>");
+        DocxHeld h = threadHeld(true);
+        h.body += "<w:p><w:pPr><w:framePr w:dropCap=\"margin\" w:lines=\"3\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/></w:pPr><w:r><w:t>H</w:t></w:r></w:p>";
+        QStringList notes;
+        const QByteArray odt = odtOfHeld(h, &notes);
+        QVERIFY(QString::fromUtf8(filesOf(odt).value(QStringLiteral("content.xml"))).contains(QLatin1String("loext:resolved=\"true\"")));
+        const QString all = notes.join(QLatin1Char('|'));
+        QVERIFY2(!all.contains(QLatin1String("repl")) && !all.contains(QLatin1String("resolved")), qPrintable(all));
         QCOMPARE(notes.size(), 1);
-        QVERIFY2(notes.first().contains(QLatin1String("replies")), qPrintable(notes.first()));
-        notes = notesOf("<w15:commentEx w15:paraId=\"00000001\" w15:done=\"1\"/><w15:commentEx w15:paraId=\"00000002\" w15:done=\"0\"/>");
-        QCOMPARE(notes.size(), 1);
-        QVERIFY2(notes.first().contains(QLatin1String("resolved")), qPrintable(notes.first()));
-        notes = notesOf("<w15:commentEx w15:paraId=\"00000001\" w15:done=\"1\"/><w15:commentEx w15:paraId=\"00000002\" w15:paraIdParent=\"00000001\" w15:done=\"0\"/>");
-        QCOMPARE(notes.size(), 2);
-        // comments with neither, with a mark for a comment that is not there, and without the part
-        QVERIFY(notesOf("<w15:commentEx w15:paraId=\"00000001\" w15:done=\"0\"/><w15:commentEx w15:paraId=\"00000002\" w15:done=\"0\"/>").isEmpty());
-        QVERIFY(notesOf("<w15:commentEx w15:paraId=\"0000AAAA\" w15:done=\"1\"/><w15:commentEx w15:paraId=\"0000BBBB\" w15:paraIdParent=\"0000AAAA\"/>").isEmpty());
-        QVERIFY(notesOf(QByteArray()).isEmpty());
-        QVERIFY(allKept);
+        QVERIFY2(all.contains(QLatin1String("drop caps")), qPrintable(all));
     }
 
     // A drop cap in the margin (the format has no such form), and a paragraph set in a frame by its properties, have no place yet: each is named when the document has one (and only then).
