@@ -10612,7 +10612,28 @@ private Q_SLOTS:
         notes.clear();
         QCOMPARE(shapesFilledAfterOdt(*boxed, &notes, &parts), 1);
         QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char(';'))));
-        QVERIFY(parts.value(QStringLiteral("content.xml")).contains("<draw:text-box"));
+        const QByteArray boxContent = parts.value(QStringLiteral("content.xml"));
+        QVERIFY(boxContent.contains("<draw:text-box"));
+        QVERIFY(boxContent.contains("draw:fill-image-name=\"FillImage1\""));
+        QVERIFY(parts.value(QStringLiteral("styles.xml")).contains("<draw:fill-image draw:name=\"FillImage1\""));
+        QVERIFY(parts.contains(QStringLiteral("Pictures/image1.png")));
+        // The words of the box are written in the box (the box made has none, so a box with words is made of it) and the fill is kept with them.
+        QByteArray wordy = documentXml(boxed->toDocx());
+        QMap<QString, QByteArray> pieces;
+        QVERIFY(readZip(boxed->toDocx(), pieces));
+        const QByteArray emptyBox = "<w:p><w:pPr><w:spacing w:after=\"0\"/></w:pPr></w:p></w:txbxContent>";
+        QVERIFY(wordy.contains(emptyBox));
+        wordy.replace(emptyBox, "<w:p><w:r><w:t>Words in the box</w:t></w:r></w:p></w:txbxContent>");
+        ZipWriter z;
+        for (auto it = pieces.cbegin(); it != pieces.cend(); ++it) z.add(it.key(), it.key() == QLatin1String("word/document.xml") ? wordy : it.value(), true);
+        QString boxErr;
+        auto withWords = WriteDoc::fromDocx(z.finish(), &boxErr);
+        QVERIFY2(withWords, qPrintable(boxErr));
+        parts.clear();
+        QCOMPARE(shapesFilledAfterOdt(*withWords, &notes, &parts), 1);
+        QVERIFY(parts.value(QStringLiteral("content.xml")).contains("Words in the box"));
+        QVERIFY(parts.value(QStringLiteral("content.xml")).contains("draw:fill-image-name=\"FillImage1\""));
+        QVERIFY(parts.value(QStringLiteral("styles.xml")).contains("<draw:fill-image draw:name=\"FillImage1\""));
     }
 
     void twoShapesFilledWithOnePictureHaveOnePictureInTheOdt()
@@ -10679,7 +10700,151 @@ private Q_SLOTS:
         QVERIFY2(cropped, qPrintable(err));
         parts.clear();
         QCOMPARE(shapesFilledAfterOdt(*cropped, &notes, &parts), 1);
-        QVERIFY2(notes.join(QLatin1Char(';')).contains(QLatin1String("pictures that fill shapes")), qPrintable(notes.join(QLatin1Char(';'))));
+        const QString told = notes.join(QLatin1Char(';'));
+        QVERIFY2(told.contains(QLatin1String("the crop, offset, and tile size of pictures that fill shapes (the picture is kept, without them)")), qPrintable(told));
+        QVERIFY2(!told.contains(QLatin1String("can't be read")), qPrintable(told));
+    }
+
+
+    // A document of "Before " and a shape set in the page, filled with a picture (the part rIdPic) as `geometry` draws it and `blipTail` closes the picture fill; `wsp` is the shape's whole element when given.
+    static QByteArray pictureFilledShapeDocx(const QByteArray &geometry, const QByteArray &blipInside = QByteArray(), const QByteArray &fillTail = "<a:stretch><a:fillRect/></a:stretch>")
+    {
+        const QByteArray wsp = "<wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1270000\" cy=\"635000\"/></a:xfrm>" + geometry +
+                               "<a:blipFill><a:blip r:embed=\"rIdPic\">" + blipInside + "</a:blip>" + fillTail + "</a:blipFill></wps:spPr><wps:bodyPr/></wps:wsp>";
+        return docxWithPicture("<w:p><w:r><w:t>Before</w:t></w:r>" + anchoredGraphic(5, kShapeUri, wsp, 100, 100, 100, 50) + "</w:p>");
+    }
+
+    static QByteArray docxWithPicture(const QByteArray &body)
+    {
+        office::PackageWriter w;
+        w.addPart(QStringLiteral("/word/document.xml"), QByteArray("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n<w:document ") + kNs + "><w:body>" + body + "</w:body></w:document>",
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+        w.addPart(QStringLiteral("/word/media/image1.png"), pngOf(30, 20), QStringLiteral("image/png"));
+        w.addRelationship(QStringLiteral("/"), jp::testing::relBase() + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+        w.addRelationshipWithId(QStringLiteral("/word/document.xml"), QStringLiteral("rIdPic"), jp::testing::relBase() + QStringLiteral("image"), QStringLiteral("/word/media/image1.png"));
+        return w.finish();
+    }
+
+    static QByteArray freeformGeometry()
+    {
+        return "<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"1000\" h=\"1000\"><a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo>"
+               "<a:lnTo><a:pt x=\"1000\" y=\"0\"/></a:lnTo><a:lnTo><a:pt x=\"500\" y=\"1000\"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>";
+    }
+
+    // The .odt of a document, as its parts and the notes; empty parts when it can't be written.
+    static QMap<QString, QByteArray> odtPartsOf(const QByteArray &docx, QStringList *notes, QByteArray *odtBytes = nullptr)
+    {
+        QMap<QString, QByteArray> parts;
+        QString err;
+        auto doc = WriteDoc::fromDocx(docx, &err);
+        if (!doc) return parts;
+        const QByteArray odt = doc->toOdt(&err, notes);
+        if (odtBytes) *odtBytes = odt;
+        if (!odt.isEmpty()) readZip(odt, parts);
+        return parts;
+    }
+
+    // The document the .odt reads back as, written as a .docx.
+    static QByteArray docxAfterOdt(const QByteArray &odt)
+    {
+        QString err;
+        auto back = WriteDoc::fromOdt(odt, &err);
+        return back ? documentXml(back->toDocx()) : QByteArray();
+    }
+
+    // A freeform shape filled with a picture keeps the fill in an .odt (it was a path with no fill before). Fails when the writer's freeform code leaves the picture fill out: the path is then written with no fill.
+    void aFreeformShapeFilledWithAPictureKeepsTheFillInOdt()
+    {
+        QStringList notes;
+        QByteArray odt;
+        const auto parts = odtPartsOf(pictureFilledShapeDocx(freeformGeometry()), &notes, &odt);
+        QVERIFY(!parts.isEmpty());
+        const QByteArray content = parts.value(QStringLiteral("content.xml"));
+        QVERIFY(content.contains("<draw:path"));
+        QVERIFY(content.contains("draw:fill=\"bitmap\"") && content.contains("draw:fill-image-name=\"FillImage1\""));
+        QVERIFY(!content.contains("draw:fill=\"none\""));
+        QVERIFY(parts.value(QStringLiteral("styles.xml")).contains("<draw:fill-image draw:name=\"FillImage1\""));
+        QVERIFY(parts.contains(QStringLiteral("Pictures/image1.png")));
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char(';'))));
+        const QByteArray again = docxAfterOdt(odt);
+        QVERIFY(again.contains("<a:custGeom"));
+        QVERIFY(again.contains("<a:blipFill"));
+    }
+
+    // The parts of a group of freeform shapes keep their picture fills, one picture for the group.
+    void thePartsOfAPathGroupFilledWithAPictureKeepTheFillInOdt()
+    {
+        auto part = [&](int x) {
+            return "<wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x=\"" + QByteArray::number(x) + "\" y=\"0\"/><a:ext cx=\"635000\" cy=\"635000\"/></a:xfrm>" + freeformGeometry() +
+                   "<a:blipFill><a:blip r:embed=\"rIdPic\"/><a:stretch><a:fillRect/></a:stretch></a:blipFill></wps:spPr><wps:bodyPr/></wps:wsp>";
+        };
+        const QByteArray group = "<wpg:wgp><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1270000\" cy=\"635000\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"1270000\" cy=\"635000\"/></a:xfrm></wpg:grpSpPr>" +
+                                 part(0) + part(635000) + "</wpg:wgp>";
+        QStringList notes;
+        const auto parts = odtPartsOf(docxWithPicture("<w:p><w:r><w:t>Before</w:t></w:r>" + anchoredGraphic(5, kGroupUri, group, 100, 100, 100, 50) + "</w:p>"), &notes);
+        QVERIFY(!parts.isEmpty());
+        const QByteArray content = parts.value(QStringLiteral("content.xml"));
+        QVERIFY(content.contains("<draw:g"));
+        QVERIFY(content.count("draw:fill-image-name=\"FillImage1\"") >= 1);
+        QVERIFY(!content.contains("draw:fill=\"none\""));
+        QCOMPARE(parts.value(QStringLiteral("styles.xml")).count("<draw:fill-image "), 1);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char(';'))));
+    }
+
+    // A picture-filled shape whose preset the writer does not know is kept as the picture, as before the fill was written (not dropped).
+    void aPictureFilledShapeOfAnUnknownPresetIsKeptAsAPictureInOdt()
+    {
+        QStringList notes;
+        QByteArray odt;
+        const auto parts = odtPartsOf(pictureFilledShapeDocx("<a:prstGeom prst=\"noSuchPresetAtAll\"><a:avLst/></a:prstGeom>"), &notes, &odt);
+        QVERIFY(!parts.isEmpty());
+        const QByteArray content = parts.value(QStringLiteral("content.xml"));
+        QVERIFY(content.contains("<draw:frame") && content.contains("<draw:image xlink:href=\"Pictures/image1.png\""));
+        QVERIFY(parts.contains(QStringLiteral("Pictures/image1.png")));
+        QVERIFY(!content.contains("draw:fill-image-name"));
+        QVERIFY2(!notes.join(QLatin1Char(';')).contains(QLatin1String("drawings, shapes, and charts")), qPrintable(notes.join(QLatin1Char(';'))));
+    }
+
+    // The older shape form (a box or an oval in a w:pict) filled with a picture keeps the fill as a bitmap fill in an .odt.
+    void anOlderFormBoxFilledWithAPictureKeepsTheFillInOdt()
+    {
+        const QByteArray vml = "xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:w10=\"urn:schemas-microsoft-com:office:word\"";
+        const QByteArray body = "<w:p><w:r><w:t>Text</w:t></w:r><w:r><w:pict " + vml + "><v:rect id=\"t\" style=\"position:absolute;margin-left:10pt;margin-top:5pt;width:120pt;height:40pt;z-index:3\" stroked=\"f\">"
+                                "<v:fill r:id=\"rIdPic\" type=\"frame\"/></v:rect></w:pict></w:r></w:p>";
+        QStringList notes;
+        const auto parts = odtPartsOf(docxWithPicture(body), &notes);
+        QVERIFY(!parts.isEmpty());
+        const QByteArray content = parts.value(QStringLiteral("content.xml"));
+        QVERIFY(content.contains("<draw:rect"));
+        QVERIFY(content.contains("draw:fill=\"bitmap\"") && content.contains("draw:fill-image-name=\"FillImage1\""));
+        QVERIFY(!content.contains("<draw:image"));
+        QVERIFY(parts.value(QStringLiteral("styles.xml")).contains("<draw:fill-image draw:name=\"FillImage1\""));
+        QVERIFY(parts.contains(QStringLiteral("Pictures/image1.png")));
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char(';'))));
+    }
+
+    // How solid a picture fill is: an amount is kept as the opacity; an alpha modifier with no amount is the whole (fully solid), never nothing.
+    void theOpacityOfAPictureFillIsKeptAndAMissingAmountIsFullyOpaque()
+    {
+        const QByteArray rect = "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>";
+        QStringList notes;
+        auto content = [&](const QByteArray &inside) { return odtPartsOf(pictureFilledShapeDocx(rect, inside), &notes).value(QStringLiteral("content.xml")); };
+        const QByteArray half = content("<a:alphaModFix amt=\"40000\"/>");
+        QVERIFY(half.contains("draw:fill-image-name") && half.contains("draw:opacity=\"40.00%\""));
+        const QByteArray none = content("<a:alphaModFix/>");
+        QVERIFY(none.contains("draw:fill-image-name"));
+        QVERIFY2(!none.contains("draw:opacity"), none.constData());
+        const QByteArray plain = content(QByteArray());
+        QVERIFY(plain.contains("draw:fill-image-name") && !plain.contains("draw:opacity"));
+    }
+
+    // A tiled picture fill is written as a repeating one.
+    void aTiledPictureFillIsWrittenAsARepeatingOneInOdt()
+    {
+        QStringList notes;
+        const QByteArray content = odtPartsOf(pictureFilledShapeDocx("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>", QByteArray(), "<a:tile tx=\"0\" ty=\"0\" sx=\"100000\" sy=\"100000\" flip=\"none\" algn=\"tl\"/>"), &notes).value(QStringLiteral("content.xml"));
+        QVERIFY(content.contains("style:repeat=\"repeat\"") && !content.contains("style:repeat=\"stretch\""));
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char(';'))));
     }
 
     void aShapeTakesAGradientFill()

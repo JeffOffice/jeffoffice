@@ -1158,6 +1158,7 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
     QJsonObject barcodeSettings;
     QString barcodeHash;
     int blip = -1, txbx = -1, chartNode = -1;
+    int fillBlip = -1;   // a shape's picture fill (kept as the picture when the shape has no form of its own to be written in)
     QString shapePrst;
     {
         const int ext = t.child(anchor, "extent", wp);
@@ -1189,7 +1190,10 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         while (!stack.isEmpty() && guard++ < 4000 && blip < 0 && txbx < 0 && chartNode < 0) {
             const int n = stack.takeLast();
             if (t.localName(n) == "chart" && t.localName(t.parent(n)) == "graphicData" && !t.attr(n, "id", wml::NsR).isEmpty()) chartNode = n;
-            else if (t.localName(n) == "blip" && t.localName(t.parent(n)) == "blipFill" && t.localName(t.parent(t.parent(n))) == "spPr") continue;   // (a shape's picture fill: written with its fill, not as a picture)
+            else if (t.localName(n) == "blip" && t.localName(t.parent(n)) == "blipFill" && t.localName(t.parent(t.parent(n))) == "spPr") {   // (a shape's picture fill: written with its fill, not as a picture)
+                if (fillBlip < 0) fillBlip = n;
+                continue;
+            }
             else if (t.localName(n) == "blip" && blip < 0) blip = n;
             else if (t.localName(n) == "txbxContent" && txbx < 0) txbx = n;
             else if (t.localName(n) == "prstGeom" && shapePrst.isEmpty() && t.localName(t.parent(t.parent(n))) == "wsp") shapePrst = t.attr(n, "prst");
@@ -1331,7 +1335,9 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         if (!ok || pathD.isEmpty()) return false;
         QMap<QByteArray, QByteArray> pr{{"draw:fill", "none"}, {"draw:stroke", "none"}};
         for (int k = shapeProps >= 0 ? t.firstChild(shapeProps) : -1; k >= 0; k = t.next(k)) {
-            if (t.localName(k) == "solidFill") {
+            if (t.localName(k) == "blipFill") {
+                pictureFillProps(t, k, &pr);
+            } else if (t.localName(k) == "solidFill") {
                 const QString hex = colorOf(k);
                 pr.insert("draw:fill", "solid");
                 pr.insert("draw:fill-color", "#" + (hex.isEmpty() ? QByteArray("000000") : hex.toUtf8()));
@@ -1373,8 +1379,14 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         }
     }
     if (blip < 0 && txbx < 0 && chartNode < 0 && shapePrst.isEmpty() && pathGroup < 0 && !freeform(anchor, pathD, pathW, pathH, pathStyle)) {
-        left(QCoreApplication::translate("odt", "drawings, shapes, and charts"));
-        return QByteArray();
+        if (fillBlip >= 0) {
+            // (A picture-filled shape with no form to be written in is the picture, as it always was.)
+            blip = fillBlip;
+            pathD.clear();
+        } else {
+                left(QCoreApplication::translate("odt", "drawings, shapes, and charts"));
+            return QByteArray();
+        }
     }
     if (blip < 0 && txbx < 0 && chartNode < 0 && shapePrst.isEmpty() && pathD.isEmpty() && pathGroup < 0) {
         left(QCoreApplication::translate("odt", "drawings, shapes, and charts"));
@@ -1750,13 +1762,15 @@ void Writer::pictureFillProps(const T &t, int blipFill, QMap<QByteArray, QByteAr
         static const char *const places[] = {"tx", "ty", nullptr};
         lost = lost || moved(tile, places) || (!t.attr(tile, "sx").isEmpty() && t.attr(tile, "sx").toLongLong() != 100000) || (!t.attr(tile, "sy").isEmpty() && t.attr(tile, "sy").toLongLong() != 100000);
     }
-    if (lost) left(QCoreApplication::translate("odt", "the crop, offset, and tile size of pictures that fill shapes (the picture is kept, over the whole shape)"));
+    if (lost) left(QCoreApplication::translate("odt", "the crop, offset, and tile size of pictures that fill shapes (the picture is kept, without them)"));
     pr->insert("draw:fill", "bitmap");
     pr->insert("draw:fill-image-name", esc(fillImageName(href)));
     pr->insert("style:repeat", tile >= 0 ? "repeat" : "stretch");
-    if (const int alpha = t.child(blip, "alphaModFix", t.ns(blip)); alpha >= 0 && t.attr(alpha, "amt").toDouble() < 99999.0) {
-        const double share = std::clamp(t.attr(alpha, "amt").toDouble() / 1000.0, 0.0, 100.0);
-        pr->insert("draw:opacity", QByteArray::number(share, 'f', 2) + "%");
+    if (const int alpha = t.child(blip, "alphaModFix", t.ns(blip)); alpha >= 0) {
+        // (An amount the shape does not give is the whole: fully solid.)
+        bool numeric = false;
+        const double amount = t.attr(alpha, "amt").toDouble(&numeric);
+        if (numeric && amount < 99999.0) pr->insert("draw:opacity", QByteArray::number(std::clamp(amount / 1000.0, 0.0, 100.0), 'f', 2) + "%");
     }
 }
 
@@ -1931,8 +1945,10 @@ QByteArray Writer::shapeXml(const T &t, const wml::Shape &source, ParaCtx *pc, i
         left(QCoreApplication::translate("odt", "drawings, shapes, and charts"));
         return QByteArray();
     }
-    // A box or an oval filled with a picture is that picture, stretched over it; a text box with one is kept without it.
-    const bool pictureFill = !s.fillEmbed.isEmpty() && (s.kind == wml::Shape::Rect || s.kind == wml::Shape::Oval);
+    // A box or an oval filled with a picture keeps the picture as its bitmap fill (as the newer form's shapes do); one whose picture can't be taken in is that picture, stretched over it. A text box with one is kept without it.
+    QString fillHref;
+    const bool bitmapFill = !s.fillEmbed.isEmpty() && (s.kind == wml::Shape::Rect || s.kind == wml::Shape::Oval) && !imagePart(s.fillEmbed, &fillHref).isEmpty();
+    const bool pictureFill = !bitmapFill && !s.fillEmbed.isEmpty() && (s.kind == wml::Shape::Rect || s.kind == wml::Shape::Oval);
     if (pictureFill) {
         s.embed = s.fillEmbed;
         s.kind = wml::Shape::Picture;
@@ -2039,7 +2055,8 @@ QByteArray Writer::shapeXml(const T &t, const wml::Shape &source, ParaCtx *pc, i
     if (!member) where += " draw:z-index=\"" + num(zIndexOf(s.z)) + "\"";
     const qint64 cx = std::max<qint64>(0, pointsEmu(width)), cy = std::max<qint64>(0, pointsEmu(height));
     // Fill and line.
-    QByteArray look = s.filled ? " draw:fill=\"solid\" draw:fill-color=\"" + colorAttr(s.fillColor, "#ffffff") + "\"" : QByteArray(" draw:fill=\"none\"");
+    QByteArray look = bitmapFill ? " draw:fill=\"bitmap\" draw:fill-image-name=\"" + esc(fillImageName(fillHref)) + "\" style:repeat=\"stretch\""
+                      : s.filled ? " draw:fill=\"solid\" draw:fill-color=\"" + colorAttr(s.fillColor, "#ffffff") + "\"" : QByteArray(" draw:fill=\"none\"");
     look += s.stroked ? " draw:stroke=\"solid\" svg:stroke-color=\"" + colorAttr(s.strokeColor, "#000000") + "\" svg:stroke-width=\"" + emuLength(std::max<qint64>(1, pointsEmu(s.strokeWeight))) + "\"" : QByteArray(" draw:stroke=\"none\"");
     // (A line's ends are the standard's marker styles.)
     if (isLine && s.stroked) {
