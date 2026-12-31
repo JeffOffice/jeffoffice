@@ -1,11 +1,14 @@
 #include "sheet/odsformula.h"
 
 #include "calc/formula.h"
+#include "calc/functions.h"
 #include "sheet/entry.h"
 
 #include <QRegularExpression>
 #include <QStringList>
 
+#include <algorithm>
+#include <iterator>
 #include <vector>
 
 namespace jp::office::sheet {
@@ -166,7 +169,11 @@ const NamePair kNames[] = {
     {"CHISQDIST", "CHISQ.DIST"},       {"CHISQINV", "CHISQ.INV"},
     {"LEGACY.CHIDIST", "CHIDIST"},     {"LEGACY.CHIINV", "CHIINV"},         {"LEGACY.FDIST", "FDIST"},      {"LEGACY.FINV", "FINV"},
     {"LEGACY.NORMSDIST", "NORMSDIST"}, {"LEGACY.NORMSINV", "NORMSINV"},
+    {"LEGACY.TDIST", "TDIST"},         {"LEGACY.CHITEST", "CHITEST"},
 };
+
+// The functions of the engine that neither the standard nor the .xlsx form's later additions name: written with the prefix the format puts before names it does not define.
+const char *const kUnnamedFunctions[] = {"AMORDEGRC", "BAHTTEXT", "PHONETIC"};
 
 const char *const kPrefixes[] = {"COM.MICROSOFT.", "ORG.OPENOFFICE.", "ORG.LIBREOFFICE."};
 // The add-ins of the standard's first form: COM.SUN.STAR.SHEET.ADDIN.ANALYSIS.GETEDATE is EDATE.
@@ -456,8 +463,10 @@ QString odfFormulaToText(const QString &formula, bool *ok, const QHash<QString, 
         f = f.mid(int(m.capturedLength()));
         if (ns == QLatin1String("msoxl")) {
             // the other format's own form: as the model keeps it
-            if (ok) *ok = !f.isEmpty();
-            return f;
+            jp::calc::ParseOptions own;
+            const bool good = !f.trimmed().isEmpty() && jp::calc::parseFormula(f, own).ok();
+            if (ok) *ok = good;
+            return good ? f : QString();
         }
         if (ns != QLatin1String("of") && ns != QLatin1String("oooc")) return fail();
     } else if (f.startsWith(QLatin1Char('='))) {
@@ -495,8 +504,10 @@ QString modelFunctionName(const QString &odfName)
         if (name == QLatin1String(pair.odf)) return QLatin1String(pair.model);
     for (const char *p : kPrefixes)
         if (name.startsWith(QLatin1String(p))) {
-            name = name.mid(int(qstrlen(p)));
-            if (name.endsWith(QLatin1String(".XCL"))) return name.chopped(4);
+            const QString plain = name.mid(int(qstrlen(p)));
+            if (plain.endsWith(QLatin1String(".XCL"))) return plain.chopped(4);
+            // (a name the engine does not have keeps its prefix, so that the formula is written again as it was read)
+            if (jp::calc::findFunction(plain) || prefixedFunctionNames().contains(plain) || std::find_if(std::begin(kUnnamedFunctions), std::end(kUnnamedFunctions), [&](const char *f) { return plain == QLatin1String(f); }) != std::end(kUnnamedFunctions)) return plain;
             return name;
         }
     return name;
@@ -512,6 +523,8 @@ QString odfFunctionName(const QString &modelName)
         if (name == QLatin1String(pair.model) && QLatin1String(pair.odf) != QLatin1String("ERRORTYPE")) return QLatin1String(pair.odf);
     // a function the .xlsx form added after its first edition is written with a prefix in the standard's form
     if (prefixedFunctionNames().contains(name)) return QStringLiteral("COM.MICROSOFT.") + name;
+    for (const char *f : kUnnamedFunctions)
+        if (name == QLatin1String(f)) return QStringLiteral("COM.MICROSOFT.") + name;
     return name;
 }
 

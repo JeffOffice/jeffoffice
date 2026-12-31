@@ -196,6 +196,9 @@ const char *kNamespaces =
     " xmlns:loext=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\""
     " xmlns:jo=\"urn:jeffoffice:odf-extension\"";
 
+// A formula the standard cannot say is written as the model keeps it up to this many characters (real formulas are under 2,000; the .xlsx form allows 8,192).
+constexpr qsizetype kMaxOwnFormChars = 8192;
+
 class OdsWriter {
 public:
     OdsWriter(const Workbook &book, CopyReport *report, const std::function<bool()> &cancelled) : m_book(book), m_theme(book.hasTheme() ? book.theme() : jp::office::Theme()), m_report(report), m_cancelled(cancelled), m_features(book, CopyKind::Ods) {}
@@ -1050,8 +1053,11 @@ private:
                 int j = i;
                 while (j < n && (text[j].isLetterOrNumber() || text[j] == QLatin1Char('_') || text[j] == QLatin1Char('.') || text[j] == QLatin1Char('\\'))) ++j;
                 const QString word = text.mid(i, j - i);
+                if (word.startsWith(QLatin1String("_xlpm."), Qt::CaseInsensitive)) return false;   // (a name a LET or LAMBDA gives: the standard has no such form)
                 if (j < n && text[j] == QLatin1Char('(')) {
-                    res += odfFunctionName(word);
+                    // (the later additions of the .xlsx form carry its prefix in the model's text: the standard's form of the name has the other one)
+                    const bool filePrefix = word.startsWith(QLatin1String("_xlfn."), Qt::CaseInsensitive) || word.startsWith(QLatin1String("_xlws."), Qt::CaseInsensitive);
+                    res += odfFunctionName(filePrefix ? word.mid(6) : word);
                 } else if (word.compare(QLatin1String("TRUE"), Qt::CaseInsensitive) == 0 || word.compare(QLatin1String("FALSE"), Qt::CaseInsensitive) == 0) {
                     res += word.toUpper() + QStringLiteral("()");
                 } else {
@@ -1092,6 +1098,8 @@ private:
                 i = j;
             } else if (c == QLatin1Char('[')) {
                 return false;
+            } else if (c == QLatin1Char('#') && !res.isEmpty() && (res[res.size() - 1] == QLatin1Char(']') || res[res.size() - 1] == QLatin1Char(')'))) {
+                return false;   // (the spill range operator A1#: the standard has none)
             } else {
                 res += c;
                 ++i;
@@ -2125,8 +2133,11 @@ private:
         } else if (c.hasFormula() && !(c.flags & DataTable)) {
             QString f;
             const QString text = singleCalls(sheet.formulaText(c), SingleMode::CallDropped);   // (no such call there: the old rule is what a formula has)
-            if (text.isEmpty() || !toOpenFormula(text, &f)) {
-                ++m_reasons[text.isEmpty() ? QStringLiteral("no text") : QStringLiteral("a reference or name OpenFormula cannot say")];
+            // (a form the standard has no way to say is written in the .xlsx form's own text, in the namespace the reader knows, with the value beside it)
+            const bool standard = !text.isEmpty() && toOpenFormula(text, &f);
+            if (!standard && !text.isEmpty() && text.size() <= kMaxOwnFormChars) f = QStringLiteral("msoxl:=") + text;
+            if (text.isEmpty() || (!standard && text.size() > kMaxOwnFormChars)) {
+                ++m_reasons[text.isEmpty() ? QStringLiteral("no text") : QStringLiteral("a formula longer than a copy writes")];
                 ++m_formulasAsValues;
             } else {
                 x += QStringLiteral(" table:formula=\"%1\"").arg(esc(f));

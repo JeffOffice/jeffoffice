@@ -541,6 +541,7 @@ qt_add_executable(sheettests
   tests/sheet/tst_sheet_ods.cpp
   tests/sheet/tst_sheet_odsgaps.cpp
   tests/sheet/tst_sheet_odsformula.cpp
+  tests/sheet/tst_sheet_odsextfn.cpp
   tests/sheet/tst_sheet_odshostile.cpp
   tests/sheet/tst_sheet_odsdraw.cpp
   tests/sheet/tst_sheet_odschart.cpp
