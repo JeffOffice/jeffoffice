@@ -111,6 +111,7 @@
     QT_TRANSLATE_NOOP("Ribbon", "Operators"),
     QT_TRANSLATE_NOOP("Ribbon", "Options"),
     QT_TRANSLATE_NOOP("Ribbon", "Orientation"),
+    QT_TRANSLATE_NOOP("Ribbon", "Outline Options"),
     QT_TRANSLATE_NOOP("Ribbon", "Outline Tools"),
     QT_TRANSLATE_NOOP("Ribbon", "Outlining"),
     QT_TRANSLATE_NOOP("Ribbon", "Page Background"),
