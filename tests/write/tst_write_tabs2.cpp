@@ -3167,6 +3167,29 @@ private Q_SLOTS:
         Settings::get().setUnit(oldUnit);
     }
 
+    // A table that has text going round it is saved in .odt and .rtf in the text, and the save says so; a table in the text, or none, says nothing.
+    void savingATableWithTextAroundItAsOdtOrRtfSaysItIsLeftOut()
+    {
+        auto said = [](WriteDoc &doc, bool odt) {
+            QStringList notes;
+            QString err;
+            const QByteArray bytes = odt ? doc.toOdt(&err, &notes) : doc.toRtf(&err, &notes);
+            return bytes.isEmpty() ? QStringList{QStringLiteral("no file")} : notes.filter(QStringLiteral("text around tables"));
+        };
+        QTextCursor c;
+        auto around = positioningDoc(&c, "<w:tblpPr w:leftFromText=\"180\" w:rightFromText=\"180\" w:vertAnchor=\"text\" w:horzAnchor=\"margin\" w:tblpXSpec=\"left\" w:tblpY=\"1\"/>");
+        auto plain = positioningDoc(&c);
+        QVERIFY(around && plain);
+        QCOMPARE(said(*around, true).size(), 1);
+        QCOMPARE(said(*around, false).size(), 1);
+        QVERIFY(said(*plain, true).isEmpty());
+        QVERIFY(said(*plain, false).isEmpty());
+        // (A table made to have text around it in the window is told the same.)
+        QVERIFY(positionTable(plain.get(), &c, [](QDialog *) {}));
+        QCOMPARE(said(*plain, true).size(), 1);
+        QCOMPARE(said(*plain, false).size(), 1);
+    }
+
     // The layout sets at a place only the tables of the body text: a header, a footer, a footnote, a text box, and a table inside a table are not offered it.
     void aTableIsOfferedTextAroundOnlyWhereTheLayoutSetsIt()
     {
