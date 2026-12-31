@@ -61,30 +61,36 @@ void FontUsage::addDocument(const QTextDocument *doc, const QString &place, cons
         if (!present) add(fams.first(), where);
         return true;
     };
+    // A format that follows the theme's heading or body font (and names none): counted as that font. False when it follows none.
+    auto followsTheme = [&](const QTextCharFormat &cf, const QString &where) {
+        const QString follows = cf.stringProperty(tp::ThemeFont);
+        const QString &scheme = follows == QLatin1String("major") ? theme.heading : follows == QLatin1String("minor") ? theme.body : QString();
+        if (scheme.isEmpty()) return false;
+        if (!here(scheme)) add(scheme, where);
+        return true;
+    };
     bool unnamed = false;
     QString unnamedPlace = place;
     for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
         const QString where = placeOf ? placeOf(b) : place;
         for (auto f = b.begin(); !f.atEnd(); ++f) {
             const QTextCharFormat cf = f.fragment().charFormat();
-            if (consider(cf, where)) continue;
-            const QString follows = cf.stringProperty(tp::ThemeFont);
-            const QString &scheme = follows == QLatin1String("major") ? theme.heading : follows == QLatin1String("minor") ? theme.body : QString();
-            if (!scheme.isEmpty()) {
-                if (!here(scheme)) add(scheme, where);
-                continue;
-            }
+            if (consider(cf, where) || followsTheme(cf, where)) continue;
             unnamed = true;
             unnamedPlace = where;
         }
-        consider(b.charFormat(), where);   // (a paragraph's mark, and the mark of a list item, are drawn in this)
+        // (a paragraph's mark, and the mark of a list item, are drawn in this)
+        if (!consider(b.charFormat(), where)) followsTheme(b.charFormat(), where);
     }
     // The cells of the tables: a cell has a font of its own too.
     std::function<void(QTextFrame *)> walk = [&](QTextFrame *frame) {
         for (QTextFrame *child : frame->childFrames()) {
             if (auto *table = qobject_cast<QTextTable *>(child))
                 for (int r = 0; r < table->rows(); ++r)
-                    for (int c = 0; c < table->columns(); ++c) consider(table->cellAt(r, c).format(), place);
+                    for (int c = 0; c < table->columns(); ++c) {
+                        const QTextCharFormat cell = table->cellAt(r, c).format();
+                        if (!consider(cell, place)) followsTheme(cell, place);
+                    }
             walk(child);
         }
     };

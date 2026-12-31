@@ -439,6 +439,28 @@ private Q_SLOTS:
         plain.addDocument(&doc, QStringLiteral("Text"));
         QCOMPARE(plain.families(), QStringList{kGone2});
     }
+    void aThemeFontUsedOnlyByAParagraphMarkOrATableCellIsReported()
+    {
+        // (no text of its own follows the theme: the mark of an empty paragraph and the format of a table cell do)
+        QTextDocument doc;
+        QTextCursor c(doc.rootFrame()->firstCursorPosition());
+        QTextCharFormat major, minor;
+        major.setProperty(tp::ThemeFont, QStringLiteral("major"));
+        minor.setProperty(tp::ThemeFont, QStringLiteral("minor"));
+        QTextBlockFormat plainBlock;
+        c.setBlockCharFormat(major);
+        QTextTable *table = c.insertTable(1, 1);
+        QTextTableCell cell = table->cellAt(0, 0);
+        QTextCharFormat cellFormat = cell.format().toCharFormat();
+        cellFormat.setProperty(tp::ThemeFont, QStringLiteral("minor"));
+        cell.setFormat(cellFormat);
+        FontUsage mark;
+        mark.addDocument(&doc, QStringLiteral("Text"), {}, {kGone, m_stand});
+        QCOMPARE(mark.families(), QStringList{kGone});   // (the paragraph mark, with the body's font installed)
+        FontUsage inCell;
+        inCell.addDocument(&doc, QStringLiteral("Text"), {}, {m_stand, kGone2});
+        QCOMPARE(inCell.families(), QStringList{kGone2});   // (the cell's format)
+    }
     void theBarComesAndDetailsListsAMissingThemeHeadingFont()
     {
         QTextDocument doc;
