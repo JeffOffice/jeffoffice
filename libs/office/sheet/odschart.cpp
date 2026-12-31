@@ -25,6 +25,7 @@ namespace jp::office::sheet::odschart {
 
 using jp::office::Chart;
 using jp::office::ChartAxis;
+using jp::office::ChartDataTable;
 using jp::office::ChartFont;
 using jp::office::ChartLine;
 using jp::office::ChartPlot;
@@ -325,9 +326,10 @@ public:
         QString body;
         body += titleXml(m_c.title, "chart:title");
         body += legendXml();
+        body += dataTableXml();
         QString plot = QStringLiteral("<chart:plot-area chart:style-name=\"%1\"").arg(styleName(plotAreaStyle()));
         if (m_c.plotManual) plot += QStringLiteral(" svg:x=\"%1\" svg:y=\"%2\" svg:width=\"%3\" svg:height=\"%4\"").arg(lengthEmu(m_c.plotX * double(m_w)), lengthEmu(m_c.plotY * double(m_h)), lengthEmu(m_c.plotW * double(m_w)), lengthEmu(m_c.plotH * double(m_h)));
-        plot += QStringLiteral(" chart:data-source-has-labels=\"both\">") + axes + seriesXml.join(QString());
+        plot += QStringLiteral(" chart:data-source-has-labels=\"both\">") + axes + seriesXml.join(QString()) + barsXml();
         plot += QStringLiteral("<chart:wall chart:style-name=\"%1\"/>").arg(styleName(wallStyle())) + QStringLiteral("</chart:plot-area>");
         body += plot;
         body += tableXml(categories, columns, rows);
@@ -362,7 +364,6 @@ private:
     void noteWhatIsLost()
     {
         for (const ChartPlot &p : m_c.plots) {
-            if (p.dropLines || p.hiLowLines || p.upDownBars) note(QCoreApplication::translate("Sheet", "drop lines, high-low lines, and up-down bars of charts"));
             if (p.bubbles && (p.bubbleScale != 100 || p.showNegBubbles || p.sizeAsWidth)) note(QCoreApplication::translate("Sheet", "the size scale, negative bubbles, and size as width of bubble charts"));
             for (const ChartSeries &s : p.series) {
                 if (p.bubbles && s.bubble3D) note(QCoreApplication::translate("Sheet", "the 3-D effect of bubble charts"));
@@ -498,6 +499,11 @@ private:
         if (p.grouping == jp::office::ChartGrouping::PercentStacked) s.chart += QStringLiteral(" chart:percentage=\"true\"");
         if (p.type == ChartType::Bar) s.chart += QStringLiteral(" chart:gap-width=\"%1\" chart:overlap=\"%2\"").arg(p.gapWidth).arg(p.overlap);
         if (p.type == ChartType::Pie || p.type == ChartType::Doughnut) s.chart += QStringLiteral(" chart:angle-offset=\"%1\"").arg(((90 - p.firstSliceAngle) % 360 + 360) % 360);   // (counter-clockwise from three o'clock; the model counts clockwise from twelve)
+        for (const ChartPlot &q : m_c.plots)
+            if (q.upDownBars) {
+                if (q.upDownGap != 150) s.chart += QStringLiteral(" jo:up-down-gap=\"%1\"").arg(std::clamp(q.upDownGap, 0, 500));
+                break;
+            }
         if (p.stock) s.chart += QStringLiteral(" chart:japanese-candle-stick=\"%1\"").arg(p.upDownBars ? QStringLiteral("true") : QStringLiteral("false"));
         if (isLineLike(p) || p.type == ChartType::Radar) {
             s.chart += QStringLiteral(" chart:symbol-type=\"%1\"").arg(p.markers ? QStringLiteral("automatic") : QStringLiteral("none"));
@@ -658,6 +664,51 @@ private:
             p.graphic = fillOf(it.value(), false);
             x += QStringLiteral("<chart:data-point chart:style-name=\"%1\"/>").arg(styleName(p));
             at = it.key() + 1;
+        }
+        return x;
+    }
+
+    // The data table (the grid of the series' numbers under the plot): the extension element of the other office suites' form, after the legend, its look in its style (the borders and the series' keys
+    // as the extension's chart properties, the line and fill, the text); what a chart's own c:spPr kept of it (a gradient, say) is not carried.
+    QString dataTableXml()
+    {
+        const ChartDataTable &t = m_c.dataTable;
+        if (!t.present) return QString();
+        Sty st;
+        const auto flag = [](bool on) { return on ? QStringLiteral("true") : QStringLiteral("false"); };
+        st.chart = QStringLiteral(" loext:show-horizontal-border=\"%1\" loext:show-vertical-border=\"%2\" loext:show-outline=\"%3\" loext:show-keys=\"%4\"").arg(flag(t.horzBorder), flag(t.vertBorder), flag(t.outline), flag(t.keys));
+        st.graphic = fillOf(t.fill, t.noFill) + lineOf(t.line);
+        st.text = textOf(t.font);
+        return QStringLiteral("<loext:data-table chart:style-name=\"%1\"/>").arg(styleName(st));
+    }
+
+    // The lines and bars between the series, in the plot area: the standard's stock elements for the up and down bars (the gain and loss markers, each with its fill and border in its style) and the
+    // high-low lines (the range line), after the series; and, as the format has no form of its own for drop lines, the project's own element. The first plot that has each is the one written.
+    QString barsXml()
+    {
+        const ChartPlot *drop = nullptr, *range = nullptr, *bars = nullptr;
+        for (const ChartPlot &p : m_c.plots) {
+            if (p.dropLines && !drop) drop = &p;
+            if (p.hiLowLines && !range) range = &p;
+            if (p.upDownBars && !bars) bars = &p;
+        }
+        QString x;
+        if (bars) {
+            Sty up, down;
+            up.graphic = fillOf(bars->upBarFill, false) + lineOf(bars->upBarLine);
+            down.graphic = fillOf(bars->downBarFill, false) + lineOf(bars->downBarLine);
+            x += QStringLiteral("<chart:stock-gain-marker chart:style-name=\"%1\"/>").arg(styleName(up));
+            x += QStringLiteral("<chart:stock-loss-marker chart:style-name=\"%1\"/>").arg(styleName(down));
+        }
+        if (range) {
+            Sty st;
+            st.graphic = lineOf(range->hiLowLine);
+            x += QStringLiteral("<chart:stock-range-line chart:style-name=\"%1\"/>").arg(styleName(st));
+        }
+        if (drop) {
+            Sty st;
+            st.graphic = lineOf(drop->dropLine);
+            x += QStringLiteral("<jo:drop-lines chart:style-name=\"%1\"/>").arg(styleName(st));
         }
         return x;
     }
@@ -920,6 +971,63 @@ public:
                 p.hiLowLines = true;
                 p.upDownBars = p.series.size() == 4;
             }
+        }
+        // the lines and bars between the series: the plot area's own elements, the first of each, on the stock plot or else the first line or area plot (the elements say nothing of which plot they are for)
+        if (plotArea) {
+            ChartPlot *target = nullptr;
+            for (ChartPlot &p : plots)
+                if (!target && (p.stock || ((p.type == ChartType::Line || p.type == ChartType::Area) && !p.bubbles))) target = &p;
+            if (target) {
+                // (a name in the project's own namespace is kept without its prefix by the reader of the XML, so the drop lines are "drop-lines")
+                const NodePtr gain = child(plotArea, "chart:stock-gain-marker"), loss = child(plotArea, "chart:stock-loss-marker"), range = child(plotArea, "chart:stock-range-line"), drop = child(plotArea, "drop-lines");
+                const auto styleOf = [this](const NodePtr &n) { return props(n->attrs.value(QStringLiteral("chart:style-name"))); };
+                const auto fillOfProps = [](const Props &pr, QColor *out) {
+                    QColor color;
+                    if (pr.value(QStringLiteral("graphic:draw:fill")) == QLatin1String("solid") && colorOf(pr.value(QStringLiteral("graphic:draw:fill-color")), &color)) *out = color;
+                };
+                if (range) {
+                    target->hiLowLines = true;
+                    target->hiLowLine = lineOf(styleOf(range));
+                }
+                if (drop) {
+                    target->dropLines = true;
+                    target->dropLine = lineOf(styleOf(drop));
+                }
+                if (gain || loss) {
+                    if (!target->stock) target->upDownBars = true;
+                    if (target->upDownBars) {
+                        if (gain) {
+                            const Props gp = styleOf(gain);
+                            fillOfProps(gp, &target->upBarFill);
+                            target->upBarLine = lineOf(gp);
+                        }
+                        if (loss) {
+                            const Props lp = styleOf(loss);
+                            fillOfProps(lp, &target->downBarFill);
+                            target->downBarLine = lineOf(lp);
+                        }
+                        bool ok = false;
+                        const int gap = plotProps.value(QStringLiteral("chart:up-down-gap")).toInt(&ok);
+                        if (ok) target->upDownGap = std::clamp(gap, 0, 500);
+                    }
+                }
+            }
+        }
+        // the data table, after the legend: its borders and keys, its line and fill, its text
+        if (const NodePtr table = child(root, "loext:data-table")) {
+            const Props tp = props(table->attrs.value(QStringLiteral("chart:style-name")));
+            const auto on = [&tp](const char *name) { return tp.value(QStringLiteral("chart:loext:") + QLatin1String(name)) == QLatin1String("true"); };
+            ChartDataTable &t = c.dataTable;
+            t.present = true;
+            t.horzBorder = on("show-horizontal-border");
+            t.vertBorder = on("show-vertical-border");
+            t.outline = on("show-outline");
+            t.keys = on("show-keys");
+            t.line = lineOf(tp);
+            QColor fill;
+            if (tp.value(QStringLiteral("graphic:draw:fill")) == QLatin1String("none")) t.noFill = true;
+            else if (tp.value(QStringLiteral("graphic:draw:fill")) == QLatin1String("solid") && colorOf(tp.value(QStringLiteral("graphic:draw:fill-color")), &fill)) t.fill = fill;
+            t.font = fontOf(tp);
         }
         c.plots = plots;
         // the axes of the model
