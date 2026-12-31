@@ -84,7 +84,7 @@ private Q_SLOTS:
     {
         QCOMPARE(convert(QStringLiteral("of:=COM.MICROSOFT.STDEV.S([.A1:.A9])")), QStringLiteral("_xlfn.STDEV.S(A1:A9)"));
         QCOMPARE(convert(QStringLiteral("of:=LEGACY.NORMSDIST([.A1])")), QStringLiteral("NORMSDIST(A1)"));
-        QCOMPARE(convert(QStringLiteral("of:=ORG.OPENOFFICE.EASTERSUNDAY([.A1])")), QStringLiteral("EASTERSUNDAY(A1)"));
+        QCOMPARE(convert(QStringLiteral("of:=ORG.OPENOFFICE.EASTERSUNDAY([.A1])")), QStringLiteral("ORG.OPENOFFICE.EASTERSUNDAY(A1)"));
         QCOMPARE(convert(QStringLiteral("of:=TRUE()")), QStringLiteral("TRUE()"));
         QCOMPARE(convert(QStringLiteral("of:=sum([.A1])")), QStringLiteral("SUM(A1)"));
         QCOMPARE(convert(QStringLiteral("of:=SUM(Prices)*Tax")), QStringLiteral("SUM(Prices)*Tax"));

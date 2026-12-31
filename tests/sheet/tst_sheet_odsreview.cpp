@@ -156,7 +156,7 @@ private Q_SLOTS:
                               {"of:=FORMULA([.A1])", "_xlfn.FORMULATEXT(A1)"},
                               {"of:=LEGACY.CHIDIST([.A1];2)", "CHIDIST(A1,2)"},
                               {"of:=LEGACY.FDIST([.A1];2;3)", "FDIST(A1,2,3)"},
-                              {"of:=ORG.OPENOFFICE.EASTERSUNDAY(2024)", "EASTERSUNDAY(2024)"},
+                              {"of:=ORG.OPENOFFICE.EASTERSUNDAY(2024)", "ORG.OPENOFFICE.EASTERSUNDAY(2024)"},
                               {"of:=COM.SUN.STAR.SHEET.ADDIN.ANALYSIS.GETEDATE([.A1];1)", "EDATE(A1,1)"},
                               {"of:=COM.SUN.STAR.SHEET.ADDIN.ANALYSIS.GETBIN2DEC(\"101\")", "BIN2DEC(\"101\")"},
                               {"of:=COM.MICROSOFT.STDEV.S([.A1:.A3])", "_xlfn.STDEV.S(A1:A3)"},
