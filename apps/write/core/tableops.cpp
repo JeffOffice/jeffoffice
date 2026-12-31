@@ -2872,10 +2872,10 @@ void setTableStyle(WriteDoc &doc, QTextCursor &c, const QString &styleId)
     c.endEditBlock();
 }
 
-void restyleTablesOfStyles(WriteDoc &doc, const QSet<QString> &styleIds)
+// The tables of one story (the text's, or a header's or a footer's) that have one of the styles are made again from them.
+static void restyleTablesInStory(WriteDoc &doc, QTextDocument *d, const QSet<QString> &styleIds)
 {
-    TableCommand command(doc);
-    QTextDocument *d = tableStory(doc);
+    const TableStoryScope inStory(doc, d);
     const flow::TableStore &store = doc.flow().tables;
     // The tables that have one of the styles are found in one pass over the paragraphs (each with a paragraph that is directly in it, the nested ones too, the outer ones first).
     QVector<int> found;
@@ -2905,6 +2905,22 @@ void restyleTablesOfStyles(WriteDoc &doc, const QSet<QString> &styleIds)
             cache.last.reset();
         }
     }
+}
+
+void restyleTablesOfStyles(WriteDoc &doc, const QSet<QString> &styleIds)
+{
+    TableCommand command(doc);
+    // The text's tables, and those of every header and footer that is open for editing (one that is shared by sections is visited once; a header as the file has it is not made over here:
+    // it names its table's style, which is the one the pages draw it by).
+    QVector<QTextDocument *> stories{doc.story()};
+    for (int section = 0; section < doc.flow().sections.size(); ++section)
+        for (const bool footer : {false, true})
+            for (int slot = 0; slot < 3; ++slot) {
+                QTextDocument *s = doc.headerFooterStory(section, footer, slot);
+                QByteArray source;
+                if (s && s != doc.story() && doc.isHeaderFooterStory(s) && !doc.headerFooterAsRead(s, &source) && !stories.contains(s)) stories.push_back(s);
+            }
+    for (QTextDocument *d : std::as_const(stories)) restyleTablesInStory(doc, d, styleIds);
 }
 
 void setTableLook(WriteDoc &doc, QTextCursor &c, int mask, bool on)

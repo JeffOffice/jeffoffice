@@ -2828,3 +2828,38 @@ void WriteTests::aFormulaInAHeaderTableAddsTheHeadersCells()
     QCOMPARE(*named, (QVector<double>{55}));
     QCOMPARE(*tableCellValues(*doc, inText, QStringLiteral("ABOVE")), (QVector<double>{20, 10}));
 }
+
+
+// Modify Table Style makes again the tables of the style wherever they are: in the text and in a header, so that a header's table is not left with the look the style had.
+void WriteTests::modifyTableStyleRestylesTheTablesOfAHeaderToo()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    const QString style = QStringLiteral("GridTable4-Accent1");
+    QTextCursor inHeader(h.story), inText(h.doc->story());
+    inHeader.setPosition(0);
+    inText.setPosition(h.doc->story()->toPlainText().indexOf(QLatin1String("a1")));
+    setTableStyle(*h.doc, inHeader, style);
+    setTableStyle(*h.doc, inText, style);
+    // (A table made again from its style has records of its own: the cells of its paragraphs have new keys. A table the command passed by keeps its keys.)
+    auto firstKey = [](QTextDocument *d) {
+        for (QTextBlock b = d->begin(); b.isValid(); b = b.next())
+            if (cellKeyOf(b)) return cellKeyOf(b);
+        return 0;
+    };
+    const int headKey = firstKey(h.story), bodyKey = firstKey(h.doc->story());
+    QVERIFY(headKey && bodyKey);
+    const QByteArray headBytes = h.headerParts(), bodyBytes = h.bodyPart();
+    office::wml::TableStyleSpec spec = office::wml::tableStyleSpecOf(office::wml::builtinStyle(style));
+    spec.headerFill = QStringLiteral("123456");
+    QString problem;
+    QVERIFY2(modifyTableStyle(*h.doc, style, spec, &problem), qPrintable(problem));
+    QVERIFY2(firstKey(h.doc->story()) != bodyKey, "the text's table was not made again");
+    QVERIFY2(firstKey(h.story) != headKey, "the header's table was left as the style had it");
+    QVERIFY(h.w.view()->inHeaderFooter());
+    QVERIFY(h.doc->undo());
+    QCOMPARE(firstKey(h.doc->story()), bodyKey);
+    QCOMPARE(h.headerParts(), headBytes);   // (the header's table is made again from the same words: its records are new ones, and its part reads as it did)
+    QCOMPARE(h.bodyPart(), bodyBytes);
+}
+
