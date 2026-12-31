@@ -16,6 +16,8 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTemporaryDir>
 #include <QScopeGuard>
 #include <QtTest>
@@ -262,7 +264,18 @@ struct ChartTextRowsScenarios {
         if (!readZip(file.readAll(), parts)) return chartParts;
         for (auto it = parts.cbegin(); it != parts.cend(); ++it)
             if (it.key().contains(QStringLiteral("charts/chart")) && it.key().endsWith(QLatin1String(".xml"))) chartParts.insert(it.key(), it.value());
-        return chartParts.isEmpty() ? parts : chartParts;   // (a file of JeffPub's own kind keeps the chart inside its page: every part of the file then)
+        if (!chartParts.isEmpty()) return chartParts;
+        // A file of JeffPub's own kind keeps the chart inside its page: every part of the file then. Each save writes the time it was made (props.modified, to the second) into
+        // document.json, so two saves of one untouched document differ by that one field when a second ticks between them; it is the only thing left out, and everything else compares.
+        const QByteArray content = parts.value(QStringLiteral("document.json"));
+        QJsonObject root = QJsonDocument::fromJson(content).object();
+        if (root.contains(QLatin1String("props"))) {
+            QJsonObject props = root.value(QLatin1String("props")).toObject();
+            props.remove(QLatin1String("modified"));
+            root.insert(QLatin1String("props"), props);
+            parts.insert(QStringLiteral("document.json"), QJsonDocument(root).toJson(QJsonDocument::Compact));
+        }
+        return parts;
     }
 
     // One click turns a drawn-bold title off and a not-bold legend on, each as one step; Undo and Redo move the boxes of the window opened again; the window opened and closed with OK and nothing
