@@ -420,6 +420,19 @@ bool aTableHasItsOwnStyle(WriteDoc &doc)
     return false;
 }
 
+// Whether a table of the text has the text going round it (it is set at a place): neither the .odt nor the .rtf the program writes holds that place, so such a table is saved in the text.
+bool aTableHasTextAroundIt(WriteDoc &doc)
+{
+    int lastKey = 0;
+    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
+        const int key = b.blockFormat().intProperty(flow::fp::Cell);
+        if (!key || key == lastKey) continue;
+        lastKey = key;
+        if (tablePropsAt(doc, QTextCursor(b)).wrapAround) return true;
+    }
+    return false;
+}
+
 // Whether some text states the language it is checked in, or is marked "do not check spelling": the .rtf the program writes holds neither.
 bool aRunHasALanguageOrNoProof(WriteDoc &doc)
 {
@@ -477,6 +490,7 @@ QByteArray WriteDoc::toOdt(QString *error, QStringList *notes)
     if (notes) {
         if (noteSettings(false).columns > 1) *notes << QCoreApplication::translate("odt", "footnote columns (the footnotes are saved in one column)");
         if (aTableHasItsOwnStyle(*this)) *notes << QCoreApplication::translate("odt", "table styles (the tables are saved without their style)");
+        if (aTableHasTextAroundIt(*this)) *notes << QCoreApplication::translate("odt", "text around tables (the tables are saved in the text, with no text around them)");
         if (aPartIsLeftOpen(*this)) *notes << QCoreApplication::translate("odt", "the parts everyone may edit when the document is protected (the text is saved without them)");
     }
     return odt;
@@ -688,6 +702,7 @@ QByteArray WriteDoc::toRtf(QString *error, QStringList *notes, bool namesOut, QS
     const QByteArray rtf = office::rtf::writeRtf(out, notes, error);
     if (notes && !rtf.isEmpty()) {
         if (aTableHasItsOwnStyle(*this)) *notes << QCoreApplication::translate("rtf", "table styles (the tables are saved without their style)");
+        if (aTableHasTextAroundIt(*this)) *notes << QCoreApplication::translate("rtf", "text around tables (the tables are saved in the text, with no text around them)");
         if (!listStyleEntries().isEmpty()) *notes << QCoreApplication::translate("rtf", "list styles (the lists are saved without their style)");
         // (The file has no place for what limits editing, so it opens with no protection, and a password does not stay.)
         if (m_protection && m_protection->enforced) *notes << QCoreApplication::translate("rtf", "document protection (restricted editing and its password)");
