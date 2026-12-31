@@ -187,10 +187,10 @@ bool throughOds(void (*change)(Chart *), Chart *before, Chart *after, QByteArray
 }
 
 // A chart document of another program's form for a line chart: `inPlot` after the series in the plot area, `beforePlot` between the legend and the plot area, `styles` as automatic styles.
-Chart readOfOtherForm(const QString &inPlot, const QString &beforePlot, const QString &styles, const QString &afterPlot = QString())
+Chart readOfOtherForm(const QString &inPlot, const QString &beforePlot, const QString &styles, const QString &afterPlot = QString(), QStringList *notes = nullptr, const QString &seriesClass = QStringLiteral("chart:line"))
 {
     const QString plot = QStringLiteral("<chart:axis chart:dimension=\"x\" chart:name=\"primary-x\"/><chart:axis chart:dimension=\"y\" chart:name=\"primary-y\"/>"
-                                        "<chart:series chart:values-cell-range-address=\"local-table.B1:local-table.B3\" chart:class=\"chart:line\"/>") + inPlot;
+                                        "<chart:series chart:values-cell-range-address=\"local-table.B1:local-table.B3\" chart:class=\"%1\"/>").arg(seriesClass) + inPlot;
     const QString table = QStringLiteral("<table:table table:name=\"local-table\"><table:table-rows>"
                                          "<table:table-row><table:table-cell office:value-type=\"string\"><text:p>a</text:p></table:table-cell><table:table-cell office:value-type=\"float\" office:value=\"3\"/></table:table-row>"
                                          "<table:table-row><table:table-cell office:value-type=\"string\"><text:p>b</text:p></table:table-cell><table:table-cell office:value-type=\"float\" office:value=\"1\"/></table:table-row>"
@@ -202,7 +202,7 @@ Chart readOfOtherForm(const QString &inPlot, const QString &beforePlot, const QS
     jp::office::sheet::ods::StyleStore store;
     QString why;
     Chart back;
-    if (!jp::office::sheet::odschart::parseStyles(doc, Limits(), &store, &why) || !jp::office::sheet::odschart::chartFromOdf(doc, store, nullptr, &back, &why, nullptr)) qWarning("%s", qPrintable(why));
+    if (!jp::office::sheet::odschart::parseStyles(doc, Limits(), &store, &why) || !jp::office::sheet::odschart::chartFromOdf(doc, store, nullptr, &back, &why, notes)) qWarning("%s", qPrintable(why));
     return back;
 }
 
@@ -1523,6 +1523,23 @@ private Q_SLOTS:
         QVERIFY(repeated.plots[0].upDownGap >= 0 && repeated.plots[0].upDownGap <= 500);
         QCOMPARE(repeated.plots[0].upDownGap, 150);
         QVERIFY(!repeated.plots[0].upBarFill.isValid());
+    }
+
+
+
+
+
+
+    // A data table that says nothing of its borders or keys shows them (another program's file); the four our own writer writes are kept as they are.
+    void aDataTableWithNoSettingsShowsEverything()
+    {
+        const Chart c = readOfOtherForm(QString(), QStringLiteral("<loext:data-table chart:style-name=\"dt\"/>"),
+                                        QStringLiteral("<style:style style:name=\"dt\" style:family=\"chart\"><style:graphic-properties draw:stroke=\"solid\"/></style:style><style:style style:name=\"p1\" style:family=\"chart\"/>"));
+        QVERIFY(c.dataTable.present && c.dataTable.horzBorder && c.dataTable.vertBorder && c.dataTable.outline && c.dataTable.keys);
+        const Chart off = readOfOtherForm(QString(), QStringLiteral("<loext:data-table chart:style-name=\"dt\"/>"),
+                                          QStringLiteral("<style:style style:name=\"dt\" style:family=\"chart\"><style:chart-properties loext:show-horizontal-border=\"false\" loext:show-vertical-border=\"false\" loext:show-outline=\"false\" loext:show-keys=\"false\"/></style:style>"
+                                                         "<style:style style:name=\"p1\" style:family=\"chart\"/>"));
+        QVERIFY(off.dataTable.present && !off.dataTable.horzBorder && !off.dataTable.vertBorder && !off.dataTable.outline && !off.dataTable.keys);
     }
 };
 
