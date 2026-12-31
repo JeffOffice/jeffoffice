@@ -1083,6 +1083,7 @@ private Q_SLOTS:
     void aFormulaInAHeaderTableAddsTheHeadersCells();
     void modifyTableStyleRestylesTheTablesOfAHeaderToo();
     void movingTheCaretAboutAHeaderTableLeavesNoNotice();
+    void aCaretInANoteOrABoxChangesNoTableOfTheText();
     void aTableCopiedFromTheTextPastesIntoAHeaderAndLeavesTheTextAlone();
     void theEmptyParagraphBesideAPastedTableGoesFromTheHeaderNotTheText();
     void removeHeaderAndFooterLetGoOfTheSectionsOwnAndBlankWhatItWouldShare();
