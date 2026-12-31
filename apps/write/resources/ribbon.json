@@ -2790,6 +2790,15 @@
               "menu": "@shapeTransparency"
             },
             {
+              "large": {
+                "id": "ribbon.shapeOutlineMore",
+                "text": "Outline Options",
+                "icon": "pencil-line"
+              },
+              "keytip": "SL",
+              "menu": "@shapeOutlineMore"
+            },
+            {
               "large": "shape.effects",
               "keytip": "EF",
               "menu": "@shapeEffects"

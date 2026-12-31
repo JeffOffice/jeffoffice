@@ -141,6 +141,18 @@ QVector<GalleryItem> textArtItems()
 
 const double kWeights[] = {0.25, 0.5, 0.75, 1, 1.5, 2.25, 3, 4.5, 6};
 const int kTransparencies[] = {0, 25, 50, 75};   // percent: the presets of Shape Fill > Transparency
+// The cap, join, and compound type of an outline, in the order and words of the shared line editor.
+struct LineChoice {
+    const char *id, *text;
+    Qt::PenCapStyle cap;
+    Qt::PenJoinStyle join;
+};
+const LineChoice kCaps[] = {{"flat", QT_TRANSLATE_NOOP("jp::LineEditor", "Flat"), Qt::FlatCap, Qt::MiterJoin}, {"round", QT_TRANSLATE_NOOP("jp::LineEditor", "Round"), Qt::RoundCap, Qt::MiterJoin},
+                            {"square", QT_TRANSLATE_NOOP("jp::LineEditor", "Square"), Qt::SquareCap, Qt::MiterJoin}};
+const LineChoice kJoins[] = {{"round", QT_TRANSLATE_NOOP("jp::LineEditor", "Round"), Qt::FlatCap, Qt::RoundJoin}, {"bevel", QT_TRANSLATE_NOOP("jp::LineEditor", "Bevel"), Qt::FlatCap, Qt::BevelJoin},
+                             {"miter", QT_TRANSLATE_NOOP("jp::LineEditor", "Miter"), Qt::FlatCap, Qt::MiterJoin}};
+const char *const kCompounds[] = {QT_TRANSLATE_NOOP("jp::LineEditor", "Single"), QT_TRANSLATE_NOOP("jp::LineEditor", "Double"), QT_TRANSLATE_NOOP("jp::LineEditor", "Thick Thin"),
+                                  QT_TRANSLATE_NOOP("jp::LineEditor", "Thin Thick"), QT_TRANSLATE_NOOP("jp::LineEditor", "Triple")};
 
 QString hexOf(const ColorRef &c, const ColorScheme &scheme)
 {
@@ -337,6 +349,33 @@ void WriteWindow::createShapeActions()
     for (const int percent : kTransparencies) {
         mk(QStringLiteral("shape.transparency.%1").arg(percent), tr("%1%").arg(percent), "blend", QKeySequence(), [this, percent] {
             m_view->changeSelectedPicture([percent](write::WriteDoc &d, int position) { return write::setShapeFillTransparency(d, position, percent / 100.0); });
+            m_view->setFocus(Qt::OtherFocusReason);
+        }, true);
+    }
+    // The outline's transparency, cap, join, and compound type: the choices and the words of the shared line editor (libs/shell), set on the shape's line.
+    for (const int percent : kTransparencies) {
+        mk(QStringLiteral("shape.lineTransparency.%1").arg(percent), tr("%1%").arg(percent), "blend", QKeySequence(), [this, percent] {
+            m_view->changeSelectedPicture([percent](write::WriteDoc &d, int position) { return write::setShapeLineTransparency(d, position, percent / 100.0); });
+            m_view->setFocus(Qt::OtherFocusReason);
+        }, true);
+    }
+    for (const LineChoice &c : kCaps) {
+        const Qt::PenCapStyle cap = c.cap;
+        mk(QStringLiteral("shape.cap.") + QLatin1String(c.id), QCoreApplication::translate("jp::LineEditor", c.text), "minus", QKeySequence(), [this, cap] {
+            m_view->changeSelectedPicture([cap](write::WriteDoc &d, int position) { return write::setShapeLineCap(d, position, cap); });
+            m_view->setFocus(Qt::OtherFocusReason);
+        }, true);
+    }
+    for (const LineChoice &c : kJoins) {
+        const Qt::PenJoinStyle join = c.join;
+        mk(QStringLiteral("shape.join.") + QLatin1String(c.id), QCoreApplication::translate("jp::LineEditor", c.text), "minus", QKeySequence(), [this, join] {
+            m_view->changeSelectedPicture([join](write::WriteDoc &d, int position) { return write::setShapeLineJoin(d, position, join); });
+            m_view->setFocus(Qt::OtherFocusReason);
+        }, true);
+    }
+    for (int k = 0; k < 5; ++k) {
+        mk(QStringLiteral("shape.compound.%1").arg(k), QCoreApplication::translate("jp::LineEditor", kCompounds[k]), "minus", QKeySequence(), [this, k] {
+            m_view->changeSelectedPicture([k](write::WriteDoc &d, int position) { return write::setShapeLineCompound(d, position, k); });
             m_view->setFocus(Qt::OtherFocusReason);
         }, true);
     }
@@ -1161,6 +1200,30 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
         }
         return m;
     };
+    parts.menus[QStringLiteral("shapeOutlineMore")] = [this](QWidget *owner) {
+        auto *m = new QMenu(owner);
+        m->setToolTipsVisible(true);
+        auto submenu = [&](const QString &title, const QStringList &ids) {
+            QMenu *sub = m->addMenu(title);
+            sub->setToolTipsVisible(true);
+            auto *group = new QActionGroup(sub);
+            for (const QString &id : ids) {
+                QAction *a = act(id);
+                group->addAction(a);
+                sub->addAction(a);
+            }
+        };
+        QStringList clear, caps, joins, compounds;
+        for (const int percent : kTransparencies) clear << QStringLiteral("shape.lineTransparency.%1").arg(percent);
+        for (const LineChoice &c : kCaps) caps << QStringLiteral("shape.cap.") + QLatin1String(c.id);
+        for (const LineChoice &c : kJoins) joins << QStringLiteral("shape.join.") + QLatin1String(c.id);
+        for (int k = 0; k < 5; ++k) compounds << QStringLiteral("shape.compound.%1").arg(k);
+        submenu(QCoreApplication::translate("jp::LineEditor", "Transparency"), clear);
+        submenu(QCoreApplication::translate("jp::LineEditor", "Cap type"), caps);
+        submenu(QCoreApplication::translate("jp::LineEditor", "Join type"), joins);
+        submenu(QCoreApplication::translate("jp::LineEditor", "Compound type"), compounds);
+        return m;
+    };
     parts.menus[QStringLiteral("equationGallery")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
         for (int i = 0; i < write::equationGallery().size(); ++i) m->addAction(act(QStringLiteral("insert.equation.design.%1").arg(i)));
@@ -1491,6 +1554,21 @@ void WriteWindow::refreshShapeUi()
             a->setEnabled(lineShape && !noLine);
             a->setToolTip(jp::plainToolTip(noEnds.isEmpty() && noLine ? tr("This line has no outline to put an arrowhead on.") : noEnds.isEmpty() ? jp::withoutMnemonic(a->text()) : noEnds));
             a->setChecked(lineShape && e.on);
+        }
+        {
+            // (The outline's own settings are for a shape that has an outline.)
+            const bool lined = drawn && !info.lineColor.isEmpty();
+            const QString noOutline = tr("This shape has no outline.");
+            auto show = [&](const QString &id, bool on) {
+                QAction *a = act(id);
+                a->setEnabled(lined);
+                a->setToolTip(jp::plainToolTip(lined ? a->text() : noOutline));
+                a->setChecked(lined && on);
+            };
+            for (const int percent : kTransparencies) show(QStringLiteral("shape.lineTransparency.%1").arg(percent), std::abs(info.lineTransparency * 100.0 - percent) < 0.5);
+            for (const LineChoice &c : kCaps) show(QStringLiteral("shape.cap.") + QLatin1String(c.id), info.lineCap == c.cap);
+            for (const LineChoice &c : kJoins) show(QStringLiteral("shape.join.") + QLatin1String(c.id), info.lineJoin == c.join);
+            for (int k = 0; k < 5; ++k) show(QStringLiteral("shape.compound.%1").arg(k), info.lineCompound == k);
         }
         for (const int percent : kTransparencies) {
             QAction *a = act(QStringLiteral("shape.transparency.%1").arg(percent));

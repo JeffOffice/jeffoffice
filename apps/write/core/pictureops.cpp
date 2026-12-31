@@ -1095,6 +1095,10 @@ PictureInfo pictureAt(const WriteDoc &doc, const QTextDocument *story, int posit
             info.lineDash = QString::fromLatin1(names[std::clamp(int(look->stroke.dash), 0, 7)]);
             info.arrowStart = look->stroke.startArrow != Arrow::None;
             info.arrowEnd = look->stroke.endArrow != Arrow::None;
+            info.lineTransparency = look->stroke.transparency;
+            info.lineCap = look->stroke.cap;
+            info.lineJoin = look->stroke.join;
+            info.lineCompound = int(look->stroke.compound);
         }
         info.rotation = look->rotation;
         info.flipH = look->flipH;
@@ -3361,6 +3365,59 @@ QByteArray fillWithAlpha(const QByteArray &fill, double transparency)
     return text.toUtf8();
 }
 
+// The outline of a shape with one of its cap, join, compound type, or the transparency of its color set (each given as a value of the shared drawing model's Stroke); the rest of the line stays.
+// The children keep the order the format asks for: fill, dash, join, line ends, then the rest.
+struct LineChange {
+    std::optional<Qt::PenCapStyle> cap;
+    std::optional<Qt::PenJoinStyle> join;
+    std::optional<int> compound;
+    std::optional<double> transparency;
+};
+
+QByteArray lineWithChange(const QByteArray &old, const LineChange &c)
+{
+    Attributes attrs;
+    QByteArray fill, dash, join, ends, after;
+    if (!old.isEmpty()) {
+        attrs = attributesOf(old.left(old.indexOf('>') + 1));
+        XmlTree t;
+        if (t.parse("<x " + declarations() + ">" + old + "</x>", nullptr)) {
+            const int ln = t.firstChild(t.root());
+            for (int k = ln >= 0 ? t.firstChild(ln) : -1; k >= 0; k = t.next(k)) {
+                const QByteArray name = t.localName(k);
+                if (name == "noFill" || name == "solidFill" || name == "gradFill" || name == "pattFill") fill += t.raw(k);
+                else if (name == "prstDash" || name == "custDash") dash += t.raw(k);
+                else if (name == "round" || name == "bevel" || name == "miter") join = t.raw(k);
+                else if (name == "headEnd" || name == "tailEnd") ends += t.raw(k);
+                else after += t.raw(k);
+            }
+        }
+    }
+    if (c.transparency) {
+        fill = fillWithAlpha(fill, *c.transparency);
+        if (fill.isEmpty()) return {};
+    }
+    if (c.cap) setAttribute(&attrs, "cap", quote(*c.cap == Qt::RoundCap ? "rnd" : *c.cap == Qt::SquareCap ? "sq" : "flat"));
+    if (c.compound) {
+        static const char *const names[] = {"sng", "dbl", "thickThin", "thinThick", "tri"};
+        setAttribute(&attrs, "cmpd", quote(names[std::clamp(*c.compound, 0, 4)]));
+    }
+    if (c.join) join = *c.join == Qt::RoundJoin ? "<a:round/>" : *c.join == Qt::BevelJoin ? "<a:bevel/>" : "<a:miter lim=\"800000\"/>";
+    return "<a:ln" + written(attrs) + ">" + fill + dash + join + ends + after + "</a:ln>";
+}
+
+bool changeShapeLine(WriteDoc &doc, int position, const LineChange &c)
+{
+    return changeSpPrOf(doc, position, false, [&](SpPr *sp, const Model &) {
+        const QByteArray before = childRaw(*sp, SlotLine);
+        if (before.contains("<a:noFill/>") && !before.contains("solidFill")) return false;   // (a shape with no line has no cap, join, or compound type to set)
+        const QByteArray now = lineWithChange(before, c);
+        if (now.isEmpty() || before == now) return false;
+        setSlot(sp, SlotLine, "ln", now);
+        return true;
+    });
+}
+
 } // namespace
 
 bool setShapeLineEnds(WriteDoc &doc, int position, bool atStart, bool atEnd)
@@ -3373,6 +3430,36 @@ bool setShapeLineEnds(WriteDoc &doc, int position, bool atStart, bool atEnd)
         setSlot(sp, SlotLine, "ln", now);
         return true;
     });
+}
+
+bool setShapeLineTransparency(WriteDoc &doc, int position, double transparency)
+{
+    if (!std::isfinite(transparency)) return false;
+    LineChange c;
+    c.transparency = std::clamp(transparency, 0.0, 1.0);
+    return changeShapeLine(doc, position, c);
+}
+
+bool setShapeLineCap(WriteDoc &doc, int position, Qt::PenCapStyle cap)
+{
+    LineChange c;
+    c.cap = cap;
+    return changeShapeLine(doc, position, c);
+}
+
+bool setShapeLineJoin(WriteDoc &doc, int position, Qt::PenJoinStyle join)
+{
+    LineChange c;
+    c.join = join;
+    return changeShapeLine(doc, position, c);
+}
+
+bool setShapeLineCompound(WriteDoc &doc, int position, int compound)
+{
+    if (compound < 0 || compound > 4) return false;
+    LineChange c;
+    c.compound = compound;
+    return changeShapeLine(doc, position, c);
 }
 
 bool setShapeFillTransparency(WriteDoc &doc, int position, double transparency)

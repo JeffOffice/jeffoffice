@@ -101,6 +101,10 @@ struct PictureInfo {
     QString fillColor, lineColor, lineDash;
     double lineWeight = 0, rotation = 0;
     bool arrowStart = false, arrowEnd = false;   // a line with a head at its start or at its end
+    double lineTransparency = 0;                  // how see-through the outline's color is, 0 to 1
+    Qt::PenCapStyle lineCap = Qt::FlatCap;
+    Qt::PenJoinStyle lineJoin = Qt::MiterJoin;
+    int lineCompound = 0;                         // the shared drawing model's Stroke::Compound: single, double, thick thin, thin thick, triple
     double fillTransparency = 0;                  // how see-through the solid fill is, 0 to 1
     bool flipH = false, flipV = false;   // mirrored across (left to right) or down (top to bottom)
     bool wordsUpright = false;           // the shape's body says upright: a flip never turns its words
@@ -494,6 +498,12 @@ bool setShapeFill(WriteDoc &doc, int position, const QString &rgb);
 bool setShapeLine(WriteDoc &doc, int position, const QString &rgb, double weight, const QString &dash);
 // Arrowheads on a line, an arrow, or a connector: at its start, at its end, both, or neither (an end that already has a head keeps its kind). One step.
 bool setShapeLineEnds(WriteDoc &doc, int position, bool atStart, bool atEnd);
+// The outline of a shape (not a shape with no outline) with the transparency of its color (0 to 1; a gradient line is refused), its cap, its join, or its compound type (the shared drawing model's
+// Stroke::Compound, 0 to 4) set; all else the line has stays. Each is one step.
+bool setShapeLineTransparency(WriteDoc &doc, int position, double transparency);
+bool setShapeLineCap(WriteDoc &doc, int position, Qt::PenCapStyle cap);
+bool setShapeLineJoin(WriteDoc &doc, int position, Qt::PenJoinStyle join);
+bool setShapeLineCompound(WriteDoc &doc, int position, int compound);
 // How see-through a shape's solid fill is, from 0 (solid) to 1: the alpha of the fill's color. A shape with no fill, or a gradient or picture fill, is refused. One step.
 bool setShapeFillTransparency(WriteDoc &doc, int position, double transparency);
 // Fills the shape or text box with a picture (the bytes of a picture file, as insertPicture takes them), stretched over it; one step. Refused for any other object.
