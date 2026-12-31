@@ -2774,3 +2774,34 @@ void WriteTests::theEmptyParagraphBesideAPastedTableGoesFromTheHeaderNotTheText(
     QVERIFY(h.story->toPlainText() != headText);
 }
 
+
+// A command that is not made for a header's table does nothing for a caret anywhere but in the story that is open for it: another header's table or the text's table is not changed with the open
+// story's places.
+void WriteTests::aTableCommandIsRefusedForACaretOutsideTheStoryThatIsOpen()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    QTextDocument *other = h.doc->editableHeaderFooter(0, false, WriteDoc::kFirstSlot);
+    QVERIFY(other && other != h.story);
+    const QString reason = QCoreApplication::translate("jp::write::Tables", kHfReason);
+    const QByteArray bodyBefore = h.bodyPart(), headBefore = h.headerParts();
+    const TableStoryOpenForTest open(*h.doc, other);
+    for (QTextDocument *where : {h.story, h.doc->story()}) {
+        QTextCursor c(where);
+        c.setPosition(where == h.story ? 0 : h.doc->story()->toPlainText().indexOf(QLatin1String("a1")));
+        h.doc->tableNotice.clear();
+        insertTableRow(*h.doc, c, true);
+        QVERIFY2(h.doc->tableNotice == reason, where == h.story ? "caret in another header" : "caret in the text");
+        h.doc->tableNotice.clear();
+        QVERIFY(!deleteTableCellsShiftLeft(*h.doc, c));
+        QVERIFY(h.doc->tableNotice == reason);
+        QCOMPARE(h.bodyPart(), bodyBefore);
+        QCOMPARE(h.headerParts(), headBefore);
+    }
+    // (a caret in the open story itself is the one case that goes on: its own changes are being resolved there)
+    QTextCursor inOther(other);
+    h.doc->tableNotice.clear();
+    insertTableRow(*h.doc, inOther, true);
+    QVERIFY(h.doc->tableNotice != reason);
+}
+

@@ -265,7 +265,9 @@ bool refuse(WriteDoc &doc, const QString &why)
 
 bool notInHeaderFooter(WriteDoc &doc, const QTextCursor &c)
 {
-    if (g_otherStory || !doc.isHeaderFooterStory(c.document())) return false;   // (resolving a change of a header's table runs the commands in its story: not a person's command)
+    if (g_otherStory && c.document() == g_otherStory) return false;   // (resolving a change of a header's table runs the commands in its story: not a person's command)
+    if (!g_otherStory && !doc.isHeaderFooterStory(c.document())) return false;
+    // (Any other cursor while a story is open, another header's or the text's, would have its places looked up in the open story: that is refused as well.)
     refuse(doc, QCoreApplication::translate("jp::write::Tables", "Not available for a table in a header or footer."));
     return true;
 }
@@ -5372,6 +5374,9 @@ void setCopyLimitsForTest(int tables, qint64 cells)
     g_mostTables = tables > 0 ? tables : kMostCopiedTables;
     g_mostCells = cells > 0 ? cells : kMostCopiedCells;
 }
+
+TableStoryOpenForTest::TableStoryOpenForTest(WriteDoc &doc, QTextDocument *story) : m_was(g_otherStory) { g_otherStory = story == doc.story() ? nullptr : story; }
+TableStoryOpenForTest::~TableStoryOpenForTest() { g_otherStory = m_was; }
 
 qint64 copyTableIndexBuildsForTest() { return g_copyIndexBuilds.load(); }
 
