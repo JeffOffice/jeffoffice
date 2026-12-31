@@ -18,6 +18,8 @@ class QWidget;
 
 namespace jp {
 
+class BlockLibrary;
+
 struct RibbonParts;
 
 // The ribbon context the tab is shown under, and the color its header has (a name for RibbonParts::colors).
@@ -97,13 +99,20 @@ constexpr int kMostOwnEquationNameChars = 80;
 extern const QString kEquationsGallery;
 struct OwnEquation {
     QString id, name;
-    QByteArray markup;
+    QByteArray markup;   // empty in the list (it is read when an equation is put in); the one validated equation in what `insert` is given
 };
-// The person's own equations, oldest first, at most kMostOwnEquations.
+// The person's own equations, oldest first, at most kMostOwnEquations: names only, from a list that is made again only when the library file has changed (an entry is read, and kept
+// as good or not, once); one that holds no single equation is left out.
 QVector<OwnEquation> ownEquations();
-enum class OwnEquationSave { Saved, NameTaken, TooLarge, Full, NotAnEquation, Failed };
+// The validated equation of an entry (re-made from the one element it holds), or empty when it holds none now.
+QByteArray ownEquationMarkup(const QString &id);
+// For tests: how many times a kept equation was read since the program began.
+qint64 ownEquationParsesForTest();
+enum class OwnEquationSave { Saved, NameTaken, TooLarge, Full, NotAnEquation, NoName, Failed };
 // Keeps `markup` under `name` (cut to kMostOwnEquationNameChars); a name already used (without regard to case) is refused unless `replace`. `error` (if given) tells why a save failed.
 OwnEquationSave saveOwnEquationAs(const QByteArray &markup, const QString &name, bool replace = false, QString *error = nullptr);
+// The same in the library given (for tests: two programs' libraries).
+OwnEquationSave saveOwnEquationIn(BlockLibrary &lib, const QByteArray &markup, const QString &name, bool replace = false, QString *error = nullptr);
 // The command that saves an equation: asks for a name in a small box, and asks whether to replace an equation of that name. False when nothing was saved (the person has been told why, or canceled).
 bool saveOwnEquation(QWidget *parent, const QByteArray &markup);
 bool removeOwnEquation(const QString &id);

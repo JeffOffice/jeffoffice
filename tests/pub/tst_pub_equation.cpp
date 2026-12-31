@@ -9,6 +9,9 @@
 #include "app/i18n.h"
 #include "app/settings.h"
 #include "core/fonts.h"
+#include "../ownequationfolder.h"
+#include "app/plaintext.h"
+#include "app/blockgallery.h"
 #include "app/equationedit.h"
 #include "app/equationdialog.h"
 #include "app/equationtab.h"
@@ -47,14 +50,6 @@
 
 class PubEquationTests : public QObject {
     Q_OBJECT
-
-    // Each test keeps the library in a folder of its own, never the person's.
-    struct OwnGalleryFolder {
-        QTemporaryDir dir;
-        OwnGalleryFolder() { jp::BlockLibrary::setSharedPath(dir.filePath(QStringLiteral("own.jblocks"))); }
-        ~OwnGalleryFolder() { jp::BlockLibrary::setSharedPath(QString()); }
-        QString file() const { return dir.filePath(QStringLiteral("own.jblocks")); }
-    };
 
     // The line a symbol reads as: itself, or (for a letter of the mathematical alphanumeric block) the letter it is a style of.
     static QString lineOfSymbol(const QString &symbol)
@@ -1467,12 +1462,12 @@ private Q_SLOTS:
         QCOMPARE(ids.mid(5), (QStringList{QStringLiteral("letterlike"), QStringLiteral("negated"), QStringLiteral("scripts"), QStringLiteral("geometry")}));
     }
 
-    // Each button of each new menu puts its symbol in the line at the caret, in place of what is selected; each has a name for its tooltip and for a screen reader.
-    void everySymbolOfTheFourNewMenusIsInsertedAtTheCursorAndNamed()
+    // Each button of each of the nine menus puts its symbol in the line at the caret, in place of what is selected; each has a name for its tooltip and for a screen reader.
+    void everySymbolOfTheNineMenusIsInsertedAtTheCursorAndNamed()
     {
         QWidget owner;
         int tried = 0;
-        for (const jp::EquationSymbolGroup &g : jp::equationSymbolGroups().mid(5)) {
+        for (const jp::EquationSymbolGroup &g : jp::equationSymbolGroups()) {
             QString picked;
             QMenu *menu = jp::equationSymbolMenu(&owner, g, [&](const QString &pick) { picked = pick; });
             const auto buttons = menu->findChildren<QToolButton *>(QStringLiteral("equationSymbol"));
@@ -1491,7 +1486,7 @@ private Q_SLOTS:
                 QVERIFY(jp::insertIntoEquationLine(&line, jp::equationPickText(picked, jp::EquationSyntax::Line)));
                 QCOMPARE(line.text(), QStringLiteral("a") + symbol + QStringLiteral("b"));
                 QCOMPARE(line.cursorPosition(), 1 + symbol.size());
-                QCOMPARE(jp::office::wml::equationLine(jp::office::wml::equationMarkup(line.text())), QStringLiteral("a") + lineOfSymbol(symbol) + QStringLiteral("b"));
+                QCOMPARE(jp::office::wml::equationLine(jp::office::wml::equationMarkup(line.text())).remove(QLatin1Char(' ')), QStringLiteral("a") + lineOfSymbol(symbol) + QStringLiteral("b"));
                 QVERIFY2(jp::office::wml::equationMarkup(line.text()).contains(symbol.toUtf8()), qPrintable(symbol));
                 ++tried;
             }
@@ -1500,22 +1495,20 @@ private Q_SLOTS:
         QVERIFY(tried > 100);
     }
 
-    // Every symbol of the four new menus is in a font that ships with the programs (Caladea or DejaVu Sans), so none is drawn as a box.
-    void everySymbolOfTheFourNewMenusIsInABundledFont()
+    // Every symbol of the four new menus is in the font the equation drawing uses (DejaVu Sans, the file that ships with the programs and that the drawing asks for by name, so the same on
+    // every system): none is drawn as a box, or by a fallback font that another computer may not have.
+    void everySymbolOfTheFourNewMenusIsInTheFontTheEquationsAreDrawnWith()
     {
-        QVector<QRawFont> fonts;
+        QRawFont font;
         for (const QString &dir : jp::bundledFontDirs())
-            for (const QString &name : {QStringLiteral("Caladea-Regular.ttf"), QStringLiteral("DejaVuSans.ttf")})
-                if (QFileInfo::exists(QDir(dir).filePath(name))) fonts << QRawFont(QDir(dir).filePath(name), 20);
-        QVERIFY(!fonts.isEmpty());
+            if (QFileInfo::exists(QDir(dir).filePath(QStringLiteral("DejaVuSans.ttf")))) font = QRawFont(QDir(dir).filePath(QStringLiteral("DejaVuSans.ttf")), 20);
+        QVERIFY(font.isValid());
+        QStringList lacking;
         for (const jp::EquationSymbolGroup &g : jp::equationSymbolGroups().mid(5))
-            for (const uint cp : g.symbols.toUcs4()) {
-                bool found = false;
-                for (const QRawFont &f : fonts) found = found || (f.isValid() && f.supportsCharacter(cp));
-                QVERIFY2(found, qPrintable(g.id + QStringLiteral(" U+") + QString::number(cp, 16)));
-            }
+            for (const uint cp : g.symbols.toUcs4())
+                if (!font.supportsCharacter(cp)) lacking << g.id + QStringLiteral(" U+") + QString::number(cp, 16);
+        QVERIFY2(lacking.isEmpty(), qPrintable(lacking.join(QLatin1Char(', '))));
     }
-
 
     // ---------------------------------------------------------------- a person's own equations (the shared gallery of every program)
     // An equation is saved under a name, listed (as its own math markup), put in by another program's gallery menu, and removed: the list and the menu follow.
@@ -1547,7 +1540,8 @@ private Q_SLOTS:
         const QVector<jp::OwnEquation> own = jp::ownEquations();
         QCOMPARE(own.size(), 1);
         QCOMPARE(own[0].name, QStringLiteral("Pythagoras"));
-        QCOMPARE(own[0].markup, markup);
+        QCOMPARE(jp::ownEquationMarkup(own[0].id), markup);   // (the list holds names: the equation is read when it is put in)
+        QVERIFY(own[0].markup.isEmpty());
         QCOMPARE(jp::BlockLibrary::shared().data(own[0].id), markup);   // (kept as the equation's own markup, in the library every program shares)
         Q_EMIT menu.aboutToShow();
         QVERIFY(heading()->isVisible());
@@ -1606,10 +1600,10 @@ private Q_SLOTS:
         QString why;
         QCOMPARE(jp::saveOwnEquationAs(two, QStringLiteral("SUM"), false, &why), jp::OwnEquationSave::NameTaken);
         QVERIFY(why.contains(QStringLiteral("already")));
-        QCOMPARE(jp::ownEquations().first().markup, one);
+        QCOMPARE(jp::ownEquationMarkup(jp::ownEquations().first().id), one);
         QCOMPARE(jp::saveOwnEquationAs(two, QStringLiteral("SUM"), true), jp::OwnEquationSave::Saved);
         QCOMPARE(jp::ownEquations().size(), 1);
-        QCOMPARE(jp::ownEquations().first().markup, two);
+        QCOMPARE(jp::ownEquationMarkup(jp::ownEquations().first().id), two);
         // (the name is cut to its limit)
         QCOMPARE(jp::saveOwnEquationAs(one, QString(300, QLatin1Char('n'))), jp::OwnEquationSave::Saved);
         for (const jp::OwnEquation &eq : jp::ownEquations()) QVERIFY(eq.name.size() <= jp::kMostOwnEquationNameChars);
@@ -1686,7 +1680,7 @@ private Q_SLOTS:
         withDialog([&] { save->trigger(); }, QStringLiteral("saveEquationBox"), [&](QDialog *d) { d->findChild<QLineEdit *>(QStringLiteral("equationName"))->setText(QStringLiteral("Ratio")); });
         QCOMPARE(jp::ownEquations().size(), 1);
         QCOMPARE(jp::ownEquations().first().name, QStringLiteral("Ratio"));
-        QCOMPARE(jp::ownEquations().first().markup, static_cast<jp::EquationItem *>(ed->doc()->item(id))->markup);
+        QCOMPARE(jp::ownEquationMarkup(jp::ownEquations().first().id), static_cast<jp::EquationItem *>(ed->doc()->item(id))->markup);
         // The same name again: the person is asked, in words that say what happened and what to do, and Yes replaces.
         QString asked;
         QTimer answer;
@@ -1702,8 +1696,275 @@ private Q_SLOTS:
         answer.start(0);
         withDialog([&] { save->trigger(); }, QStringLiteral("saveEquationBox"), [&](QDialog *d) { d->findChild<QLineEdit *>(QStringLiteral("equationName"))->setText(QStringLiteral("ratio")); });
         QTRY_VERIFY(!asked.isEmpty());
-        QVERIFY(asked.contains(QStringLiteral("already in your gallery")) && asked.contains(QStringLiteral("replace")));
+        QVERIFY(asked.contains(QStringLiteral("already in your gallery")) && asked.contains(QStringLiteral("Replace it")));
         QCOMPARE(jp::ownEquations().size(), 1);
+    }
+
+private:
+    // The paragraph-of-equations wrapper around an equation (and what is put before or after it).
+    static QByteArray wrapped(const QByteArray &oMath, const QByteArray &before = QByteArray(), const QByteArray &after = QByteArray())
+    {
+        return "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\">" + before + oMath + after + "</m:oMathPara>";
+    }
+    static QAction *ownAction(QMenu &menu, int n = 0)
+    {
+        int seen = 0;
+        for (QAction *a : menu.actions())
+            if (!a->property("ownEquationId").toString().isEmpty() && seen++ == n) return a;
+        return nullptr;
+    }
+    static void putEntry(jp::BlockLibrary &lib, const QString &name, const QByteArray &data)
+    {
+        jp::BlockEntry e;
+        e.info.name = name;
+        e.info.gallery = jp::kEquationsGallery;
+        e.info.format = QStringLiteral("omml");
+        e.data = data;
+        QString err;
+        QVERIFY2(lib.add(e, nullptr, &err), qPrintable(err));
+    }
+
+private Q_SLOTS:
+    // 1. Exactly one equation and nothing after it is saved, listed, or put in; the paragraph-of-equations wrapper becomes its single equation, and what is kept is the re-made equation.
+    void onlyASingleEquationIsSavedAndListed()
+    {
+        OwnGalleryFolder folder;
+        const QByteArray one = jp::office::wml::equationMarkup(QStringLiteral("a+b")), two = jp::office::wml::equationMarkup(QStringLiteral("c-d"));
+        QString why;
+        QCOMPARE(jp::saveOwnEquationAs(one + "<w:p xmlns:w=\"urn:w\">TRAILING</w:p>", QStringLiteral("Trail"), false, &why), jp::OwnEquationSave::NotAnEquation);
+        QVERIFY(why.contains(QStringLiteral("Select one equation")));
+        QCOMPARE(jp::saveOwnEquationAs(one + two, QStringLiteral("Two"), false), jp::OwnEquationSave::NotAnEquation);
+        QCOMPARE(jp::saveOwnEquationAs(wrapped(one, QByteArray(), two), QStringLiteral("TwoInPara"), false), jp::OwnEquationSave::NotAnEquation);
+        QCOMPARE(jp::saveOwnEquationAs(QByteArray("text ") + one, QStringLiteral("Lead"), false), jp::OwnEquationSave::NotAnEquation);
+        QVERIFY(jp::ownEquations().isEmpty());
+        QCOMPARE(jp::saveOwnEquationAs(wrapped(one), QStringLiteral("Para")), jp::OwnEquationSave::Saved);
+        const QVector<jp::OwnEquation> own = jp::ownEquations();
+        QCOMPARE(own.size(), 1);
+        QCOMPARE(jp::BlockLibrary::shared().data(own[0].id), one);   // (stored: the equation alone)
+        QCOMPARE(jp::ownEquationMarkup(own[0].id), one);
+        // A store made by hand with an entry that holds more, or the wrapper: the more is never listed or put in, the wrapper is unwrapped.
+        jp::BlockLibrary &lib = jp::BlockLibrary::shared();
+        putEntry(lib, QStringLiteral("HandTrail"), one + "<w:p xmlns:w=\"urn:w\">TRAILING</w:p>");
+        putEntry(lib, QStringLiteral("HandPara"), wrapped(two));
+        QStringList names;
+        for (const jp::OwnEquation &e : jp::ownEquations()) names << e.name;
+        QCOMPARE(names, (QStringList{QStringLiteral("Para"), QStringLiteral("HandPara")}));
+        for (const jp::OwnEquation &e : jp::ownEquations()) QVERIFY(!jp::ownEquationMarkup(e.id).contains("oMathPara") && !jp::ownEquationMarkup(e.id).contains("TRAILING"));
+    }
+
+    // 2. A name shows as typed in the menu ("&" is no shortcut mark), a name from a hand-made store is cleaned and cut like a typed one, and a long one is cut short in the menu.
+    void ownEquationNamesShowAsTypedAndAreCleaned()
+    {
+        OwnGalleryFolder folder;
+        const QByteArray one = jp::office::wml::equationMarkup(QStringLiteral("a+b"));
+        QCOMPARE(jp::saveOwnEquationAs(one, QStringLiteral("A&B")), jp::OwnEquationSave::Saved);
+        const QString astral = QString::fromUcs4(std::u32string(80, char32_t(0x1D538)).data(), 80);   // 80 characters of two units each
+        jp::BlockLibrary &lib = jp::BlockLibrary::shared();
+        putEntry(lib, astral, one);
+        putEntry(lib, QStringLiteral("Line\nBreak\tHere X"), one);
+        putEntry(lib, QStringLiteral("Marks e") + QString(100, QChar(0x301)), one);
+        const QVector<jp::OwnEquation> own = jp::ownEquations();
+        QCOMPARE(own.size(), 4);
+        QCOMPARE(own[0].name, QStringLiteral("A&B"));
+        QVERIFY(own[1].name.size() <= jp::kMostOwnEquationNameChars);
+        QVERIFY(own[1].name.size() > 0 && own[1].name.size() % 2 == 0);   // (whole characters: a pair is never cut in half)
+        for (const QChar c : own[1].name) QVERIFY(c.isSurrogate());
+        QVERIFY(!own[1].name.back().isHighSurrogate());
+        QCOMPARE(own[2].name, QStringLiteral("Line Break Here X"));
+        QVERIFY(own[3].name.size() <= jp::kMostOwnEquationNameChars);
+        QVERIFY(!own[3].name.isEmpty() && own[3].name.front() == QLatin1Char('M'));
+        // (a name saved is cut the same way, whole)
+        QCOMPARE(jp::saveOwnEquationAs(one, astral + QStringLiteral("x")), jp::OwnEquationSave::Saved);
+        QVERIFY(jp::ownEquations().last().name.size() == jp::kMostOwnEquationNameChars);
+        QCOMPARE(jp::ownEquations().last().name.toUcs4().size(), qsizetype(jp::kMostOwnEquationNameChars / 2));
+        QMenu menu;
+        jp::addOwnEquationsToMenu(&menu, nullptr, nullptr);
+        QCOMPARE(menu.actions().size() > 0 ? ownAction(menu, 0)->text() : QString(), QStringLiteral("A&&B"));   // (Qt reads "&&" as one "&")
+        QCOMPARE(jp::withoutMnemonic(ownAction(menu, 0)->text()), QStringLiteral("A&B"));
+        // The long name is cut short with an ellipsis, to the width the other gallery menus use.
+        const QString shown = jp::fromMenuText(ownAction(menu, 1)->text());
+        QVERIFY(shown.endsWith(QChar(0x2026)));
+        QVERIFY(menu.fontMetrics().horizontalAdvance(shown) <= jp::blockGalleryNameWidth());
+        QCOMPARE(ownAction(menu, 1)->property("ownEquationName").toString(), own[1].name);
+    }
+
+    // 3. An equation another program saved shows the next time the menu opens.
+    void anEquationSavedByAnotherProgramShowsWhenTheMenuOpens()
+    {
+        OwnGalleryFolder folder;
+        const QByteArray one = jp::office::wml::equationMarkup(QStringLiteral("a+b"));
+        QCOMPARE(jp::saveOwnEquationAs(one, QStringLiteral("Mine")), jp::OwnEquationSave::Saved);
+        QMenu menu;
+        jp::addOwnEquationsToMenu(&menu, nullptr, nullptr);
+        Q_EMIT menu.aboutToShow();
+        QVERIFY(ownAction(menu, 0) && !ownAction(menu, 1));
+        jp::BlockLibrary other(folder.file());   // (another running program's own copy of the library)
+        jp::BlockEntry e;
+        e.info.name = QStringLiteral("Theirs");
+        e.info.gallery = jp::kEquationsGallery;
+        e.info.format = QStringLiteral("omml");
+        e.data = one;
+        QString err;
+        QVERIFY2(other.add(e, nullptr, &err), qPrintable(err));
+        Q_EMIT menu.aboutToShow();
+        QVERIFY(ownAction(menu, 1));
+        QCOMPARE(jp::ownEquations().size(), 2);
+        QVERIFY(other.remove({other.list(jp::kEquationsGallery).first().id}, &err));
+        Q_EMIT menu.aboutToShow();
+        QVERIFY(ownAction(menu, 0) && !ownAction(menu, 1));
+    }
+
+    // 4. Opening the menu reads no equation: the second open (and each one while the file is as it was) parses nothing, and the first parses what the file's change requires, once each.
+    void openingTheMenuParsesNothingWhileTheFileIsUnchanged()
+    {
+        OwnGalleryFolder folder;
+        const QByteArray one = jp::office::wml::equationMarkup(QStringLiteral("a+b"));
+        {
+            jp::BlockLibrary maker(folder.file());
+            for (int i = 0; i < 200; ++i) {
+                jp::BlockEntry e;
+                e.info.name = QStringLiteral("E%1").arg(i);
+                e.info.gallery = jp::kEquationsGallery;
+                e.info.format = QStringLiteral("omml");
+                e.data = one;
+                QString err;
+                QVERIFY2(maker.add(e, nullptr, &err), qPrintable(err));
+            }
+        }
+        QMenu menu;
+        jp::addOwnEquationsToMenu(&menu, nullptr, nullptr);
+        const qint64 start = jp::ownEquationParsesForTest();
+        Q_EMIT menu.aboutToShow();
+        const qint64 first = jp::ownEquationParsesForTest() - start;
+        QVERIFY(first <= 200);
+        QCOMPARE(int(menu.actions().size()) >= 200, true);
+        const qint64 before = jp::ownEquationParsesForTest();
+        Q_EMIT menu.aboutToShow();
+        Q_EMIT menu.aboutToShow();
+        QCOMPARE(jp::ownEquationParsesForTest(), before);
+        // (an entry is read when it is put in, and when one is saved; a save changes the file, and only the new entry is read)
+        QVERIFY(!jp::ownEquationMarkup(jp::ownEquations().first().id).isEmpty());
+        QCOMPARE(jp::ownEquationParsesForTest(), before + 1);
+    }
+
+    // 5. The name and the 200 limit are checked inside the library's lock: two programs at 199 cannot both save.
+    void twoProgramsAtOneBelowTheLimitCannotBothSave()
+    {
+        OwnGalleryFolder folder;
+        const QByteArray one = jp::office::wml::equationMarkup(QStringLiteral("a+b"));
+        jp::BlockLibrary first(folder.file()), second(folder.file());
+        for (int i = 0; i < jp::kMostOwnEquations - 1; ++i) {
+            QString why;
+            QVERIFY(jp::saveOwnEquationIn(first, one, QStringLiteral("E%1").arg(i), false, &why) == jp::OwnEquationSave::Saved);
+        }
+        second.load();   // (both have read the file at 199)
+        QString why;
+        QCOMPARE(jp::saveOwnEquationIn(first, one, QStringLiteral("First"), false, &why), jp::OwnEquationSave::Saved);
+        QCOMPARE(jp::saveOwnEquationIn(second, one, QStringLiteral("Second"), false, &why), jp::OwnEquationSave::Full);
+        QVERIFY(why.contains(QStringLiteral("gallery is full")) && why.contains(QStringLiteral("then save")));
+        // (the same name from two programs: one is refused)
+        QCOMPARE(jp::saveOwnEquationIn(second, one, QStringLiteral("first"), false, &why), jp::OwnEquationSave::NameTaken);
+        QCOMPARE(int(first.list(jp::kEquationsGallery).size()), jp::kMostOwnEquations);
+        QCOMPARE(second.load() ? int(second.list(jp::kEquationsGallery).size()) : -1, jp::kMostOwnEquations);
+    }
+
+    // 7. An own equation no line makes exactly (a matrix with no brackets, a double-struck letter) goes in as the stored equation itself, in the Linear form too.
+    void anOwnEquationNoLineMakesGoesInAsStored()
+    {
+        OwnGalleryFolder folder;
+        const bool before = jp::equationLinearSetting();
+        jp::setEquationLinearSetting(true);
+        auto restore = qScopeGuard([&] { jp::setEquationLinearSetting(before); });
+        const QByteArray matrix = jp::office::wml::equationFromUnicodeMath(QStringLiteral("■(1&2@3&4)"));
+        const QByteArray struck = jp::office::wml::equationMarkup(QStringLiteral("\U0001D538+b"));
+        const QByteArray noLine = "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:func><m:fName><m:r><m:rPr><m:sty m:val=\"p\"/></m:rPr><m:t>sin</m:t></m:r></m:fName><m:e><m:r><m:t>x</m:t></m:r></m:e></m:func></m:oMath>";
+        QVERIFY(!matrix.isEmpty() && !struck.isEmpty() && jp::office::wml::equationLinear(noLine).isEmpty());
+        for (const QByteArray &markup : {matrix, struck, noLine}) {
+            jp::MainWindow w;
+            QCOMPARE(jp::saveOwnEquationAs(markup, QStringLiteral("Own"), true), jp::OwnEquationSave::Saved);
+            QMenu *menu = nullptr;
+            for (QToolButton *b : w.findChildren<QToolButton *>())
+                if (b->menu() && b->menu()->actions().contains(w.act(QStringLiteral("ins.equationDesign0")))) menu = b->menu();
+            QVERIFY(menu);
+            Q_EMIT menu->aboutToShow();
+            QAction *own = ownAction(*menu);
+            QVERIFY(own);
+            own->trigger();
+            const auto items = equationsOn(w.editor());
+            QCOMPARE(items.size(), 1);
+            QCOMPARE(items[0]->markup, markup);
+            QCOMPARE(items[0]->linearForm, !jp::exactEquationLinear(markup).isEmpty());   // (a line only where it makes exactly this equation: never a blank or changed one)
+            if (markup == noLine) QVERIFY(!items[0]->linearForm && items[0]->linear.isEmpty());
+        }
+    }
+
+    // 13. The line editor keeps characters outside the basic plane whole: a lone half of a pair is no text, a pair at the very end is kept, a double-struck letter takes a superscript as one base,
+    // and the caret never rests inside a pair on Left, Right, Backspace, or Delete.
+    void theEquationLineKeepsPairsWholeAndTheCaretNeverRestsInsideOne()
+    {
+        const QString struck = QString::fromUcs4(U"\U0001D538");
+        const QByteArray lone = jp::office::wml::equationMarkup(QString(QChar(0xD835)) + QStringLiteral("+b"));
+        QVERIFY(!lone.isEmpty());
+        QVERIFY(!lone.contains("\xED"));   // (no half of a pair is written: UTF-8 of a lone surrogate would start with 0xED)
+        QVERIFY(!jp::office::wml::equationLine(lone).isEmpty());
+        const QByteArray end = jp::office::wml::equationMarkup(QStringLiteral("a+") + struck);
+        QVERIFY(end.contains(struck.toUtf8()));
+        QVERIFY(!end.contains("\xEF\xBF\xBD"));
+        const QByteArray sup = jp::office::wml::equationMarkup(struck + QStringLiteral("^2"));
+        QVERIFY(sup.contains("<m:sSup>") && sup.contains(struck.toUtf8()));
+        QVERIFY(sup.indexOf(struck.toUtf8()) < sup.indexOf("<m:sup>"));   // (the pair is the base, whole)
+        QLineEdit line;
+        line.setText(QStringLiteral("a") + struck + QStringLiteral("b"));
+        line.show();
+        line.setFocus();
+        auto rests = [&] { return line.cursorPosition() != 2; };   // (position 2 is between the halves of the pair)
+        line.setCursorPosition(1);
+        QTest::keyClick(&line, Qt::Key_Right);
+        QCOMPARE(line.cursorPosition(), 3);
+        QTest::keyClick(&line, Qt::Key_Left);
+        QCOMPARE(line.cursorPosition(), 1);
+        QVERIFY(rests());
+        line.setCursorPosition(3);
+        QTest::keyClick(&line, Qt::Key_Backspace);
+        QCOMPARE(line.text(), QStringLiteral("ab"));
+        QCOMPARE(line.cursorPosition(), 1);
+        line.setText(QStringLiteral("a") + struck + QStringLiteral("b"));
+        line.setCursorPosition(1);
+        QTest::keyClick(&line, Qt::Key_Delete);
+        QCOMPARE(line.text(), QStringLiteral("ab"));
+        // (a symbol put in by the menu leaves the caret after the whole pair)
+        line.setText(QStringLiteral("ab"));
+        line.setCursorPosition(1);
+        QVERIFY(jp::insertIntoEquationLine(&line, struck));
+        QCOMPARE(line.cursorPosition(), 3);
+    }
+
+    // 8. The small Remove menu of an own equation is reachable by keyboard too (the menu key, or Shift+F10, on the item).
+    void theMenuKeyAndShiftF10OnAnOwnEquationOfferToRemoveIt()
+    {
+        OwnGalleryFolder folder;
+        const QByteArray one = jp::office::wml::equationMarkup(QStringLiteral("a/b"));
+        for (const bool menuKey : {true, false}) {
+            QCOMPARE(jp::saveOwnEquationAs(one, QStringLiteral("Ratio"), true), jp::OwnEquationSave::Saved);
+            QMenu menu;
+            jp::addOwnEquationsToMenu(&menu, nullptr, nullptr);
+            menu.show();
+            menu.setActiveAction(ownAction(menu));
+            QTimer answer;
+            answer.setSingleShot(true);
+            QObject::connect(&answer, &QTimer::timeout, [&] {
+                QMenu *context = nullptr;
+                for (QWidget *top : QApplication::topLevelWidgets())
+                    if (top->objectName() == QLatin1String("ownEquationContext") && top->isVisible()) context = qobject_cast<QMenu *>(top);
+                if (!context) return answer.start(20);
+                QTest::keyClick(context, Qt::Key_Down);
+                QTest::keyClick(context, Qt::Key_Return);
+            });
+            answer.start(0);
+            if (menuKey) QTest::keyClick(&menu, Qt::Key_Menu);
+            else QTest::keyClick(&menu, Qt::Key_F10, Qt::ShiftModifier);
+            QTRY_VERIFY(jp::ownEquations().isEmpty());
+        }
     }
 
     // A symbol is one character, and reads as just that in every format.

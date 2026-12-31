@@ -437,7 +437,7 @@ bool BlockLibrary::change(const std::function<bool(QVector<BlockEntry> &, QStrin
     return true;
 }
 
-bool BlockLibrary::add(const BlockEntry &entry, QString *newIdOut, QString *error, bool replace)
+bool BlockLibrary::add(const BlockEntry &entry, QString *newIdOut, QString *error, bool replace, const AddCheck &check)
 {
     BlockEntry e = entry;
     e.info.name = cleanName(e.info.name);
@@ -454,6 +454,7 @@ bool BlockLibrary::add(const BlockEntry &entry, QString *newIdOut, QString *erro
     e.info.size = e.data.size();
     if (e.info.created == 0) e.info.created = QDateTime::currentMSecsSinceEpoch();
     return change([&](QVector<BlockEntry> &all, QString *err) {
+        if (check && !check(all, err)) return false;
         int same = -1;
         QSet<QString> ids;
         qint64 total = 0;

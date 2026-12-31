@@ -27,6 +27,8 @@ constexpr int kIdRole = Qt::UserRole;
 const QSize kCell(150, 104);
 } // namespace
 
+int blockGalleryNameWidth() { return kCell.width() - 6; }   // (the cell less its margins)
+
 QString blockGalleryName(const QString &gallery)
 {
     if (gallery == kShortcutsGallery) return QCoreApplication::translate("jp::Blocks", "Text Shortcuts");

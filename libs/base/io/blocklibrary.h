@@ -104,7 +104,10 @@ public:
 
     // The changes. Each reads the file again under the lock, applies itself, writes, and then the library holds what the file now holds. An entry's id is made here when it has none
     // (or one that is taken); `replace` puts an entry of the same gallery and name in the place of the one that has it, else a taken name is refused.
-    bool add(const BlockEntry &entry, QString *newId, QString *error, bool replace = false);
+    // `check`, if given, runs under the lock on the entries as the file holds them (before the change is made): a false answer refuses the change, with its message in `error`. A gallery's
+    // own limit goes here, so that two programs cannot both pass it.
+    using AddCheck = std::function<bool(const QVector<BlockEntry> &entries, QString *error)>;
+    bool add(const BlockEntry &entry, QString *newId, QString *error, bool replace = false, const AddCheck &check = nullptr);
     bool update(const BlockInfo &info, QString *error);   // name, category, description, and how it is inserted; not the bytes
     bool remove(const QStringList &ids, QString *error);
     // Writes the entries named (all, when none) to a library file of their own, and takes in the entries of one: those whose gallery and name are taken are counted in `skipped`.
