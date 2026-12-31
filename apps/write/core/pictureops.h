@@ -155,6 +155,12 @@ PictureResult insertPicture(WriteDoc &doc, QTextCursor &c, const QByteArray &byt
 PictureResult insertOnlinePicture(WriteDoc &doc, QTextCursor &c, const QByteArray &bytes, const QString &title, const QString &credit);
 // The same for an image (from the clipboard), kept as PNG.
 PictureResult insertPictureImage(WriteDoc &doc, QTextCursor &c, const QImage &image, PictureWrap wrap = PictureWrap::Inline, const PictureWrapDefault *layout = nullptr);
+// The same in two steps, for one image put in at many places (Replace with the clipboard's picture): the image kept as PNG once, then put in at each place.
+struct PreparedImage {
+    std::shared_ptr<const void> data;
+};
+PictureResult prepareImage(const QImage &image, PreparedImage *out);
+PictureResult insertPreparedImage(WriteDoc &doc, QTextCursor &c, const PreparedImage &image, PictureWrap wrap = PictureWrap::Inline, const PictureWrapDefault *layout = nullptr);
 
 // Changes to the picture at `position` of the body text; each is one step, and false (nothing done) when the character is no picture that can be changed or the change would
 // make no difference. Sizes are in points and held to the least and most above.
