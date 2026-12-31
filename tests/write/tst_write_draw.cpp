@@ -1123,11 +1123,9 @@ QByteArray foreignChartDocx(office::sheet::ChartKind kind, const QString &block,
     return w.finish();
 }
 
-// A document whose chart has custom error-bar amounts typed in (no cells behind them), for the .odt to keep.
-QByteArray customBarsChartDocx()
+// A document whose only content is the chart (a line chart of one series of three numbers, `change` setting what the test is about).
+QByteArray chartDocxOf(void (*change)(office::Chart *))
 {
-    office::PackageWriter w;
-    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
     office::Chart chart = office::blankChart(office::defaultTheme());
     office::ChartPlot plot;
     plot.type = office::ChartType::Line;
@@ -1135,13 +1133,11 @@ QByteArray customBarsChartDocx()
     series.name = QStringLiteral("S");
     series.values << 1 << 3 << 2;
     series.categories << "a" << "b" << "c";
-    office::ChartErrorBars bars;
-    bars.valueType = QStringLiteral("cust");
-    bars.plus = {1.5, 2.5, 3.5};
-    bars.minus = {0.5, 0.25, 0.125};
-    series.errorBars.append(bars);
     plot.series.append(series);
     chart.plots.append(plot);
+    change(&chart);
+    office::PackageWriter w;
+    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
     w.addPart(QStringLiteral("/word/charts/chart1.xml"), office::writeChartPart(chart), QStringLiteral("application/vnd.openxmlformats-officedocument.drawingml.chart+xml"));
     const QString rid = w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("chart"), QStringLiteral("charts/chart1.xml"));
     const QByteArray run = "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\"><wp:extent cx=\"4572000\" cy=\"2743200\"/><wp:docPr id=\"4\" name=\"Chart 4\"/><wp:cNvGraphicFramePr/>"
@@ -1152,6 +1148,18 @@ QByteArray customBarsChartDocx()
               QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
     w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
     return w.finish();
+}
+
+// A document whose chart has custom error-bar amounts typed in (no cells behind them), for the .odt to keep.
+QByteArray customBarsChartDocx()
+{
+    return chartDocxOf([](office::Chart *chart) {
+        office::ChartErrorBars bars;
+        bars.valueType = QStringLiteral("cust");
+        bars.plus = {1.5, 2.5, 3.5};
+        bars.minus = {0.5, 0.25, 0.125};
+        chart->plots[0].series[0].errorBars.append(bars);
+    });
 }
 
 struct Win {
@@ -15810,6 +15818,53 @@ private Q_SLOTS:
         QCOMPARE(bars[0].valueType, QStringLiteral("cust"));
         QCOMPARE(bars[0].plus, (QVector<double>{1.5, 2.5, 3.5}));
         QCOMPARE(bars[0].minus, (QVector<double>{0.5, 0.25, 0.125}));
+    }
+
+    // A data table, drop lines, high-low lines, and up and down bars go through the .odt (each in the chart object's file, as its own element) and come back with their looks, and the notice names none of them.
+    void theDataTableAndTheBarsBetweenTheSeriesSurviveTheOdt()
+    {
+        auto doc = open(chartDocxOf([](office::Chart *chart) {
+            chart->dataTable.present = true;
+            chart->dataTable.horzBorder = true;
+            chart->dataTable.keys = true;
+            chart->dataTable.line.set = true;
+            chart->dataTable.line.color = QColor(0x22, 0x44, 0x66);
+            office::ChartPlot &p = chart->plots[0];
+            p.dropLines = p.hiLowLines = p.upDownBars = true;
+            p.dropLine.set = true;
+            p.dropLine.color = QColor(0x80, 0x10, 0x20);
+            p.hiLowLine.set = true;
+            p.hiLowLine.color = QColor(0x10, 0x90, 0x30);
+            p.upBarFill = QColor(0x11, 0xAA, 0x33);
+            p.downBarFill = QColor(0xCC, 0x22, 0x11);
+            p.upDownGap = 90;
+        }));
+        QVERIFY(doc);
+        QString err;
+        QStringList notes;
+        const QByteArray odt = doc->toOdt(&err, &notes);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        const QString told = notes.join(QLatin1Char('|'));
+        for (const char *word : {"drop lines", "high-low", "up-down", "data table"}) QVERIFY2(!told.contains(QLatin1String(word)), qPrintable(told));
+        QMap<QString, QByteArray> files;
+        QVERIFY(readZip(odt, files));
+        const QByteArray xml = files.value(QStringLiteral("Object 1/content.xml"));
+        QVERIFY(xml.contains("<loext:data-table chart:style-name=\"") && xml.contains("<chart:stock-range-line ") && xml.contains("<chart:stock-gain-marker ") && xml.contains("<chart:stock-loss-marker ") && xml.contains("<jo:drop-lines "));
+        auto back = WriteDoc::fromFile(odt);
+        QVERIFY(back);
+        office::Chart chart;
+        bool found = false;
+        for (int at = 0; at < back->story()->characterCount() && !found; ++at) found = isDrawnObjectAt(back->story(), at) && readChartAt(*back, at, &chart);
+        QVERIFY(found);
+        QVERIFY(chart.dataTable.present && chart.dataTable.horzBorder && !chart.dataTable.vertBorder && chart.dataTable.keys);
+        QCOMPARE(chart.dataTable.line.color, QColor(0x22, 0x44, 0x66));
+        const office::ChartPlot &p = chart.plots[0];
+        QVERIFY(p.dropLines && p.hiLowLines && p.upDownBars);
+        QCOMPARE(p.dropLine.color, QColor(0x80, 0x10, 0x20));
+        QCOMPARE(p.hiLowLine.color, QColor(0x10, 0x90, 0x30));
+        QCOMPARE(p.upBarFill, QColor(0x11, 0xAA, 0x33));
+        QCOMPARE(p.downBarFill, QColor(0xCC, 0x22, 0x11));
+        QCOMPARE(p.upDownGap, 90);
     }
 
     // The names are JeffCrunch's, and the commands for the numbers of a chart whose numbers are not its own (c:f references and a workbook kept with it) are off, with the reason in the tooltip.
