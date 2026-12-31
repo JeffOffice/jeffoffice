@@ -2916,7 +2916,7 @@ private:
                 if (raw.ok) n.box = noteBoxFromOds(raw.x, raw.y, raw.w, raw.h, n.row, n.col, grid);
             }
         }
-        if (m_threadsOver) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "Only the first %n comment(s) of a conversation on a cell are kept.", nullptr, kMaxThreadComments);
+        if (m_threadsOver) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "Only the first %1 comments of a conversation on a cell are kept.").arg(jp::systemLocale().toString(qint64(kMaxThreadComments)));
         if (m_notesOver) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "Only the first %1 notes on a sheet are kept.").arg(jp::systemLocale().toString(qint64(kMaxNotes)));
         const int cut = int(qMin(m_notesCut, qint64(1000000000)));
         if (cut > 0) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "%n note(s) cut to %1 characters", nullptr, cut).arg(jp::systemLocale().toString(qint64(kMaxOdsNoteChars)));
