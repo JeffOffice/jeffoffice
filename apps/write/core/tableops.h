@@ -270,6 +270,8 @@ flow::TableData::Place defaultTablePlace();
 // The place as the table keeps it: distances inside the most kept, to a twentieth of a point, and no offset where the place is by an alignment (the file has no offset then).
 flow::TableData::Place keptTablePlace(const flow::TableData::Place &place);
 bool sameTablePlace(const flow::TableData::Place &a, const flow::TableData::Place &b);
+// Whether the layout can set a table at a place: one of the body text of the page, not in a header, a footer, a footnote, an endnote, a text box, or another table (`depth` is how many tables it is inside).
+bool tableFloatsAt(WriteDoc &doc, const QTextDocument *story, const QTextBlock &block, int depth);
 
 struct TableProps {
     // the table
@@ -298,7 +300,7 @@ struct TableProps {
     bool wrapAround = false;            // the table is set at a place with the text going round it (w:tblpPr)
     // Where a table that wraps goes (what the table keeps of its file's w:tblpPr and w:tblOverlap); a table that does not wrap has the usual place, which turning wrapping on gives it.
     flow::TableData::Place place = defaultTablePlace();
-    bool canFloat = true;               // false for a table in a header or a footer, or in a cell of another table: the layout sets only the tables of the text of the page at a place
+    bool canFloat = true;               // false for a table the layout does not set at a place (tableFloatsAt)
     bool operator==(const TableProps &o) const;
 };
 TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c);
