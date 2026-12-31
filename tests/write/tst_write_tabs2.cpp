@@ -3167,6 +3167,84 @@ private Q_SLOTS:
         Settings::get().setUnit(oldUnit);
     }
 
+    // Table Properties opened, Text wrapping set to None, OK; false when the window was not there or the choice is not offered.
+    static bool wrapNone(WriteDoc *doc, QTextCursor *c)
+    {
+        bool ok = false;
+        QTimer::singleShot(0, [&ok] {
+            auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dlg) return;
+            auto *wrapping = dlg->findChild<QComboBox *>(QStringLiteral("textWrapping"));
+            if (!wrapping || !wrapping->isEnabled()) {
+                dlg->reject();
+                return;
+            }
+            wrapping->setCurrentIndex(wrapping->findText(QStringLiteral("None")));
+            ok = true;
+            dlg->accept();
+        });
+        tablePropertiesDialog(nullptr, doc, c);
+        return ok;
+    }
+
+    // None for a table with text around it takes away its place and its overlap setting in one Undo step, and Undo gives both back as they were.
+    void noneTakesAwayPlaceAndOverlapAsOneStepAndUndoRestoresBoth()
+    {
+        QTextCursor c;
+        auto doc = positioningDoc(&c, "<w:tblpPr w:leftFromText=\"180\" w:rightFromText=\"180\" w:vertAnchor=\"text\" w:horzAnchor=\"margin\" w:tblpX=\"720\" w:tblpY=\"300\"/><w:tblOverlap w:val=\"never\"/>");
+        QVERIFY(doc);
+        QVERIFY(tablePropsAt(*doc, c).wrapAround);
+        const QByteArray before = documentPartOf(*doc);
+        QVERIFY(before.contains("<w:tblpPr") && before.contains("w:tblOverlap"));
+        QVERIFY(!doc->canUndo());
+        QVERIFY(wrapNone(doc.get(), &c));
+        const QByteArray after = documentPartOf(*doc);
+        QVERIFY2(!after.contains("tblpPr") && !after.contains("tblOverlap"), after.constData());
+        QVERIFY(!tablePropsAt(*doc, c).wrapAround);
+        QVERIFY(doc->undo());
+        QVERIFY2(!doc->canUndo(), "one step took away both");
+        QCOMPARE(documentPartOf(*doc), before);
+        QVERIFY(tablePropsAt(*doc, c).wrapAround);
+        QVERIFY(!tablePropsAt(*doc, c).place.overlap);
+    }
+
+    // A table that had no place, set to Around in the window and saved: its properties hold the place and then the overlap setting in the schema's order among the others.
+    void aTableSetAroundHasItsPlaceAndOverlapInSchemaOrderInTheSavedFile()
+    {
+        const QByteArray table = "<w:tbl><w:tblPr><w:tblStyle w:val=\"TableGrid\"/><w:bidiVisual/><w:tblW w:w=\"3000\" w:type=\"dxa\"/><w:jc w:val=\"center\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr>"
+                                 "<w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>a1</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+        QString err;
+        auto doc = WriteDoc::fromDocx(makeDocx(table, QByteArray()), &err);
+        QVERIFY(doc);
+        QTextCursor c(doc->story());
+        c.setPosition(doc->story()->toPlainText().indexOf(QLatin1String("a1")) + 1);
+        QVERIFY(!tablePropsAt(*doc, c).wrapAround);
+        QVERIFY(positionTable(doc.get(), &c, [](QDialog *d) {
+            auto *overlap = d->findChild<QCheckBox *>(QStringLiteral("allowOverlap"));
+            QVERIFY(overlap);
+            overlap->setChecked(false);
+        }));
+        QString text;
+        {
+            office::Package pkg;
+            pkg.read(doc->toDocx());
+            text = QString::fromUtf8(pkg.part(QStringLiteral("/word/document.xml")));
+        }
+        const int tblPr = text.indexOf(QLatin1String("<w:tblPr>"));
+        QVERIFY(tblPr >= 0);
+        const QString props = text.mid(tblPr, text.indexOf(QLatin1String("</w:tblPr>"), tblPr) - tblPr);
+        int last = -1;
+        for (const char *name : {"<w:tblStyle ", "<w:tblpPr ", "<w:tblOverlap ", "<w:bidiVisual", "<w:tblW ", "<w:jc ", "<w:tblLayout "}) {
+            const int at = props.indexOf(QLatin1String(name));
+            QVERIFY2(at >= 0, qPrintable(QLatin1String(name) + QLatin1String(" is missing in ") + props));
+            QVERIFY2(at > last, qPrintable(QLatin1String(name) + QLatin1String(" is out of order in ") + props));
+            last = at;
+        }
+        QCOMPARE(props.count(QLatin1String("<w:tblpPr ")), 1);
+        QCOMPARE(props.count(QLatin1String("<w:tblOverlap ")), 1);
+        QVERIFY(props.contains(QLatin1String("w:val=\"never\"")));
+    }
+
     // A table that has text going round it is saved in .odt and .rtf in the text, and the save says so; a table in the text, or none, says nothing.
     void savingATableWithTextAroundItAsOdtOrRtfSaysItIsLeftOut()
     {
@@ -3207,6 +3285,9 @@ private Q_SLOTS:
         QTextDocument *noteStory = doc->editableFootnote(note);
         QVERIFY(noteStory);
         QVERIFY2(!tableFloatsAt(*doc, noteStory, QTextCursor(noteStory).block(), 0), "a footnote");
+        const int endnote = doc->makeEndnote();
+        int from = 0, to = 0;
+        if (endnote > 0 && doc->endnoteWords(endnote, &from, &to)) QVERIFY2(!tableFloatsAt(*doc, doc->story(), doc->story()->findBlock(from), 0), "an endnote");
         const std::unique_ptr<QTextDocument> box = doc->boxEditStory("<w:txbxContent xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:p><w:r><w:t>in a box</w:t></w:r></w:p></w:txbxContent>");
         QVERIFY(box);
         QVERIFY2(!tableFloatsAt(*doc, box.get(), QTextCursor(box.get()).block(), 0), "a text box");
