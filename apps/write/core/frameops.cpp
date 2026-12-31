@@ -295,7 +295,7 @@ bool setFrame(WriteDoc &doc, QTextCursor &c, const FrameProps &frame, FrameField
         }
         setStored(bf, prop::RawPPr, packRaw(extra));
     });
-    if (dropped && report) *report = QCoreApplication::translate("frame", "The settings of a frame that this program does not know could not be kept in a paragraph.");
+    if (dropped && report) *report = QCoreApplication::translate("frame", "This frame had settings that this program does not understand, so they were removed from the paragraph. To bring them back, choose Undo.");
     return done;
 }
 
