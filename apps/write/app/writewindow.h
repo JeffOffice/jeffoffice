@@ -617,6 +617,7 @@ private:
     void createPictureAdjustActions();
     void insertEquationDialog();
     void equationDialog(const QString &pick);   // Insert or Edit Equation, with what a button of the Equation tab puts in the line
+    int equationNearCaret(QByteArray *markup = nullptr) const;   // the position of the equation selected by itself or next to the caret (what the Equation tab's commands change), or -1
     int selectedEquation() const;               // the position of the equation selected by itself, or -1
     void createEquationTabActions();
     void createChartActions();

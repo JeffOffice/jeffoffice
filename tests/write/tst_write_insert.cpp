@@ -29,6 +29,10 @@
 #include "app/writeinfo.h"
 #include "app/ribbon.h"
 #include "app/equationtab.h"
+#include "wml/wmlmathedit.h"
+#include "../ownequationfolder.h"
+#include <QMenu>
+#include <QToolButton>
 #include "app/ruler.h"
 #include "app/writewindow.h"
 #include "core/appinfo.h"
@@ -5510,6 +5514,63 @@ private Q_SLOTS:
             office::ole::resetLimits();
             QCOMPARE(result, PictureResult::Ok);
         }
+    }
+
+    // JeffWrite's own equations: Save Selection to Equation Gallery is on while the caret is in or beside an equation (off, its tooltip says why), the saved equation is listed and put in, a
+    // paragraph-of-equations in the store goes in as its one equation, one with more after it is never listed, and the saved file holds only the equations.
+    void ownEquationsAreSavedListedInsertedAndRemovedAndTheFileHoldsOnlyTheEquation()
+    {
+        OwnGalleryFolder folder;
+        QTemporaryDir out;
+        WriteWindow w;
+        w.show();
+        QAction *save = w.act(QStringLiteral("equation.saveToGallery"));
+        QAction *design = w.act(QStringLiteral("insert.equation.design.0"));
+        QVERIFY(save && design);
+        QVERIFY(!save->isEnabled());
+        QVERIFY(save->toolTip().contains(QStringLiteral("Select an equation first.")));
+        design->trigger();
+        QTRY_VERIFY(save->isEnabled());   // (the caret is beside the equation just put in)
+        QVERIFY(!save->toolTip().contains(QStringLiteral("Select an equation first.")));
+        withDialog([&] { save->trigger(); }, QStringLiteral("saveEquationBox"), [&](QDialog *d) { d->findChild<QLineEdit *>(QStringLiteral("equationName"))->setText(QStringLiteral("Mine")); });
+        QCOMPARE(jp::ownEquations().size(), 1);
+        const QByteArray one = jp::office::wml::equationMarkup(QStringLiteral("a+b"));
+        const QByteArray para = "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\">" + one + "</m:oMathPara>";
+        jp::BlockLibrary &lib = jp::BlockLibrary::shared();
+        for (const auto &named : {std::make_pair(QStringLiteral("Para"), para), std::make_pair(QStringLiteral("Trailing"), one + "<w:p>TRAILMARK</w:p>")}) {
+            jp::BlockEntry entry;
+            entry.info.name = named.first;
+            entry.info.gallery = jp::kEquationsGallery;
+            entry.info.format = QStringLiteral("omml");
+            entry.data = named.second;
+            QString err;
+            QVERIFY2(lib.add(entry, nullptr, &err), qPrintable(err));
+        }
+        QMenu *menu = nullptr;
+        for (QToolButton *b : w.findChildren<QToolButton *>())
+            if (b->menu() && b->menu()->actions().contains(design)) menu = b->menu();
+        QVERIFY(menu);
+        Q_EMIT menu->aboutToShow();
+        QList<QAction *> own;
+        for (QAction *a : menu->actions())
+            if (!a->property("ownEquationId").toString().isEmpty()) own << a;
+        QCOMPARE(own.size(), 2);   // (the one with more after it is not listed)
+        own[1]->trigger();
+        const QString path = out.filePath(QStringLiteral("eq.docx"));
+        QVERIFY(w.saveTo(path, true));
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(f.readAll(), parts));
+        const QByteArray xml = parts.value(QStringLiteral("word/document.xml"));
+        QVERIFY(!xml.contains("TRAILMARK"));
+        QCOMPARE(QString::fromUtf8(xml).count(QRegularExpression(QStringLiteral("<m:oMath[ >]"))), 2);
+        QVERIFY(jp::removeOwnEquation(own[0]->property("ownEquationId").toString()));
+        Q_EMIT menu->aboutToShow();
+        int left = 0;
+        for (QAction *a : menu->actions())
+            if (!a->property("ownEquationId").toString().isEmpty()) ++left;
+        QCOMPARE(left, 1);
     }
 
     // JeffWrite's Equation tab offers the symbol groups of the shared table (the nine, in its order, each once) and its structures: the same groups and structures JeffPub's tab offers,
