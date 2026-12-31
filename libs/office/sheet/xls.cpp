@@ -1149,7 +1149,7 @@ private:
     // A chart's records are kept for finish(); past the limit the chart is not read.
     void addChartSpan(int sheet, qsizetype from, qsizetype to, const XlsAnchor &anchor)
     {
-        if (m_chartSpans.size() >= 1000 || to < from) {
+        if (m_chartSpans.size() >= kMaxXlsCharts || to < from) {
             m_charts = true;
             return;
         }

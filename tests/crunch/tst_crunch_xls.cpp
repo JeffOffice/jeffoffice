@@ -34,6 +34,7 @@
 #include "sheet/drawing.h"
 #include "sheet/drawingadd.h"
 #include "sheet/sheetreader.h"
+#include "sheet/xlschart.h"
 #include <QDomDocument>
 #include <QRegularExpression>
 #include <QApplication>
@@ -300,7 +301,7 @@ QByteArray oldBook(bool codes = false, bool userFunction = false)
 
 
 // An old workbook with one chart under its cells: two series, and one group of the kind given (0x103F is a surface, 0x1017 columns); `threeD` adds the record that gives the group depth, which the model has no place for.
-QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartSheetName = QString(), bool framed = false, bool staleFormat = false)
+QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartSheetName = QString(), bool framed = false, bool staleFormat = false, int copies = 1)
 {
     using xlstest::rec;
     using xlstest::W;
@@ -338,7 +339,7 @@ QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartShee
         b.sheet(chartSheetName, body, 0, 2);
         return b.file();
     }
-    cells += drawing + object + rec(0x0809, W().u16(0x0600).u16(0x0020).u16(1).u16(2).u32(0).u32(6)) + body + rec(0x000A);
+    for (int i = 0; i < copies; ++i) cells += drawing + object + rec(0x0809, W().u16(0x0600).u16(0x0020).u16(1).u16(2).u32(0).u32(6)) + body + rec(0x000A);
     b.sheet(QStringLiteral("Data"), cells);
     return b.file();
 }
@@ -1322,6 +1323,26 @@ private Q_SLOTS:
         crunch::SheetObjects *objects = o.win.w.objects();
         QTRY_COMPARE(int(objects->describe(0).size()), 1);
         QCOMPARE(int(objects->chartNow(0, objects->describe(0)[0].id).plots[0].series.size()), 2);
+    }
+
+    // A workbook with far more charts than any real one opens with the charts up to the limit shown, the rest left out with a word, and its cells as they were.
+    void aVeryLargeNumberOfChartsOpensBoundedAndTheRestOfTheWorkbookOpens()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithChart(0x1017, false, QString(), false, false, jp::office::sheet::kMaxXlsCharts + 40)));
+        crunch::SheetObjects *objects = o.win.w.objects();
+        QVERIFY(objects);
+        QTRY_COMPARE(int(objects->describe(0).size()), jp::office::sheet::kMaxXlsCharts);
+        QVERIFY2(o.told.join(QLatin1Char('\n')).contains(QLatin1String("charts")), qPrintable(o.told.join(QLatin1Char('\n'))));
+        // (what is made is counted in the reader's own model: no more than the limit, and the cells are read)
+        jp::office::sheet::Workbook wb;
+        QString why;
+        QVERIFY2(wb.openFile(o.path, &why), qPrintable(why));
+        QCOMPARE(wb.importedChartCount(0), jp::office::sheet::kMaxXlsCharts);
+        jp::office::sheet::Sheet sheet;
+        QVERIFY(wb.readSheet(0, &sheet));
+        QCOMPARE(int(sheet.importedCharts.size()), jp::office::sheet::kMaxXlsCharts);
+        QCOMPARE(sheettest::show(sheet, wb.sharedStrings(), QStringLiteral("B1")), QStringLiteral("i:Sales"));
     }
 
     // A chart that is a sheet of its own is shown too, and the chart of a sheet that also has a picture is shown beside it.
