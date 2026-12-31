@@ -3657,6 +3657,65 @@ private Q_SLOTS:
         QVERIFY(!near.truncated);
     }
 
+    void aBlockWiderThanTheMostColumnsIsCutAtThemAndOnlyTheCellsKeptAreCounted()
+    {
+        QTemporaryDir dir;
+        // Row 10 is the header with a cell in column A, one in column 1000, and another far to the right (column 1500); rows 11 and 12 hold one value each. The block A10 to the corner of the grid is a
+        // million rows by 16,384 columns: what is kept is the first 1000 columns of the rows the sheet holds.
+        const QByteArray far = QByteArray::fromStdString(jp::office::sheet::columnName(1499).toStdString());
+        const QByteArray last = QByteArray::fromStdString(jp::office::sheet::columnName(kMostMergeColumns - 1).toStdString());
+        const QByteArray rows = rowOf(10, inl("A10", "h1") + inl(last + "10", "h1000") + inl(far + "10", "farHeader")) + rowOf(11, inl("A11", "v1")) + rowOf(12, inl("A12", "v2"));
+        const QString path = writeFile(dir, "wide.xlsx", makeBook(QByteArray(), rows));
+        QString error;
+        MergeSource m;
+        const SheetPick block = pickOf(QStringLiteral("Sheet1"), QStringLiteral("A10:XFD1048576"));
+        QVERIFY2(loadMergeSource(path, &m, &error, kMostMergeFileBytes, &block), qPrintable(error));
+        QVERIFY(m.truncated);
+        QCOMPARE(m.fields.size(), kMostMergeColumns);
+        QCOMPARE(m.fields.last(), QStringLiteral("h1000"));
+        QVERIFY(!m.fields.contains(QStringLiteral("farHeader")));
+        QCOMPARE(m.rows.size(), 2);
+        qint64 kept = 0;
+        for (const QStringList &r : std::as_const(m.rows)) {
+            QCOMPARE(r.size(), kMostMergeColumns);
+            kept += r.size();
+        }
+        // (two rows of 1000: nothing like the 16 billion cells of the block)
+        QCOMPARE(kept, qint64(2) * kMostMergeColumns);
+        QCOMPARE(m.value(0, "h1"), QStringLiteral("v1"));
+        // (the reader itself stops at the columns: the far cell is never looked at, so no row it hands over is wider)
+        QVector<QStringList> raw;
+        bool cut = false;
+        QVERIFY2(readSpreadsheetRows(path, &raw, &error, &cut, &block), qPrintable(error));
+        QVERIFY(cut);
+        QCOMPARE(raw.size(), 3);
+        for (const QStringList &r : std::as_const(raw)) QVERIFY(r.size() <= kMostMergeColumns);
+        // The whole block through its name is the same cut.
+        MergeSource named;
+        const SheetPick huge = pickOf(QString(), QString(), QStringLiteral("Huge"));
+        QVERIFY2(loadMergeSource(path, &named, &error, kMostMergeFileBytes, &huge), qPrintable(error));
+        QVERIFY(named.fields.size() <= kMostMergeColumns);
+        QVERIFY(qint64(named.fields.size()) * named.rows.size() <= kMostMergeCells);
+    }
+
+    void aTypedRangeLongerThanAnyRangeIsRefusedAtOnce()
+    {
+        QTemporaryDir dir;
+        const QString path = writeFile(dir, "book.xlsx", makeBook());
+        // The longest block of cells there is, $XFD$1048576:$XFD$1048576, is 25 characters: a text of more than 40 is refused before it is looked at (the cell parser's own bounds refuse it too,
+        // so no text turns the cap on alone), by the typed text and by the reader alike.
+        QCOMPARE(normalizedRangeText(QStringLiteral(" $XFD$1048576:$A$1 ")), QStringLiteral("A1:XFD1048576"));
+        const QString padded = QStringLiteral("B3:D6") + QString(200, QLatin1Char(' ')) + QStringLiteral("B3:D6");
+        QVERIFY(normalizedRangeText(padded).isEmpty());
+        QVector<QStringList> rows;
+        QString error;
+        const SheetPick pick = pickOf(QStringLiteral("Sheet1"), padded);
+        QVERIFY(!readSpreadsheetRows(path, &rows, &error, nullptr, &pick));
+        QCOMPARE(error, QStringLiteral("Type a range like A1:F200."));
+        MergeSource m;
+        QVERIFY(!loadMergeSource(path, &m, &error, kMostMergeFileBytes, &pick));
+    }
+
     void thePickIsKeptAsTheQueryOfASpreadsheetAndReadBack()
     {
         for (const SheetPick &p : {pickOf(QStringLiteral("Sheet1"), QStringLiteral("A1:F200")), pickOf(QStringLiteral("My `odd` sheet"), QString()), pickOf(QString(), QString(), QStringLiteral("List"))}) {
