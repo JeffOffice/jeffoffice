@@ -5512,11 +5512,11 @@ private Q_SLOTS:
         }
     }
 
-    // JeffWrite's Equation tab offers the symbol groups of the shared table (the five, in its order, each once) and its structures: the same groups and structures JeffPub's tab offers,
+    // JeffWrite's Equation tab offers the symbol groups of the shared table (the nine, in its order, each once) and its structures: the same groups and structures JeffPub's tab offers,
     // since both are read here against jp::equationSymbolGroups() and jp::equationCategories(); a group or a structure dropped from this program's ribbon fails it.
     void theEquationTabOffersTheSharedSymbolGroupsAndStructures()
     {
-        QCOMPARE(equationSymbolGroups().size(), 5);
+        QCOMPARE(equationSymbolGroups().size(), 9);
         QCOMPARE(equationCategories().size(), 11);
         WriteWindow w;
         const QString all = w.ribbon()->describe();
@@ -5530,7 +5530,7 @@ private Q_SLOTS:
         const QString symbolGroup = tab.mid(symbols, structures - symbols), structureGroup = tab.mid(structures);
         int last = -1;
         for (const EquationSymbolGroup &g : equationSymbolGroups()) {
-            QCOMPARE(symbolGroup.count(g.name), 1);
+            QCOMPARE(symbolGroup.count(QRegularExpression(QStringLiteral("(?<!Negated )") + QRegularExpression::escape(g.name))), 1);   // ("Relations" is part of "Negated Relations")
             QVERIFY2(symbolGroup.indexOf(g.name) > last, qPrintable(g.name));
             last = symbolGroup.indexOf(g.name);
         }

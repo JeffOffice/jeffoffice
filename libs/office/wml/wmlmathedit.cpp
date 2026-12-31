@@ -468,6 +468,12 @@ private:
             ++m_at;
             return Item{run(QString(ch)), QByteArray(), true};
         }
+        // A character of the supplementary planes (a double-struck letter) is one atom, whole: a half of its pair is no text.
+        if (ch.isHighSurrogate() && m_at + 1 < m_text.size() && m_text[m_at + 1].isLowSurrogate()) {
+            const QString pair = m_text.mid(m_at, 2);
+            m_at += 2;
+            return Item{run(pair), QByteArray(), true};
+        }
         // An operator, a space, or another sign: as it is, and nothing a fraction takes.
         ++m_at;
         QString text(ch);

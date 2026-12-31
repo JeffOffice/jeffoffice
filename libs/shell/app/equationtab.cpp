@@ -5,9 +5,16 @@
 #include "app/plaintext.h"
 #include "app/ribbonbuilder.h"
 #include "app/settings.h"
+#include "app/uistyle.h"
+#include "io/blocklibrary.h"
 #include "wml/wmlmathedit.h"
 
 #include <QCoreApplication>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QMessageBox>
+#include <QMouseEvent>
 #include <QGridLayout>
 #include <QLineEdit>
 #include <QMenu>
@@ -127,9 +134,67 @@ const QVector<EquationSymbolGroup> &equationSymbolGroups()
         g.push_back({QStringLiteral("relations"), QCoreApplication::translate("EquationTab", "Relations"), QString::fromUtf8("≠≈≡≤≥≪≫∝∈∉⊂⊆⊃⊇∼≅∣⊥∥")});
         g.push_back({QStringLiteral("arrows"), QCoreApplication::translate("EquationTab", "Arrows"), QString::fromUtf8("←→↔⇐⇒⇔↑↓↦⟵⟶⟷")});
         g.push_back({QStringLiteral("others"), QCoreApplication::translate("EquationTab", "Sets and Logic"), QString::fromUtf8("∅∞∀∃¬∴∵∂∇ℏℕℤℚℝℂ°′″…⋯⋮⋱")});
+        // The four groups below hold only symbols no group above has, and only those the bundled fonts draw (resources/fonts: Caladea and DejaVu Sans). Left out for that reason: the script
+        // and fraktur letters of the supplementary plane, U+210A, U+2312, U+2313, U+2316, U+299B, and U+299C.
+        g.push_back({QStringLiteral("letterlike"), QCoreApplication::translate("EquationTab", "Letter-Like Symbols"), QString::fromUtf8("ℜℑℵℶℷℸℓ℘ℎℯℴ℧℩ⅅⅆⅇⅈⅉ℃℉")});
+        g.push_back({QStringLiteral("negated"), QCoreApplication::translate("EquationTab", "Negated Relations"), QString::fromUtf8("≮≯≰≱≴≵≁≄≆≇≉≭≢⊀⊁⋠⋡⊄⊅⊈⊉⊊⊋⋢⋣∌∄∤∦⊬⊭≨≩")});
+        g.push_back({QStringLiteral("scripts"), QCoreApplication::translate("EquationTab", "Scripts"), QString::fromUtf8("ℬℰℱℋℐℒℳℛℭℌℨ" "𝔸𝔹𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℙ𝕆𝕊𝕋𝕌𝕍𝕎𝕏𝕐" "𝟘𝟙")});
+        g.push_back({QStringLiteral("geometry"), QCoreApplication::translate("EquationTab", "Geometry"), QString::fromUtf8("∠∡∢∟⊾⊿△▽▲▼□▭▱◇○●⬠⬡⌀")});
         return g;
     }();
     return all;
+}
+
+QString equationSymbolName(const QString &symbol)
+{
+    if (symbol.isEmpty()) return QString();
+    const char32_t cp = symbol.size() == 2 && symbol[0].isHighSurrogate() ? QChar::surrogateToUcs4(symbol[0], symbol[1]) : symbol[0].unicode();
+    // The letters of the three alphabets: the capital the character is a form of is its compatibility decomposition.
+    static const QString script = QString::fromUtf8("ℬℰℱℋℐℒℳℛ"), fraktur = QString::fromUtf8("ℭℌℨ");
+    const QString base = QString::fromUcs4(&cp, 1).normalized(QString::NormalizationForm_KC);
+    if (base.size() == 1 && base[0].isLetter() && base[0].isUpper()) {
+        if (script.contains(symbol[0])) return QCoreApplication::translate("EquationTab", "Script Capital %1").arg(base);
+        if (fraktur.contains(symbol[0])) return QCoreApplication::translate("EquationTab", "Fraktur Capital %1").arg(base);
+        if (cp >= 0x1D538 && cp <= 0x1D56B) return QCoreApplication::translate("EquationTab", "Double-Struck Capital %1").arg(base);
+        if (cp == 0x210D || cp == 0x2119) return QCoreApplication::translate("EquationTab", "Double-Struck Capital %1").arg(base);
+    }
+    struct Named {
+        char32_t cp;
+        const char *name;
+    };
+    static const Named table[] = {
+        {0x211C, QT_TRANSLATE_NOOP("EquationTab", "Real Part")}, {0x2111, QT_TRANSLATE_NOOP("EquationTab", "Imaginary Part")}, {0x2135, QT_TRANSLATE_NOOP("EquationTab", "Aleph")},
+        {0x2136, QT_TRANSLATE_NOOP("EquationTab", "Beth")}, {0x2137, QT_TRANSLATE_NOOP("EquationTab", "Gimel")}, {0x2138, QT_TRANSLATE_NOOP("EquationTab", "Daleth")},
+        {0x2113, QT_TRANSLATE_NOOP("EquationTab", "Script Small L")}, {0x2118, QT_TRANSLATE_NOOP("EquationTab", "Weierstrass P")}, {0x210E, QT_TRANSLATE_NOOP("EquationTab", "Planck Constant")},
+        {0x212F, QT_TRANSLATE_NOOP("EquationTab", "Script Small E")}, {0x2134, QT_TRANSLATE_NOOP("EquationTab", "Script Small O")}, {0x2127, QT_TRANSLATE_NOOP("EquationTab", "Inverted Ohm Sign")},
+        {0x2129, QT_TRANSLATE_NOOP("EquationTab", "Turned Iota")}, {0x2145, QT_TRANSLATE_NOOP("EquationTab", "Double-Struck Italic Capital D")}, {0x2146, QT_TRANSLATE_NOOP("EquationTab", "Differential D")},
+        {0x2147, QT_TRANSLATE_NOOP("EquationTab", "Exponential E")}, {0x2148, QT_TRANSLATE_NOOP("EquationTab", "Imaginary I")}, {0x2149, QT_TRANSLATE_NOOP("EquationTab", "Imaginary J")},
+        {0x2103, QT_TRANSLATE_NOOP("EquationTab", "Degrees Celsius")}, {0x2109, QT_TRANSLATE_NOOP("EquationTab", "Degrees Fahrenheit")},
+        {0x226E, QT_TRANSLATE_NOOP("EquationTab", "Not Less Than")}, {0x226F, QT_TRANSLATE_NOOP("EquationTab", "Not Greater Than")}, {0x2270, QT_TRANSLATE_NOOP("EquationTab", "Not Less Than or Equal To")},
+        {0x2271, QT_TRANSLATE_NOOP("EquationTab", "Not Greater Than or Equal To")}, {0x2274, QT_TRANSLATE_NOOP("EquationTab", "Not Less Than or Equivalent To")},
+        {0x2275, QT_TRANSLATE_NOOP("EquationTab", "Not Greater Than or Equivalent To")}, {0x2241, QT_TRANSLATE_NOOP("EquationTab", "Not Similar To")},
+        {0x2244, QT_TRANSLATE_NOOP("EquationTab", "Not Asymptotically Equal To")}, {0x2246, QT_TRANSLATE_NOOP("EquationTab", "Approximately but Not Actually Equal To")},
+        {0x2247, QT_TRANSLATE_NOOP("EquationTab", "Not Congruent To")}, {0x2249, QT_TRANSLATE_NOOP("EquationTab", "Not Almost Equal To")}, {0x226D, QT_TRANSLATE_NOOP("EquationTab", "Not Equivalent To")},
+        {0x2262, QT_TRANSLATE_NOOP("EquationTab", "Not Identical To")}, {0x2280, QT_TRANSLATE_NOOP("EquationTab", "Does Not Precede")}, {0x2281, QT_TRANSLATE_NOOP("EquationTab", "Does Not Follow")},
+        {0x22E0, QT_TRANSLATE_NOOP("EquationTab", "Does Not Precede or Equal")}, {0x22E1, QT_TRANSLATE_NOOP("EquationTab", "Does Not Follow or Equal")},
+        {0x2284, QT_TRANSLATE_NOOP("EquationTab", "Not a Subset Of")}, {0x2285, QT_TRANSLATE_NOOP("EquationTab", "Not a Superset Of")},
+        {0x2288, QT_TRANSLATE_NOOP("EquationTab", "Not a Subset Of or Equal To")}, {0x2289, QT_TRANSLATE_NOOP("EquationTab", "Not a Superset Of or Equal To")},
+        {0x228A, QT_TRANSLATE_NOOP("EquationTab", "Subset Of, Not Equal To")}, {0x228B, QT_TRANSLATE_NOOP("EquationTab", "Superset Of, Not Equal To")},
+        {0x22E2, QT_TRANSLATE_NOOP("EquationTab", "Not a Square Subset Of or Equal To")}, {0x22E3, QT_TRANSLATE_NOOP("EquationTab", "Not a Square Superset Of or Equal To")},
+        {0x220C, QT_TRANSLATE_NOOP("EquationTab", "Does Not Contain")}, {0x2204, QT_TRANSLATE_NOOP("EquationTab", "There Does Not Exist")}, {0x2224, QT_TRANSLATE_NOOP("EquationTab", "Does Not Divide")},
+        {0x2226, QT_TRANSLATE_NOOP("EquationTab", "Not Parallel To")}, {0x22AC, QT_TRANSLATE_NOOP("EquationTab", "Does Not Prove")}, {0x22AD, QT_TRANSLATE_NOOP("EquationTab", "Not True")},
+        {0x2268, QT_TRANSLATE_NOOP("EquationTab", "Less Than, Not Equal To")}, {0x2269, QT_TRANSLATE_NOOP("EquationTab", "Greater Than, Not Equal To")},
+        {0x2220, QT_TRANSLATE_NOOP("EquationTab", "Angle")}, {0x2221, QT_TRANSLATE_NOOP("EquationTab", "Measured Angle")}, {0x2222, QT_TRANSLATE_NOOP("EquationTab", "Spherical Angle")},
+        {0x221F, QT_TRANSLATE_NOOP("EquationTab", "Right Angle")}, {0x22BE, QT_TRANSLATE_NOOP("EquationTab", "Right Angle with Arc")}, {0x22BF, QT_TRANSLATE_NOOP("EquationTab", "Right Triangle")},
+        {0x25B3, QT_TRANSLATE_NOOP("EquationTab", "Triangle")}, {0x25BD, QT_TRANSLATE_NOOP("EquationTab", "Downward Triangle")}, {0x25B2, QT_TRANSLATE_NOOP("EquationTab", "Filled Triangle")},
+        {0x25BC, QT_TRANSLATE_NOOP("EquationTab", "Filled Downward Triangle")}, {0x25A1, QT_TRANSLATE_NOOP("EquationTab", "Square")},
+        {0x25AD, QT_TRANSLATE_NOOP("EquationTab", "Rectangle")}, {0x25B1, QT_TRANSLATE_NOOP("EquationTab", "Parallelogram")}, {0x25C7, QT_TRANSLATE_NOOP("EquationTab", "Diamond")},
+        {0x25CB, QT_TRANSLATE_NOOP("EquationTab", "Circle")}, {0x25CF, QT_TRANSLATE_NOOP("EquationTab", "Filled Circle")}, {0x2B20, QT_TRANSLATE_NOOP("EquationTab", "Pentagon")},
+        {0x2B21, QT_TRANSLATE_NOOP("EquationTab", "Hexagon")}, {0x2300, QT_TRANSLATE_NOOP("EquationTab", "Diameter")},
+        {0x1D7D8, QT_TRANSLATE_NOOP("EquationTab", "Double-Struck Zero")}, {0x1D7D9, QT_TRANSLATE_NOOP("EquationTab", "Double-Struck One")}};
+    for (const Named &n : table)
+        if (n.cp == cp) return QCoreApplication::translate("EquationTab", n.name);
+    return QString();
 }
 
 QString equationPickText(const QString &pick, EquationSyntax syntax)
@@ -249,7 +314,9 @@ QMenu *equationSymbolMenu(QWidget *owner, const EquationSymbolGroup &group, cons
         b->setText(symbol);
         b->setAutoRaise(true);
         b->setFixedSize(30, 30);
-        b->setToolTip(jp::plainToolTip(symbol));
+        const QString name = equationSymbolName(symbol);
+        b->setToolTip(jp::plainToolTip(name.isEmpty() ? symbol : name));
+        b->setAccessibleName(name.isEmpty() ? symbol : name);
         b->setObjectName(QStringLiteral("equationSymbol"));
         QObject::connect(b, &QToolButton::clicked, menu, [menu, pick, symbol] {
             menu->close();
