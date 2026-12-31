@@ -3778,8 +3778,9 @@ std::optional<QDate> dateOfText(const QString &text)
 
 } // namespace
 
-std::optional<QVector<double>> tableCellValues(WriteDoc &doc, int position, const QString &name, qint64 *scanned)
+std::optional<QVector<double>> tableCellValues(WriteDoc &doc, int position, const QString &name, qint64 *scanned, QTextDocument *story)
 {
+    const TableStoryScope inStory(doc, story ? story : tableStory(doc));
     const auto v = viewAt(doc, position);
     if (!v) return std::nullopt;
     const flow::TableLayout &t = *v->layout;

@@ -349,7 +349,7 @@ struct TableSortKey {
 bool sortTableRows(WriteDoc &doc, QTextCursor &c, const QVector<TableSortKey> &keys, bool header);
 // The numbers in the cells a name of a formula stands for in the table that the position is in: "A1" (column letters, row number), "A1:B3", or ABOVE, BELOW, LEFT, RIGHT (the
 // cells that have numbers, up to the first empty one). None when the position is not in a table or the name is not one.
-std::optional<QVector<double>> tableCellValues(WriteDoc &doc, int position, const QString &name, qint64 *scanned = nullptr);
+std::optional<QVector<double>> tableCellValues(WriteDoc &doc, int position, const QString &name, qint64 *scanned = nullptr, QTextDocument *story = nullptr);
 
 // The cells of the table that has the position `first`, in the rows from the one that has `first` to the one that has `last`: each cell's first grid column and how many it takes, and the
 // stretches of paragraphs that are its own (a table nested in it is not), as places from the start of a stretch's first paragraph to the end of its last one's text. The grid has `*columns`
