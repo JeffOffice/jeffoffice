@@ -1627,6 +1627,7 @@ private Q_SLOTS:
     void theFrameObjectBoundRefusesAndUnusedObjectsAreReused();
     void settingSeveralParagraphsChangesOnlyWhatWasSet();
     void framesAreNotSetInStoriesOtherThanTheBody();
+    void framesAreNotSetInEndnotesTextBoxesAndComments();
     void aFrameFromTheStyleIsKeptOutOfTheParagraph();
     void aLongFrameElementIsEditedInPlace();
     void aFramesTypedReadingIsAsTheOldOneInStylesAndHeaders();

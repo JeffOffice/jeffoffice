@@ -2906,6 +2906,50 @@ void WriteTests::framesAreNotSetInStoriesOtherThanTheBody()
     Q_UNUSED(setAny);
     Q_UNUSED(cellBefore);
 }
+// A paragraph of an endnote, of a text box, and of a comment's own editor is not set a frame (and none is taken away) either: nothing changes, and what the person sees does not either.
+void WriteTests::framesAreNotSetInEndnotesTextBoxesAndComments()
+{
+    // An endnote: its words are in the body's story after the text, and are no more set than a note's elsewhere.
+    const QByteArray notes = "<w:endnotes " + QByteArray(kNs) + "><w:endnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:endnote>"
+                             "<w:endnote w:id=\"2\"><w:p><w:r><w:endnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> Alpha note</w:t></w:r></w:p></w:endnote></w:endnotes>";
+    auto doc = open(makeDocxWithParts("<w:p><w:r><w:t>First</w:t></w:r><w:r><w:endnoteReference w:id=\"2\"/></w:r></w:p>", sectionXml(6000, 6000, 720), {{QStringLiteral("/word/endnotes.xml"), notes}},
+                                      "<w:endnotePr><w:numFmt w:val=\"decimal\"/></w:endnotePr>"));
+    QVERIFY(doc);
+    int noteBlock = -1;
+    for (QTextBlock b = doc->story()->begin(); b.isValid(); b = b.next())
+        if (b.text().contains(QLatin1String("Alpha note"))) noteBlock = b.blockNumber();
+    QVERIFY(noteBlock > 0);
+    const QByteArray before = documentXml(doc->toDocx());
+    const QString text = doc->story()->toPlainText();
+    QTextCursor nc(doc->story()->findBlockByNumber(noteBlock));
+    nc.movePosition(QTextCursor::EndOfBlock);
+    QVERIFY(!jp::write::setFrame(*doc, nc, someFrame()));
+    QVERIFY(!jp::write::removeFrame(*doc, nc));
+    QCOMPARE(documentXml(doc->toDocx()), before);
+    QCOMPARE(doc->story()->toPlainText(), text);
+    QVERIFY(!doc->story()->findBlockByNumber(noteBlock).blockFormat().hasProperty(prop::RawPPr));
+    // A text box: the story its words are edited in is not the body's.
+    auto box = doc->boxEditStory("<w:txbxContent " + QByteArray(kNs) + "><w:p><w:r><w:t>In a box</w:t></w:r></w:p></w:txbxContent>");
+    QVERIFY(box);
+    QTextCursor bc(box.get());
+    bc.select(QTextCursor::Document);
+    QVERIFY(!jp::write::setFrame(*doc, bc, someFrame()));
+    QVERIFY(!box->begin().blockFormat().hasProperty(prop::RawPPr));
+    QCOMPARE(documentXml(doc->toDocx()), before);
+    // A comment: it has no paragraph in the body; the editor's own document is not the body's story either, and a comment on a paragraph leaves that paragraph able to be set.
+    QTextDocument editor;
+    QTextCursor ec(&editor);
+    ec.insertText(QStringLiteral("A comment"));
+    ec.select(QTextCursor::Document);
+    QVERIFY(!jp::write::setFrame(*doc, ec, someFrame()));
+    QVERIFY(!editor.begin().blockFormat().hasProperty(prop::RawPPr));
+    QCOMPARE(documentXml(doc->toDocx()), before);
+    QTextCursor body(doc->story()->findBlockByNumber(0));
+    body.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+    QVERIFY(jp::write::addComment(*doc, body, QStringLiteral("Remark")) > 0);
+    QTextCursor first(doc->story()->findBlockByNumber(0));
+    QVERIFY(jp::write::setFrame(*doc, first, someFrame()));
+}
 // A paragraph whose frame comes from its style gets on itself only what differs from the style's, so that a later change of the style still reaches the rest; taking the frame away from it
 // does nothing (the style still gives it).
 void WriteTests::aFrameFromTheStyleIsKeptOutOfTheParagraph()
