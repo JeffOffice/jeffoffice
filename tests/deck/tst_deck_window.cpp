@@ -358,6 +358,55 @@ private Q_SLOTS:
         QVERIFY(listed().contains(missing));
     }
 
+    // The same for a missing BODY font: text that follows the theme keeps following it, heading text does not change, and text that names the font gets the new one.
+    void replacingAMissingBodyThemeFontKeepsThemeTextFollowingTheTheme()
+    {
+        const QString missing = QStringLiteral("Zzyzx Theme Replace Test"), other = QStringLiteral("Carlito");
+        QVERIFY(!QFontDatabase::hasFamily(missing));
+        DeckWindow w;
+        w.show();
+        Document &d = *w.editor()->doc();
+        deck::FontSet scheme = deck::fontSetOf(d);
+        scheme.body = missing;
+        const QString heading = scheme.heading;
+        QVERIFY(heading != missing);
+        deck::applyFonts(d, scheme);
+        auto frame = std::make_shared<TextItem>();
+        frame->id = QStringLiteral("f1");
+        frame->rect = QRectF(40, 40, 400, 60);
+        frame->storyId = d.createStory(QStringLiteral("HeadRun BodyRun NamedRun"));
+        {
+            QTextDocument *doc = d.storyDoc(frame->storyId);
+            const auto mark = [&](int from, int to, const char *theme, const QString &family) {
+                QTextCursor c(doc);
+                c.setPosition(from);
+                c.setPosition(to, QTextCursor::KeepAnchor);
+                QTextCharFormat f;
+                if (theme) f.setProperty(tp::ThemeFont, QString::fromLatin1(theme));
+                if (!family.isEmpty()) f.setFontFamilies({family});
+                c.mergeCharFormat(f);
+            };
+            mark(0, 7, "major", {});
+            mark(8, 15, "minor", {});
+            mark(16, 24, nullptr, missing);
+        }
+        d.pages[0]->items.push_back(frame);
+        QVERIFY(w.missingFontsHost().replace(missing, other) >= 1);
+        QTextDocument *doc = w.editor()->doc()->storyDoc(frame->storyId);
+        const auto runAt = [&](int pos) {
+            QTextCursor c(doc);
+            c.setPosition(pos + 1);
+            return c.charFormat();
+        };
+        QVERIFY(runAt(2).fontFamilies().toStringList().isEmpty());
+        QCOMPARE(runAt(2).stringProperty(tp::ThemeFont), QStringLiteral("major"));
+        QVERIFY(runAt(10).fontFamilies().toStringList().isEmpty());
+        QCOMPARE(runAt(10).stringProperty(tp::ThemeFont), QStringLiteral("minor"));
+        QCOMPARE(runAt(18).fontFamilies().toStringList(), QStringList{other});
+        QCOMPARE(deck::fontSetOf(*w.editor()->doc()).body, other);
+        QCOMPARE(deck::fontSetOf(*w.editor()->doc()).heading, heading);
+    }
+
     // The slide thumbnails: a row for each slide, the current row following
     // the editor and the editor following Up and Down; the current slide
     // outlined in the accent without a fill over it; a hidden slide marked.

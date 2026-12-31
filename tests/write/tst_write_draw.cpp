@@ -2068,6 +2068,35 @@ private Q_SLOTS:
         QCOMPARE(other->theme()->majorLatin, gone);
     }
 
+    // The missing font is the theme's BODY font: what follows the theme (the heading style and the body text) keeps following it, and only the theme's body entry and the text that
+    // names the font itself change.
+    void replaceInDocumentForAMissingBodyThemeFontLeavesThemeTextFollowingTheTheme()
+    {
+        const QString gone = QStringLiteral("Zzyzx Body Text Face");
+        const QByteArray styles = "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/>"
+                                  "<w:rPr><w:rFonts w:asciiTheme=\"minorHAnsi\" w:hAnsiTheme=\"minorHAnsi\"/></w:rPr></w:style>"
+                                  "<w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name w:val=\"heading 1\"/><w:basedOn w:val=\"Normal\"/>"
+                                  "<w:rPr><w:rFonts w:asciiTheme=\"majorHAnsi\" w:hAnsiTheme=\"majorHAnsi\"/></w:rPr></w:style>";
+        const QByteArray text = "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>Title</w:t></w:r></w:p><w:p><w:r><w:t>Words</w:t></w:r></w:p>"
+                                "<w:p><w:r><w:rPr><w:rFonts w:ascii=\"Zzyzx Body Text Face\" w:hAnsi=\"Zzyzx Body Text Face\"/></w:rPr><w:t>Named</w:t></w:r></w:p>";
+        office::Theme t = office::defaultTheme();
+        t.majorLatin = QStringLiteral("Cambria");
+        t.minorLatin = gone;
+        t.xml = office::writeTheme(t);
+        auto doc = open(themedDocx(text, kThemedSect, styles, "<w:p><w:r><w:t>h</w:t></w:r></w:p>", t));
+        QVERIFY(doc);
+        QVERIFY(replaceMissingFont(*doc, gone, QStringLiteral("Carlito")) > 0);
+        QCOMPARE(doc->theme()->minorLatin, QStringLiteral("Carlito"));
+        QCOMPARE(doc->theme()->majorLatin, QStringLiteral("Cambria"));
+        const QByteArray saved = doc->toDocx();
+        const QByteArray stylesOut = partOf(saved, QStringLiteral("/word/styles.xml")), bodyOut = partOf(saved, QStringLiteral("/word/document.xml"));
+        QVERIFY(stylesOut.contains("minorHAnsi"));
+        QVERIFY(stylesOut.contains("majorHAnsi"));
+        QVERIFY(!stylesOut.contains("Carlito"));
+        QVERIFY(!bodyOut.contains(gone.toUtf8()));
+        QCOMPARE(bodyOut.count("Carlito"), 2);   // (the one run that named it: ascii and hAnsi)
+    }
+
     // ---------------------------------------------------------------- themes
     // Design > Colors, Fonts, and Themes: the theme's colors and fonts change as one step; the runs and styles that take a theme slot follow, a plain color stays.
     void themeColorsRecolorThemedRunsAndStylesAsOneStepThatUndoes()
