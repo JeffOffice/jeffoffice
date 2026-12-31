@@ -95,10 +95,12 @@ void refreshFrameKeys(WriteDoc &doc, QTextBlock first, QTextBlock last)
     while (framed(last.next())) last = last.next();
     flow::FlowDocument &flow = doc.flow();
     StyleFrames styles;
-    struct Item { QTextBlock block; QByteArray key; FrameProps props; };
+    struct Item { QTextBlock block; QByteArray key; FrameProps props; bool startsNew = false; };
     QVector<Item> items;
     for (QTextBlock b = first; b.isValid(); b = b.next()) {
-        Item it{b, {}, {}};
+        Item it{b, {}, {}, false};
+        // (A frame ends at an element kept as XML between paragraphs, as a file's frames do when it is read.)
+        it.startsNew = !items.isEmpty() && (!storedBytes(b.blockFormat(), prop::RawBefore).isEmpty() || !storedBytes(b.previous().blockFormat(), prop::RawAfter).isEmpty());
         if (framable(b)) it.props = frameOfParagraph(doc.styleSheet(), styleOfBlock(doc, b.blockFormat()), unpackRaw(storedBytes(b.blockFormat(), prop::RawPPr)), &it.key, &styles);
         items.push_back(it);
         if (b == last) break;
@@ -106,7 +108,7 @@ void refreshFrameKeys(WriteDoc &doc, QTextBlock first, QTextBlock last)
     QSet<int> used;   // (the keys of the frames of this run: one that was one frame and is two keeps its key in one only, for a key is a frame)
     for (int i = 0; i < items.size();) {
         int e = i;
-        while (e + 1 < items.size() && !items[i].key.isEmpty() && items[e + 1].key == items[i].key) ++e;
+        while (e + 1 < items.size() && !items[i].key.isEmpty() && items[e + 1].key == items[i].key && !items[e + 1].startsNew) ++e;
         int key = 0;
         if (!items[i].key.isEmpty()) {
             const flow::FloatingObject want = frameObjectOf(items[i].props);
