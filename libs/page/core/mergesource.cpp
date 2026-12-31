@@ -2,6 +2,7 @@
 
 #include "calc/numfmt.h"
 #include "io/zip.h"
+#include "sheet/cellref.h"
 #include "sheet/recalc.h"
 #include "sheet/sheetreader.h"
 #include "core/syslocale.h"
@@ -125,13 +126,188 @@ static QVector<QStringList> readXlsx(const QByteArray &data, bool *truncated)
     return rows;
 }
 
-bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QString *error, bool *truncated)
+// ---- what of a workbook is read
+
+static QString quotedPart(const QString &text)
+{
+    QString t = text;
+    t.replace(QLatin1Char('`'), QLatin1String("``"));
+    return QLatin1Char('`') + t + QLatin1Char('`');
+}
+
+QString SheetPick::queryText() const
+{
+    if (!name.isEmpty()) return quotedPart(name);
+    if (sheet.isEmpty() && range.isEmpty()) return QString();
+    return quotedPart(sheet + QLatin1Char('$') + range);
+}
+
+bool SheetPick::fromQueryText(const QString &text, SheetPick *out)
+{
+    QString t = text.trimmed();
+    if (t.startsWith(QLatin1String("SELECT * FROM "), Qt::CaseInsensitive)) t = t.mid(14).trimmed();
+    if (t.size() < 3 || t.size() > 2200 || !t.startsWith(QLatin1Char('`')) || !t.endsWith(QLatin1Char('`'))) return false;
+    t = t.mid(1, t.size() - 2);
+    // (a backtick inside is doubled; one alone ends the name early, which is not a name)
+    QString inner;
+    for (int i = 0; i < t.size(); ++i) {
+        if (t[i] == QLatin1Char('`')) {
+            if (i + 1 >= t.size() || t[i + 1] != QLatin1Char('`')) return false;
+            ++i;
+        }
+        inner += t[i];
+    }
+    SheetPick p;
+    const qsizetype dollar = inner.lastIndexOf(QLatin1Char('$'));
+    if (dollar < 0) p.name = inner;
+    else {
+        p.sheet = inner.left(dollar);
+        const QString cells = inner.mid(dollar + 1);
+        if (!cells.isEmpty()) {
+            p.range = normalizedRangeText(cells);
+            if (p.range.isEmpty()) return false;
+        }
+    }
+    if (p.name.size() > 1000 || p.sheet.size() > 1000) return false;
+    p.firstRowHeaders = out->firstRowHeaders;
+    *out = p;
+    return true;
+}
+
+QString SheetPick::label() const
+{
+    if (!name.isEmpty()) return name;
+    if (range.isEmpty()) return sheet;
+    return sheet.isEmpty() ? range : sheet + QStringLiteral(", ") + range;
+}
+
+QString normalizedRangeText(const QString &typed)
+{
+    namespace sh = jp::office::sheet;
+    sh::CellRange r;
+    const QString t = typed.trimmed();
+    if (t.isEmpty() || t.size() > 40 || !sh::parseRangeRef(t, &r) || !r.valid) return QString();
+    return sh::rangeName(r);
+}
+
+bool isWorkbookFile(const QString &path)
+{
+    const QString suffix = QFileInfo(path).suffix().toLower();
+    return suffix == QLatin1String("xlsx") || suffix == QLatin1String("xlsm") || suffix == QLatin1String("xls") || suffix == QLatin1String("ods") || suffix == QLatin1String("fods");
+}
+
+namespace {
+
+// What the names a workbook has that a person may pick: not the ones the program itself keeps (print areas and the like).
+bool usableName(const jp::office::sheet::DefinedName &n) { return !n.name.isEmpty() && !n.name.startsWith(QLatin1String("_xlnm.")) && !n.name.startsWith(QLatin1String("_xlfn.")); }
+
+// "Sheet1!$A$1:$C$9" or "'My Sheet'!B2": the sheet's name and the cells. False for anything else (another workbook, several blocks, a formula, a whole column).
+bool splitSheetRef(const QString &ref, QString *sheet, jp::office::sheet::CellRange *cells)
+{
+    QString t = ref.trimmed();
+    if (t.size() > 2200) return false;
+    int at = 0;
+    QString name;
+    if (t.startsWith(QLatin1Char('\''))) {
+        for (at = 1; at < t.size(); ++at) {
+            if (t[at] == QLatin1Char('\'')) {
+                if (at + 1 < t.size() && t[at + 1] == QLatin1Char('\'')) { name += QLatin1Char('\''); ++at; continue; }
+                break;
+            }
+            name += t[at];
+        }
+        if (at >= t.size()) return false;
+        ++at;
+        if (at >= t.size() || t[at] != QLatin1Char('!')) return false;
+    } else {
+        at = int(t.indexOf(QLatin1Char('!')));
+        if (at < 0) return false;
+        name = t.left(at);
+    }
+    *sheet = name;
+    return jp::office::sheet::parseRangeRef(QStringView(t).mid(at + 1), cells) && cells->valid;
+}
+
+QString noRange() { return QCoreApplication::translate("Import", "Type a range like A1:F200."); }
+
+} // namespace
+
+bool listWorkbookParts(const QString &path, WorkbookParts *out, QString *error)
 {
     namespace sh = jp::office::sheet;
     sh::Workbook book;
     QString why;
     if (!book.openFile(path, &why)) {
-        if (path.endsWith(QLatin1String(".xlsx"), Qt::CaseInsensitive) || path.endsWith(QLatin1String(".xlsm"), Qt::CaseInsensitive)) {
+        if (error) *error = why;
+        return false;
+    }
+    const sh::WorkbookInfo &info = book.info();
+    // (by their place in the file, so that the first is the sheet a list is read from when none is named)
+    for (const sh::SheetEntry &e : info.sheets)
+        if (!e.deleted && e.kind == sh::SheetKind::Worksheet) out->sheets << e.name;
+    // (as many names as a person could scroll through)
+    constexpr int kMostListed = 5000;
+    for (const sh::DefinedName &n : info.definedNames) {
+        QString sheet;
+        sh::CellRange cells;
+        if (out->names.size() < kMostListed && usableName(n) && splitSheetRef(n.ref, &sheet, &cells) && !out->names.contains(n.name, Qt::CaseInsensitive)) out->names << n.name;
+    }
+    for (const sh::Table &t : book.tables())
+        if (out->tables.size() < kMostListed && !t.name.isEmpty() && !out->tables.contains(t.name, Qt::CaseInsensitive)) out->tables << t.name;
+    return true;
+}
+
+// Where in the workbook a pick points: the sheet (counted from 0) and the cells. Whole: the cells are not given (the used cells of the sheet).
+static bool resolvePick(jp::office::sheet::Workbook &book, const jp::office::sheet::WorkbookSource &src, const SheetPick &pick, int *sheet, jp::office::sheet::CellRange *cells, bool *whole, QString *error)
+{
+    namespace sh = jp::office::sheet;
+    *whole = false;
+    cells->valid = false;
+    auto say = [&](const QString &m) { if (error) *error = m; return false; };
+    if (!pick.name.isEmpty()) {
+        const QString key = pick.name.toCaseFolded();
+        for (const sh::Table &t : book.tables()) {
+            if (t.name.toCaseFolded() != key) continue;
+            if (t.sheet < 0 || t.sheet >= src.sheetCount()) break;
+            *sheet = t.sheet;
+            cells->row1 = t.row1; cells->col1 = t.col1; cells->col2 = t.col2;
+            cells->row2 = quint32(std::max<qint64>(t.dataLast(), qint64(t.row1)));
+            cells->valid = true;
+            return true;
+        }
+        const sh::DefinedName *found = nullptr;
+        for (const sh::DefinedName &n : book.info().definedNames) {
+            if (!usableName(n) || n.name.toCaseFolded() != key) continue;
+            if (!found || (found->localSheet >= 0 && n.localSheet < 0)) found = &n;
+        }
+        if (!found) return say(QCoreApplication::translate("Import", "The name %1 is not in this workbook.").arg(pick.name));
+        QString sheetName;
+        if (!splitSheetRef(found->ref, &sheetName, cells)) return say(QCoreApplication::translate("Import", "The name %1 does not stand for one block of cells on a sheet of this workbook.").arg(pick.name));
+        *sheet = src.sheetIndex(sheetName);
+        if (*sheet < 0) return say(QCoreApplication::translate("Import", "The name %1 does not stand for one block of cells on a sheet of this workbook.").arg(pick.name));
+        return true;
+    }
+    *sheet = 0;
+    if (!pick.sheet.isEmpty()) {
+        *sheet = src.sheetIndex(pick.sheet);
+        if (*sheet < 0) return say(QCoreApplication::translate("Import", "The sheet %1 is not in this workbook.").arg(pick.sheet));
+    }
+    if (pick.range.isEmpty()) {
+        *whole = true;
+        return true;
+    }
+    if (pick.range.trimmed().size() > 40 || !sh::parseRangeRef(pick.range.trimmed(), cells) || !cells->valid) return say(noRange());
+    return true;
+}
+
+bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QString *error, bool *truncated, const SheetPick *pick)
+{
+    namespace sh = jp::office::sheet;
+    sh::Workbook book;
+    QString why;
+    const bool picked = pick && !(pick->name.isEmpty() && pick->sheet.isEmpty() && pick->range.isEmpty());
+    if (!book.openFile(path, &why)) {
+        if (!picked && (path.endsWith(QLatin1String(".xlsx"), Qt::CaseInsensitive) || path.endsWith(QLatin1String(".xlsm"), Qt::CaseInsensitive))) {
             QFile f(path);
             if (f.open(QIODevice::ReadOnly) && f.size() <= kMostMergeFileBytes) *rows = readXlsx(f.readAll(), truncated);
             if (!rows->isEmpty()) return true;
@@ -148,17 +324,38 @@ bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QStrin
         if (error) *error = QCoreApplication::translate("Import", "The file has no sheets.");
         return false;
     }
+    int sheet = 0;
+    sh::CellRange area;
+    bool whole = true;
+    if (picked && !resolvePick(book, src, *pick, &sheet, &area, &whole, error)) return false;
     quint32 nrows = 0, ncols = 0;
-    src.usedExtent(0, &nrows, &ncols);
-    ncols = std::min<quint32>(ncols, kMostMergeColumns);
-    if (nrows == 0 || ncols == 0) return true;
+    src.usedExtent(sheet, &nrows, &ncols);
+    if (whole) {
+        area.row1 = area.col1 = 0;
+        area.row2 = nrows ? nrows - 1 : 0;
+        area.col2 = ncols ? ncols - 1 : 0;
+        area.valid = true;
+    }
+    // (a block is cut to the cells the sheet holds: a block as big as the grid costs no more than the cells in it)
+    const bool outside = nrows == 0 || ncols == 0 || area.row1 >= nrows || area.col1 >= ncols;
+    const QString named = picked ? pick->label() : QString();
+    if (outside) {
+        if (picked && !whole && error) *error = QCoreApplication::translate("Import", "There are no cells in %1.").arg(named);
+        return !(picked && !whole);
+    }
+    area.row2 = std::min(area.row2, nrows - 1);
+    area.col2 = std::min(area.col2, ncols - 1);
+    if (qint64(area.col2) - area.col1 + 1 > kMostMergeColumns) {
+        area.col2 = area.col1 + kMostMergeColumns - 1;
+        if (truncated) *truncated = true;
+    }
     const jp::SystemLocale person = jp::systemLocale();
     const jp::calc::NumberSymbols symbols = jp::calc::NumberSymbols::of(person.decimalPoint, person.groupSeparator);
     QHash<quint32, jp::calc::NumberFormat> formats;
     // Only the cells the sheet holds are walked (a sheet with one cell far away has one), by rows; a row with no cell is not a row of the list.
     QMap<quint32, QMap<quint32, QString>> held;
     qint64 cells = 0;
-    src.visit(0, 0, 0, nrows - 1, ncols - 1, [&](quint32 r, quint32 c, const jp::calc::Value &v) {
+    src.visit(sheet, area.row1, area.col1, area.row2, area.col2, [&](quint32 r, quint32 c, const jp::calc::Value &v) {
         if (++cells > kMostMergeCells) {
             if (truncated) *truncated = true;
             return false;
@@ -169,7 +366,7 @@ bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QStrin
         case jp::calc::Value::Kind::Bool: text = v.boolean() ? QStringLiteral("TRUE") : QStringLiteral("FALSE"); break;
         case jp::calc::Value::Kind::Error: text = jp::calc::errorKindText(v.errorKind()); break;
         case jp::calc::Value::Kind::Number: {
-            const std::optional<sh::Cell> cell = src.sheet(0).cells.find(r, c);
+            const std::optional<sh::Cell> cell = src.sheet(sheet).cells.find(r, c);
             const quint32 style = cell ? cell->style : 0;
             auto it = formats.find(style);
             if (it == formats.end()) it = formats.insert(style, jp::calc::NumberFormat(book.styles().formatCode(style)));
@@ -182,15 +379,25 @@ bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QStrin
         held[r].insert(c, text);
         return true;
     });
+    // A merged block gives its value to its first cell only (the others are left empty, whatever the file keeps in them).
+    for (const sh::CellRange &m : src.sheet(sheet).merges) {
+        if (!m.valid || m.row2 < area.row1 || m.row1 > area.row2) continue;
+        for (auto row = held.lowerBound(m.row1); row != held.end() && row.key() <= m.row2; ++row) {
+            for (auto cell = row.value().lowerBound(m.col1); cell != row.value().end() && cell.key() <= m.col2; ++cell)
+                if (row.key() != m.row1 || cell.key() != m.col1) cell.value().clear();
+        }
+    }
     for (auto row = held.constBegin(); row != held.constEnd(); ++row) {
         QStringList out;
         for (auto cell = row.value().constBegin(); cell != row.value().constEnd(); ++cell) {
-            while (quint32(out.size()) < cell.key()) out << QString();
+            while (quint32(out.size()) < cell.key() - area.col1) out << QString();
             out << cell.value();
         }
         while (!out.isEmpty() && out.last().isEmpty()) out.removeLast();
         rows->push_back(out);
     }
+    // (rows with nothing in them at the end are not rows of the list)
+    while (!rows->isEmpty() && rows->last().isEmpty()) rows->removeLast();
     return true;
 }
 
@@ -217,7 +424,7 @@ static QVector<QStringList> readVcf(const QString &text, QStringList *fields)
     return rows;
 }
 
-bool loadMergeSource(const QString &path, MergeSource *out, QString *error, qint64 most)
+bool loadMergeSource(const QString &path, MergeSource *out, QString *error, qint64 most, const SheetPick *pick)
 {
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) {
@@ -235,7 +442,22 @@ bool loadMergeSource(const QString &path, MergeSource *out, QString *error, qint
     MergeSource m;
     m.path = path;
     if (suffix == "xlsx" || suffix == "xlsm" || suffix == "xls" || suffix == "ods" || suffix == "fods") {
-        if (!readSpreadsheetRows(path, &rows, error, &m.truncated)) return false;
+        if (!readSpreadsheetRows(path, &rows, error, &m.truncated, pick)) return false;
+        if (pick) {
+            m.pick = *pick;
+            if (!m.pick.range.isEmpty()) m.pick.range = normalizedRangeText(m.pick.range);
+        }
+        if (!m.pick.firstRowHeaders) {
+            // (no names in the file: the columns are called by their place)
+            int width = 0;
+            for (const QStringList &r : std::as_const(rows)) width = std::max(width, int(r.size()));
+            width = std::min(width, kMostMergeColumns);
+            for (int i = 1; i <= width; ++i) m.fields << QCoreApplication::translate("Import", "Column %1").arg(i);
+            if (width == 0) {
+                if (error) *error = QCoreApplication::translate("Import", "The file has no rows.");
+                return false;
+            }
+        }
     }
     else if (suffix == "vcf" || suffix == "vcard") rows = readVcf(QString::fromUtf8(data), &m.fields);
     else {

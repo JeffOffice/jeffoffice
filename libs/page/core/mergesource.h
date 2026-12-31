@@ -19,11 +19,23 @@ inline qint64 mostMergeCells() { return kMostMergeCells; }
 
 // The rows of text of a file of delimited values, with quotes as CSV has them. A row keeps its first kMostMergeColumns cells, and the rows stop where the cells come to kMostMergeCells (`truncated` says so).
 QVector<QStringList> parseDelimited(const QString &text, QChar sep, bool *truncated = nullptr);
-// The first sheet of a spreadsheet file as rows of text, the cells as they show (a number in its format). False, with the reason, where the file can't be read.
-bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QString *error, bool *truncated = nullptr);
+// A spreadsheet file as rows of text, the cells as they show (a number in its format): the first sheet whole, or what `pick` says (a sheet, a block of cells, a named range, or a table); the
+// cells hold the values the file stores (a formula is not worked out again). Rows with no cell in them are not rows, and empty rows and columns at the end of what is read are left off. A block past
+// kMostMergeColumns columns or kMostMergeCells cells is cut there (`truncated`). False, with the reason, where the file can't be read or what `pick` names is not in it.
+bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QString *error, bool *truncated = nullptr, const SheetPick *pick = nullptr);
+// Whether the file is a workbook (.xlsx, .xlsm, .xls, .ods, .fods), by its name.
+bool isWorkbookFile(const QString &path);
+// What a person may pick in a workbook: the names of its sheets (in the order of the tabs), of its named ranges, and of its tables. False, with the reason, where the file can't be read.
+struct WorkbookParts {
+    QStringList sheets, names, tables;
+};
+bool listWorkbookParts(const QString &path, WorkbookParts *out, QString *error);
+// The block of cells a typed range names, "A1:F200" (with or without $, in either order of corners), as the text it is kept as; empty where the text is not one.
+QString normalizedRangeText(const QString &typed);
 // The most a file of recipients may be; a larger one is refused before it is read (`most` is for tests).
 constexpr qint64 kMostMergeFileBytes = qint64(64) << 20;
-bool loadMergeSource(const QString &path, MergeSource *out, QString *error, qint64 most = kMostMergeFileBytes);
+// `pick` is what of a workbook is read (ignored for other files); `out->pick` is what was read.
+bool loadMergeSource(const QString &path, MergeSource *out, QString *error, qint64 most = kMostMergeFileBytes, const SheetPick *pick = nullptr);
 bool saveMergeCsv(const MergeSource &m, const QString &path);
 
 } // namespace jp

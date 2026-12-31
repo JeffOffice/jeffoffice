@@ -772,10 +772,17 @@ void MainWindow::createActions()
         if (p.isEmpty()) return;
         MergeSource src;
         QString err;
-        if (!loadMergeSource(p, &src, &err)) { jp::plainWarning(this, title, err); return; }
+        // A workbook: what of it is read (the same step in JeffWrite). The same workbook again starts with what was chosen before.
+        SheetPick pick;
+        if (isWorkbookFile(p)) {
+            const MergeSource &was = m_ed->doc()->merge;
+            if (!was.path.isEmpty() && QFileInfo(was.path).absoluteFilePath() == QFileInfo(p).absoluteFilePath()) pick = was.pick;
+            if (!chooseWorkbookSource(this, p, &pick)) return;
+        }
+        if (!loadMergeSource(p, &src, &err, kMostMergeFileBytes, &pick)) { jp::plainWarning(this, title, err); return; }
         // (the same list again: the recipients left out before are left out again, and what no longer fits is said)
         const MergeSource &before = m_ed->doc()->merge;
-        if (!before.isEmpty() && !before.path.isEmpty() && QFileInfo(before.path).absoluteFilePath() == QFileInfo(src.path.isEmpty() ? p : src.path).absoluteFilePath()) {
+        if (!before.isEmpty() && !before.path.isEmpty() && before.pick == src.pick && QFileInfo(before.path).absoluteFilePath() == QFileInfo(src.path.isEmpty() ? p : src.path).absoluteFilePath()) {
             const ExclusionResult kept = applyExclusions(src, exclusionsOf(before));
             if (!kept.problem.isEmpty()) jp::plainInformation(this, title, kept.problem);
         }
