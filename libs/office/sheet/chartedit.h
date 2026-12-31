@@ -91,6 +91,9 @@ void setDataLabelsFromCells(Chart *chart, const QString &ref);
 // The cells the first series' labels read the words of; empty for none.
 QString dataLabelsCellsRef(const Chart &chart);
 void setDataLabelParts(Chart *chart, const ChartLabelParts &parts);
+// Leader lines: the thin lines from a label moved away from its point back to the point. On for a series that says so, and, when the file says nothing, for a pie or doughnut.
+bool dataLabelLeaderLines(const Chart &chart);
+void setDataLabelLeaderLines(Chart *chart, bool on);   // every series that has labels
 
 // Whether any plot of the chart takes error bars (bars, lines, scatter, and areas, but not a percent-stacked area).
 bool errorBarsApply(const Chart &chart);

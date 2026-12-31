@@ -418,6 +418,25 @@ private:
         w.writeEndElement();
     }
 
+    // The properties of a leader line, as markup for raw(): a line of its own, with the fill of none left out.
+    static QByteArray leaderProps(const ChartLine &l)
+    {
+        QByteArray x = "<c:spPr><a:ln";
+        if (l.width > 0) x += " w=\"" + QByteArray::number(qint64(std::llround(std::min(l.width, 100.0) * 12700))) + "\"";
+        x += ">";
+        if (l.none) x += "<a:noFill/>";
+        else {
+            if (l.color.isValid()) x += "<a:solidFill><a:srgbClr val=\"" + l.color.name().mid(1).toUpper().toLatin1() + "\"/></a:solidFill>";
+            if (!l.dash.isEmpty()) {
+                QByteArray dash;
+                for (const QChar c : l.dash)
+                    if (c.isLetterOrNumber() && c.unicode() < 128 && dash.size() < 20) dash += char(c.unicode());
+                if (!dash.isEmpty()) x += "<a:prstDash val=\"" + dash + "\"/>";
+            }
+        }
+        return x + "</a:ln></c:spPr>";
+    }
+
     void labels(const ChartDataLabels &l, bool pie)
     {
         if (!l.shown() && l.kept.isEmpty()) return;
@@ -437,10 +456,19 @@ private:
         flag("c:showPercent", l.percent);
         flag("c:showBubbleSize", l.bubbleSize);
         if (!l.separator.isEmpty()) text("c:separator", l.separator);
-        if (pie) flag("c:showLeaderLines", true);
-        if (l.cells) {
-            // "value from cells" goes first in the extensions the labels have
-            static const QByteArray flagExt = QByteArray("<c:ext xmlns:c=\"") + kCNs + "\" uri=\"{CE6537A1-D6FC-4f65-9D91-7224C49458BB}\" xmlns:c15=\"" + kC15Ns + "\"><c15:showDataLabelsRange val=\"1\"/></c:ext>";
+        if (pie) {
+            flag("c:showLeaderLines", l.leaderLines != 0);
+            if (l.leaderLine.set) raw(QByteArray("<c:leaderLines xmlns:c=\"") + kCNs + "\" xmlns:a=\"" + kANs + "\">" + leaderProps(l.leaderLine) + "</c:leaderLines>");
+        }
+        // (a plot that is not a pie has the leader lines in the extension, after "value from cells")
+        const bool leaders = !pie && (l.leaderLines >= 0 || l.leaderLine.set);
+        if (l.cells || leaders) {
+            // "value from cells" and the leader lines go first in the extensions the labels have
+            QByteArray inner;
+            if (l.cells) inner += "<c15:showDataLabelsRange val=\"1\"/>";
+            if (leaders && l.leaderLines >= 0) inner += QByteArray("<c15:showLeaderLines val=\"") + (l.leaderLines ? "1" : "0") + "\"/>";
+            if (leaders && l.leaderLine.set) inner += "<c15:leaderLines xmlns:a=\"" + QByteArray(kANs) + "\">" + leaderProps(l.leaderLine) + "</c15:leaderLines>";
+            const QByteArray flagExt = QByteArray("<c:ext xmlns:c=\"") + kCNs + "\" uri=\"{CE6537A1-D6FC-4f65-9D91-7224C49458BB}\" xmlns:c15=\"" + kC15Ns + "\">" + inner + "</c:ext>";
             const int open = int(l.ext.indexOf('>'));
             if (l.ext.isEmpty() || open < 0) raw(QByteArray("<c:extLst xmlns:c=\"") + kCNs + "\">" + flagExt + "</c:extLst>");
             else raw(l.ext.left(open + 1) + flagExt + l.ext.mid(open + 1));

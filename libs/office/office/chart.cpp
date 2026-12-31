@@ -454,6 +454,8 @@ ChartDataLabels Reader::readLabels(const QDomElement &e) const
     l.percent = flagOf(cChild(e, "showPercent"), false);
     l.bubbleSize = flagOf(cChild(e, "showBubbleSize"), false);
     l.position = valOf(cChild(e, "dLblPos"));
+    if (const QDomElement lead = cChild(e, "showLeaderLines"); !lead.isNull()) l.leaderLines = flagOf(lead, true) ? 1 : 0;
+    if (const QDomElement look = cChild(e, "leaderLines"); !look.isNull()) l.leaderLine = readLine(cChild(look, "spPr"));
     // "Value from cells" is the extension's flag: taken out of the extension kept, which the writer puts it in again
     if (QDomElement list = cChild(e, "extLst"); !list.isNull()) {
         for (QDomElement x = list.firstChildElement(); !x.isNull();) {
@@ -462,6 +464,12 @@ ChartDataLabels Reader::readLabels(const QDomElement &e) const
                 const QDomElement nextChild = c.nextSiblingElement();
                 if (c.localName() == QLatin1String("showDataLabelsRange") && c.namespaceURI() == QLatin1String(kC15Ns)) {
                     l.cells = flagOf(c, false);
+                    x.removeChild(c);
+                } else if (c.localName() == QLatin1String("showLeaderLines") && c.namespaceURI() == QLatin1String(kC15Ns)) {
+                    l.leaderLines = flagOf(c, true) ? 1 : 0;
+                    x.removeChild(c);
+                } else if (c.localName() == QLatin1String("leaderLines") && c.namespaceURI() == QLatin1String(kC15Ns)) {
+                    l.leaderLine = readLine(cChild(c, "spPr"));
                     x.removeChild(c);
                 }
                 c = nextChild;
@@ -475,6 +483,12 @@ ChartDataLabels Reader::readLabels(const QDomElement &e) const
     for (const QDomElement &d : cChildren(e, "dLbl")) {
         const int at = int(parseInt(valOf(cChild(d, "idx")), -1));
         if (at >= 0 && at <= kMaxPoints && l.kept.size() < kMaxPoints) l.kept.insert(at, fragment(d));
+        // where the label was moved to: how far from its usual place, as fractions of the chart (a corner, in "edge" mode, is not an offset)
+        if (const QDomElement manual = cChild(cChild(d, "layout"), "manualLayout"); at >= 0 && at <= kMaxPoints && !manual.isNull()
+            && valOf(cChild(manual, "xMode"), QStringLiteral("factor")) != QLatin1String("edge") && valOf(cChild(manual, "yMode"), QStringLiteral("factor")) != QLatin1String("edge")) {
+            const double x = std::clamp(numberOf(cChild(manual, "x"), 0), -1.0, 1.0), y = std::clamp(numberOf(cChild(manual, "y"), 0), -1.0, 1.0);
+            if (x != 0 || y != 0) l.moved.insert(at, QPointF(x, y));
+        }
     }
     if (const QDomElement fmt = cChild(e, "numFmt"); !fmt.isNull() && !parseBool(attr(fmt, QStringLiteral("sourceLinked")), false)) l.format = attr(fmt, QStringLiteral("formatCode"));
     l.font = readTxPr(cChild(e, "txPr"));

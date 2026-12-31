@@ -4,6 +4,7 @@
 #include "office/chart_write.h"
 
 #include <QDomDocument>
+#include <QRegularExpression>
 #include <QXmlStreamReader>
 
 using namespace jp::office;
@@ -239,6 +240,163 @@ private Q_SLOTS:
         QVERIFY(svg.contains("alpha") && svg.contains("gamma &amp; co"));
         // the same chart without it draws neither
         QVERIFY(!chartSvg(comboChart(), QSizeF(480, 288)).contains("alpha"));
+    }
+
+    // The markup of a label moved from its place (c:dLbl with a c:layout of fractions of the chart), as the file writes it.
+    static QByteArray movedLabel(int at, const QByteArray &x, const QByteArray &y)
+    {
+        return "<c:dLbl xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\"><c:idx val=\"" + QByteArray::number(at) + "\"/><c:layout><c:manualLayout><c:x val=\"" + x + "\"/><c:y val=\"" + y
+               + "\"/></c:manualLayout></c:layout><c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/></c:dLbl>";
+    }
+
+    // The leader lines drawn in a picture: a group drawn in the color the test gives them holds each as a polyline; the box of its two ends.
+    static QVector<QRectF> leaderStrokes(const QByteArray &svg)
+    {
+        QVector<QRectF> out;
+        const QString text = QString::fromUtf8(svg);
+        const QRegularExpression group(QStringLiteral("<g [^>]*stroke=\"#123456\"[^>]*>(.*?)(?=<g |</g>|$)"), QRegularExpression::DotMatchesEverythingOption);
+        const QRegularExpression poly(QStringLiteral("<polyline[^>]*points=\"([^\"]*)\""));
+        for (auto g = group.globalMatch(text); g.hasNext();) {
+            const QString body = g.next().captured(1);
+            for (auto it = poly.globalMatch(body); it.hasNext();) {
+                const QStringList pairs = it.next().captured(1).split(QLatin1Char(' '), Qt::SkipEmptyParts);
+                if (pairs.size() != 2) {
+                    out << QRectF(-1e9, -1e9, 0, 0);   // (a line the test cannot read the ends of: it still counts, and fails the bounds)
+                    continue;
+                }
+                const QStringList a = pairs[0].split(QLatin1Char(',')), b = pairs[1].split(QLatin1Char(','));
+                if (a.size() != 2 || b.size() != 2) continue;
+                out << QRectF(QPointF(a[0].toDouble(), a[1].toDouble()), QPointF(b[0].toDouble(), b[1].toDouble())).normalized();
+            }
+        }
+        return out;
+    }
+
+    static Chart linesWithAMovedLabel(int leaders)
+    {
+        Chart c = comboChart();
+        ChartSeries &s = c.plots[1].series[0];
+        s.labels.kept.insert(1, movedLabel(1, "0.15", "-0.2"));
+        s.labels.moved.insert(1, QPointF(0.15, -0.2));
+        s.labels.leaderLines = leaders;
+        s.labels.leaderLine.set = true;
+        s.labels.leaderLine.color = QColor("#123456");
+        s.labels.leaderLine.width = 1;
+        return c;
+    }
+
+    // A label moved away from its point is joined to it by a line: one line for the one label moved, none when leader lines are off, none for a label at its usual place, and a pie's outside labels too.
+    void aMovedLabelHasALeaderLine()
+    {
+        const QSizeF size(480, 288);
+        const QVector<QRectF> on = leaderStrokes(chartSvg(linesWithAMovedLabel(1), size));
+        QCOMPARE(on.size(), 1);
+        QVERIFY(on[0].width() > 1 || on[0].height() > 1);   // (it has a length)
+        QVERIFY(on[0].left() >= 0 && on[0].top() >= 0 && on[0].right() <= size.width() && on[0].bottom() <= size.height());
+        QVERIFY(leaderStrokes(chartSvg(linesWithAMovedLabel(0), size)).isEmpty());
+        // at its usual place (the label of the series is not moved) there is none
+        Chart usual = linesWithAMovedLabel(1);
+        usual.plots[1].series[0].labels.moved.clear();
+        QVERIFY(leaderStrokes(chartSvg(usual, size)).isEmpty());
+        // a pie's labels outside the slices: only the moved one has a line, and a pie's are on when the file says nothing
+        Chart pie = blankChart(defaultTheme());
+        ChartPlot plot;
+        plot.type = ChartType::Pie;
+        plot.series << seriesOf(QStringLiteral("Share"), QString(), QStringLiteral("Sheet1!$A$2:$A$4"), QStringLiteral("Sheet1!$B$2:$B$4"), {"A", "B", "C"}, {50, 30, 20}, QColor("#4472C4"));
+        ChartDataLabels &l = plot.series[0].labels;
+        l.value = true;
+        l.position = QStringLiteral("outEnd");
+        l.leaderLine.set = true;
+        l.leaderLine.color = QColor("#123456");
+        pie.plots << plot;
+        QVERIFY(leaderStrokes(chartSvg(pie, size)).isEmpty());
+        pie.plots[0].series[0].labels.moved.insert(1, QPointF(0.12, 0.15));
+        QCOMPARE(leaderStrokes(chartSvg(pie, size)).size(), 1);
+        pie.plots[0].series[0].labels.leaderLines = 0;
+        QVERIFY(leaderStrokes(chartSvg(pie, size)).isEmpty());
+    }
+
+    // The setting, the look, and the moved label are kept by the part: written, read back, written again the same, and a chart with none of them writes what it wrote before.
+    void leaderLinesAreKeptInThePart()
+    {
+        const Chart c = linesWithAMovedLabel(1);
+        const QByteArray xml = writeChartPart(c);
+        QVERIFY(xml.contains("showLeaderLines val=\"1\"") && xml.contains("c15:leaderLines") && xml.contains("123456"));
+        Chart r;
+        QString err;
+        QVERIFY2(readChart(xml, defaultTheme(), ColorMap(), &r, &err), qPrintable(err));
+        const ChartDataLabels &back = r.plots[1].series[0].labels;
+        QCOMPARE(back.leaderLines, 1);
+        QVERIFY(back.leaderLine.set);
+        QCOMPARE(back.leaderLine.color.name(), QStringLiteral("#123456"));
+        QCOMPARE(back.leaderLine.width, 1.0);
+        QCOMPARE(back.moved.value(1), QPointF(0.15, -0.2));
+        QCOMPARE(writeChartPart(r), xml);
+        QVERIFY(chartIsFullyModeled(xml, nullptr));
+        // off is kept as off; nothing said is not written
+        QCOMPARE(roundTripLabels(linesWithAMovedLabel(0)).leaderLines, 0);
+        const QByteArray plain = writeChartPart(comboChart());
+        QVERIFY(!plain.contains("eaderLines"));
+        // a pie says its lines are on, as it always did, with no look unless it has one
+        Chart pie = blankChart(defaultTheme());
+        ChartPlot plot;
+        plot.type = ChartType::Pie;
+        plot.series << seriesOf(QStringLiteral("Share"), QString(), QStringLiteral("Sheet1!$A$2:$A$4"), QStringLiteral("Sheet1!$B$2:$B$4"), {"A", "B", "C"}, {50, 30, 20}, QColor("#4472C4"));
+        plot.series[0].labels.value = true;
+        pie.plots << plot;
+        QByteArray pieXml = writeChartPart(pie);
+        QVERIFY(pieXml.contains("<c:showLeaderLines val=\"1\"/>") && !pieXml.contains("<c:leaderLines"));
+        pie.plots[0].series[0].labels.leaderLines = 0;
+        pie.plots[0].series[0].labels.leaderLine.set = true;
+        pie.plots[0].series[0].labels.leaderLine.color = QColor("#123456");
+        pieXml = writeChartPart(pie);
+        QVERIFY(pieXml.contains("<c:showLeaderLines val=\"0\"/>") && pieXml.contains("<c:leaderLines"));
+        Chart pieBack;
+        QVERIFY2(readChart(pieXml, defaultTheme(), ColorMap(), &pieBack, &err), qPrintable(err));
+        QCOMPARE(pieBack.plots[0].series[0].labels.leaderLines, 0);
+        QCOMPARE(pieBack.plots[0].series[0].labels.leaderLine.color.name(), QStringLiteral("#123456"));
+    }
+
+    static ChartDataLabels roundTripLabels(const Chart &c)
+    {
+        Chart r;
+        QString err;
+        if (!readChart(writeChartPart(c), defaultTheme(), ColorMap(), &r, &err)) qFatal("%s", qPrintable(err));
+        return r.plots[1].series[0].labels;
+    }
+
+    // A file with junk label positions (huge, infinite, not a number, far past the chart) draws no runaway line: the labels stay on the chart.
+    void hostileLabelPositionsDrawNoRunawayLine()
+    {
+        const QSizeF size(480, 288);
+        const QByteArray xml = writeChartPart(linesWithAMovedLabel(1));
+        const QByteArray good = movedLabel(1, "0.15", "-0.2");
+        // the writer wrote the label as the model kept it
+        QVERIFY2(xml.contains("<c:x val=\"0.15\"/>"), "the label is where the test looks for it");
+        for (const QByteArray &junk : {QByteArray("1e308"), QByteArray("NaN"), QByteArray("inf"), QByteArray("-9999999"), QByteArray("1e999"), QByteArray("abc")}) {
+            QByteArray bad = xml;
+            bad.replace("<c:x val=\"0.15\"/>", "<c:x val=\"" + junk + "\"/>");
+            bad.replace("<c:y val=\"-0.2\"/>", "<c:y val=\"" + junk + "\"/>");
+            Chart r;
+            QString err;
+            QVERIFY2(readChart(bad, defaultTheme(), ColorMap(), &r, &err), qPrintable(err));
+            const QByteArray svg = chartSvg(r, size);
+            QVERIFY2(!svg.toLower().contains("nan") && !svg.toLower().contains("inf"), junk.constData());
+            for (const QRectF &line : leaderStrokes(svg)) {
+                QVERIFY2(line.left() >= 0 && line.top() >= 0 && line.right() <= size.width() && line.bottom() <= size.height(), junk.constData());
+            }
+        }
+        // many labels moved: still at most one line for each label drawn, and the picture is made in bounded work
+        Chart many = linesWithAMovedLabel(1);
+        ChartSeries &s = many.plots[1].series[0];
+        s.values.clear();
+        s.categories.clear();
+        for (int i = 0; i < 3000; ++i) {
+            s.values << i % 50;
+            s.categories << QString::number(i);
+            s.labels.moved.insert(i, QPointF(0.1, 0.1));
+        }
+        QVERIFY(leaderStrokes(chartSvg(many, size)).size() <= 500);
     }
 
     // What another program writes that says nothing is no loss (Dec 5, a document saved by another program: an empty effect list in the shape properties of the data labels made Edit Data fall back to the

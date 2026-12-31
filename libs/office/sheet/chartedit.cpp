@@ -473,6 +473,21 @@ void setDataLabelParts(Chart *chart, const ChartLabelParts &parts)
         }
 }
 
+bool dataLabelLeaderLines(const Chart &chart)
+{
+    for (const ChartPlot &p : chart.plots)
+        for (const ChartSeries &s : p.series)
+            if (s.labels.shown()) return s.labels.leaderLines == 1 || (s.labels.leaderLines < 0 && (p.type == ChartType::Pie || p.type == ChartType::Doughnut));
+    return false;
+}
+
+void setDataLabelLeaderLines(Chart *chart, bool on)
+{
+    for (ChartPlot &p : chart->plots)
+        for (ChartSeries &s : p.series)
+            if (s.labels.shown()) s.labels.leaderLines = on ? 1 : 0;
+}
+
 void setDataLabelsFromCells(Chart *chart, const QString &ref)
 {
     for (ChartPlot &p : chart->plots)

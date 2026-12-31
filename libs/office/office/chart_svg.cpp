@@ -342,7 +342,7 @@ private:
     void paintPie(const QRectF &area);
     void paintRadar(const QRectF &area);
     void paintAxes(const QRectF &area);
-    void drawLabels(const ChartPlot &plot, const ChartSeries &s, int index, QPointF at, double total, double ha, double va, bool inside, const QColor &under);
+    void drawLabels(const ChartPlot &plot, const ChartSeries &s, int index, QPointF at, double total, double ha, double va, bool inside, const QColor &under, QPointF mark = QPointF(std::numeric_limits<double>::quiet_NaN(), 0));
     QString labelText(const ChartPlot &plot, const ChartSeries &s, int i, double total, const ChartDataLabels &l) const;
     double bubbleLabelOverflow(const ChartPlot &plot, double right, double baseHeight) const;
     QColor pointColor(const ChartPlot &plot, const ChartSeries &s, int i) const;
@@ -859,7 +859,7 @@ double ChartPainter::bubbleLabelOverflow(const ChartPlot &plot, double right, do
 }
 
 // Writes the label of one point, near `at`: `ha` and `va` say where the label sits against it.
-void ChartPainter::drawLabels(const ChartPlot &plot, const ChartSeries &s, int index, QPointF at, double total, double ha, double va, bool inside, const QColor &under)
+void ChartPainter::drawLabels(const ChartPlot &plot, const ChartSeries &s, int index, QPointF at, double total, double ha, double va, bool inside, const QColor &under, QPointF mark)
 {
     // Labels on points that crowd one another past reading are not drawn, nor are those past the chart's budget of them.
     if (m_labelsLeft <= 0) {
@@ -873,6 +873,28 @@ void ChartPainter::drawLabels(const ChartPlot &plot, const ChartSeries &s, int i
     QColor color = colorOf(s.labels.font);
     // Text on a dark fill is light, as long as the file didn't choose its color.
     if (inside && under.isValid() && !s.labels.font.color.isValid() && under.lightnessF() < 0.45) color = Qt::white;
+    // A label the file moved stands that far (of the chart's size) from its usual place, kept on the chart; a line leads from it back to its point.
+    const QPointF point = std::isnan(mark.x()) ? at : mark;
+    if (const auto moved = s.labels.moved.constFind(index); moved != s.labels.moved.constEnd() && std::isfinite(moved->x()) && std::isfinite(moved->y()) && m_size.width() > 0 && m_size.height() > 0) {
+        const QPointF to = at + QPointF(std::clamp(moved->x(), -1.0, 1.0) * m_size.width(), std::clamp(moved->y(), -1.0, 1.0) * m_size.height());
+        at = QPointF(std::clamp(to.x(), 0.0, m_size.width()), std::clamp(to.y(), 0.0, m_size.height()));
+    }
+    if (s.labels.leaderLines != 0 && (s.labels.leaderLines == 1 || plot.type == ChartType::Pie || plot.type == ChartType::Doughnut) && std::isfinite(point.x()) && std::isfinite(point.y())) {
+        // (as wide and tall as the words and the key, standing where `at` and the alignment put it)
+        const double keyW = s.labels.legendKey ? 9 : 0;
+        const int lines = int(text.count(QLatin1Char('\n'))) + 1;
+        const double w = (text.isEmpty() ? 0 : widthOf(font, text)) + keyW, h = heightOf(font, lines);
+        const QRectF box(at.x() - ha * w, at.y() - va * h, w, h);
+        // no line while the point is at the label or within a few points of it (the label's usual place is)
+        constexpr double kLeaderReach = 6;
+        if (!box.adjusted(-kLeaderReach, -kLeaderReach, kLeaderReach, kLeaderReach).contains(point)) {
+            const QPointF from(std::clamp(point.x(), box.left(), box.right()), std::clamp(point.y(), box.top(), box.bottom()));
+            m_p->save();
+            m_p->setPen(penFor(s.labels.leaderLine, s.labels.font.color.isValid() ? s.labels.font.color : color, 0.75));
+            m_p->drawLine(from, point);
+            m_p->restore();
+        }
+    }
     if (!s.labels.legendKey) {
         drawText(text, font, color, at, ha, va);
         return;
@@ -943,7 +965,7 @@ void ChartPainter::paintPie(const QRectF &area)
                 const double reach = out ? outer + 3 : pos == QLatin1String("inEnd") ? outer * 0.82 : pos == QLatin1String("inBase") ? inner + (outer - inner) * 0.2
                                      : ring || pos == QLatin1String("ctr") ? (inner + outer) / 2 * (ring ? 1 : 0.9) : outer * 0.7;
                 // Outside, the label stands away from the pie on the side it is on; inside, it is centered on its place.
-                drawLabels(plot, s, i, c + dir * reach, total, out ? std::clamp(0.5 - 1.7 * dir.x(), 0.0, 1.0) : 0.5, out ? std::clamp(0.5 - 1.7 * dir.y(), 0.0, 1.0) : 0.5, !out, fill);
+                drawLabels(plot, s, i, c + dir * reach, total, out ? std::clamp(0.5 - 1.7 * dir.x(), 0.0, 1.0) : 0.5, out ? std::clamp(0.5 - 1.7 * dir.y(), 0.0, 1.0) : 0.5, !out, fill, out ? c + dir * outer : QPointF(std::numeric_limits<double>::quiet_NaN(), 0));
             }
             angle += sweep;
         }

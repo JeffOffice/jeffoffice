@@ -224,6 +224,8 @@ QMenu *ChartDesign::elementsMenu(QWidget *owner)
                     });
                 });
             }
+            // Leader Lines: the thin line from a label moved away from its point back to the point.
+            check(labels, tr("Leader Lines"), dataLabelLeaderLines(chart), [on = !dataLabelLeaderLines(chart)](Chart *c) { setDataLabelLeaderLines(c, on); }, tr("Data Labels"))->setObjectName(QStringLiteral("labelLeaderLinesAction"));
             QAction *format = labels->addAction(tr("Number Format…"));
             connect(format, &QAction::triggered, this, [this, parts] {
                 QString code = parts.format;

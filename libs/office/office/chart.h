@@ -104,6 +104,9 @@ struct ChartDataLabels {
     QString separator;              // empty: ", "
     bool cells = false;             // "value from cells": each label holds the text of a cell of the series' labelCellsRef (the extension's c15:showDataLabelsRange)
     bool bubbleSize = false;        // a bubble's size (c:showBubbleSize)
+    int leaderLines = -1;           // the thin line from a label moved away from its point back to the point: 1 on, 0 off, -1 the file says nothing (a pie's are on)
+    ChartLine leaderLine;           // how those lines look, when the file says
+    QMap<int, QPointF> moved;       // by the point's place: how far its label is moved from its usual place, as fractions of the chart's width and height (c:dLbl's c:layout; the label itself is in `kept`)
     bool shown() const { return value || category || series || percent || legendKey || cells || bubbleSize; }
 };
 
