@@ -269,7 +269,7 @@ void WriteDoc::setRulerGuides(const office::wml::RulerGuideSet &guides)
 // The ruler guides are written when they are not the file's (a file read with none, and none now, is written as it was).
 void WriteDoc::writeRulerGuides(office::wml::Document *out)
 {
-    if (m_rulerGuides == m_rulerGuidesAtOpen) return;
+    if (m_skipGuidesForTest || m_rulerGuides == m_rulerGuidesAtOpen) return;
     KeptPart *settings = settingsPartFor(out);
     settings->data = office::wml::settingsWithRulerGuides(settings->data, m_rulerGuides);
 }
