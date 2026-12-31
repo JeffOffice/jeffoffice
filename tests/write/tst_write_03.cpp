@@ -2411,8 +2411,17 @@ void WriteTests::everyTableCommandOfTheTabsIsOffOrChangesOnlyTheHeadersTable()
 // With Track Changes on, a command of the table tabs does to a table of a header what it does to the table in the text: the same marks of a change, and the same word about what it did not record.
 void WriteTests::tableCommandsOfAHeaderTableTrackAsTheyDoInTheBody()
 {
-    const QStringList ids = {"table.border.all", "table.border.none", "table.border.outside", "table.align.mc", "table.look.total", "table.look.bandedRows", "table.autofitContents", "table.autofitWindow",
-                             "table.distributeColumns", "table.style.clear"};
+    // (every command of the registry that is on for a table of a header, except the two that ask in a dialog)
+    QStringList ids;
+    {
+        HeaderTableWindow h(kHfKinds[2]);
+        QVERIFY(h.story);
+        h.caretIn(true);
+        QTRY_VERIFY(h.w.act("table.border.all")->isEnabled());
+        for (const QString &id : h.w.actionIds())
+            if (id.startsWith(QLatin1String("table.")) && h.w.act(id)->isEnabled() && id != QLatin1String("table.bordersShading") && id != QLatin1String("table.style.new")) ids << id;
+    }
+    QVERIFY2(ids.size() > 30, qPrintable(QString::number(ids.size())));
     auto marks = [](const QByteArray &x) { return x.count("PrChange") + x.count("<w:ins ") + x.count("<w:del "); };
     for (const QString &id : ids) {
         int inBody = -1, inHeader = -1;
