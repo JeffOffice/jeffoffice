@@ -38,6 +38,8 @@ struct WorkbookParts {
 bool listWorkbookParts(const QString &path, WorkbookParts *out, QString *error);
 // The block of cells a typed range names, "A1:F200" (with or without $, in either order of corners), as the text it is kept as; empty where the text is not one.
 QString normalizedRangeText(const QString &typed);
+// What to tell a person whose typed range is not a block of cells: that a whole column or a whole row can't be used, or what to type.
+QString rangeProblem(const QString &typed);
 // The most a file of recipients may be; a larger one is refused before it is read (`most` is for tests).
 constexpr qint64 kMostMergeFileBytes = qint64(64) << 20;
 // `pick` is what of a workbook is read (ignored for other files); `out->pick` is what was read.

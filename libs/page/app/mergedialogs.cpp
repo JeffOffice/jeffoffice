@@ -432,7 +432,7 @@ bool chooseWorkbookSource(QWidget *p, const QString &path, SheetPick *pick)
     QObject::connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
     QObject::connect(bb, &QDialogButtonBox::accepted, &d, [&] {
         if (cells->isChecked() && normalizedRangeText(range->text()).isEmpty()) {
-            jp::plainWarning(&d, d.windowTitle(), QCoreApplication::translate("MergeDialogs", "Type a range like A1:F200."));
+            jp::plainWarning(&d, d.windowTitle(), rangeProblem(range->text()));
             range->setFocus();
             return;
         }
