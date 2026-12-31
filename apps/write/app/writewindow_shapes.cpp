@@ -1464,7 +1464,7 @@ void WriteWindow::refreshShapeUi()
         if (name.startsWith(QLatin1String("shape."))) a->setEnabled(editable);
         // (A picture takes a border: the line commands are for it too.)
         if (name.startsWith(QLatin1String("shape.weight.")) || name.startsWith(QLatin1String("shape.dash."))) a->setEnabled(drawn && info.kind != write::DrawnKind::Chart);
-        if (name.startsWith(QLatin1String("shape.rotate."))) a->setEnabled(drawn && bodyAt >= 0 && info.kind != write::DrawnKind::Chart && !isReadOnly());
+        if (name.startsWith(QLatin1String("shape.rotate."))) a->setEnabled(drawn && at >= 0 && info.kind != write::DrawnKind::Chart && !isReadOnly());
         if (name.startsWith(QLatin1String("arrange."))) a->setEnabled(drawn && bodyAt >= 0);   // (a shape in a header has no place on the page to be arranged at)
         if (name == QLatin1String("picture.crop") || name == QLatin1String("picture.cropHandles") || name == QLatin1String("picture.reset") || name == QLatin1String("picture.change") || name == QLatin1String("picture.compress") || name.startsWith(QLatin1String("picture.correct.")) ||
             name.startsWith(QLatin1String("picture.recolor.")) || name.startsWith(QLatin1String("picture.aspect.")) || name == QLatin1String("picture.fill") || name == QLatin1String("picture.fit"))
@@ -1617,9 +1617,9 @@ void WriteWindow::gradientSelectedShape(double angle, bool twoColors)
 
 void WriteWindow::turnSelectedShape(double degrees, bool relative)
 {
-    const int at = m_view->selectedPicture();
+    const int at = m_view->selectedPictureForCommands();
     if (!m_doc || at < 0) return;
-    const double now = write::pictureAt(*m_doc, m_doc->story(), at).rotation;
+    const double now = write::pictureAt(*m_doc, m_doc->pictureStory(), at).rotation;
     const double to = relative ? now + degrees : degrees;
     m_view->changeSelectedPicture([to](write::WriteDoc &d, int position) { return write::setShapeRotation(d, position, to); });
     m_view->setFocus(Qt::OtherFocusReason);

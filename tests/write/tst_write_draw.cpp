@@ -3767,6 +3767,112 @@ private Q_SLOTS:
         }
     }
 
+    // What a .docx and an .odt written from `doc` hold as the first drawn object of the first page's header.
+    static QVector<PictureInfo> headerShapeAfterSaving(WriteDoc &doc)
+    {
+        QVector<PictureInfo> out;
+        QString err;
+        const QByteArray docx = doc.toDocx(&err), odt = doc.toOdt(&err);
+        for (const bool fromOdt : {false, true}) {
+            auto back = fromOdt ? WriteDoc::fromOdt(odt, &err) : WriteDoc::fromDocx(docx, &err);
+            PictureInfo found;
+            if (back)
+                if (QTextDocument *story = back->editableHeaderFooter(0, false, WriteDoc::kDefaultSlot))
+                    for (int i = 0; i < story->characterCount(); ++i)
+                        if (isDrawnObjectAt(story, i)) found = pictureAt(*back, story, i);
+            out << found;
+        }
+        return out;
+    }
+
+    void theRotateCommandsTurnAShapeInAHeaderInOneStepEach()
+    {
+        HeaderShapePage p;
+        p.win.w.ribbon()->buildAllTabs();
+        p.view->selectSidePicture(p.at);
+        p.win.w.refreshNow();
+        for (const char *id : {"shape.rotate.right", "shape.rotate.left", "shape.rotate.none"}) QVERIFY2(p.win.w.act(QString::fromLatin1(id))->isEnabled(), id);
+        // the Rotate commands
+        quint64 serial = p.doc()->lastStepSerial();
+        p.win.w.act(QStringLiteral("shape.rotate.right"))->trigger();
+        QVERIFY(p.doc()->lastStepSerial() != serial);
+        QVERIFY(std::abs(pictureAt(*p.doc(), p.story, p.at).rotation - 90) < 0.01);
+        QCOMPARE(p.view->selectedSidePicture(), p.at);
+        p.win.w.act(QStringLiteral("shape.rotate.left"))->trigger();
+        QVERIFY(std::abs(pictureAt(*p.doc(), p.story, p.at).rotation) < 0.01);
+        QVERIFY(p.doc()->undo());
+        QVERIFY(std::abs(pictureAt(*p.doc(), p.story, p.at).rotation - 90) < 0.01);
+        QVERIFY(p.doc()->undo());
+        QVERIFY(std::abs(pictureAt(*p.doc(), p.story, p.at).rotation) < 0.01);
+        // none of it went to the text
+        QCOMPARE(p.doc()->story()->characterCount() > 0, true);
+        for (int i = 0; i < p.doc()->story()->characterCount(); ++i) QVERIFY(!isDrawnObjectAt(p.doc()->story(), i));
+        // kept in both formats
+        QVERIFY(p.doc()->redo());
+        QVERIFY(std::abs(pictureAt(*p.doc(), p.story, p.at).rotation - 90) < 0.01);
+        for (const PictureInfo &kept : headerShapeAfterSaving(*p.doc())) QVERIFY2(kept.valid && std::abs(kept.rotation - 90) < 0.5, qPrintable(QString::number(kept.rotation)));
+    }
+
+    void aShapeInAHeaderIsTurnedByItsTurnHandleInOneStep()
+    {
+        HeaderShapePage p;
+        // the turn handle: above the top edge; pulled to the right of the shape it turns it a quarter turn
+        p.view->selectSidePicture(p.at);
+        QRectF r;
+        QVERIFY(p.view->sidePictureRect(p.at, &r));
+        const QPoint turn(int(r.center().x()), int(r.top() - 24));
+        QCOMPARE(p.view->pictureHandleAt(turn), PageView::PictureHandle::Rotate);
+        const quint64 serial = p.doc()->lastStepSerial();
+        Drag d;
+        d.run(*p.view, turn, QPoint(int(r.center().x() + 120), int(r.center().y())));
+        QVERIFY(p.doc()->lastStepSerial() != serial);
+        QVERIFY2(std::abs(pictureAt(*p.doc(), p.story, p.at).rotation - 90) < 1, qPrintable(QString::number(pictureAt(*p.doc(), p.story, p.at).rotation)));
+        QVERIFY(p.view->inHeaderFooter());
+        QCOMPARE(p.view->selectedSidePicture(), p.at);
+        // the frame did not move, and both pages show it turned
+        QVERIFY(std::abs(p.box().left() - 300) < 0.5 && std::abs(p.box().top() - 20) < 0.5);
+        QVERIFY(std::abs(p.onPage(1).left() - 300) < 0.5);
+        QVERIFY(p.doc()->undo());
+        QVERIFY(std::abs(pictureAt(*p.doc(), p.story, p.at).rotation) < 0.01);
+        QVERIFY(p.doc()->redo());
+        // kept in both formats
+        for (const PictureInfo &kept : headerShapeAfterSaving(*p.doc())) QVERIFY2(kept.valid && std::abs(kept.rotation - 90) < 0.5, qPrintable(QString::number(kept.rotation)));
+    }
+
+    void aTurnedShapeInAHeaderIsSizedAlongItsOwnSidesAndItsHandlesAreOnTheTurnedOutline()
+    {
+        HeaderShapePage p;
+        QVERIFY(setShapeRotation(*p.doc(), p.at, 90));
+        p.view->refresh();
+        p.win.w.refreshNow();
+        p.view->selectSidePicture(p.at);
+        QRectF r;
+        QVERIFY(p.view->sidePictureRect(p.at, &r));
+        const QRectF before = p.box();
+        const QPointF c = r.center();
+        // a quarter turn puts the right side of the shape at the bottom of the screen
+        const QPoint right = QPoint(int(std::lround(c.x())), int(std::lround(c.y() + r.width() / 2)));
+        const QPoint unturned = QPoint(int(std::lround(r.right())), int(std::lround(c.y())));
+        QCOMPARE(p.view->pictureHandleAt(right), PageView::PictureHandle::Right);
+        QVERIFY(p.view->pictureHandleAt(unturned) != PageView::PictureHandle::Right);
+        const quint64 serial = p.doc()->lastStepSerial();
+        const double grow = 30;
+        Drag d;
+        d.run(*p.view, right, right + QPoint(0, qRound(grow * p.pixels())));
+        QVERIFY(p.doc()->lastStepSerial() != serial);
+        const PictureInfo now = pictureAt(*p.doc(), p.story, p.at);
+        QVERIFY2(std::abs(now.width - (before.width() + grow)) < 1.0 && std::abs(now.height - before.height()) < 1.0, qPrintable(QStringLiteral("%1 x %2").arg(now.width).arg(now.height)));
+        QVERIFY(std::abs(now.rotation - 90) < 0.01);
+        // the side opposite the one pulled stays where it was on the page: the middle went half the way
+        QRectF after;
+        QVERIFY(p.view->sidePictureRect(p.at, &after));
+        QVERIFY2(std::abs(after.center().y() - (c.y() + grow * p.pixels() / 2)) <= 1.5 && std::abs(after.center().x() - c.x()) <= 1.5, qPrintable(QStringLiteral("%1,%2").arg(after.center().x()).arg(after.center().y())));
+        QVERIFY(p.doc()->undo());
+        QVERIFY(std::abs(pictureAt(*p.doc(), p.story, p.at).width - before.width()) < 0.01 && std::abs(p.box().left() - before.left()) < 0.01 && std::abs(p.box().top() - before.top()) < 0.01);
+        QVERIFY(p.doc()->redo());
+        for (const PictureInfo &kept : headerShapeAfterSaving(*p.doc())) QVERIFY(kept.valid && std::abs(kept.rotation - 90) < 0.5 && std::abs(kept.width - now.width) < 0.5);
+    }
+
     void aShapeOfAHeaderDraggedOutOfTheHeaderAreaStaysInTheHeader()
     {
         HeaderShapePage p;
