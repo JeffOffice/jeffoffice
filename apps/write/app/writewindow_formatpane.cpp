@@ -54,7 +54,10 @@ void WriteWindow::showFormatPane(bool show)
         host.targets = [this] { return formatTargets(m_doc.get(), m_view); };
         host.colors = [this] { return m_doc ? write::shapeLookColors(*m_doc) : ColorScheme(); };
         host.change = [this](const std::function<bool(write::WriteDoc &, const QVector<int> &)> &change) { return m_view->changePickedObjects(change); };
+        host.lockAspect = [this] { return act("picture.lockAspect")->isChecked(); };
+        host.setLockAspect = [this](bool on) { act("picture.lockAspect")->setChecked(on); };
         m_formatPane = new WriteFormatPane(host);
+        connect(act("picture.lockAspect"), &QAction::toggled, m_formatPane, [this] { m_formatPane->reload(); });
         m_formatDock = new QDockWidget(m_formatPane->title(), this);
         m_formatDock->setObjectName(QStringLiteral("formatShapeDock"));
         m_formatDock->setFeatures(QDockWidget::NoDockWidgetFeatures);
