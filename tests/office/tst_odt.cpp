@@ -900,6 +900,18 @@ private Q_SLOTS:
         QCOMPARE(t.value(2), (Link{1, false}));
     }
 
+    // A comment with no words at all still has a paragraph the replies and the mark can name.
+    void aCommentWithNoWordsStillCarriesItsReplyAndItsResolvedMark()
+    {
+        Made m;
+        m.body = "<text:p>x<office:annotation office:name=\"e\" loext:resolved=\"true\"><dc:creator>A</dc:creator></office:annotation>"
+                 "<office:annotation office:name=\"r\" loext:parent-name=\"e\"><text:p>reply</text:p></office:annotation>y</text:p>";
+        const Threads t = threadsOf(docxOf(m.build()));
+        QCOMPARE(t.size(), 2);
+        QCOMPARE(t.value(0), (Link{-1, true}));
+        QCOMPARE(t.value(1), (Link{0, false}));
+    }
+
     void aLongChainOfRepliesIsReadWithoutDepthTrouble()
     {
         Made m;
