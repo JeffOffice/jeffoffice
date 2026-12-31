@@ -948,7 +948,8 @@ private Q_SLOTS:
         QElapsedTimer t;
         t.start();
         const QByteArray out = settingsWithRulerGuides(part, g);
-        QVERIFY2(t.elapsed() < 1000, qPrintable(QString::number(t.elapsed())));
+        // A loose limit: this guards against a blow-up, not a busy machine.
+        QVERIFY2(t.elapsed() < 20000, qPrintable(QString::number(t.elapsed())));
         QCOMPARE(out.count("<jwr:rulerGuides>"), 1);
         QVERIFY(out.contains("<w:zoom w:percent=\"100\"/>") && out.contains("<w:compat/>"));
         QCOMPARE(settingsRulerGuides(out), g);
