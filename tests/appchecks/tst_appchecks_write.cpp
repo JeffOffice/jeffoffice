@@ -805,7 +805,6 @@ private Q_SLOTS:
             {QStringLiteral("view.alignmentGuides"), QStringLiteral("it turns a preference on or off for the next drag of an object by the mouse; the drag tests of tst_write_draw.cpp run with it on and off")},
             {QStringLiteral("table.gridlines"), QStringLiteral("it draws the edges of the cells that have no line, and the tables the checks make have lines; the window's tests check the drawing")},
             {QStringLiteral("view.rulerGuides"), QStringLiteral("it shows or hides lines the person pulled out of the rulers, and the places here have none (it says so in the status bar); hiddenGuidesDoNotSnapAndAreNotPulledOrTaken in tst_write_draw.cpp runs it with a guide")},
-            {QStringLiteral("view.clearRulerGuides"), QStringLiteral("it is dimmed until a document has a ruler guide, and the places here have none; clearRulerGuidesRemovesEveryGuideEvenOneBeyondThePage in tst_write_draw.cpp runs it with guides")},
             {QStringLiteral("review.show.formatting"), QStringLiteral("it chooses whether the bars for changes of formatting are painted in the pages' margin, which no control shows; the window's tests check the painting")},
         };
         m_app.neverRun = {
@@ -819,6 +818,7 @@ private Q_SLOTS:
             {QStringLiteral("table.moveDown"), QStringLiteral("it is on only with a paragraph after the table that is not in a table, which no place here has; moveTableUpAndDownGoPastOneParagraphEach runs it on a table with paragraphs after it")},
             {QStringLiteral("view.moveSectionUp"), QStringLiteral("it is on only with the caret in a heading or under one, and no document here has a heading; commandsMoveTheSectionTheCaretIsInPastItsNeighbor and theSectionCommandsAreOffWithTheReasonWhereTheyWouldRefuse run it")},
             {QStringLiteral("view.moveSectionDown"), QStringLiteral("it is on only with the caret in a heading or under one, and no document here has a heading; commandsMoveTheSectionTheCaretIsInPastItsNeighbor and theSectionCommandsAreOffWithTheReasonWhereTheyWouldRefuse run it")},
+            {QStringLiteral("view.clearRulerGuides"), QStringLiteral("it is dimmed until a document has a ruler guide, and the places here have none; clearRulerGuidesRemovesEveryGuideEvenOneBeyondThePage in tst_write_draw.cpp runs it with guides")},
             {QStringLiteral("fmt.stopHighlighting"), QStringLiteral("it is on only while the pointer is highlighting, which no place here is; pointerHighlightingStaysOnUntilStopHighlightingOrEscapeAndEachSelectionIsOneStep runs it there")},
             {QStringLiteral("insert.expandShortcut"), QStringLiteral("it is on only when the library holds a Text Shortcut, which no place here has; aTextShortcutBecomesItsBlockWhereTheNameWasTyped runs it on one")},
             {QStringLiteral("insert.control.properties"), QStringLiteral("it is on only with the caret in a content control, which no place here has; thePropertiesBoxEditsTheControlInOneStep runs it on one")},
