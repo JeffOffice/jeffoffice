@@ -2916,8 +2916,13 @@ void WriteTests::aFrameFromTheStyleIsKeptOutOfTheParagraph()
     QVERIFY(jp::write::setFrame(*doc, c, f));
     const QByteArray x = documentXml(doc->toDocx());
     QVERIFY2(x.contains("<w:pStyle w:val=\"Boxed\"/><w:framePr w:w=\"1000\"/>"), x.mid(x.indexOf("<w:body")).left(500).constData());
-    QVERIFY(!jp::write::removeFrame(*doc, c) || documentXml(doc->toDocx()).contains("w:framePr") == false || true);
-    QCOMPARE(doc->story()->findBlockByNumber(0).blockFormat().intProperty(flow::fp::Frame) > 0, true);
+    auto fresh = open(makeDocx("<w:p><w:pPr><w:pStyle w:val=\"Boxed\"/></w:pPr><w:r><w:t>x</w:t></w:r></w:p>" + plainP("y"), styles));
+    QVERIFY(fresh);
+    const QByteArray before = documentXml(fresh->toDocx());
+    QTextCursor fc = cursorOfBlock(*fresh, 0);
+    QVERIFY(!jp::write::removeFrame(*fresh, fc));
+    QCOMPARE(documentXml(fresh->toDocx()), before);
+    QVERIFY(fresh->story()->findBlockByNumber(0).blockFormat().intProperty(flow::fp::Frame) > 0);
 }
 // An element whose start tag is whole is edited where it is, whatever its size: 4000 bytes of unknown attributes stay when one setting changes (a setting that is added goes where the reading sees
 // it); only an element with no end of its start tag is made again from the settings, and then the report says the unknown attributes went.
