@@ -406,6 +406,27 @@ QString Reader::imageRelationship(const Odf &o, int image, bool *linked)
     return rid;
 }
 
+QByteArray Reader::pictureFillXml(const Props &graphicProps)
+{
+    auto g = [&](const char *k) { return graphicProps.value(QStringLiteral("gr:") + QLatin1String(k)); };
+    const auto named = m_fillImages.constFind(g("draw:fill-image-name"));
+    if (named == m_fillImages.constEnd()) {
+        left(QCoreApplication::translate("odt", "pictures that fill shapes and can't be read (the shapes are kept without them)"));
+        return QByteArray();
+    }
+    const QString rid = imageRelationship(*named->first, named->second);
+    if (rid.isEmpty()) {
+        left(QCoreApplication::translate("odt", "pictures that fill shapes and can't be read (the shapes are kept without them)"));
+        return QByteArray();
+    }
+    QByteArray alpha;
+    bool ok = false;
+    const QString opacity = g("draw:opacity").trimmed();
+    const double share = opacity.chopped(opacity.endsWith(QLatin1Char('%')) ? 1 : 0).toDouble(&ok) / (opacity.contains(QLatin1Char('%')) ? 100.0 : 1.0);
+    if (ok && share >= 0 && share < 0.99999) alpha = "<a:alphaModFix amt=\"" + num(qint64(std::llround(share * 100000.0))) + "\"/>";
+    return "<a:blipFill rotWithShape=\"1\"><a:blip r:embed=\"" + rid.toUtf8() + "\">" + alpha + "</a:blip>" + (g("style:repeat") == QLatin1String("repeat") ? QByteArray("<a:tile/>") : QByteArray("<a:stretch><a:fillRect/></a:stretch>")) + "</a:blipFill>";
+}
+
 // ---- charts
 
 namespace {
@@ -958,6 +979,8 @@ QByteArray Reader::drawing(const Odf &o, int frame, ParaCtx *pc, bool *ok)
         auto sg = [&](const char *k) { return sp.value(QStringLiteral("gr:") + QLatin1String(k)); };
         QByteArray fill = "<a:noFill/>";
         if (sg("draw:fill") == QLatin1String("solid") && !colorHex(sg("draw:fill-color")).isEmpty()) fill = solidFillWithOpacity(colorHex(sg("draw:fill-color")).toLatin1(), sg("draw:opacity"));
+        else if (sg("draw:fill") == QLatin1String("bitmap"))
+            if (const QByteArray picture = pictureFillXml(sp); !picture.isEmpty()) fill = picture;
         QByteArray line = "<a:ln><a:noFill/></a:ln>";
         auto joAttr = [&](const char *name) { return ourAttr(o, frame, name); };
         static const QRegularExpression plainWord(QStringLiteral("^[A-Za-z0-9]{1,24}$"));
@@ -1034,6 +1057,8 @@ QByteArray Reader::drawing(const Odf &o, int frame, ParaCtx *pc, bool *ok)
         auto g = [&](const char *k) { return gp.value(QStringLiteral("gr:") + QLatin1String(k)); };
         QByteArray fill = "<a:noFill/>";
         if (g("draw:fill") == QLatin1String("solid") && !colorHex(g("draw:fill-color")).isEmpty()) fill = solidFillWithOpacity(colorHex(g("draw:fill-color")).toLatin1(), g("draw:opacity"));
+        else if (g("draw:fill") == QLatin1String("bitmap"))
+            if (const QByteArray picture = pictureFillXml(gp); !picture.isEmpty()) fill = picture;
         QByteArray line = "<a:ln><a:noFill/></a:ln>";
         if (!g("draw:stroke").isEmpty() && g("draw:stroke") != QLatin1String("none")) {
             bool wOk = false;
@@ -1133,6 +1158,8 @@ QByteArray Reader::drawing(const Odf &o, int frame, ParaCtx *pc, bool *ok)
         };
         QByteArray fill = "<a:noFill/>";
         if (g("draw:fill") == QLatin1String("solid") && !colorHex(g("draw:fill-color")).isEmpty()) fill = solidFillWithOpacity(colorHex(g("draw:fill-color")).toLatin1(), g("draw:opacity"));
+        else if (g("draw:fill") == QLatin1String("bitmap"))
+            if (const QByteArray picture = pictureFillXml(gp); !picture.isEmpty()) fill = picture;
         QByteArray line = "<a:ln><a:noFill/></a:ln>";
         const QString border = g("fo:border");
         if (!border.isEmpty() && border != QLatin1String("none")) line = "<a:ln w=\"6350\"><a:solidFill><a:srgbClr val=\"000000\"/></a:solidFill></a:ln>";

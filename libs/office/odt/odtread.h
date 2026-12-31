@@ -182,6 +182,9 @@ private:
     QByteArray textBoxDrawing(const Odf &o, int frame, int box, ParaCtx *pc, bool anchored, const QString &styleName);
     // The relationship of an image: a picture the file holds is a part of the new file; one it links to (an address) is a relationship that leaves the file, `*linked` says which (the address is never opened).
     QString imageRelationship(const Odf &o, int image, bool *linked = nullptr);
+    // A shape's bitmap fill (its style's graphic properties) as the file format's picture fill, the picture made a part of the new package as any other picture is (with the same limits); empty when the fill
+    // names no picture, or the picture can't be taken in, and the shape is then left without it.
+    QByteArray pictureFillXml(const Props &graphicProps);
     // The chart an embedded object holds, as a chart part of the new package (its relationship Id); empty when it holds none that is read.
     QString chartRelationship(const Odf &o, int object);
     // The equation a frame holds as a formula object (its MathML document read as math markup), or empty (a frame of another kind, an object that is refused, or one past the limits).
@@ -249,6 +252,7 @@ private:
     QHash<QString, QString> m_listStyleIds;           // a named list style -> the id of its numbering style, once the styles are written
     // package builder state
     PackageWriter m_out;
+    QHash<QString, QPair<const Odf *, int>> m_fillImages;   // the named fill images of the styles: the document and the node of each
     QHash<QString, QString> m_imageRel;               // the picture's path in the package -> its relationship Id
     QHash<QString, QString> m_linkRel;                // address -> relationship Id
     qint64 m_chartBytes = 0, m_chartPoints = 0;       // what the charts made so far come to (a budget for the whole document)

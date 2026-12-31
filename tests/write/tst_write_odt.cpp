@@ -205,6 +205,12 @@ QByteArray readAll(const QString &path)
 
 } // namespace
 
+// A named picture of the common styles: its name, its address, and the bytes of the part at the address (none when empty).
+struct FillFile {
+    QString name, href;
+    QByteArray bytes;
+};
+
 class WriteOdtTests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
@@ -258,6 +264,91 @@ private Q_SLOTS:
             QVERIFY(got.isValid());
             QVERIFY2(qAbs(got.red() - base.red() / 2) <= 1 && qAbs(got.green() - base.green() / 2) <= 1 && qAbs(got.blue() - base.blue() / 2) <= 1, m_stroke.constData());
         }
+    }
+
+    // ---- a shape filled with a picture
+
+    // An .odt with one shape in its text whose style fills it with the picture named `name`, and the named pictures `fills` (each the name, its address, and the bytes of the part at the address, none when empty).
+    static QByteArray odtWithFilledShape(const QString &name, const QVector<FillFile> &fills)
+    {
+        QByteArray common;
+        for (const FillFile &f : fills)
+            common += "<draw:fill-image draw:name=\"" + f.name.toUtf8() + "\" xlink:href=\"" + f.href.toUtf8() + "\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>";
+        const QByteArray body = "<text:p>Hello<draw:custom-shape draw:style-name=\"gr1\" text:anchor-type=\"paragraph\" svg:x=\"0in\" svg:y=\"0in\" svg:width=\"1in\" svg:height=\"1in\">"
+                                "<draw:enhanced-geometry svg:viewBox=\"0 0 21600 21600\" draw:type=\"ooxml-rect\"/></draw:custom-shape></text:p>";
+        const QByteArray style = "<style:style style:name=\"gr1\" style:family=\"graphic\"><style:graphic-properties draw:fill=\"bitmap\" draw:fill-image-name=\"" + name.toUtf8() +
+                                 "\" style:repeat=\"stretch\" draw:stroke=\"none\"/></style:style>";
+        QMap<QString, QByteArray> parts;
+        if (!jp::readZip(makeOdt(body, style, common), parts)) return {};
+        jp::ZipWriter z;
+        z.add(QStringLiteral("mimetype"), parts.value(QStringLiteral("mimetype")), false);
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it)
+            if (it.key() != QLatin1String("mimetype")) z.add(it.key(), it.value(), true);
+        for (const FillFile &f : fills)
+            if (!f.bytes.isEmpty()) z.add(f.href, f.bytes, true);
+        return z.finish();
+    }
+
+    // Whether the shape of such a file comes back as a shape that has a picture fill (and that the file opens, with the shape in it either way).
+    static bool filledShapeOf(const QByteArray &odt, QStringList *notes = nullptr)
+    {
+        QString err;
+        auto doc = WriteDoc::fromFile(odt, &err, notes);
+        if (!doc) return false;
+        for (int at = 0; at < 6; ++at)
+            if (const PictureInfo info = pictureAt(*doc, doc->story(), at); info.valid && info.kind == DrawnKind::Shape) return info.pictureFill;
+        return false;
+    }
+
+    static QByteArray smallPng()
+    {
+        QImage image(8, 8, QImage::Format_RGB32);
+        image.fill(Qt::red);
+        QByteArray bytes;
+        QBuffer buffer(&bytes);
+        buffer.open(QIODevice::WriteOnly);
+        image.save(&buffer, "PNG");
+        return bytes;
+    }
+
+    void aBitmapFillOfAShapeIsReadAsItsPictureFill()
+    {
+        QStringList notes;
+        QVERIFY(filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), {{QStringLiteral("B1"), QStringLiteral("Pictures/a.png"), smallPng()}}), &notes));
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char(';'))));
+    }
+
+    void aBitmapFillThatNamesNoPictureLeavesTheShapeWithoutOne()
+    {
+        const QByteArray png = smallPng();
+        // (the open does not fail; the shape is there, with no picture fill, and the person is told)
+        QStringList notes;
+        const QByteArray unnamed = odtWithFilledShape(QStringLiteral("Nothing"), {{QStringLiteral("B1"), QStringLiteral("Pictures/a.png"), png}});
+        QVERIFY(!unnamed.isEmpty());
+        QVERIFY(!filledShapeOf(unnamed, &notes));
+        QVERIFY2(notes.join(QLatin1Char(';')).contains(QLatin1String("pictures that fill shapes")), qPrintable(notes.join(QLatin1Char(';'))));
+        QString err;
+        QVERIFY(WriteDoc::fromFile(unnamed, &err));
+        // The name is there and its part is not; the address leaves the file; the part is not a picture of a kind that is read.
+        for (const QString &href : {QStringLiteral("Pictures/missing.png"), QStringLiteral("http://example.com/a.png"), QStringLiteral("../outside.png"), QStringLiteral("")}) {
+            const QByteArray file = odtWithFilledShape(QStringLiteral("B1"), {{QStringLiteral("B1"), href, QByteArray()}});
+            QVERIFY(!file.isEmpty());
+            QVERIFY2(!filledShapeOf(file), qPrintable(href));
+            QVERIFY2(WriteDoc::fromFile(file, &err), qPrintable(href));
+        }
+        QVERIFY(!filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), {{QStringLiteral("B1"), QStringLiteral("Pictures/a.xyz"), QByteArray("this is not a picture at all")}})));
+    }
+
+    // A picture over the size one may be (64 MiB) is not taken in, and the shape stays.
+    void aBitmapFillOfAPictureOverTheSizeLimitLeavesTheShapeWithoutOne()
+    {
+        QByteArray big = smallPng();
+        big.append(QByteArray(qint64(65) << 20, '\0'));
+        const QByteArray file = odtWithFilledShape(QStringLiteral("B1"), {{QStringLiteral("B1"), QStringLiteral("Pictures/big.png"), big}});
+        QVERIFY(!file.isEmpty());
+        QVERIFY(!filledShapeOf(file));
+        big.truncate(smallPng().size());
+        QVERIFY(filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), {{QStringLiteral("B1"), QStringLiteral("Pictures/big.png"), big}})));
     }
 
     void anOdtOpensWithItsTextAndLooks()
