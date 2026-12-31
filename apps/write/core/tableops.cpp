@@ -279,7 +279,7 @@ bool notInHeaderFooter(WriteDoc &doc, const QTextCursor &c)
     if (g_otherStory && c.document() == g_otherStory) return false;   // (resolving a change of a header's table runs the commands in its story: not a person's command)
     if (!g_otherStory && c.document() == doc.story()) return false;
     // (Any other cursor while a story is open, another header's or the text's, would have its places looked up in the open story: that is refused as well.)
-    if (!doc.isHeaderFooterStory(c.document())) {
+    if (c.document() != doc.story() && !doc.isHeaderFooterStory(c.document())) {
         refuse(doc, QCoreApplication::translate("jp::write::Tables", "Not available for a table in a note or a box."));
         return true;
     }
