@@ -2159,8 +2159,6 @@ void FlowTests::floatingTablesThatMayOverlapStayWhereTheyAreAsked()
     const TwoTables two = laidOutTwoTables(true, true, 130);
     QCOMPARE(two.rects.size(), 2);
     QVERIFY(two.rects[0].intersects(two.rects[1]));
-    const QRectF margin = QRectF(0, 0, 0, 0);
-    Q_UNUSED(margin)
     QVERIFY2(std::abs((two.rects[1].top() - two.rects[0].top()) - 10) < 0.01, qPrintable(audit::rectText(two.rects[1])));
     // (Two that do not overlap are left where they are, whatever they say.)
     const TwoTables apart = laidOutTwoTables(false, false, 400);
@@ -2169,10 +2167,52 @@ void FlowTests::floatingTablesThatMayOverlapStayWhereTheyAreAsked()
 }
 
 
-// A page with one table set at a place, or with none, is laid out as it was: the overlap setting changes none of its lines or rectangles.
+// The lines of the pages of the story, as text, to compare two layouts of the same words.
+static QStringList pageLineText(Paginator &pg, FlowDocument &fd)
+{
+    QStringList out;
+    for (int i = 0; i < pg.pageCount(); ++i) {
+        out << QStringLiteral("page %1").arg(i);
+        for (const PageLine &l : pageLines(pg, fd, i)) out << QStringLiteral("%1 %2 %3").arg(l.rect.top(), 0, 'f', 3).arg(l.rect.left(), 0, 'f', 3).arg(l.rect.width(), 0, 'f', 3);
+    }
+    return out;
+}
+
+
+// Two tables that both say they may overlap are where the file asks, as they were (the rectangles are what main gave), and the text goes round the two together: the same lines as
+// round one table as tall as the two make with the overlap taken out.
+void FlowTests::floatingTablesThatMayOverlapAreWhereTheyAskAndTheTextGoesRoundBoth()
+{
+    TwoTables two = laidOutTwoTables(true, true, 130);
+    QCOMPARE(two.rects.size(), 2);
+    const QRectF body = two.fd->section(0).content();
+    QVERIFY(std::abs(two.rects[0].top() - (body.top() + 120)) < 0.01);
+    QVERIFY(std::abs(two.rects[1].top() - (body.top() + 130)) < 0.01);
+    for (const QRectF &r : two.rects) QVERIFY(std::abs(r.left() - body.left()) < 0.01);
+    QVERIFY(two.rects[0].intersects(two.rects[1]));
+    Paginator pg(two.fd.get());
+    const QStringList both = pageLineText(pg, *two.fd);
+    const double together = two.rects[1].bottom() - two.rects[0].top();
+    auto one = std::make_unique<FlowDocument>();
+    one->env.wordLines = true;
+    fillStory(one->story(), 6, 17, {}, 3, 6);
+    TestTable spec;
+    spec.rows = 1;
+    spec.cols = 2;
+    spec.columnWidth = 60;
+    spec.setRow = [=](int, RowData &r) { r.height = together; r.exact = true; };
+    spec.setTable = [](TableData &t) { TableData::Place p; p.across = TableData::Place::From::Margin; p.down = TableData::Place::From::Margin; p.y = 120; t.place = p; };
+    addTableAfter(*one, 0, spec);
+    Paginator pgOne(one.get());
+    QVERIFY(both.size() > 6);
+    QCOMPARE(pageLineText(pgOne, *one), both);
+}
+
+
+// A page with one table set at a place is laid out as it was: the table is where it asks, and no line goes into it; a page with none has other lines.
 void FlowTests::aLoneFloatingTableAndNoTablesAreLaidOutAsTheyWere()
 {
-    auto lay = [](bool table, bool overlap) {
+    auto lay = [](bool table, QRectF *rect, QRectF *body, QStringList *lines) {
         auto fd = std::make_unique<FlowDocument>();
         fd->env.wordLines = true;
         fillStory(fd->story(), 30, 29, {}, 6, 20);
@@ -2181,23 +2221,51 @@ void FlowTests::aLoneFloatingTableAndNoTablesAreLaidOutAsTheyWere()
             spec.rows = 2;
             spec.cols = 2;
             spec.columnWidth = 90;
-            spec.setTable = [=](TableData &t) { TableData::Place p; p.across = TableData::Place::From::Margin; p.acrossSpec = TableData::Place::Spec::End; p.y = 20; p.room = QMarginsF(8, 0, 8, 0); p.overlap = overlap; t.place = p; };
+            spec.setTable = [=](TableData &t) { TableData::Place p; p.across = TableData::Place::From::Margin; p.acrossSpec = TableData::Place::Spec::End; p.down = TableData::Place::From::Margin; p.y = 20; p.room = QMarginsF(8, 0, 8, 0); t.place = p; };
             addTableAfter(*fd, 2, spec);
         }
         Paginator pg(fd.get());
-        QStringList out;
-        for (int i = 0; i < pg.pageCount(); ++i) {
-            out << QStringLiteral("page %1").arg(i);
-            for (const auto &l : pg.lines(i)) out << QStringLiteral("%1 %2 %3 %4").arg(l.block).arg(l.line).arg(l.rect.top(), 0, 'f', 3).arg(l.rect.left(), 0, 'f', 3);
-            if (const auto page = pg.materialize(i))
-                for (const auto &t : page->tables) out << audit::rectText(t->rect());
-        }
-        return out;
+        *body = fd->section(0).content();
+        if (const auto page = pg.materialize(0))
+            for (const auto &t : page->tables)
+                if (t->floating) *rect = t->rect();
+        *lines = pageLineText(pg, *fd);
+        if (table)
+            for (const PageLine &l : pageLines(pg, *fd, 0)) QVERIFY2(!l.rect.intersects(rect->adjusted(-8, 0, 8, 0)), qPrintable(audit::rectText(l.rect)));
     };
-    const QStringList none = lay(false, true), withOne = lay(true, true);
-    QVERIFY(none.size() > 30 && withOne.size() > 30 && none != withOne);
-    QCOMPARE(lay(true, false), withOne);   // (one table: the setting changes nothing)
-    QCOMPARE(lay(false, false), none);
+    QRectF rect, body, none;
+    QStringList withOne, without;
+    lay(true, &rect, &body, &withOne);
+    QVERIFY(std::abs(rect.top() - (body.top() + 20)) < 0.01);
+    QVERIFY(std::abs(rect.right() - body.right()) < 0.01);
+    lay(false, &none, &body, &without);
+    QVERIFY(withOne.size() > 30 && without.size() > 30 && withOne != without);
+}
+
+
+// Frames only (no table): two that overlap are where they ask, and are not moved below one another.
+void FlowTests::framesThatOverlapAreWhereTheyAreAsked()
+{
+    FlowDocument fd;
+    fd.env.wordLines = true;
+    fillStory(fd.story(), 14, 41, {}, 25, 40);
+    for (int k = 0; k < 2; ++k) {
+        FloatingObject proto;
+        proto.hRel = FloatingObject::Rel::Margin;
+        proto.vRel = FloatingObject::Rel::Margin;
+        proto.dy = 100 + 10 * k;
+        proto.wrap = FloatingObject::Wrap::Square;
+        addFrame(fd, 3, {k ? QStringLiteral("Second frame of text") : QStringLiteral("First frame of text")}, proto, 120, 60, true);
+    }
+    Paginator pg(&fd);
+    const auto page = pg.materialize(0);
+    QVERIFY(page);
+    const TextItem *first = frameBoxWith(*page, QStringLiteral("First frame of text")), *second = frameBoxWith(*page, QStringLiteral("Second frame of text"));
+    QVERIFY(first && second);
+    const QRectF body = fd.section(0).content();
+    QVERIFY(std::abs(first->rect.top() - (body.top() + 100)) < 0.01);
+    QVERIFY(std::abs(second->rect.top() - (body.top() + 110)) < 0.01);
+    QVERIFY(first->rect.intersects(second->rect));
 }
 
 
