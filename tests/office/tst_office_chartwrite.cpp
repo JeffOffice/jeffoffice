@@ -316,6 +316,38 @@ private Q_SLOTS:
         QVERIFY(leaderStrokes(chartSvg(pie, size)).isEmpty());
     }
 
+    static Chart roundTripOf(const QByteArray &xml)
+    {
+        Chart r;
+        QString err;
+        if (!readChart(xml, defaultTheme(), ColorMap(), &r, &err)) qFatal("%s", qPrintable(err));
+        return r;
+    }
+
+    // The leader-line look a file gives (a theme color with transparency, which the model does not hold) is kept as the file wrote it, once, through reading, writing, and turning the lines off and on.
+    void aLeaderLineLookTheFileGivesIsKeptAsWritten()
+    {
+        Chart c = linesWithAMovedLabel(1);
+        c.plots[1].series[0].labels.leaderLine = ChartLine();
+        QByteArray xml = writeChartPart(c);
+        const QByteArray look = "<c15:leaderLines><c:spPr><a:ln w=\"9525\"><a:solidFill><a:schemeClr val=\"accent2\"><a:alpha val=\"40000\"/></a:schemeClr></a:solidFill></a:ln></c:spPr></c15:leaderLines>";
+        // (the writer puts the namespace declaration on the element; what is inside it is the file's, byte for byte)
+        const QByteArray inner = look.mid(look.indexOf("<c:spPr>"));
+        QVERIFY(xml.contains("<c15:showLeaderLines val=\"1\"/>"));
+        xml.replace("<c15:showLeaderLines val=\"1\"/>", "<c15:showLeaderLines val=\"1\"/>" + look);
+        Chart r = roundTripOf(xml);
+        QVERIFY(r.plots[1].series[0].labels.leaderLine.set);   // (read, for drawing)
+        QByteArray back = writeChartPart(r);
+        QCOMPARE(back.count("<c15:leaderLines"), 1);
+        QVERIFY2(back.contains(inner), "the look is as the file wrote it");
+        r.plots[1].series[0].labels.leaderLines = 0;   // (what Leader Lines in the menu sets, off and on)
+        r.plots[1].series[0].labels.leaderLines = 1;
+        back = writeChartPart(r);
+        QCOMPARE(back.count("<c15:leaderLines"), 1);
+        QCOMPARE(back.count("<c15:showLeaderLines"), 1);
+        QVERIFY(back.contains(inner));
+    }
+
     // The setting, the look, and the moved label are kept by the part: written, read back, written again the same, and a chart with none of them writes what it wrote before.
     void leaderLinesAreKeptInThePart()
     {
@@ -331,7 +363,7 @@ private Q_SLOTS:
         QCOMPARE(back.leaderLine.color.name(), QStringLiteral("#123456"));
         QCOMPARE(back.leaderLine.width, 1.0);
         QCOMPARE(back.moved.value(1), QPointF(0.15, -0.2));
-        QCOMPARE(writeChartPart(r), xml);
+        QCOMPARE(writeChartPart(roundTripOf(writeChartPart(r))), writeChartPart(r));   // (a look the file gives is kept as written: see the next test)
         QVERIFY(chartIsFullyModeled(xml, nullptr));
         // off is kept as off; nothing said is not written
         QCOMPARE(roundTripLabels(linesWithAMovedLabel(0)).leaderLines, 0);

@@ -469,8 +469,7 @@ ChartDataLabels Reader::readLabels(const QDomElement &e) const
                     l.leaderLines = flagOf(c, true) ? 1 : 0;
                     x.removeChild(c);
                 } else if (c.localName() == QLatin1String("leaderLines") && c.namespaceURI() == QLatin1String(kC15Ns)) {
-                    l.leaderLine = readLine(cChild(c, "spPr"));
-                    x.removeChild(c);
+                    l.leaderLine = readLine(cChild(c, "spPr"));   // (read for drawing; the element stays in the extension kept, as the file wrote it)
                 }
                 c = nextChild;
             }
