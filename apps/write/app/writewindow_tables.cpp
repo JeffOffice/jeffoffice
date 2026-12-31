@@ -2,6 +2,7 @@
 // with the cursor (the work on the document is core/tableops.h).
 
 #include "app/writewindow.h"
+#include "app/plaintext.h"
 #include "app/worksheetgrid.h"
 
 #include "app/icons.h"
@@ -500,7 +501,7 @@ void WriteWindow::tableRibbonParts(RibbonParts &parts)
 
 bool WriteWindow::cursorInTable() const
 {
-    return m_doc && !m_view->inHeaderFooter() && !m_view->inNote() && write::inTable(m_view->cursor().block());
+    return m_doc && !m_view->inNote() && write::inTable(m_view->cursor().block());   // (a header's or a footer's table has the tabs too)
 }
 
 void WriteWindow::refreshTableUi()
@@ -524,7 +525,7 @@ void WriteWindow::refreshTableUi()
         if (grid) grid->setEnabled(tableMayGo);
     for (const char *id : {"insert.ready.calendar", "insert.ready.matrix", "insert.ready.list", "insert.ready.schedule"}) act(QString::fromLatin1(id))->setEnabled(tableMayGo);
     act("table.draw")->setEnabled(inBody || act("table.draw")->isChecked());   // (the pen can draw a table where there is none)
-    act("table.eraser")->setEnabled(in || act("table.eraser")->isChecked());
+    act("table.eraser")->setEnabled((in && inBody) || act("table.eraser")->isChecked());
     act("insert.convertTextToTable")->setEnabled(inBody && !in);
     {
         QTextCursor probe = m_view->cursor();
@@ -534,6 +535,7 @@ void WriteWindow::refreshTableUi()
     act("table.direction.across")->setEnabled(in && write::hasTurnedText(*m_doc, m_view->cursor()));   // (nothing to put back where the text runs across)
     act("table.splitTable")->setEnabled(in && write::canSplitTable(*m_doc, m_view->cursor()));   // (a table is cut above the caret's row: not the first, and not through a cell joined down)
     act("table.gridlines")->setEnabled(in || act("table.gridlines")->isChecked());   // (it shows the edges of the cells of tables: nothing to show elsewhere, except to turn it off)
+    refreshHeaderFooterTableUi(in && m_view->inHeaderFooter());
     m_ribbon->setContextVisible(QStringLiteral("Table Tools"), in, false);
     if (!in) return;
     // The fields and options are read only while a tab that shows them is the one in front (the table is looked at from its start, which a long document makes dear).
@@ -556,6 +558,33 @@ void WriteWindow::refreshTableUi()
     act("table.look.bandedRows")->setChecked(!(props.look & 0x200));
     act("table.look.bandedColumns")->setChecked(!(props.look & 0x400));
     if (auto *g = qobject_cast<Gallery *>(m_tableStyleGallery)) g->setCurrent(props.style);
+}
+
+// The commands of the two table tabs that work for a table in a header or a footer. Every other table command is off there, with its tip saying so, until it is made for them.
+static bool tableCommandWorksInHeaderFooter(const QString &id)
+{
+    static const QSet<QString> ids = {QStringLiteral("table.bordersShading"), QStringLiteral("table.style.new"), QStringLiteral("table.style.clear"),
+                                      QStringLiteral("table.autofitContents"), QStringLiteral("table.autofitWindow"), QStringLiteral("table.fixedWidth"),
+                                      QStringLiteral("table.distributeRows"), QStringLiteral("table.distributeColumns"), QStringLiteral("table.gridlines"),
+                                      QStringLiteral("table.selectTable"), QStringLiteral("table.selectRow"), QStringLiteral("table.selectColumn"), QStringLiteral("table.selectCell")};
+    return ids.contains(id) || id.startsWith(QLatin1String("table.border.")) || id.startsWith(QLatin1String("table.align.")) || id.startsWith(QLatin1String("table.look."));
+}
+
+// With the caret in a table of a header or a footer, the commands that are not made for it are off and say why; with it anywhere else they are as they were.
+void WriteWindow::refreshHeaderFooterTableUi(bool inHeaderFooterTable)
+{
+    for (auto it = m_actions.constBegin(); it != m_actions.constEnd(); ++it) {
+        if (!it.key().startsWith(QLatin1String("table."))) continue;
+        QAction *a = it.value();
+        if (inHeaderFooterTable && !tableCommandWorksInHeaderFooter(it.key())) {
+            a->setEnabled(false);
+            if (!a->property("tipBeforeSideTable").isValid()) a->setProperty("tipBeforeSideTable", a->toolTip());
+            a->setToolTip(jp::plainToolTip(tr("Not available for a table in a header or footer.")));   // plain: reviewed: the program's own words
+        } else if (a->property("tipBeforeSideTable").isValid()) {
+            a->setToolTip(a->property("tipBeforeSideTable").toString());
+            a->setProperty("tipBeforeSideTable", QVariant());
+        }
+    }
 }
 
 // The line the border painter draws: the pen's, or none (it erases).

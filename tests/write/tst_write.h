@@ -1073,6 +1073,11 @@ private Q_SLOTS:
     void theHeaderAndFooterTabNavigatesAndInsertsDatesAndSetsNumbering();
     void insertTableWorksInAHeaderAndAFooter();
     void theTableGridPutsATableInAHeaderAndSaysWhyNotInAFootnote();
+    void theTableTabsShowForATableInEachKindOfHeaderAndFooter();
+    void everyTableCommandOfTheTabsIsOffOrChangesOnlyTheHeadersTable();
+    void tableCommandsOfAHeaderTableTrackAsTheyDoInTheBody();
+    void aHeaderTablesLookIsSavedAndOpenedAgain();
+    void tableCommandsNotMadeForAHeaderTableRefuseAtTheCore();
     void removeHeaderAndFooterLetGoOfTheSectionsOwnAndBlankWhatItWouldShare();
     void headerDesignsFillAHeaderWithFieldsAndTabsInOneStep();
     // The Page Number gallery (tst_write_pagenum.cpp)
