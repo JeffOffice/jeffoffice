@@ -1,6 +1,7 @@
 // Tests of libs/office/wml: the tree the word processing parts are read into, and reading and writing a .docx.
 
 #include <QCryptographicHash>
+#include <QElapsedTimer>
 #include "office/package.h"
 #include "../isolatesettings.h"
 #include "office/xml.h"
@@ -929,6 +930,85 @@ private Q_SLOTS:
         for (int i = 0; i < 1000; ++i) many += QStringLiteral("h:%1 ").arg(i);
         QCOMPARE(int(rulerGuidesFromText(many).h.size()), kMostRulerGuides);
         QCOMPARE(rulerGuidesFromText(QString(100000, QLatin1Char(' ')) + QStringLiteral("h:5")), RulerGuideSet());
+        // any XML whitespace separates two places
+        const RulerGuideSet apart = rulerGuidesFromText(QStringLiteral("h:1\tv:2\nh:3\r\nv:4  h:5"));
+        QCOMPARE(apart.h, (QVector<double>{1, 3, 5}));
+        QCOMPARE(apart.v, (QVector<double>{2, 4}));
+    }
+
+    // Many old elements of ours are replaced in one pass over the text: one element is left, and the work does not grow with the square of their number.
+    void rulerGuidesRepeatedElementsAreReplacedInOnePass()
+    {
+        const char *ns = "http://jeffoffice.com/ns/write/2026";
+        QByteArray part = xmlDoc(QByteArray("<w:settings ") + kW + " xmlns:jwr=\"" + ns + "\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" mc:Ignorable=\"jwr\"><w:zoom w:percent=\"100\"/>");
+        for (int i = 0; i < 20000; ++i) part += "<jwr:rulerGuides><jwr:guide dir=\"h\" at=\"" + QByteArray::number(i % 100) + "\"/></jwr:rulerGuides>";
+        part += "<w:compat/></w:settings>";
+        RulerGuideSet g;
+        g.v << 5;
+        QElapsedTimer t;
+        t.start();
+        const QByteArray out = settingsWithRulerGuides(part, g);
+        QVERIFY2(t.elapsed() < 2000, qPrintable(QString::number(t.elapsed())));
+        QCOMPARE(out.count("<jwr:rulerGuides>"), 1);
+        QVERIFY(out.contains("<w:zoom w:percent=\"100\"/>") && out.contains("<w:compat/>"));
+        QCOMPARE(settingsRulerGuides(out), g);
+        QVERIFY(out.size() < 1000);
+    }
+
+    // The cut is made where the reader counted: markup in an earlier child that has a '>' in it (a quoted value, a comment, CDATA, an instruction) moves nothing, and the other children stay byte for byte.
+    void rulerGuidesCutAgreesWithTheReaderAfterTrickyMarkup()
+    {
+        const char *ns = "http://jeffoffice.com/ns/write/2026";
+        const QByteArray head = QByteArray("<w:settings ") + kW + " xmlns:jwr=\"" + ns + "\" xmlns:x=\"urn:x\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" mc:Ignorable=\"jwr\">";
+        const QList<QByteArray> earlier = {QByteArray("<x:a n=\"1>2\" m='>'/>"), QByteArray("<x:a n=\"1>2\"><x:b q='>>'/></x:a>"), QByteArray("<!-- <x:a> > --><x:a/>"),
+                                           QByteArray("<x:a><!-- > <w:zoom/> --></x:a>"), QByteArray("<x:a><![CDATA[ <x:b> > </x:a> ]]></x:a>"), QByteArray("<x:a/><?p a > b?>"),
+                                           QByteArray("<x:a><?p <jwr:rulerGuides> ?></x:a>")};
+        RulerGuideSet before, after;
+        before.h << 11;
+        after.v << 22 << 33;
+        for (const QByteArray &e : earlier) {
+            const QByteArray prefix = head + e + "<w:zoom w:percent=\"100\"/>";
+            const QByteArray later = "<w:compat/><x:z/></w:settings>";
+            const QByteArray input = xmlDoc(prefix + "<jwr:rulerGuides><jwr:guide dir=\"h\" at=\"11\"/></jwr:rulerGuides>" + later);
+            QCOMPARE(settingsRulerGuides(input), before);
+            const QByteArray out = settingsWithRulerGuides(input, after);
+            QVERIFY2(out.startsWith(xmlDoc(prefix)), e.constData());
+            QCOMPARE(out.count("<jwr:rulerGuides>"), 1 + e.count("<jwr:rulerGuides>"));
+            QCOMPARE(settingsRulerGuides(out), after);
+            QCOMPARE(out, xmlDoc(prefix + "<w:compat/><x:z/><jwr:rulerGuides><jwr:guide dir=\"v\" at=\"22\"/><jwr:guide dir=\"v\" at=\"33\"/></jwr:rulerGuides></w:settings>"));
+            // and taken away: only the element goes
+            QCOMPARE(settingsWithRulerGuides(input, RulerGuideSet()), xmlDoc(prefix + later));
+        }
+        // a part the scan cannot place things in (a document type) or that is not UTF-8 is not changed
+        const QByteArray doctype = xmlDoc(QByteArray("<!DOCTYPE w:settings [<!ENTITY e \"v\">]>") + head + "<w:zoom/></w:settings>");
+        QCOMPARE(settingsWithRulerGuides(doctype, after), doctype);
+        QByteArray latin = doctype;
+        latin.replace("<!DOCTYPE w:settings [<!ENTITY e \"v\">]>", "").replace("UTF-8", "ISO-8859-1");
+        QCOMPARE(settingsWithRulerGuides(latin, after), latin);
+    }
+
+    // The root's start tag keeps the file's own text for everything that is not added: quotes, order, an ignorable list, and a value that is not ASCII.
+    void rulerGuidesRootTagKeepsItsOwnAttributeText()
+    {
+        const QByteArray w = "xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main'";
+        const QByteArray mc = "xmlns:mc = 'http://schemas.openxmlformats.org/markup-compatibility/2006'";
+        const QByteArray attrs[] = {QByteArray("w:note='caf\xc3\xa9 \"q\" &amp;'"), mc, QByteArray("xmlns:m='urn:x:m'"), w, QByteArray("xmlns:r\n='urn:r'"), QByteArray("w:other=\"1\"")};
+        QByteArray tag = "<w:settings";
+        for (const QByteArray &a : attrs) tag += " " + a;
+        tag += " mc:Ignorable = 'm'";
+        const QByteArray input = xmlDoc(tag + "><w:zoom w:percent=\"100\"/></w:settings>");
+        RulerGuideSet g;
+        g.h << 40;
+        const QByteArray out = settingsWithRulerGuides(input, g);
+        for (const QByteArray &a : attrs) QVERIFY2(out.contains(" " + a), a.constData());
+        QVERIFY2(out.contains("mc:Ignorable = 'm jwr'") && out.contains("xmlns:jwr=\"http://jeffoffice.com/ns/write/2026\""), out.constData());
+        QVERIFY(out.contains("<w:zoom w:percent=\"100\"/><jwr:rulerGuides>"));
+        QCOMPARE(settingsRulerGuides(out), g);
+        // a root with no list, and one that closes itself, also keep what they had
+        const QByteArray plain = xmlDoc("<w:settings w:a='x' " + w + "/>");
+        const QByteArray made = settingsWithRulerGuides(plain, g);
+        QVERIFY2(made.contains(" w:a='x' " + w) && made.endsWith("</jwr:rulerGuides></w:settings>"), made.constData());
+        QCOMPARE(settingsRulerGuides(made), g);
     }
 
     // evenAndOddHeaders goes in the place the settings' schema gives it, is put right if it is there, and goes out when off.
