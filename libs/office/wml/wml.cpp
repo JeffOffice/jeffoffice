@@ -9,6 +9,7 @@
 #include <QXmlStreamReader>
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <limits>
 #include <tuple>
 
@@ -620,32 +621,123 @@ bool isOurs(const QXmlStreamReader &xml, const char *name)
     return xml.namespaceUri() == QLatin1String(kTableDecorativeNamespace) && xml.name() == QLatin1String(name);
 }
 
-// Where the root's start tag lies in the bytes: [begin, end), past the declaration and comments, and whether it closes itself.
-bool rootStartTag(const QByteArray &xml, qsizetype *begin, qsizetype *end, bool *selfClosing)
+struct GuideScan {
+    qsizetype rootBegin = 0, rootEnd = 0, closeStart = 0;   // the root's start tag [rootBegin, rootEnd); where its end tag starts
+    bool selfClosing = false;
+    QVector<SettingsChild> children;
+};
+
+// The end of the tag that starts at `lt` ('>' not counted inside a quoted value), or -1.
+qsizetype guideTagEnd(const QByteArray &xml, qsizetype lt)
 {
-    qsizetype i = 0;
-    for (;;) {
-        const qsizetype lt = xml.indexOf('<', i);
-        if (lt < 0 || lt + 1 >= xml.size()) return false;
-        if (xml[lt + 1] == '?') { i = xml.indexOf("?>", lt); if (i < 0) return false; i += 2; continue; }
-        if (xml[lt + 1] == '!') { i = xml.indexOf("-->", lt); if (i < 0) return false; i += 3; continue; }
-        *begin = lt;
-        break;
-    }
     char quote = 0;
-    for (qsizetype k = *begin + 1; k < xml.size(); ++k) {
+    for (qsizetype k = lt + 1; k < xml.size(); ++k) {
         const char c = xml[k];
         if (quote) {
             if (c == quote) quote = 0;
         } else if (c == '"' || c == '\'') {
             quote = c;
         } else if (c == '>') {
-            *end = k + 1;
-            *selfClosing = xml[k - 1] == '/';
-            return true;
+            return k;
         }
     }
-    return false;
+    return -1;
+}
+
+// Past a comment, CDATA section, or processing instruction that starts at `lt` (-1: none of them, or not closed).
+qsizetype guideSkipMarkup(const QByteArray &xml, qsizetype lt)
+{
+    auto past = [&](const char *end) { const qsizetype e = xml.indexOf(end, lt); return e < 0 ? qsizetype(-1) : e + qsizetype(qstrlen(end)); };
+    if (xml.mid(lt, 4) == "<!--") return past("-->");
+    if (xml.mid(lt, 9) == "<![CDATA[") return past("]]>");
+    if (xml.mid(lt, 2) == "<?") return past("?>");
+    return -1;
+}
+
+// The root's start tag and its children as bytes, found with one quote-aware scan (the same one for what the reader counted and for what is cut). false: not a part this can place things in.
+bool guideScan(const QByteArray &xml, GuideScan *out)
+{
+    qsizetype i = 0;
+    for (;;) {
+        const qsizetype lt = xml.indexOf('<', i);
+        if (lt < 0 || lt + 1 >= xml.size()) return false;
+        if (xml[lt + 1] == '?' || xml[lt + 1] == '!') {
+            i = guideSkipMarkup(xml, lt);
+            if (i < 0) return false;
+            continue;
+        }
+        out->rootBegin = lt;
+        break;
+    }
+    const qsizetype gt = guideTagEnd(xml, out->rootBegin);
+    if (gt < 0) return false;
+    out->rootEnd = gt + 1;
+    out->selfClosing = xml[gt - 1] == '/';
+    if (out->selfClosing) return true;
+    i = out->rootEnd;
+    for (;;) {
+        const qsizetype lt = xml.indexOf('<', i);
+        if (lt < 0 || lt + 1 >= xml.size()) return false;
+        if (xml[lt + 1] == '/') {
+            out->closeStart = lt;
+            return true;
+        }
+        if (xml[lt + 1] == '?' || xml[lt + 1] == '!') {
+            i = guideSkipMarkup(xml, lt);
+            if (i < 0) return false;
+            continue;
+        }
+        qsizetype nameEnd = lt + 1;
+        while (nameEnd < xml.size() && !strchr(" \t\r\n/>", xml[nameEnd])) ++nameEnd;
+        QByteArray name = xml.mid(lt + 1, nameEnd - lt - 1);
+        if (const qsizetype c = name.indexOf(':'); c >= 0) name = name.mid(c + 1);
+        qsizetype depth = 0, at = lt;
+        for (;;) {
+            const qsizetype open = xml.indexOf('<', at);
+            if (open < 0 || open + 1 >= xml.size()) return false;
+            if (xml[open + 1] == '?' || xml[open + 1] == '!') {
+                at = guideSkipMarkup(xml, open);
+                if (at < 0) return false;
+                continue;
+            }
+            const qsizetype e = guideTagEnd(xml, open);
+            if (e < 0) return false;
+            if (xml[open + 1] == '/') --depth;
+            else if (xml[e - 1] != '/') ++depth;
+            at = e + 1;
+            if (depth == 0) break;
+        }
+        out->children.push_back(SettingsChild{name, lt, at});
+        i = at;
+    }
+}
+
+// In the root's start tag text: where the value (inside its quotes) of the attribute `qname` lies, [begin, end), or false.
+bool guideAttributeValue(const QByteArray &tag, const QByteArray &qname, qsizetype *begin, qsizetype *end)
+{
+    qsizetype k = 1;
+    while (k < tag.size() && !strchr(" \t\r\n/>", tag[k])) ++k;   // (the element's name)
+    for (;;) {
+        while (k < tag.size() && strchr(" \t\r\n", tag[k])) ++k;
+        qsizetype ne = k;
+        while (ne < tag.size() && !strchr(" \t\r\n=/>", tag[ne])) ++ne;
+        if (ne == k) return false;
+        const QByteArray name = tag.mid(k, ne - k);
+        k = ne;
+        while (k < tag.size() && strchr(" \t\r\n", tag[k])) ++k;
+        if (k >= tag.size() || tag[k] != '=') return false;
+        ++k;
+        while (k < tag.size() && strchr(" \t\r\n", tag[k])) ++k;
+        if (k >= tag.size() || (tag[k] != '"' && tag[k] != '\'')) return false;
+        const qsizetype close = tag.indexOf(tag[k], k + 1);
+        if (close < 0) return false;
+        if (name == qname) {
+            *begin = k + 1;
+            *end = close;
+            return true;
+        }
+        k = close + 1;
+    }
 }
 
 QByteArray escapedValue(const QString &v)
@@ -699,75 +791,95 @@ QByteArray settingsWithRulerGuides(const QByteArray &settings, const RulerGuideS
         QString prefix, uri;
     };
     QVector<Decl> decls;
-    QVector<QPair<QString, QString>> attrs;   // (the root's attributes but the declarations: qualified name, value)
-    QString rootName, ignorableName;
+    QString ignorableName;
     QVector<int> ours;
+    QVector<QByteArray> names;
     {
         QXmlStreamReader xml(settings);
         if (!xml.readNextStartElement()) return settings;
-        rootName = xml.qualifiedName().toString();
         for (const QXmlStreamNamespaceDeclaration &d : xml.namespaceDeclarations()) decls.push_back({d.prefix().toString(), d.namespaceUri().toString()});
-        for (const QXmlStreamAttribute &a : xml.attributes()) {
-            attrs.push_back({a.qualifiedName().toString(), a.value().toString()});
+        for (const QXmlStreamAttribute &a : xml.attributes())
             if (a.namespaceUri() == QLatin1String(kMc) && a.name() == QLatin1String("Ignorable")) ignorableName = a.qualifiedName().toString();
-        }
         for (int i = 0; xml.readNextStartElement(); ++i) {
             if (isOurs(xml, "rulerGuides")) ours.push_back(i);
+            names.push_back(xml.name().toString().toUtf8());
             xml.skipCurrentElement();
         }
         if (xml.hasError()) return settings;
     }
     if (ours.isEmpty() && guides.isEmpty()) return settings;
     if (ours.size() == 1 && settingsRulerGuides(settings) == guides) return settings;
-    QByteArray text = settings;
-    if (!ours.isEmpty()) {
-        QVector<SettingsChild> children;
-        qsizetype rootEnd = 0;
-        QByteArray prefix;
-        if (!settingsChildren(text, &children, &rootEnd, &prefix) || children.size() <= ours.last()) return settings;
-        for (int k = int(ours.size()) - 1; k >= 0; --k) text.remove(children[ours[k]].begin, children[ours[k]].end - children[ours[k]].begin);
+    // The bytes are cut where the same scan finds the children the reader counted, in the file's own encoding (UTF-8); a part that does not agree is left as it is.
+    const QByteArray head = settings.left(200).toLower();
+    if (settings.startsWith("\xff\xfe") || settings.startsWith("\xfe\xff") || (head.startsWith("<?xml") && head.contains("encoding") && !head.contains("utf-8"))) return settings;
+    GuideScan scan;
+    if (!guideScan(settings, &scan) || scan.children.size() != names.size()) return settings;
+    for (int i = 0; i < names.size(); ++i)
+        if (scan.children[i].name != names[i]) return settings;
+    for (const int o : std::as_const(ours))
+        if (scan.children[o].name != "rulerGuides") return settings;
+    QByteArray tag = settings.mid(scan.rootBegin, scan.rootEnd - scan.rootBegin);
+    QByteArray prefixed;   // (the element once the prefix is known)
+    if (!guides.isEmpty()) {
+        auto prefixFor = [&](const char *uri, const QStringList &tries) {
+            for (const Decl &d : std::as_const(decls))
+                if (d.uri == QLatin1String(uri) && !d.prefix.isEmpty()) return d.prefix;
+            for (const QString &t : tries) {
+                bool taken = false;
+                for (const Decl &d : std::as_const(decls)) taken = taken || d.prefix == t;
+                if (!taken) return t;
+            }
+            return QString();
+        };
+        const QString own = prefixFor(kTableDecorativeNamespace, {QStringLiteral("jwr"), QStringLiteral("jwg"), QStringLiteral("jwx")});
+        const QString mc = prefixFor(kMc, {QStringLiteral("mc"), QStringLiteral("mce"), QStringLiteral("mcx")});
+        if (own.isEmpty() || mc.isEmpty()) return settings;
+        auto declared = [&](const QString &p, const char *uri) {
+            for (const Decl &d : std::as_const(decls))
+                if (d.prefix == p && d.uri == QLatin1String(uri)) return true;
+            return false;
+        };
+        // The start tag keeps its own text: what is not there yet goes in before its end, and an ignorable list gets ours added inside its quotes.
+        QByteArray add;
+        if (!declared(own, kTableDecorativeNamespace)) add += " xmlns:" + own.toUtf8() + "=\"" + kTableDecorativeNamespace + "\"";
+        if (!declared(mc, kMc)) add += " xmlns:" + mc.toUtf8() + "=\"" + kMc + "\"";
+        qsizetype vb = 0, ve = 0;
+        if (!ignorableName.isEmpty() && guideAttributeValue(tag, ignorableName.toUtf8(), &vb, &ve)) {
+            const QByteArray value = tag.mid(vb, ve - vb);
+            bool listed = false;
+            for (const QByteArray &w : value.simplified().split(' ')) listed = listed || w == own.toUtf8();
+            if (!listed) tag.insert(ve, (value.trimmed().isEmpty() ? QByteArray() : QByteArray(" ")) + own.toUtf8());
+        } else if (!ignorableName.isEmpty()) {
+            return settings;   // (an attribute the scan cannot place)
+        } else {
+            add += " " + mc.toUtf8() + ":Ignorable=\"" + own.toUtf8() + "\"";
+        }
+        const qsizetype at = tag.size() - (scan.selfClosing ? 2 : 1);
+        tag.insert(at, add);
+        prefixed = element(own.toUtf8());
     }
-    if (guides.isEmpty()) return text;
-    qsizetype rs = 0, re = 0;
-    bool selfClosing = false;
-    if (!rootStartTag(text, &rs, &re, &selfClosing)) return settings;
-    auto prefixFor = [&](const char *uri, const QStringList &tries) {
-        for (const Decl &d : std::as_const(decls))
-            if (d.uri == QLatin1String(uri) && !d.prefix.isEmpty()) return d.prefix;
-        for (const QString &t : tries) {
-            bool taken = false;
-            for (const Decl &d : std::as_const(decls)) taken = taken || d.prefix == t;
-            if (!taken) return t;
-        }
-        return QString();
-    };
-    const QString own = prefixFor(kTableDecorativeNamespace, {QStringLiteral("jwr"), QStringLiteral("jwg"), QStringLiteral("jwx")});
-    const QString mc = prefixFor(kMc, {QStringLiteral("mc"), QStringLiteral("mce"), QStringLiteral("mcx")});
-    if (own.isEmpty() || mc.isEmpty()) return settings;
-    auto declared = [&](const QString &p, const char *uri) {
-        for (const Decl &d : std::as_const(decls))
-            if (d.prefix == p && d.uri == QLatin1String(uri)) return true;
-        return false;
-    };
-    if (!declared(own, kTableDecorativeNamespace)) decls.push_back({own, QString::fromLatin1(kTableDecorativeNamespace)});
-    if (!declared(mc, kMc)) decls.push_back({mc, QString::fromLatin1(kMc)});
-    bool listed = false;
-    for (auto &a : attrs)
-        if (a.first == ignorableName && !ignorableName.isEmpty()) {
-            const QString now = a.second.simplified();
-            if (!now.split(QLatin1Char(' ')).contains(own)) a.second = now + (now.isEmpty() ? QString() : QStringLiteral(" ")) + own;
-            listed = true;
-        }
-    if (!listed) attrs.push_back({mc + QStringLiteral(":Ignorable"), own});
-    QByteArray tag = "<" + rootName.toUtf8();
-    for (const Decl &d : std::as_const(decls)) tag += (d.prefix.isEmpty() ? QByteArray(" xmlns=\"") : " xmlns:" + d.prefix.toUtf8() + "=\"") + escapedValue(d.uri) + "\"";
-    for (const auto &a : std::as_const(attrs)) tag += " " + a.first.toUtf8() + "=\"" + escapedValue(a.second) + "\"";
-    tag += ">";
-    const QByteArray made = element(own.toUtf8());
-    if (selfClosing) return text.left(rs) + tag + made + "</" + rootName.toUtf8() + ">" + text.mid(re);
-    const qsizetype close = text.lastIndexOf("</" + rootName.toUtf8());
-    if (close < re) return settings;
-    return text.left(rs) + tag + text.mid(re, close - re) + made + text.mid(close);
+    // One pass: what is kept is copied, the old elements are left out, and the new one goes before the root's end.
+    QByteArray out;
+    out.reserve(settings.size() + prefixed.size() + tag.size() + 64);
+    out += settings.left(scan.rootBegin);
+    if (scan.selfClosing) {
+        qsizetype ne = 1;
+        while (ne < tag.size() && !strchr(" \t\r\n/>", tag[ne])) ++ne;
+        const QByteArray rootName = tag.mid(1, ne - 1);
+        tag.chop(2);
+        out += tag + ">" + prefixed + "</" + rootName + ">" + settings.mid(scan.rootEnd);
+        return out;
+    }
+    out += tag;
+    qsizetype cursor = scan.rootEnd;
+    for (const int o : std::as_const(ours)) {
+        out += settings.mid(cursor, scan.children[o].begin - cursor);
+        cursor = scan.children[o].end;
+    }
+    out += settings.mid(cursor, scan.closeStart - cursor);
+    out += prefixed;
+    out += settings.mid(scan.closeStart);
+    return out;
 }
 
 QString rulerGuidesText(const RulerGuideSet &guides)
@@ -781,7 +893,7 @@ QString rulerGuidesText(const RulerGuideSet &guides)
 RulerGuideSet rulerGuidesFromText(const QString &text)
 {
     RulerGuideSet out;
-    for (const QString &t : text.left(kGuideTextMost).split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+    for (const QString &t : text.left(kGuideTextMost).split(QRegularExpression(QStringLiteral("[ \\t\\r\\n]+")), Qt::SkipEmptyParts)) {
         if (t.size() < 3 || t[1] != QLatin1Char(':') || (t[0] != QLatin1Char('h') && t[0] != QLatin1Char('v'))) continue;
         bool ok = false;
         const double at = t.mid(2).toDouble(&ok);
