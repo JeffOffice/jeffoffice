@@ -60,7 +60,7 @@ TrackPolicy trackPolicyOf(const QString &id, bool *known)
         "style.pane", "style.inspector", "style.inspectorPane", "style.manage", "style.modify", "style.new", "style.update", "refs.nextFootnote", "refs.previousFootnote", "refs.nextEndnote",
         "refs.previousEndnote", "refs.showNotes", "refs.citationStyle", "refs.manageSources", "hf.close", "hf.showDocumentText", "hf.previousSection", "hf.nextSection", "fields.toggleCode",
         "fields.toggleAllCodes", "insert.manageBlocks", "insert.saveBlock", "insert.cover.save", "insert.textBox.save", "design.themes.browse", "design.themes.save", "mail.preview",
-        "mail.highlight", "mail.first", "mail.last", "mail.next", "mail.prev", "mail.find", "mail.check", "mail.editList", "mail.matchFields", "picture.lockAspect", "shape.createLink",
+        "mail.highlight", "mail.first", "mail.last", "mail.next", "mail.prev", "mail.find", "mail.check", "mail.editList", "mail.matchFields", "picture.lockAspect", "object.format", "shape.createLink",
         "shape.breakLink"});
     // Changes that are not recorded yet, each made as it is with Track Changes off, with a notice (see DESIGN: the slices that record them are listed there): the properties of sections that are left (a watermark, page numbering; page setup,
     // margins, size, orientation, columns, line numbers, and page borders are recorded by core/sectionrecord.cpp), the numbers' own look and list styles, generated tables and indexes, fields and links, content controls, what is put in a header or footer
