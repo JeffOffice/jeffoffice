@@ -3,6 +3,7 @@
 
 #include "odt/odt.h"
 #include "odt/odtcommon.h"
+#include "office/odfthread.h"
 #include "office/package.h"
 #include "ole/odfobject.h"
 #include "wml/wml.h"
@@ -155,6 +156,7 @@ private:
     QByteArray objectFrame(const T &t, int object);
     QByteArray noteXml(const T &t, int ref, bool endnote, int depth, const QString &mark = QString());
     QByteArray commentStart(int id);
+    QByteArray commentThreadAttrs(int comment);   // loext:parent-name and loext:resolved of the comment (a node of the comments part), from the extended comments
     // sections
     void collectSections();
     void sectionEnded();
@@ -238,6 +240,10 @@ private:
     QSet<QString> m_sequences;
     QMap<QString, QString> m_fontFaces;                // name -> generic
     QSet<QString> m_commentsStarted;
+    struct CommentExt { QString parentPara; bool done = false; };
+    QHash<QString, CommentExt> m_commentExt;   // the extended comments, by the id of the comment's last paragraph
+    QHash<QString, int> m_commentOfPara;       // the comment (its id) each paragraph id ends
+    bool m_commentExtRead = false;
     QHash<int, int> m_bookmarkIdToName;
     QHash<int, QString> m_bookmarkNames;
     // sections

@@ -2068,6 +2068,39 @@ QByteArray Writer::noteXml(const T &t, int ref, bool endnote, int depth, const Q
            "</text:note-citation><text:note-body>" + inner + "</text:note-body></text:note>";
 }
 
+QByteArray Writer::commentThreadAttrs(int comment)
+{
+    const T &t = *m_comments;
+    if (!m_commentExtRead) {
+        m_commentExtRead = true;
+        const auto extended = m_pkg.relationshipsOfType(m_main, QStringLiteral("/commentsExtended"));
+        T ext;
+        if (!extended.isEmpty() && m_pkg.hasPart(extended.first().target) && ext.parse(m_pkg.part(extended.first().target), nullptr)) {
+            for (int c = t.firstChild(t.root()); c >= 0; c = t.next(c)) {
+                if (!t.is(c, "comment")) continue;
+                QString last;
+                for (int p = t.firstChild(c); p >= 0; p = t.next(p))
+                    if (t.is(p, "p") && !t.attrAny(p, "paraId").isEmpty()) last = t.attrAny(p, "paraId");
+                if (!last.isEmpty() && !m_commentOfPara.contains(last)) m_commentOfPara.insert(last, t.attr(c, "id").toInt());
+            }
+            for (int c = ext.firstChild(ext.root()); c >= 0; c = ext.next(c)) {
+                if (ext.localName(c) != "commentEx" || m_commentExt.size() >= kMaxMadeParts) continue;
+                const QString done = ext.attrAny(c, "done");
+                m_commentExt.insert(ext.attrAny(c, "paraId"), {ext.attrAny(c, "paraIdParent"), odfthread::isResolved(done)});
+            }
+        }
+    }
+    if (m_commentExt.isEmpty()) return QByteArray();
+    QString last;
+    for (int p = t.firstChild(comment); p >= 0; p = t.next(p))
+        if (t.is(p, "p") && !t.attrAny(p, "paraId").isEmpty()) last = t.attrAny(p, "paraId");
+    const auto it = m_commentExt.constFind(last);
+    if (it == m_commentExt.constEnd()) return QByteArray();
+    const auto parent = m_commentOfPara.constFind(it->parentPara);
+    const QString name = parent == m_commentOfPara.constEnd() || it->parentPara == last ? QString() : QStringLiteral("cmt") + QString::number(parent.value());
+    return odfthread::attributes(name, it->done).toUtf8();
+}
+
 QByteArray Writer::commentStart(int id)
 {
     if (!m_comments) return QByteArray();
@@ -2088,7 +2121,7 @@ QByteArray Writer::commentStart(int id)
     QByteArray inner;
     emitBlocks(t, comment, &inner, kMaxNesting - 8, false);
     m_source = oldSource;
-    return "<office:annotation office:name=\"cmt" + num(id) + "\"><dc:creator>" + esc(t.attr(comment, "author"), false) + "</dc:creator>" + (date.isEmpty() ? QByteArray() : "<dc:date>" + esc(date, false) + "</dc:date>") +
+    return "<office:annotation office:name=\"cmt" + num(id) + "\"" + commentThreadAttrs(comment) + "><dc:creator>" + esc(t.attr(comment, "author"), false) + "</dc:creator>" + (date.isEmpty() ? QByteArray() : "<dc:date>" + esc(date, false) + "</dc:date>") +
            (t.attr(comment, "initials").isEmpty() ? QByteArray() : "<meta:creator-initials>" + esc(t.attr(comment, "initials"), false) + "</meta:creator-initials>") + inner + "</office:annotation>";
 }
 

@@ -1598,10 +1598,18 @@ QByteArray Reader::commentXml(const Odf &o, int annotation, ParaCtx *pc)
     convertBlocks(o, bodyNode, &blocks, kMaxNesting - 4);
     m_owner = oldOwner;
     body = bodyBlocksXml(blocks, true);
+    const QString name = o.at(annotation, "office:name");
+    if (m_commentThreads) {
+        // (a conversation's comments name each other by the id of their last paragraph: the paragraph is given one)
+        m_commentLinks.push_back({name.left(odfthread::kMaxNameChars), o.at(annotation, "loext:parent-name"), odfthread::isResolved(o.at(annotation, "loext:resolved"))});
+        qsizetype at = body.lastIndexOf("<w:p>");
+        at = std::max(at, body.lastIndexOf("<w:p "));
+        if (at >= 0)
+            body.insert(at + 4, " xmlns:w14=\"" + QByteArray(kW14) + "\" w14:paraId=\"" + commentParaId(id) + "\"");
+    }
     if (date.size() >= 19) date = date.left(19) + QLatin1Char('Z');
     m_commentsBody += "<w:comment w:id=\"" + num(id) + "\" w:author=\"" + esc(author.isEmpty() ? QStringLiteral("Author") : author) + "\"" + (date.isEmpty() ? QByteArray() : " w:date=\"" + esc(date) + "\"") +
                       (initials.isEmpty() ? QByteArray() : " w:initials=\"" + esc(initials) + "\"") + ">" + body + "</w:comment>";
-    const QString name = o.at(annotation, "office:name");
     if (!name.isEmpty() && m_annotationEnds.contains(name)) {
         m_commentOpen.insert(name, id);
         return "<w:commentRangeStart w:id=\"" + num(id) + "\"/>";
