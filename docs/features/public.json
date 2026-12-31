@@ -1507,7 +1507,7 @@
         },
         {
          "status": "partly",
-         "text": "faf44af3652b9ad9d8e4938bc7e9f5ef03b9a618815728f4c3627ece387c36cf"
+         "text": "bdc739b44e0542e13bbdc67601e481100d7f31370b24b8126276df3441e4b9b2"
         },
         {
          "status": "partly",
@@ -1649,7 +1649,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "98c064abb9b2226ab4e68c308e286ae96f260fff7125086d4bcba7f6c4413d3d"
+         "text": "b47325d587c1b48e09b2eb754e038b91af9e469c4be40460663096780c706764"
         },
         {
          "status": "partly",
@@ -3931,7 +3931,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "3890284b1d2d64104025012e50f8c055ab9f0d80b051327c13b7f429ed4178e7"
+         "text": "ea505bdb3b826ba8a49db99b22e086c95d5960c2a12df3974d79c4a7027dce37"
         }
        ]
       },
@@ -6669,7 +6669,7 @@
         },
         {
          "status": "partly",
-         "text": "db2888bd80d3b3bf7825a9cbdb7b9c477843d7dd16a152f4e7f0a8617e37bc68"
+         "text": "46c51416ef379d703c33e20268ec0c021e253bfa1cb6a579121a46b11c3b67c9"
         },
         {
          "hide_soon": true,
@@ -6692,7 +6692,7 @@
         },
         {
          "status": "partly",
-         "text": "6457d8589685e9cc631d16c60cdebaab9eef57c2830692aebffffc543073a31b"
+         "text": "8cc4b5a03cfbeb6d45cf23c7e7e7939c7d3eacaa3dad30bd55de88f6a9665c36"
         },
         {
          "status": "todo",
@@ -7351,7 +7351,7 @@
         },
         {
          "status": "partly",
-         "text": "4b6d792ef19cb88ea5475a02474291bb088c1f66f34076c99d4528617f695b36"
+         "text": "5e0a9924022cb5af1407100c85f9570725943e6049111eeb3be94551ac2bd666"
         },
         {
          "hide_soon": true,
@@ -7399,7 +7399,7 @@
         },
         {
          "status": "partly",
-         "text": "594b3c30d02a3ba59f32768931cbda79207b8edb5ceab0d8d2b336a7f0fe0fe2"
+         "text": "e10e48d877bd6b2261b9614ccbef7bef597123e5794551c9e48b63f080bea81e"
         }
        ]
       },
@@ -7408,7 +7408,7 @@
        "items": [
         {
          "status": "partly",
-         "text": "46fddee070e74285563de9e7212dd27ccd92ea1775e0efb9d19870bfb13cda18"
+         "text": "58d2fc9ef5e1f00fbfd170b855ba17e9b821e3436b122c364009deb82a51e6f6"
         },
         {
          "status": "partly",
@@ -7464,11 +7464,11 @@
        "items": [
         {
          "status": "partly",
-         "text": "cdeefa816e0f1ca46637b558048c96cd0559024b9c37cf042730b6eb0d025750"
+         "text": "0c610ca69345108b6a02543268af6e2c9642e0360660db01c919462d72ec7e43"
         },
         {
          "status": "partly",
-         "text": "6c072f910b5954422304cd66a816bc1a528271a8ef572eb1fdbd201c555678c2"
+         "text": "5c04b2e2c8e1b6ca28dade6331361130a3499927ccf23798efec2cef524c5ba6"
         },
         {
          "status": "partly",
@@ -7524,7 +7524,7 @@
       },
       {
        "status": "partly",
-       "text": "927c89065168507db1f6e9d00a9e298d10cac6d6e0656560861c04252dc14190"
+       "text": "2cad5d327b065558dbb521673126754d9f37f0e260fb2e682ca1c4e5d7281d9e"
       },
       {
        "hide_soon": true,
@@ -8989,6 +8989,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "0c610ca69345108b6a02543268af6e2c9642e0360660db01c919462d72ec7e43": {
+   "drop": false,
+   "en": "Insert > Equation (Alt+=) puts in an equation typed in one line and shows how it reads first: a:b for a fraction, x^2, x_i, sqrt(x), and `\\alpha` and about 70 other names that turn into symbols. Insert > Built-In Equations adds one of twelve well-known equations, and an equation next to the cursor opens in its line to change. Equations are saved in the file's own math format.",
+   "es": "Insertar > Ecuación (Alt+=) inserta una ecuación escrita en una línea y muestra primero cómo se leerá: a:b para una fracción, x^2, x_i, sqrt(x), y `\\alpha` y unos 70 nombres más que se convierten en símbolos. Insertar > Ecuaciones integradas agrega una de doce ecuaciones conocidas, y una ecuación junto al cursor se abre en su línea para modificarla. Las ecuaciones se guardan en el formato matemático propio del archivo.",
+   "fr": "Insertion > Équation (Alt+=) insère une équation saisie sur une ligne et montre d’abord comment elle se lit : a:b pour une fraction, x^2, x_i, sqrt(x), et `\\alpha` et environ 70 autres noms qui se transforment en symboles. Insertion > Équations intégrées ajoute l’une de douze équations connues, et une équation située à côté du curseur s’ouvre dans sa ligne pour être modifiée. Les équations sont enregistrées dans le format mathématique propre au fichier.",
+   "soon": {
+    "drop": false,
+    "en": "Saving your own equations to the gallery",
+    "es": "Guardar sus propias ecuaciones en la galería",
+    "fr": "Enregistrement de vos propres équations dans la galerie"
    }
   },
   "0c632873edee458225bf1ca23b61421edd6fc4d4046504e83b2f4a9d323691c0": {
@@ -11535,6 +11547,18 @@
     "fr": ""
    }
   },
+  "2cad5d327b065558dbb521673126754d9f37f0e260fb2e682ca1c4e5d7281d9e": {
+   "drop": false,
+   "en": "The right-click menu of a picture, shape, or text box has Cut, Copy, Paste, Wrap Text, Bring to Front, Send to Back, Bring Forward, Send Backward, Group, Ungroup, Edit Alt Text, Size and Position, and Format Shape or Format Picture. The menu key opens it where the object is.",
+   "es": "El menú contextual de una imagen, forma o cuadro de texto incluye Cortar, Copiar, Pegar, Ajustar texto, Traer al frente, Enviar al fondo, Traer adelante, Enviar atrás, Agrupar, Desagrupar, Editar texto alternativo, Tamaño y posición, y Formato de forma o Formato de imagen. La tecla de menú lo abre donde está el objeto.",
+   "fr": "Le menu contextuel d’une image, d’une forme ou d’une zone de texte propose Couper, Copier, Coller, Habillage du texte, Premier plan, Arrière-plan, Avancer, Reculer, Grouper, Dissocier, Modifier le texte de remplacement, Taille et position, et Format de la forme ou Format de l’image. La touche de menu l’ouvre à l’endroit où se trouve l’objet.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
   "2cb2aa872415e2b3b8b14501cc78bf973991ed8f3213af38db1362a9d99b9b64": {
    "drop": true,
    "en": "",
@@ -12505,18 +12529,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "3890284b1d2d64104025012e50f8c055ab9f0d80b051327c13b7f429ed4178e7": {
-   "drop": false,
-   "en": "An Equation tab appears while an equation is selected, with Edit Equation, Professional and Linear forms, Normal Text, the typing format, five symbol menus, and eleven structures. An equation from a file is changed in the equation box in UnicodeMath.",
-   "es": "Una pestaña Ecuación aparece mientras hay una ecuación seleccionada, con Editar ecuación, formas Profesional y Lineal, Texto normal, el formato de escritura, cinco menús de símbolos y once estructuras. Una ecuación procedente de un archivo se modifica en el cuadro de ecuación en UnicodeMath.",
-   "fr": "Un onglet Équation apparaît lorsqu’une équation est sélectionnée, avec Modifier l’équation, les formes Professionnelle et Linéaire, Texte normal, le format de saisie, cinq menus de symboles et onze structures. Une équation provenant d’un fichier se modifie dans la zone d’équation en UnicodeMath.",
-   "soon": {
-    "drop": false,
-    "en": "Equation form kept in `.pptx` files, and more symbol galleries",
-    "es": "Forma de la ecuación conservada en archivos `.pptx` y más galerías de símbolos",
-    "fr": "Forme de l’équation conservée dans les fichiers `.pptx` et davantage de galeries de symboles"
    }
   },
   "38f3c65f1b0630ede6fd4efd19a74658046df93ec4e769fe653aa8df36fce797": {
@@ -13599,6 +13611,18 @@
     "fr": ""
    }
   },
+  "46c51416ef379d703c33e20268ec0c021e253bfa1cb6a579121a46b11c3b67c9": {
+   "drop": false,
+   "en": "Insert shapes from eight groups (lines, rectangles, basic shapes, block arrows, equation shapes, flowchart, stars and banners, and callouts) by clicking or dragging on the page. Type text inside a shape, set fill, outline, effects, and rotation, and drag yellow handles to adjust it. Connectors stay glued to shape connection points, and Edit Points reshapes an outline.",
+   "es": "Inserte formas de ocho grupos (líneas, rectángulos, formas básicas, flechas de bloque, formas de ecuación, diagramas de flujo, estrellas y cintas, y llamadas) haciendo clic o arrastrando en la página. Escriba texto dentro de una forma, defina relleno, contorno, efectos y rotación, y arrastre los controladores amarillos para ajustarla. Los conectores permanecen unidos a los puntos de conexión de las formas, y Editar puntos modifica un contorno.",
+   "fr": "Insérez des formes issues de huit groupes (lignes, rectangles, formes de base, flèches pleines, formes d’équation, organigramme, étoiles et bannières, et bulles) en cliquant ou en faisant glisser sur la page. Saisissez du texte dans une forme, définissez le remplissage, le contour, les effets et la rotation, et faites glisser les poignées jaunes pour l’ajuster. Les connecteurs restent attachés aux points de connexion des formes, et Modifier les points remodèle un contour.",
+   "soon": {
+    "drop": false,
+    "en": "Edit points for shapes in headers and footers",
+    "es": "Editar puntos en formas de encabezados y pies de página",
+    "fr": "Modification des points des formes dans les en-têtes et pieds de page"
+   }
+  },
   "46c5962b3da777aec0f8b07657fb4d61c191ae66df3e26ac0468ce8a9c11386d": {
    "drop": false,
    "en": "Nothing in a publication runs or reaches out until you allow it: macros, linked pictures, and other links or remote content. A link is followed only when you click it.",
@@ -13633,18 +13657,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "46fddee070e74285563de9e7212dd27ccd92ea1775e0efb9d19870bfb13cda18": {
-   "drop": false,
-   "en": "Pick from 36 shape styles, set solid, gradient, and picture fills, outline color, weight, dashes, arrowheads, and fill transparency, and add shadow, reflection, glow, soft edges, bevel, and 3-D rotation.",
-   "es": "Elija entre 36 estilos de forma, defina rellenos sólidos, degradados y de imagen, color, grosor y guiones del contorno, puntas de flecha y transparencia del relleno, y añada sombra, reflejo, resplandor, bordes suaves, bisel y rotación 3D.",
-   "fr": "Choisissez parmi 36 styles de forme, définissez des remplissages unis, en dégradé et en image, la couleur, l’épaisseur et les tirets du contour, les pointes de flèche et la transparence du remplissage, et ajoutez ombre, reflet, lueur, contours progressifs, biseau et rotation 3D.",
-   "soon": {
-    "drop": false,
-    "en": "Format Shape pane: texture and pattern fills, other arrowhead kinds, and exact transparency",
-    "es": "Panel Formato de forma: rellenos de textura y de trama, otros tipos de punta de flecha y transparencia exacta",
-    "fr": "Volet Format de la forme : remplissages en texture et en motif, autres types de pointes de flèche et transparence exacte"
    }
   },
   "472e717675026f366d104304f6ba29adc5380fa468dcc58849dc6b1836354708": {
@@ -13976,18 +13988,6 @@
    "en": "Repeat product layouts from a data source with a catalog merge.",
    "es": "Repita diseños de productos a partir de un origen de datos con una combinación de catálogo.",
    "fr": "Répétez des mises en page de produits à partir d’une source de données avec une fusion de catalogue.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
-  "4b6d792ef19cb88ea5475a02474291bb088c1f66f34076c99d4528617f695b36": {
-   "drop": false,
-   "en": "Set table properties: alignment, indent, text wrapping around the table, preferred width, default cell margins, space between cells, allowing a row to break across pages, repeating a header row at the top of each page, vertical alignment, no wrap, fit text, and alt text.",
-   "es": "Defina las propiedades de la tabla: alineación, sangría, ajuste del texto alrededor de la tabla, ancho preferido, márgenes predeterminados de las celdas, espacio entre celdas, permitir que una fila se divida entre páginas, repetir una fila de encabezado en la parte superior de cada página, alineación vertical, sin ajuste de texto, ajustar texto y texto alternativo.",
-   "fr": "Définissez les propriétés du tableau : alignement, retrait, habillage du texte autour du tableau, largeur préférée, marges par défaut des cellules, espacement entre les cellules, autorisation d’une ligne à se couper entre deux pages, répétition d’une ligne d’en-tête en haut de chaque page, alignement vertical, sans retour à la ligne, ajustement du texte et texte de remplacement.",
    "soon": {
     "drop": true,
     "en": "",
@@ -14859,6 +14859,18 @@
     "fr": ""
    }
   },
+  "58d2fc9ef5e1f00fbfd170b855ba17e9b821e3436b122c364009deb82a51e6f6": {
+   "drop": false,
+   "en": "Apply one of 36 shape styles, a solid or two-color gradient fill, a picture fill, an outline color, weight, and dashes, arrowheads, and fill transparency. The Format Shape pane sets fill, line, transparency, width, dash, cap, join, compound type, and arrowheads.",
+   "es": "Aplique uno de 36 estilos de forma, un relleno sólido o degradado de dos colores, un relleno de imagen, el color, el grosor y los guiones del contorno, puntas de flecha y la transparencia del relleno. El panel Formato de forma define el relleno, la línea, la transparencia, el ancho, el guion, el remate, la unión, el tipo compuesto y las puntas de flecha.",
+   "fr": "Appliquez l’un des 36 styles de forme, un remplissage uni ou dégradé à deux couleurs, un remplissage par image, la couleur, l’épaisseur et les tirets du contour, des pointes de flèche et la transparence du remplissage. Le volet Format de la forme règle le remplissage, la ligne, la transparence, la largeur, le tiret, l’extrémité, la jointure, le type composé et les pointes de flèche.",
+   "soon": {
+    "drop": false,
+    "en": "Texture and pattern fills, gradient stops, and typed numbers for effects",
+    "es": "Rellenos de textura y trama, puntos de degradado y números escritos para los efectos",
+    "fr": "Remplissages de texture et de motif, arrêts de dégradé et nombres saisis pour les effets"
+   }
+  },
   "58f7412911f22ec248af2dcf1f009c05e55328999aec9edf03eefee002ea95f2": {
    "drop": false,
    "en": "Behind the scenes: the text engine on slides",
@@ -14905,18 +14917,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "594b3c30d02a3ba59f32768931cbda79207b8edb5ceab0d8d2b336a7f0fe0fe2": {
-   "drop": false,
-   "en": "Change a picture from a file or the clipboard, keeping its frame, place, crop, effects, and alt text; reset the picture or reset it with its size.",
-   "es": "Cambie una imagen desde un archivo o el portapapeles, conservando su marco, posición, recorte, efectos y texto alternativo; restablezca la imagen o restablézcala con su tamaño.",
-   "fr": "Changez une image depuis un fichier ou le presse-papiers en conservant son cadre, sa position, son recadrage, ses effets et son texte de remplacement ; réinitialisez l’image, avec ou sans sa taille.",
-   "soon": {
-    "drop": false,
-    "en": "Format Picture pane",
-    "es": "Panel Formato de imagen",
-    "fr": "Volet Format de l’image"
    }
   },
   "596c9adba30ff041f521434d1ca2fc6f680cc1ea414f9d4f665f09338df44b70": {
@@ -15183,6 +15183,18 @@
     "fr": ""
    }
   },
+  "5c04b2e2c8e1b6ca28dade6331361130a3499927ccf23798efec2cef524c5ba6": {
+   "drop": false,
+   "en": "An Equation tab appears while an equation is selected. It has Edit Equation, Normal Text, the typing format (simple line, UnicodeMath, or LaTeX), nine symbol menus, and eleven structures: fractions, scripts, radicals, integrals, large operators, brackets, functions, accents, limits, operators, and matrices. Any equation can be changed in its box.",
+   "es": "Una pestaña Ecuación aparece mientras hay una ecuación seleccionada. Incluye Editar ecuación, Texto normal, el formato de escritura (línea simple, UnicodeMath o LaTeX), nueve menús de símbolos y once estructuras: fracciones, índices, radicales, integrales, operadores grandes, paréntesis, funciones, acentos, límites, operadores y matrices. Cualquier ecuación puede modificarse en su cuadro.",
+   "fr": "Un onglet Équation apparaît lorsqu’une équation est sélectionnée. Il propose Modifier l’équation, Texte normal, le format de saisie (ligne simple, UnicodeMath ou LaTeX), neuf menus de symboles et onze structures : fractions, exposants et indices, radicaux, intégrales, grands opérateurs, parenthèses, fonctions, accents, limites, opérateurs et matrices. Toute équation peut être modifiée dans sa zone.",
+   "soon": {
+    "drop": false,
+    "en": "Professional and Linear forms: change how the equation is displayed",
+    "es": "Formas profesional y lineal: cambiar cómo se muestra la ecuación",
+    "fr": "Formes professionnelle et linéaire : changer l’affichage de l’équation"
+   }
+  },
   "5c237df33390abaad70067f48bd95ebb34af64c9262c57fc39b56960144ab640": {
    "drop": false,
    "en": "Share and Export",
@@ -15308,6 +15320,18 @@
    "en": "Add comments with replies, and older-style notes.",
    "es": "Agregue comentarios con respuestas y notas de estilo anterior.",
    "fr": "Ajoutez des commentaires avec réponses, ainsi que des notes de style plus ancien.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "5e0a9924022cb5af1407100c85f9570725943e6049111eeb3be94551ac2bd666": {
+   "drop": false,
+   "en": "Table Properties sets alignment, indent, preferred width, default cell margins, space between cells, allowing a row to break across pages, repeating a header row on each page, vertical alignment, no wrap, and alt text. Text wrapping around the table has a Positioning window, and Fit text spaces each line of a cell to fill its width.",
+   "es": "Propiedades de tabla define la alineación, la sangría, el ancho preferido, los márgenes predeterminados de las celdas, el espacio entre celdas, si una fila puede dividirse entre páginas, la repetición de la fila de encabezado en cada página, la alineación vertical, sin ajuste de texto y el texto alternativo. El ajuste del texto alrededor de la tabla tiene una ventana de posición, y Ajustar texto distribuye cada línea de una celda para llenar su ancho.",
+   "fr": "Propriétés du tableau définit l’alignement, le retrait, la largeur préférée, les marges de cellule par défaut, l’espacement entre cellules, l’autorisation de couper une ligne entre deux pages, la répétition de la ligne d’en-tête sur chaque page, l’alignement vertical, l’absence de retour à la ligne et le texte de remplacement. L’habillage du texte autour du tableau dispose d’une fenêtre de positionnement, et Ajuster le texte espace chaque ligne d’une cellule pour remplir sa largeur.",
    "soon": {
     "drop": true,
     "en": "",
@@ -15949,18 +15973,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "6457d8589685e9cc631d16c60cdebaab9eef57c2830692aebffffc543073a31b": {
-   "drop": false,
-   "en": "Insert > Chart puts in a column, stacked column, 100% stacked column, bar, stacked bar, line, line with markers, pie, doughnut, area, stacked area, or scatter chart. Edit Data changes the categories, series, and numbers in a grid, and the kind, title, legend, and data labels change in one step each. Insert > Chart > From File puts in a chart from a presentation, document, or workbook, or from an OpenDocument file. Charts are saved in `.docx` and `.odt` files.",
-   "es": "Insertar > Gráfico coloca un gráfico de columnas, columnas apiladas, columnas apiladas al 100 %, barras, barras apiladas, líneas, líneas con marcadores, circular, anillo, áreas, áreas apiladas o dispersión. Editar datos cambia las categorías, series y números en una cuadrícula, y el tipo, el título, la leyenda y las etiquetas de datos cambian en un paso cada uno. Insertar > Gráfico > Desde archivo coloca un gráfico de una presentación, un documento o un libro, o de un archivo OpenDocument. Los gráficos se guardan en archivos `.docx` y `.odt`.",
-   "fr": "Insertion > Graphique place un graphique en colonnes, colonnes empilées, colonnes empilées à 100 %, barres, barres empilées, courbes, courbes avec marqueurs, secteurs, anneau, aires, aires empilées ou nuage de points. Modifier les données change les catégories, séries et nombres dans une grille, et le type, le titre, la légende et les étiquettes de données changent en une étape chacun. Insertion > Graphique > À partir d’un fichier place un graphique issu d’une présentation, d’un document ou d’un classeur, ou d’un fichier OpenDocument. Les graphiques sont enregistrés dans des fichiers `.docx` et `.odt`.",
-   "soon": {
-    "drop": false,
-    "en": "Charts from older binary files; formulas in a chart’s workbook",
-    "es": "Gráficos de archivos binarios antiguos; fórmulas en el libro de un gráfico",
-    "fr": "Graphiques issus d’anciens fichiers binaires ; formules dans le classeur d’un graphique"
    }
   },
   "64844237ef1ec2240322d611b54fd5903ebc5031bd0753f286e468f26ebf323a": {
@@ -16693,18 +16705,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "6c072f910b5954422304cd66a816bc1a528271a8ef572eb1fdbd201c555678c2": {
-   "drop": false,
-   "en": "An Equation tab appears when an equation is selected, with Edit Equation, Normal Text, a typing format (simple line, UnicodeMath, or LaTeX), five symbol menus (Greek letters, operators, relations, arrows, and sets and logic), and eleven structures such as fractions, scripts, roots, integrals, large operators, brackets, functions, accents, limits, operators, and matrices.",
-   "es": "Aparece una pestaña Ecuación cuando se selecciona una ecuación, con Editar ecuación, Texto normal, un formato de escritura (línea simple, UnicodeMath o LaTeX), cinco menús de símbolos (letras griegas, operadores, relaciones, flechas y conjuntos y lógica) y once estructuras como fracciones, índices, radicales, integrales, operadores grandes, corchetes, funciones, acentos, límites, operadores y matrices.",
-   "fr": "Un onglet Équation apparaît quand une équation est sélectionnée, avec Modifier l’équation, Texte normal, un format de saisie (ligne simple, UnicodeMath ou LaTeX), cinq menus de symboles (lettres grecques, opérateurs, relations, flèches, ensembles et logique) et onze structures telles que fractions, exposants et indices, racines, intégrales, grands opérateurs, crochets, fonctions, accents, limites, opérateurs et matrices.",
-   "soon": {
-    "drop": false,
-    "en": "Symbol galleries beyond the five groups",
-    "es": "Galerías de símbolos más allá de los cinco grupos",
-    "fr": "Galeries de symboles au-delà des cinq groupes"
    }
   },
   "6c0db6f82bf9b539420b3330194fb086cd3588ecdf27c0bf8ebc152c0505e9bf": {
@@ -18819,6 +18819,18 @@
     "fr": ""
    }
   },
+  "8cc4b5a03cfbeb6d45cf23c7e7e7939c7d3eacaa3dad30bd55de88f6a9665c36": {
+   "drop": false,
+   "en": "Insert a chart of one of 12 kinds, such as column, bar, line, pie, doughnut, area, and scatter, with sample numbers, in line with the text. Edit its categories, series, and numbers in a grid, and change its kind, title, legend, and data labels. Insert a chart from a `.pptx`, `.docx`, or `.xlsx` file, and keep charts in `.docx` and `.odt` files.",
+   "es": "Inserte un gráfico de uno de 12 tipos, como columnas, barras, líneas, circular, anillo, áreas y dispersión, con números de muestra, en línea con el texto. Edite sus categorías, series y números en una cuadrícula, y cambie su tipo, título, leyenda y etiquetas de datos. Inserte un gráfico desde un archivo `.pptx`, `.docx` o `.xlsx`, y conserve gráficos en archivos `.docx` y `.odt`.",
+   "fr": "Insérez un graphique parmi 12 types, comme histogramme, barres, courbes, secteurs, anneau, aires et nuage de points, avec des nombres d’exemple, dans le fil du texte. Modifiez ses catégories, séries et nombres dans une grille, et changez son type, son titre, sa légende et ses étiquettes de données. Insérez un graphique depuis un fichier `.pptx`, `.docx` ou `.xlsx`, et conservez les graphiques dans des fichiers `.docx` et `.odt`.",
+   "soon": {
+    "drop": false,
+    "en": "Formulas in the chart workbook",
+    "es": "Fórmulas en el libro del gráfico",
+    "fr": "Formules dans le classeur du graphique"
+   }
+  },
   "8cd3f4e97d6e6f569e7dbc81be5fb9e7641ae25f2d9be524cc440d1710e96d14": {
    "drop": false,
    "en": "Use the ribbon by keyboard: `Tab` and the arrow keys move among its tabs and controls, with a visible focus ring; `Escape` returns to the page; `F6` moves between the ribbon, the page thumbnails, and the page.",
@@ -19201,18 +19213,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "927c89065168507db1f6e9d00a9e298d10cac6d6e0656560861c04252dc14190": {
-   "drop": false,
-   "en": "The right-click menu of a picture, shape, or text box has Cut, Copy, Paste, Bring to Front and Send to Back with Bring Forward and Send Backward, Group and Ungroup, Wrap Text, Edit Alt Text, and Size and Position. The menu key opens it where the object is. On a chart it also has Chart Data, Swap Rows and Columns, Chart Kind, Format Chart Part, and the two axes.",
-   "es": "El menú contextual de una imagen, forma o cuadro de texto tiene Cortar, Copiar, Pegar, Traer al frente y Enviar al fondo con Traer adelante y Enviar atrás, Agrupar y Desagrupar, Ajustar texto, Editar texto alternativo y Tamaño y posición. La tecla de menú lo abre donde está el objeto. En un gráfico tiene además Datos del gráfico, Cambiar filas y columnas, Tipo de gráfico, Dar formato a parte del gráfico y los dos ejes.",
-   "fr": "Le menu contextuel d’une image, d’une forme ou d’une zone de texte propose Couper, Copier, Coller, Premier plan et Arrière-plan avec Avancer et Reculer, Grouper et Dissocier, Habillage du texte, Modifier le texte de remplacement et Taille et position. La touche de menu l’ouvre là où se trouve l’objet. Sur un graphique, il propose aussi Données du graphique, Inverser lignes et colonnes, Type de graphique, Mettre en forme l’élément du graphique et les deux axes.",
-   "soon": {
-    "drop": false,
-    "en": "Format on the shortcut menu of a picture, shape, or text box",
-    "es": "Formato en el menú contextual de una imagen, forma o cuadro de texto",
-    "fr": "Format dans le menu contextuel d’une image, d’une forme ou d’une zone de texte"
    }
   },
   "92a1aca1c352304b7222eb1221028530137ddc3366dc136fbfc4367dd26eb840": {
@@ -19693,18 +19693,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "98c064abb9b2226ab4e68c308e286ae96f260fff7125086d4bcba7f6c4413d3d": {
-   "drop": false,
-   "en": "The Equation tab offers Edit Equation, Professional and Linear forms, Normal Text, five symbol menus, and the eleven structures (fraction, script, radical, integral, large operator, bracket, function, accent, limit, operator, and matrix).",
-   "es": "La pestaña Ecuación ofrece Editar ecuación, formas profesional y lineal, Texto normal, cinco menús de símbolos y las once estructuras (fracción, índice, radical, integral, operador grande, paréntesis, función, acento, límite, operador y matriz).",
-   "fr": "L’onglet Équation propose Modifier l’équation, les formes professionnelle et linéaire, Texte normal, cinq menus de symboles et les onze structures (fraction, exposant ou indice, radical, intégrale, grand opérateur, parenthèses, fonction, accent, limite, opérateur et matrice).",
-   "soon": {
-    "drop": false,
-    "en": "Symbol galleries beyond the five groups",
-    "es": "Galerías de símbolos más allá de los cinco grupos",
-    "fr": "Galeries de symboles au-delà des cinq groupes"
    }
   },
   "98f659bdff47d9ed861f749515b25fc0306ecc84dd9064186680f70042d151ad": {
@@ -21507,6 +21495,18 @@
     "fr": "Alimentation de l’enveloppe enregistrée dans les fichiers `.rtf`"
    }
   },
+  "b47325d587c1b48e09b2eb754e038b91af9e469c4be40460663096780c706764": {
+   "drop": false,
+   "en": "An Equation tab appears while an equation is picked. It has Edit Equation, Normal Text, the typing format, nine symbol menus, and the eleven structures with their forms. Save Selection to Equation Gallery keeps the selected equation under a name and lists it under Your Equations.",
+   "es": "Una pestaña Ecuación aparece mientras hay una ecuación seleccionada. Incluye Editar ecuación, Texto normal, el formato de escritura, nueve menús de símbolos y las once estructuras con sus formas. Guardar selección en la galería de ecuaciones conserva la ecuación seleccionada con un nombre y la muestra en Sus ecuaciones.",
+   "fr": "Un onglet Équation apparaît lorsqu’une équation est sélectionnée. Il propose Modifier l’équation, Texte normal, le format de saisie, neuf menus de symboles et les onze structures avec leurs formes. Enregistrer la sélection dans la galerie d’équations conserve l’équation sélectionnée sous un nom et l’affiche sous Vos équations.",
+   "soon": {
+    "drop": false,
+    "en": "Professional and Linear forms: change how the equation is displayed",
+    "es": "Formas profesional y lineal: cambiar cómo se muestra la ecuación",
+    "fr": "Formes professionnelle et linéaire : changer l’affichage de l’équation"
+   }
+  },
   "b48b2d673c032db5b4a2790a9280bf220ce013eabc6298894450eaeca8dbd538": {
    "drop": false,
    "en": "Turn slide numbers on or off for every slide, choose where they go (top or bottom, left, center, or right), and leave them off the title slide. The setting is saved in `.pptx` and `.odp` files.",
@@ -22045,6 +22045,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "bdc739b44e0542e13bbdc67601e481100d7f31370b24b8126276df3441e4b9b2": {
+   "drop": false,
+   "en": "Data labels can show the value, category name, series name, percentage, and legend key, with a separator and a number format. Value From Cells reads labels from a range of cells and follows them as the cells change. Leader Lines draw a line from a moved label back to its point.",
+   "es": "Las etiquetas de datos pueden mostrar el valor, el nombre de categoría, el nombre de serie, el porcentaje y la clave de leyenda, con un separador y un formato de número. Valor de las celdas lee las etiquetas de un rango de celdas y las actualiza cuando cambian las celdas. Las líneas guía dibujan una línea desde una etiqueta movida hasta su punto.",
+   "fr": "Les étiquettes de données peuvent afficher la valeur, le nom de catégorie, le nom de série, le pourcentage et la clé de légende, avec un séparateur et un format de nombre. Valeur des cellules lit les étiquettes dans une plage de cellules et les suit lorsque les cellules changent. Les lignes de repère relient une étiquette déplacée à son point.",
+   "soon": {
+    "drop": false,
+    "en": "Value from cells: a different range for each series",
+    "es": "Valor de las celdas: un rango distinto para cada serie",
+    "fr": "Valeur des cellules : une plage différente pour chaque série"
    }
   },
   "bddc8d737ee0e569a1843dbd3653afec67fec0ce99de6338bc96abbee5734144": {
@@ -23427,18 +23439,6 @@
     "fr": ""
    }
   },
-  "cdeefa816e0f1ca46637b558048c96cd0559024b9c37cf042730b6eb0d025750": {
-   "drop": false,
-   "en": "Insert > Equation (Alt+=) puts in an equation typed in one line and shows how it reads first: a:b for a fraction, x^2, x_i, sqrt(x), and `\\alpha` and about 70 other names that turn into symbols. Insert > Built-In Equations adds one of twelve well-known equations, and an equation next to the cursor opens in its line to change. Equations are saved in the file's own math format.",
-   "es": "Insertar > Ecuación (Alt+=) inserta una ecuación escrita en una línea y muestra primero cómo se leerá: a:b para una fracción, x^2, x_i, sqrt(x), y `\\alpha` y unos 70 nombres más que se convierten en símbolos. Insertar > Ecuaciones integradas agrega una de doce ecuaciones conocidas, y una ecuación junto al cursor se abre en su línea para modificarla. Las ecuaciones se guardan en el formato matemático propio del archivo.",
-   "fr": "Insertion > Équation (Alt+=) insère une équation saisie sur une ligne et montre d’abord comment elle sera lue : a:b pour une fraction, x^2, x_i, sqrt(x), et `\\alpha` et environ 70 autres noms qui se transforment en symboles. Insertion > Équations intégrées ajoute l’une de douze équations connues, et une équation à côté du curseur s’ouvre sur sa ligne pour être modifiée. Les équations sont enregistrées dans le format mathématique propre au fichier.",
-   "soon": {
-    "drop": false,
-    "en": "Saving your own equations to the gallery",
-    "es": "Guardar sus propias ecuaciones en la galería",
-    "fr": "Enregistrement de vos propres équations dans la galerie"
-   }
-  },
   "ce048d540cea98e78016b76effe1dfda89c40ed78785d91f01ae5d90edb34f56": {
    "drop": false,
    "en": "Create a style from a selection and modify it in one dialog: name, type (paragraph, character, linked, table, or list), based on, style for the following paragraph, font, paragraph formatting, gallery, and automatic updates. Text with the style follows the change in one step, and headers, footers, and notes follow too.",
@@ -24423,18 +24423,6 @@
     "fr": ""
    }
   },
-  "db2888bd80d3b3bf7825a9cbdb7b9c477843d7dd16a152f4e7f0a8617e37bc68": {
-   "drop": false,
-   "en": "Insert lines, rectangles, basic shapes, block arrows, equation shapes, flowchart shapes, stars and banners, and callouts by clicking or dragging on the page. Type text inside a shape, join shapes with connectors, and reshape outlines with edit points.",
-   "es": "Inserte líneas, rectángulos, formas básicas, flechas de bloque, formas de ecuación, formas de diagrama de flujo, estrellas y cintas, y llamadas haciendo clic o arrastrando en la página. Escriba texto dentro de una forma, una las formas con conectores y modifique los contornos con puntos de edición.",
-   "fr": "Insérez des lignes, des rectangles, des formes de base, des flèches pleines, des formes d’équation, des formes d’organigramme, des étoiles et bannières, et des bulles en cliquant ou en faisant glisser sur la page. Saisissez du texte dans une forme, reliez les formes avec des connecteurs et remodelez les contours avec des points de modification.",
-   "soon": {
-    "drop": true,
-    "en": "",
-    "es": "",
-    "fr": ""
-   }
-  },
   "db4683de064e1ff34cb5fd3925259c131d1bb3ed9969ff37f71cf674453f419c": {
    "drop": false,
    "en": "Themes",
@@ -24949,6 +24937,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "e10e48d877bd6b2261b9614ccbef7bef597123e5794551c9e48b63f080bea81e": {
+   "drop": false,
+   "en": "Change Picture replaces a picture from a file or the clipboard, keeping its frame, place, crop, colors, border, shape, effects, and alt text. Reset Picture and Reset Picture & Size restore the picture. The Format Picture pane sets brightness and contrast as typed percents.",
+   "es": "Cambiar imagen reemplaza una imagen desde un archivo o el portapapeles, conservando su marco, posición, recorte, colores, borde, forma, efectos y texto alternativo. Restablecer imagen y Restablecer imagen y tamaño devuelven la imagen a su estado inicial. El panel Formato de imagen define el brillo y el contraste con porcentajes escritos.",
+   "fr": "Changer l’image remplace une image à partir d’un fichier ou du presse-papiers, en conservant son cadre, son emplacement, son recadrage, ses couleurs, sa bordure, sa forme, ses effets et son texte de remplacement. Réinitialiser l’image et Réinitialiser l’image et la taille la restaurent. Le volet Format de l’image règle la luminosité et le contraste en pourcentages saisis.",
+   "soon": {
+    "drop": false,
+    "en": "Format Picture pane: sharpness as a number, recolor, crop, and picture border",
+    "es": "Panel Formato de imagen: nitidez como número, recolorear, recortar y borde de la imagen",
+    "fr": "Volet Format de l’image : netteté en nombre, recoloration, recadrage et bordure de l’image"
    }
   },
   "e13325b23741881ec65606cde3067afd267f48836184675c62ca7d50ddc2272c": {
@@ -25705,6 +25705,18 @@
     "en": "",
     "es": "",
     "fr": ""
+   }
+  },
+  "ea505bdb3b826ba8a49db99b22e086c95d5960c2a12df3974d79c4a7027dce37": {
+   "drop": false,
+   "en": "An Equation tab appears while an equation is selected. It has Edit Equation, Professional and Linear forms, Normal Text, the typing format, and nine symbol menus, plus the eleven structures with their forms. Save Selection to Equation Gallery keeps the selected equation under a name and lists it under Your Equations.",
+   "es": "Una pestaña Ecuación aparece mientras hay una ecuación seleccionada. Incluye Editar ecuación, las formas profesional y lineal, Texto normal, el formato de escritura y nueve menús de símbolos, además de las once estructuras con sus formas. Guardar selección en la galería de ecuaciones conserva la ecuación seleccionada con un nombre y la muestra en Sus ecuaciones.",
+   "fr": "Un onglet Équation apparaît lorsqu’une équation est sélectionnée. Il propose Modifier l’équation, les formes professionnelle et linéaire, Texte normal, le format de saisie et neuf menus de symboles, ainsi que les onze structures avec leurs formes. Enregistrer la sélection dans la galerie d’équations conserve l’équation sélectionnée sous un nom et l’affiche sous Vos équations.",
+   "soon": {
+    "drop": false,
+    "en": "Professional and Linear forms saved in a `.pptx` file",
+    "es": "Formas profesional y lineal guardadas en un archivo `.pptx`",
+    "fr": "Formes professionnelle et linéaire enregistrées dans un fichier `.pptx`"
    }
   },
   "ea5620b613cd32b756dba2d140face9915c0e992ec339ed67d670c9dfec1f15b": {
@@ -27013,18 +27025,6 @@
     "en": "Compatibility mode: layout rules chosen by the mode",
     "es": "Modo de compatibilidad: reglas de diseño elegidas según el modo",
     "fr": "Mode de compatibilité : règles de mise en page choisies selon le mode"
-   }
-  },
-  "faf44af3652b9ad9d8e4938bc7e9f5ef03b9a618815728f4c3627ece387c36cf": {
-   "drop": false,
-   "en": "Choose what a data label contains (value, category name, series name, percentage, legend key), a separator, a number format, and a position; take labels from a range of cells.",
-   "es": "Elija el contenido de una etiqueta de datos (valor, nombre de categoría, nombre de serie, porcentaje, clave de leyenda), un separador, un formato de número y una posición; tome las etiquetas de un rango de celdas.",
-   "fr": "Choisissez le contenu d’une étiquette de données (valeur, nom de catégorie, nom de série, pourcentage, clé de légende), un séparateur, un format de nombre et une position ; prenez les étiquettes dans une plage de cellules.",
-   "soon": {
-    "drop": false,
-    "en": "Leader lines and a different label range for each series",
-    "es": "Líneas de conexión y un rango de etiquetas distinto para cada serie",
-    "fr": "Lignes de repère et plage d’étiquettes distincte pour chaque série"
    }
   },
   "fafba3a4944c4710e9c884863fc446a664258f1f2116281ceaf1b4518d35e248": {
