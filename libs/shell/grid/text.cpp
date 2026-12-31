@@ -88,7 +88,10 @@ Shown showValue(const jp::calc::Value &given, const CellLook &look, jp::calc::Da
 
 QString displayFormula(const QString &formulaIn)
 {
-    if (!formulaIn.contains(QLatin1String("_xl"), Qt::CaseInsensitive)) return formulaIn;
+    static const char *const kOdfPrefixes[] = {"COM.MICROSOFT.", "ORG.OPENOFFICE.", "ORG.LIBREOFFICE."};
+    bool hasOdfPrefix = false;
+    for (const char *prefix : kOdfPrefixes) hasOdfPrefix = hasOdfPrefix || formulaIn.contains(QLatin1String(prefix), Qt::CaseInsensitive);
+    if (!hasOdfPrefix && !formulaIn.contains(QLatin1String("_xl"), Qt::CaseInsensitive)) return formulaIn;
     const QString formula = jp::office::sheet::singleCalls(formulaIn, jp::office::sheet::SingleMode::CallToAt);   // (the call a file has for the mark @ is shown as the mark)
     static const char *const kPrefixes[] = {"_xlfn.", "_xlws.", "_xludf.", "_xlpm."};
     auto identChar = [](QChar c) { return c.isLetterOrNumber() || c == QLatin1Char('_') || c == QLatin1Char('.'); };
@@ -128,6 +131,18 @@ QString displayFormula(const QString &formulaIn)
                 }
             }
             if (skipped) {
+                i += skipped;
+                continue;
+            }
+        }
+        if ((c == QLatin1Char('C') || c == QLatin1Char('O') || c == QLatin1Char('c') || c == QLatin1Char('o')) && (i == 0 || !identChar(formula.at(i - 1)))) {
+            // (a function a file names with its format's prefix, which the engine has not: a person sees its own name, as before the prefix was kept in the file)
+            int skipped = 0;
+            for (const char *prefix : kOdfPrefixes)
+                if (formula.mid(i, int(strlen(prefix))).compare(QLatin1String(prefix), Qt::CaseInsensitive) == 0) skipped = int(strlen(prefix));
+            int j = i + skipped;
+            while (skipped && j < n && identChar(formula.at(j))) ++j;
+            if (skipped && j < n && formula.at(j) == QLatin1Char('(')) {
                 i += skipped;
                 continue;
             }

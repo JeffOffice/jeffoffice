@@ -1037,7 +1037,7 @@ private Q_SLOTS:
                                       QStringLiteral("ROMAN(499)"),                       QStringLiteral("_xlfn.CEILING.PRECISE(4.3)"),    QStringLiteral("_xlfn.BITAND(13,25)"),
                                       QStringLiteral("_xlfn.NUMBERVALUE(\"1.5\")"),        QStringLiteral("_xlfn.WORKDAY.INTL(40909,5,11)"), QStringLiteral("COUPNUM(40909,41640,2,1)"),
                                       QStringLiteral("DB(1000,100,6,1,7)"),               QStringLiteral("_xlfn.SEQUENCE(2)"),             QStringLiteral("_xlfn.XLOOKUP(1,A1:A2,A1:A2)"),
-                                      QStringLiteral("_xlfn.SORT(A1:A2)"),                QStringLiteral("_xlfn.SHEET(A1)"),               QStringLiteral("SUMX2MY2(A1:A2,A1:A2)")};
+                                      QStringLiteral("_xlfn._xlws.SORT(A1:A2)"),         QStringLiteral("_xlfn.SHEET(A1)"),               QStringLiteral("SUMX2MY2(A1:A2,A1:A2)")};
         Copies c;
         QString rows;
         for (int i = 0; i < formulas.size(); ++i) rows += row(i + 1, num(QStringLiteral("A%1").arg(i + 1), 1) + fnum(QStringLiteral("B%1").arg(i + 1), formulas[i], 7.5));
@@ -1047,8 +1047,8 @@ private Q_SLOTS:
         for (int i = 0; i < formulas.size(); ++i) {
             const QString ref = QStringLiteral("B%1").arg(i + 1);
             QVERIFY2(formula(a, ref) == formulas[i], qPrintable(ref + QLatin1Char(' ') + formula(a, ref)));
-            // (the .ods form writes TRUE as TRUE() and reads a newer function's prefix in capitals, and SORT with its second prefix)
-            const QString back = formula(o, ref).toUpper().replace(QLatin1String("TRUE()"), QLatin1String("TRUE")).replace(QLatin1String("FALSE()"), QLatin1String("FALSE")).replace(QLatin1String("_XLFN._XLWS."), QLatin1String("_XLFN."));   // (SORT is read with the form the engine writes it in)
+            // (the .ods form writes TRUE as TRUE() and reads a newer function's prefix in capitals)
+            const QString back = formula(o, ref).toUpper().replace(QLatin1String("TRUE()"), QLatin1String("TRUE")).replace(QLatin1String("FALSE()"), QLatin1String("FALSE"));
             QVERIFY2(back == formulas[i].toUpper(), qPrintable(QStringLiteral("ods %1: %2").arg(ref, formula(o, ref))));
             // the old form holds the functions it has a number for; the others keep the value they came to (and are counted)
             const std::optional<Cell> cell = b.cells.find(quint32(i), 1);
