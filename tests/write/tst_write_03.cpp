@@ -2686,3 +2686,30 @@ void WriteTests::theHeaderAndFooterTabHasTheOptions()
     QVERIFY(doc->linkedToPrevious(1, false, 0));
     QVERIFY(!doc->isModified());
 }
+
+
+// The reason a command is off in a header's table is not kept: with the caret back in the text's table the command's own tip is there, as it was before.
+void WriteTests::aCommandsTipComesBackWhenTheCaretLeavesAHeaderTable()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    h.w.view()->leaveHeaderFooter();
+    QTextCursor c(h.doc->story());
+    c.setPosition(h.doc->story()->toPlainText().indexOf(QLatin1String("a1")));
+    h.w.view()->setCursor(c);
+    QTRY_VERIFY(h.w.act("table.moveUp")->isEnabled() || h.w.act("table.convertToText")->isEnabled());
+    const QStringList ids = {"table.moveUp", "table.convertToText", "table.sort", "table.split"};
+    QMap<QString, QString> tips;
+    for (const QString &id : ids) tips[id] = h.w.act(id)->toolTip();
+    h.w.view()->enterHeaderFooter(2, false);
+    h.caretIn(true);
+    for (const QString &id : ids) QTRY_VERIFY2(h.w.act(id)->toolTip().contains(QLatin1String(kHfReason)), qPrintable(id));
+    // (a tip that changes while the command is off is not lost either: the tip is not read back from where it was put)
+    h.w.view()->leaveHeaderFooter();
+    h.w.view()->setCursor(c);
+    for (const QString &id : ids) {
+        QTRY_VERIFY2(!h.w.act(id)->toolTip().contains(QLatin1String(kHfReason)), qPrintable(id + ": " + h.w.act(id)->toolTip()));
+        QCOMPARE(h.w.act(id)->toolTip(), tips[id]);
+    }
+}
+
