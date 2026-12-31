@@ -40,6 +40,17 @@ QByteArray solidFillWithOpacity(const QByteArray &hex, const QString &opacity)
     return "<a:solidFill><a:srgbClr val=\"" + hex + (alpha.isEmpty() ? QByteArray("\"/>") : "\">" + alpha + "</a:srgbClr>") + "</a:solidFill>";
 }
 
+// The line of a shape from its style's stroke properties: the cap and the join (the standard's names), and the color's alpha from the stroke's opacity; `ends` (a dash, then line ends) follows the join.
+QByteArray strokeLineXml(const QByteArray &hex, qint64 width, const QString &cap, const QString &join, const QString &opacity, const QByteArray &compound, const QByteArray &dash, const QByteArray &ends)
+{
+    QByteArray attrs = " w=\"" + num(width) + "\"";
+    if (cap == QLatin1String("round")) attrs += " cap=\"rnd\"";
+    else if (cap == QLatin1String("square")) attrs += " cap=\"sq\"";
+    if (!compound.isEmpty()) attrs += " cmpd=\"" + compound + "\"";
+    const QByteArray joinXml = join == QLatin1String("round") ? "<a:round/>" : join == QLatin1String("bevel") ? "<a:bevel/>" : join == QLatin1String("miter") ? "<a:miter lim=\"800000\"/>" : QByteArray();
+    return "<a:ln" + attrs + ">" + solidFillWithOpacity(hex, opacity) + dash + joinXml + ends + "</a:ln>";
+}
+
 // Text fit to be a w:t: the characters XML has no place for are left out.
 QString xmlSafe(const QString &s)
 {
@@ -956,7 +967,8 @@ QByteArray Reader::drawing(const Odf &o, int frame, ParaCtx *pc, bool *ok)
             bool okw = false;
             const qint64 w = lengthToEmu(sg("svg:stroke-width"), &okw);
             QByteArray ends;
-            if (const QByteArray dash = word(joAttr("dash")); !dash.isEmpty()) ends += "<a:prstDash val=\"" + dash + "\"/>";
+            QByteArray dashXml;
+            if (const QByteArray dash = word(joAttr("dash")); !dash.isEmpty()) dashXml = "<a:prstDash val=\"" + dash + "\"/>";
             // (The line ends are the standard's marker styles, by name; those of files we wrote before are in attributes of ours, which are still read.)
             auto endKind = [&](const char *marker, const char *own) {
                 if (const QByteArray old = word(joAttr(own)); !old.isEmpty()) return old;
@@ -970,7 +982,7 @@ QByteArray Reader::drawing(const Odf &o, int frame, ParaCtx *pc, bool *ok)
             };
             if (const QByteArray head = endKind("draw:marker-start", "head-end"); !head.isEmpty()) ends += "<a:headEnd type=\"" + head + "\"/>";
             if (const QByteArray tail = endKind("draw:marker-end", "tail-end"); !tail.isEmpty()) ends += "<a:tailEnd type=\"" + tail + "\"/>";
-            line = "<a:ln w=\"" + num(okw && w > 0 ? std::min<qint64>(w, 1270000) : 9525) + "\"><a:solidFill><a:srgbClr val=\"" + (c.isEmpty() ? QByteArray("000000") : c.toLatin1()) + "\"/></a:solidFill>" + ends + "</a:ln>";
+            line = strokeLineXml(c.isEmpty() ? QByteArray("000000") : c.toLatin1(), okw && w > 0 ? std::min<qint64>(w, 1270000) : 9525, sg("svg:stroke-linecap"), sg("draw:stroke-linejoin"), sg("svg:stroke-opacity"), word(joAttr("cmpd")), dashXml, ends);
         }
         // The turn, the flips, and the adjustments.
         QByteArray xfrmAttrs;
@@ -1128,7 +1140,7 @@ QByteArray Reader::drawing(const Odf &o, int frame, ParaCtx *pc, bool *ok)
             const QString c = colorHex(g("svg:stroke-color"));
             bool okw = false;
             const qint64 w = lengthToEmu(g("svg:stroke-width"), &okw);
-            line = "<a:ln w=\"" + num(okw && w > 0 ? std::min<qint64>(w, 1270000) : 9525) + "\"><a:solidFill><a:srgbClr val=\"" + (c.isEmpty() ? QByteArray("000000") : c.toLatin1()) + "\"/></a:solidFill></a:ln>";
+            line = strokeLineXml(c.isEmpty() ? QByteArray("000000") : c.toLatin1(), okw && w > 0 ? std::min<qint64>(w, 1270000) : 9525, g("svg:stroke-linecap"), g("draw:stroke-linejoin"), g("svg:stroke-opacity"), QByteArray(), QByteArray(), QByteArray());
         }
         // (the shape's style may say the direction in its paragraph properties, where other programs put it, when its graphic properties do not)
         const bool inGraphic = !g("style:writing-mode").isEmpty() || !g("loext:writing-mode").isEmpty();
