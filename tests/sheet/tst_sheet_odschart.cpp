@@ -25,6 +25,14 @@ using jp::office::Chart;
 using jp::office::ChartPlot;
 using jp::office::ChartType;
 
+// Turns the writer's test-only switch on for the scope and always turns it off again, even when a check fails.
+struct OneKindOnePlotScope {
+    OneKindOnePlotScope() { jp::office::sheet::odschart::setOneKindOnePlotForTest(true); }
+    ~OneKindOnePlotScope() { jp::office::sheet::odschart::setOneKindOnePlotForTest(false); }
+    OneKindOnePlotScope(const OneKindOnePlotScope &) = delete;
+    OneKindOnePlotScope &operator=(const OneKindOnePlotScope &) = delete;
+};
+
 QByteArray sheetWithChart(const QString &anchors, const QByteArray &chart)
 {
     return bookWithDrawing({dataSheet()}, drawingPart(anchors), {chartTarget(QStringLiteral("rId1"), 1, chart)});
@@ -1865,8 +1873,9 @@ private Q_SLOTS:
         QVERIFY(xml.contains("<jo:drop-lines jo:plot=\"0\" jo:plot-position=\"0\" chart:style-name="));
     }
 
-    // A chart with one plot of each kind is written as it always was: the whole text is the same as the writer makes with the new paths forced off (a test-only switch; the text of main's writer for
-    // these charts cannot be had here, so this proves the new paths add nothing, and the series start tag is also matched against the attribute order main writes).
+    // A chart with one plot of each kind is written as it always was. What this really proves: the text is the same with the switch on as off, so the new paths add nothing to such a chart (the text of
+    // the old writer cannot be had here, so it does not prove the switch itself matches the old writer). What proves it has no plot attribute is the check that no jo:plot is in the text, and the series
+    // start tag is also matched against the attribute order the old writer used. The last part shows the switch does change the text of a chart that has a shared kind, so the comparison is not empty.
     void aChartWithOnePlotOfEachKindIsWrittenAsBefore()
     {
         const QRegularExpression start(QStringLiteral("<chart:series chart:values-cell-range-address=\"[^\"]*\"( chart:label-cell-address=\"[^\"]*\")? chart:class=\"chart:[a-z-]+\" chart:style-name=\"[^\"]*\">"));
@@ -1879,9 +1888,11 @@ private Q_SLOTS:
                 c.plots.append(q);   // a bar plot and a line plot: one of each kind
             }
             const QByteArray now = jp::office::sheet::odschart::chartToOdf(c, 4000000, 3000000, nullptr);
-            jp::office::sheet::odschart::setOneKindOnePlotForTest(true);
-            const QByteArray forced = jp::office::sheet::odschart::chartToOdf(c, 4000000, 3000000, nullptr);
-            jp::office::sheet::odschart::setOneKindOnePlotForTest(false);
+            QByteArray forced;
+            {
+                OneKindOnePlotScope forceOld;
+                forced = jp::office::sheet::odschart::chartToOdf(c, 4000000, 3000000, nullptr);
+            }
             QVERIFY2(now == forced, qPrintable(kind));
             const QString xml = QString::fromUtf8(now);
             QVERIFY2(!xml.contains(QStringLiteral("jo:plot")) && !xml.contains(QStringLiteral("jo:plot-settings")), qPrintable(kind));
@@ -1892,9 +1903,12 @@ private Q_SLOTS:
         // a chart with a shared kind differs from the forced text (the switch is what it is said to be)
         const Chart shared = twoPlotsOfOneKind(QStringLiteral("lineChart"), false);
         const QByteArray with = jp::office::sheet::odschart::chartToOdf(shared, 4000000, 3000000, nullptr);
-        jp::office::sheet::odschart::setOneKindOnePlotForTest(true);
-        const QByteArray without = jp::office::sheet::odschart::chartToOdf(shared, 4000000, 3000000, nullptr);
-        jp::office::sheet::odschart::setOneKindOnePlotForTest(false);
+        QByteArray without;
+        {
+            OneKindOnePlotScope forceOld;
+            without = jp::office::sheet::odschart::chartToOdf(shared, 4000000, 3000000, nullptr);
+        }
+        QVERIFY(with.contains("jo:plot"));
         QVERIFY(with != without && !without.contains("jo:plot"));
     }
 
@@ -1933,13 +1947,27 @@ private Q_SLOTS:
         // a foreign plot number on the series of a chart that has none of ours
         QByteArray plain = jp::office::sheet::odschart::chartToOdf(modelOf(chartPart(QStringLiteral("lineChart"), twoSeries(), QStringLiteral("P"))), 4000000, 3000000, nullptr);
         plain.replace("<office:document-content ", "<office:document-content xmlns:x=\"urn:other:program\" ");
-        plain.replace("</chart:series>", "</chart:series>");
         plain.replace(" chart:style-name=\"ch", " x:plot=\"3\" chart:style-name=\"ch");
         QCOMPARE(int(readOdf(plain).plots.size()), 1);
         // a foreign drop-lines element does not set drop lines
         QByteArray drop = plain;
         drop.replace("<chart:wall ", "<x:drop-lines chart:style-name=\"ch1\"/><chart:wall ");
         QVERIFY(!readOdf(drop).plots[0].dropLines);
+    }
+
+    // A file whose own-namespace indexes would split the plots into two: with the same attributes in another program's namespace, they name nothing and the series are one plot.
+    void aForeignPlotIndexDoesNotSplitPlots()
+    {
+        const QByteArray good = jp::office::sheet::odschart::chartToOdf(twoPlotsOfOneKind(QStringLiteral("lineChart"), false), 4000000, 3000000, nullptr);
+        QCOMPARE(int(readOdf(good).plots.size()), 2);
+        QByteArray moved = good;
+        moved.replace("<office:document-content ", "<office:document-content xmlns:x=\"urn:other:program\" ");
+        QVERIFY(moved.contains(" jo:plot=\"1\""));
+        moved.replace(" jo:plot=\"", " x:plot=\"").replace(" jo:plot-position=\"", " x:plot-position=\"");
+        QVERIFY(!moved.contains(" jo:plot=\"") && moved.contains(" x:plot=\"1\""));
+        const Chart movedBack = readOdf(moved);
+        QCOMPARE(int(movedBack.plots.size()), 1);
+        QCOMPARE(int(movedBack.plots[0].series.size()), 4);
     }
 
     // The indexes are used only when they are what the writer makes; a gap, a label past the plots, a huge number, or more plots than a file may make: all are ignored.
@@ -1967,6 +1995,47 @@ private Q_SLOTS:
         const Chart three = readOdf(jp::office::sheet::odschart::chartToOdf(manyPlots(3), 4000000, 3000000, nullptr));
         QCOMPARE(int(three.plots.size()), 3);
         QCOMPARE(three.plots[2].series[0].name, QStringLiteral("East2"));
+    }
+
+    // The indexes count only when every series has one and each number is on series of one kind: otherwise all are ignored and the file is read by kind.
+    void oneSeriesWithoutAnIndexOrOneNumberOnTwoKindsIgnoresAllIndexes()
+    {
+        const QByteArray good = jp::office::sheet::odschart::chartToOdf(twoPlotsOfOneKind(QStringLiteral("lineChart"), false), 4000000, 3000000, nullptr);
+        QCOMPARE(int(readOdf(good).plots.size()), 2);
+        const QRegularExpression startTag(QStringLiteral("<chart:series [^>]*>"));
+        QString text = QString::fromUtf8(good);
+        QList<QRegularExpressionMatch> tags;
+        for (auto it = startTag.globalMatch(text); it.hasNext();) tags << it.next();
+        QCOMPARE(int(tags.size()), 4);
+        // one series of the second plot has no index
+        {
+            const QRegularExpressionMatch m = tags[2];
+            QString tag = m.captured();
+            QVERIFY(tag.contains(QStringLiteral(" jo:plot=\"1\"")));
+            tag.remove(QStringLiteral(" jo:plot=\"1\""));
+            QString t = text;
+            t.replace(m.capturedStart(), m.capturedLength(), tag);
+            const Chart back = readOdf(t.toUtf8());
+            QCOMPARE(int(back.plots.size()), 1);
+            QCOMPARE(int(back.plots[0].series.size()), 4);
+            QVERIFY(back.plots[0].markers);   // (the second plot's settings were not used for it)
+            QVERIFY(back.plots[0].grouping != jp::office::ChartGrouping::Stacked);
+        }
+        // the number 1 is on a line series and on a bar series: all indexes are ignored, so the file is read by kind (one line plot of three series, one bar plot)
+        {
+            const QRegularExpressionMatch m = tags[3];
+            QString tag = m.captured();
+            QVERIFY(tag.contains(QStringLiteral("chart:class=\"chart:line\"")) && tag.contains(QStringLiteral(" jo:plot=\"1\"")));
+            tag.replace(QStringLiteral("chart:class=\"chart:line\""), QStringLiteral("chart:class=\"chart:bar\""));
+            QString t = text;
+            t.replace(m.capturedStart(), m.capturedLength(), tag);
+            const Chart back = readOdf(t.toUtf8());
+            QCOMPARE(int(back.plots.size()), 2);
+            QCOMPARE(int(back.plots[0].type), int(ChartType::Line));
+            QCOMPARE(int(back.plots[0].series.size()), 3);
+            QCOMPARE(int(back.plots[1].type), int(ChartType::Bar));
+            QCOMPARE(int(back.plots[1].series.size()), 1);
+        }
     }
 
     // Series in another order in the file (the plots' series interleaved) still go to their plots; a lone kind beside a shared kind keeps its parts.
@@ -2007,9 +2076,11 @@ private Q_SLOTS:
     void aFileWithNoPlotIndexIsReadByKind()
     {
         const Chart c = twoPlotsOfOneKind(QStringLiteral("lineChart"), false);
-        jp::office::sheet::odschart::setOneKindOnePlotForTest(true);
-        const QByteArray old = jp::office::sheet::odschart::chartToOdf(c, 4000000, 3000000, nullptr);
-        jp::office::sheet::odschart::setOneKindOnePlotForTest(false);
+        QByteArray old;
+        {
+            OneKindOnePlotScope forceOld;
+            old = jp::office::sheet::odschart::chartToOdf(c, 4000000, 3000000, nullptr);
+        }
         const Chart back = readOdf(old);
         QCOMPARE(int(back.plots.size()), 1);
         QCOMPARE(int(back.plots[0].series.size()), 4);
@@ -2039,23 +2110,35 @@ private Q_SLOTS:
         QVERIFY(!back.plots[1].horizontal);
         back = with(QStringLiteral("<jo:plot-settings jo:plot=\"1\" jo:gap-width=\"99999\"/>"));
         QCOMPARE(back.plots[1].gapWidth, 500);
-        // by kind
+        // by kind: every kind is checked (none is skipped); an angle of 390 wraps to 30 as the plot-settings reading does for a pie or a ring, and to nothing for any other kind
         const char *kinds[] = {"barChart", "lineChart", "areaChart", "pieChart", "doughnutChart", "scatterChart", "radarChart"};
+        int checked = 0;
         for (const char *kind : kinds) {
             const Chart two = twoPlotsOfOneKind(QString::fromLatin1(kind), false);
-            if (two.plots.size() != 2) continue;
+            QVERIFY2(two.plots.size() == 2, kind);
             QString t = QString::fromUtf8(jp::office::sheet::odschart::chartToOdf(two, 4000000, 3000000, nullptr));
-            if (!t.contains(settings)) continue;
-            t.replace(settings, QStringLiteral("<jo:plot-settings jo:plot=\"1\" jo:grouping=\"percent\" jo:horizontal=\"true\" jo:gap-width=\"40\" jo:overlap=\"10\" jo:hole-size=\"20\" jo:first-slice-angle=\"720\"/>"));
+            QVERIFY2(t.contains(settings), kind);
+            t.replace(settings, QStringLiteral("<jo:plot-settings jo:plot=\"1\" jo:grouping=\"percent\" jo:horizontal=\"true\" jo:gap-width=\"40\" jo:overlap=\"10\" jo:hole-size=\"20\" jo:first-slice-angle=\"390\"/>"));
             const Chart r = readOdf(t.toUtf8());
-            if (r.plots.size() != 2) continue;
+            QVERIFY2(r.plots.size() == 2, kind);
             const ChartPlot &p = r.plots[1];
             const bool bar = p.type == ChartType::Bar, ring = p.type == ChartType::Doughnut, pie = p.type == ChartType::Pie;
             QVERIFY2(p.horizontal == bar, kind);
             QVERIFY2((p.gapWidth == 40) == bar && (p.overlap == 10) == bar, kind);
             QVERIFY2((p.holeSize == 20) == ring, kind);
-            QVERIFY2(!(pie || ring) || p.firstSliceAngle == 0, kind);
+            QCOMPARE(p.firstSliceAngle, (pie || ring) ? 30 : 0);
             QVERIFY2((p.grouping == jp::office::ChartGrouping::PercentStacked) == (bar || p.type == ChartType::Line || p.type == ChartType::Area), kind);
+            ++checked;
+        }
+        QCOMPARE(checked, int(sizeof(kinds) / sizeof(kinds[0])));
+        // a negative angle wraps up: -30 is 330
+        {
+            QString t = QString::fromUtf8(jp::office::sheet::odschart::chartToOdf(twoPlotsOfOneKind(QStringLiteral("pieChart"), false), 4000000, 3000000, nullptr));
+            QVERIFY(t.contains(settings));
+            t.replace(settings, QStringLiteral("<jo:plot-settings jo:plot=\"1\" jo:first-slice-angle=\"-30\"/>"));
+            const Chart r = readOdf(t.toUtf8());
+            QCOMPARE(int(r.plots.size()), 2);
+            QCOMPARE(r.plots[1].firstSliceAngle, 330);
         }
     }
 
@@ -2074,6 +2157,25 @@ private Q_SLOTS:
         QCOMPARE(int(back.plots.size()), 1);
         QVERIFY(back.plots[0].dropLines);
         QCOMPARE(back.plots[0].dropLine.color, QColor(0x31, 0x41, 0x59));
+        QVERIFY(xml.contains("<jo:drop-lines jo:plot=\"0\" chart:style-name="));
+    }
+
+    // The same where the kind IS shared: the plot with no series is written under its kind (no plot-position), and its parts are read onto the first plot of that kind.
+    void aPlotWithNoSeriesKeepsItsPartsWhereItsKindIsShared()
+    {
+        Chart c = twoPlotsOfOneKind(QStringLiteral("lineChart"), false);
+        ChartPlot empty;
+        empty.type = ChartType::Line;
+        empty.dropLines = true;
+        empty.dropLine.set = true;
+        empty.dropLine.color = QColor(0x31, 0x41, 0x59);
+        c.plots.append(empty);
+        QByteArray xml;
+        const Chart back = throughOdf(c, &xml);
+        QCOMPARE(int(back.plots.size()), 2);
+        QVERIFY(back.plots[0].dropLines);
+        QCOMPARE(back.plots[0].dropLine.color, QColor(0x31, 0x41, 0x59));
+        QVERIFY(!back.plots[1].dropLines);
         QVERIFY(xml.contains("<jo:drop-lines jo:plot=\"0\" chart:style-name="));
     }
 };
