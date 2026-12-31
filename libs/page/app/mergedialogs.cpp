@@ -313,6 +313,15 @@ bool mergeFieldFormatDialog(QWidget *p, Editor *ed)
 }
 
 // ---------------- What to read of a workbook ----------------
+// The place of a name in a list by the whole name, with the case rule the reader uses (-1: not there).
+static int indexOfName(const QStringList &list, const QString &name)
+{
+    const QString key = name.toCaseFolded();
+    for (int i = 0; i < list.size(); ++i)
+        if (list[i].toCaseFolded() == key) return i;
+    return -1;
+}
+
 bool chooseWorkbookSource(QWidget *p, const QString &path, SheetPick *pick)
 {
     WorkbookParts parts;
@@ -378,16 +387,29 @@ bool chooseWorkbookSource(QWidget *p, const QString &path, SheetPick *pick)
         tables->setEnabled(table->isChecked());
     };
     for (QRadioButton *b : {whole, cells, named, table}) QObject::connect(b, &QRadioButton::toggled, &d, [=](bool) { sync(); });
-    // What the box starts with.
+    // What the box starts with: the stored name or sheet, found by the whole name (the way the reader finds it), never by a part of one.
+    auto *lost = new QLabel(&d);
+    lost->setObjectName(QStringLiteral("workbookNotFound"));
+    lost->setWordWrap(true);
+    lost->hide();
+    v->insertWidget(1, lost);
+    auto sayLost = [&] {
+        lost->setText(QCoreApplication::translate("MergeDialogs", "%1 was chosen before, and is not in this workbook. Choose what to read again.").arg(pick->label()));
+        lost->show();
+    };
     whole->setChecked(true);
     if (!pick->name.isEmpty()) {
-        const int t = int(parts.tables.indexOf(QRegularExpression(QRegularExpression::escape(pick->name), QRegularExpression::CaseInsensitiveOption)));
-        const int n = int(parts.names.indexOf(QRegularExpression(QRegularExpression::escape(pick->name), QRegularExpression::CaseInsensitiveOption)));
+        const int t = indexOfName(parts.tables, pick->name);
+        const int n = indexOfName(parts.names, pick->name);
         if (t >= 0) { table->setChecked(true); tables->setCurrentIndex(t); }
         else if (n >= 0) { named->setChecked(true); names->setCurrentIndex(n); }
+        else sayLost();
     } else {
-        const int s = sheet->findText(pick->sheet, Qt::MatchFixedString);
-        if (s >= 0) sheet->setCurrentIndex(s);
+        if (!pick->sheet.isEmpty()) {
+            const int s = indexOfName(parts.sheets, pick->sheet);
+            if (s >= 0) sheet->setCurrentIndex(s);
+            else sayLost();
+        }
         if (!pick->range.isEmpty()) {
             cells->setChecked(true);
             range->setText(pick->range);
