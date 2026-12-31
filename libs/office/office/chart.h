@@ -17,6 +17,7 @@
 #include <QColor>
 #include <QDomElement>
 #include <QMap>
+#include <QPointF>
 #include <QSizeF>
 #include <QString>
 #include <QStringList>
