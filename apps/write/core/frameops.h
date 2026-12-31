@@ -1,0 +1,50 @@
+#pragma once
+// The settings of the frame a paragraph is in (w:framePr of a .docx): read as typed values (office/wml/frameprops.h) from the paragraph's own properties and its style's, the
+// object the layout sets a frame as, and the commands that set or take away the frame of paragraphs (one step of Undo, and a tracked change of the paragraph's properties when
+// Track Changes is on).
+
+#include "core/writedoc.h"
+#include "flow/flowdocument.h"
+#include "wml/frameprops.h"
+
+#include <QTextBlock>
+#include <QTextCursor>
+#include <atomic>
+
+namespace jp::write {
+
+// The most objects set at places that a file's pages have (the frames' objects are among them).
+constexpr int kMostFrameObjects = 20000;
+
+// How many times a paragraph's properties were looked into for a frame since the program began (a paragraph that has no frame element does not reach the expression).
+std::atomic<qint64> &frameExpressionRuns();
+
+// The frame element among a paragraph's own properties kept as written (the first one: a second in the same paragraph is not looked at); an empty one where there is none.
+office::wml::FrameProps ownFrameOf(const QVector<office::wml::RawChild> &extra);
+
+// What each paragraph style gives (its own and those of the styles it is based on, the nearer over the others), made once for a style.
+struct StyleFrame {
+    office::wml::FrameProps props;
+    bool present = false;   // (some style of the chain has a frame, whatever it says)
+};
+using StyleFrames = QHash<QString, StyleFrame>;
+
+// The frame a paragraph is in: its style's with its own over it, attribute by attribute. A paragraph of a style that sets a frame is in one whether or not it says so. `key` is what
+// the settings come to (paragraphs next to one another with the same are one frame); empty for a paragraph that is in none.
+office::wml::FrameProps frameOfParagraph(const office::wml::StyleSheet &sheet, const QString &styleId, const QVector<office::wml::RawChild> &direct, QByteArray *key, StyleFrames *styles);
+
+// The object a frame is, from its settings: where it is set, how wide and tall, the room round it, and how the text goes round it.
+flow::FloatingObject frameObjectOf(const office::wml::FrameProps &frame);
+
+// The frame a paragraph says itself (not its style's), and the one it is in (as the layout sees it); empty where there is none.
+office::wml::FrameProps ownFrameOf(const QTextBlock &block);
+office::wml::FrameProps frameOf(const WriteDoc &doc, const QTextBlock &block);
+
+// Sets the frame of the paragraphs the cursor has (those of the selection) to `frame`, each with the same element, so that they are one frame: as one step of Undo, and as a change of
+// the paragraphs' properties when Track Changes is on. Paragraphs in a table, kept as XML, or locked are left as they are. The paragraphs next to them that are in a frame with the same
+// settings become part of it, and a frame that some of its paragraphs were taken from is two. False where nothing changed.
+bool setFrame(WriteDoc &doc, QTextCursor &c, const office::wml::FrameProps &frame);
+// Takes the frame away from the paragraphs the cursor has (their own: one that their style gives stays); the same step and tracking. False where nothing changed.
+bool removeFrame(WriteDoc &doc, QTextCursor &c);
+
+} // namespace jp::write

@@ -9,6 +9,7 @@
 #include "core/pictureops.h"
 #include "office/barcodemarker.h"
 #include "core/fieldops.h"
+#include "core/frameops.h"
 #include "core/writedoc.h"
 #include "core/tableops.h"
 #include "office/package.h"
@@ -181,7 +182,7 @@ QString textOfXml(const QByteArray &xml)
 }
 
 // How many expressions the attributes of tags have been looked for with since the program began (one for each name), for a test of the cost of reading a file.
-std::atomic<qint64> s_attributeExpressions{0}, s_frameExpressionRuns{0};
+std::atomic<qint64> s_attributeExpressions{0};
 
 // The attribute of a start tag kept as written.
 QString attributeOfTag(const QByteArray &xml, const QString &name)
@@ -537,125 +538,12 @@ void blocksForEditing(const QVector<Block> &in, QVector<Block> *out, QVector<Blo
     for (const Block &b : shown) out->push_back(b.isRaw ? b : withFieldsAsAtoms(b, &styleRefs));
 }
 
-// The properties of a frame (w:framePr, an element of a paragraph's properties kept as written), by their local names; empty for something that is not one.
-QHash<QString, QString> framePropertiesOf(const QVector<RawChild> &extra, QByteArray *xml)
-{
-    static const QRegularExpression isFrame(QStringLiteral("^<(?:[\\w.-]+:)?framePr[\\s/>]"));
-    static const QRegularExpression attribute(QStringLiteral("\\s(?!xmlns)(?:[\\w.-]+:)?([\\w.-]+)\\s*=\\s*\"([^\"]*)\""));
-    QHash<QString, QString> out;
-    for (const RawChild &ch : extra) {
-        if (!ch.xml.contains("framePr")) continue;   // (the usual child has none: no need of the expression)
-        const QString head = QString::fromUtf8(ch.xml.left(3000));
-        ++s_frameExpressionRuns;
-        if (!isFrame.match(head).hasMatch()) continue;
-        *xml = ch.xml;
-        const int close = head.indexOf(QLatin1Char('>'));
-        auto it = attribute.globalMatch(head.left(close < 0 ? head.size() : close));
-        while (it.hasNext()) {
-            const QRegularExpressionMatch m = it.next();
-            out.insert(m.captured(1), m.captured(2));
-        }
-        break;
-    }
-    return out;
-}
-
-// The frame properties a paragraph style has (its own and those of the styles it is based on, the nearer over the others, attribute by attribute): made once for a style.
-struct StyleFrame {
-    QHash<QString, QString> attributes;
-    bool present = false;   // (some style of the chain has a frame, whatever it says)
-};
-
-StyleFrame styleFrameOf(const StyleSheet &sheet, const QString &styleId)
-{
-    QVector<const Style *> chain;
-    for (QString at = styleId; !at.isEmpty() && chain.size() < 32;) {
-        const Style *st = sheet.find(at);
-        if (!st || chain.contains(st)) break;
-        chain.push_back(st);
-        at = st->basedOn;
-    }
-    StyleFrame out;
-    for (int i = int(chain.size()) - 1; i >= 0; --i) {
-        QByteArray here;
-        const QHash<QString, QString> at = framePropertiesOf(chain[i]->pPr.extra, &here);
-        if (here.isEmpty()) continue;
-        out.present = true;
-        for (auto it = at.cbegin(); it != at.cend(); ++it) out.attributes.insert(it.key(), it.value());
-    }
-    return out;
-}
-
-// The properties of the frame a paragraph is in: those of its style with its own over them, attribute by attribute. A paragraph of a style that sets a frame is in one
-// whether or not it says so. `key` is what the properties come to (the paragraphs next to one another with the same are one frame); empty for a paragraph that is in none.
-// `styles` has what each style gives, as they are asked for.
-QHash<QString, QString> frameOfParagraph(const StyleSheet &sheet, const QString &styleId, const QVector<RawChild> &direct, QByteArray *key, QHash<QString, StyleFrame> *styles)
-{
-    auto found = styles->find(styleId);
-    if (found == styles->end()) found = styles->insert(styleId, styleFrameOf(sheet, styleId));
-    QHash<QString, QString> merged = found->attributes;
-    QByteArray own;
-    const QHash<QString, QString> mine = framePropertiesOf(direct, &own);
-    for (auto it = mine.cbegin(); it != mine.cend(); ++it) merged.insert(it.key(), it.value());
-    if (!found->present && own.isEmpty()) {
-        key->clear();
-        return {};
-    }
-    QStringList names = merged.keys();
-    names.sort();
-    key->clear();
-    for (const QString &n : names) *key += n.toUtf8() + '=' + merged.value(n).toUtf8() + ';';
-    if (key->isEmpty()) *key = "frame";
-    return merged;
-}
-
-// The object a frame is, from its properties: where it is set (from the text, the margin, or the page, by an offset or at the start, middle, or end), how wide and how tall,
-// the room round it, and how the text goes round it.
-flow::FloatingObject frameObjectOf(const QHash<QString, QString> &at)
-{
-    using FO = flow::FloatingObject;
-    auto points = [&](const char *name) { return std::clamp(std::isfinite(at.value(QString::fromLatin1(name)).toDouble()) ? at.value(QString::fromLatin1(name)).toDouble() / 20.0 : 0.0, -10000.0, 10000.0); };
-    FO o;
-    o.item = std::make_shared<TextItem>();
-    o.frameWidth = std::max(0.0, points("w"));
-    // (A height that is given is at least that, unless the frame says its height is the text's, or exactly that.)
-    const QString rule = at.value(QStringLiteral("hRule"));
-    o.frameHeight = rule == QLatin1String("auto") ? 0.0 : std::max(0.0, points("h"));
-    o.frameExactHeight = rule == QLatin1String("exact");
-    const QString hAnchor = at.value(QStringLiteral("hAnchor")), vAnchor = at.value(QStringLiteral("vAnchor"));
-    o.hRel = hAnchor == QLatin1String("margin") ? FO::Rel::Margin : hAnchor == QLatin1String("page") ? FO::Rel::Page : FO::Rel::Column;
-    o.vRel = vAnchor == QLatin1String("margin") ? FO::Rel::Margin : vAnchor == QLatin1String("page") ? FO::Rel::Page : FO::Rel::Paragraph;
-    o.dx = points("x");
-    o.dy = points("y");
-    const QString xAlign = at.value(QStringLiteral("xAlign")), yAlign = at.value(QStringLiteral("yAlign"));
-    // (Across, inside and outside are the side of the binding and the side away from it, by the page's number; down, inside is the top and outside the foot.)
-    o.hAlign = xAlign == QLatin1String("center") ? FO::Align::Center : xAlign == QLatin1String("right") ? FO::Align::End : xAlign == QLatin1String("left") ? FO::Align::Start
-               : xAlign == QLatin1String("outside") ? FO::Align::Outside : xAlign == QLatin1String("inside") ? FO::Align::Inside : FO::Align::None;
-    o.vAlign = yAlign == QLatin1String("center") ? FO::Align::Center : yAlign == QLatin1String("bottom") || yAlign == QLatin1String("outside") ? FO::Align::End
-               : yAlign == QLatin1String("top") || yAlign == QLatin1String("inside") ? FO::Align::Start : FO::Align::None;
-    const double hSpace = std::max(0.0, points("hSpace")), vSpace = std::max(0.0, points("vSpace"));
-    o.gap = QMarginsF(hSpace, vSpace, hSpace, vSpace);
-    const QString wrap = at.value(QStringLiteral("wrap"));
-    o.wrap = wrap == QLatin1String("none") ? FO::Wrap::None : wrap == QLatin1String("notBeside") ? FO::Wrap::TopBottom : FO::Wrap::Square;
-    // A drop cap is a frame at the start of its paragraph, which the text goes round.
-    if (!at.value(QStringLiteral("dropCap")).isEmpty() && at.value(QStringLiteral("dropCap")) != QLatin1String("none")) {
-        o.hRel = FO::Rel::Column;
-        o.vRel = FO::Rel::Paragraph;
-        o.dx = o.dy = 0;
-        o.hAlign = FO::Align::Start;
-        o.vAlign = FO::Align::None;
-        o.wrap = FO::Wrap::Square;
-        o.frameShrinks = true;
-    }
-    return o;
-}
-
 } // namespace
 
 QString liveFieldFor(const QString &instruction) { return liveFieldOf(instruction); }
 
 qint64 attributeExpressionsMadeForTest() { return s_attributeExpressions.load(); }
-qint64 frameExpressionRunsForTest() { return s_frameExpressionRuns.load(); }
+qint64 frameExpressionRunsForTest() { return frameExpressionRuns().load(); }
 
 // Fills `story` from the elements of a body or of a header or footer. A header's or footer's (`header`) fields for the page's number and the page
 // counts are live fields of the text engine, its tables and pictures are left out, and a paragraph in a frame is set aligned as the frame is.
@@ -741,7 +629,7 @@ void WriteDoc::fillStory(QTextDocument *story, const QVector<Block> &bodyIn, boo
     };
 
     QHash<int, NumState> numbering;
-    QHash<QString, StyleFrame> styleFrames;   // (the frame each paragraph style gives, made when first asked)
+    StyleFrames styleFrames;   // (the frame each paragraph style gives, made when first asked)
     QHash<QString, ParaProps> baselines;
     QVector<Block> pending;   // body elements kept as XML that wait for the next paragraph
     TableBuilder tables(m_flow.get(), &sheet, m_wml.compatMode, body);
@@ -912,9 +800,9 @@ void WriteDoc::fillStory(QTextDocument *story, const QVector<Block> &bodyIn, boo
         // (A header's or a footer's frame is a text box too where it is set at a place on the page: its logo, its page number at the page's top. One set beside the text, by its
         // alignment, is a paragraph of the story that takes no room, below.)
         QByteArray frameXml;
-        QHash<QString, QString> frameAt;
+        FrameProps frameAt;
         if (headerFooter && !tables.key()) frameAt = frameOfParagraph(sheet, styleId, direct.extra, &frameXml, &styleFrames);
-        const bool headerFrame = headerFooter && !frameXml.isEmpty() && frameAt.value(QStringLiteral("vAnchor")) == QLatin1String("page");
+        const bool headerFrame = headerFooter && !frameXml.isEmpty() && frameAt.vAnchor == FrameProps::Anchor::Page;
         if ((!header || headerFrame) && !tables.key()) {
             if (!header) frameAt = frameOfParagraph(sheet, styleId, direct.extra, &frameXml, &styleFrames);
             if (frameXml.isEmpty()) {
