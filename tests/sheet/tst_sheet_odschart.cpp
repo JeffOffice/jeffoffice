@@ -1492,37 +1492,64 @@ private Q_SLOTS:
         QCOMPARE(c.plots[0].hiLowLine.color, QColor(0, 0, 255));
     }
 
-    // An element in the wrong place is ignored, one repeated is read once (the first), and junk values fall back to what the model has by default.
+    // An element in the wrong place (in the chart, inside a series, the table inside the plot area) is ignored; of the elements repeated thousands of times for one plot the FIRST of each kind is
+    // the one read (the model holds the first one's look, and nothing is made for the others); junk values fall back to the defaults, and the gap is held to 0 to 500.
     void theFourPartsOfAHostileFileAreIgnoredOrBounded()
     {
         const QString styles = QStringLiteral("<style:style style:name=\"dt\" style:family=\"chart\"><style:chart-properties loext:show-keys=\"maybe\" loext:show-outline=\"1\"/>"
                                               "<style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"nonsense\" draw:stroke=\"solid\" svg:stroke-width=\"-4pt\" svg:stroke-color=\"#12\"/></style:style>"
                                               "<style:style style:name=\"p1\" style:family=\"chart\"><style:chart-properties jo:up-down-gap=\"99999999999999999999\"/></style:style>");
-        // wrong places: the data table inside the plot area, the plot area's elements directly in the chart, and inside a series
-        const Chart wrong = readOfOtherForm(QStringLiteral("<loext:data-table chart:style-name=\"dt\"/>"), QString(), styles,
-                                            QStringLiteral("<chart:stock-range-line chart:style-name=\"dt\"/><chart:stock-gain-marker chart:style-name=\"dt\"/><jo:drop-lines chart:style-name=\"dt\"/>"));
+        const QString parts = QStringLiteral("<chart:stock-range-line chart:style-name=\"dt\"/><chart:stock-gain-marker chart:style-name=\"dt\"/><jo:drop-lines chart:style-name=\"dt\"/><loext:data-table chart:style-name=\"dt\"/>");
+        const Chart wrong = readOfOtherForm(QStringLiteral("<loext:data-table chart:style-name=\"dt\"/>"), QString(), styles, QStringLiteral("<chart:stock-range-line chart:style-name=\"dt\"/><chart:stock-gain-marker chart:style-name=\"dt\"/><jo:drop-lines chart:style-name=\"dt\"/>"));
         QVERIFY(!wrong.dataTable.present);
         QVERIFY(!wrong.plots.isEmpty());
         QVERIFY(!wrong.plots[0].hiLowLines && !wrong.plots[0].upDownBars && !wrong.plots[0].dropLines);
-        // repeated thousands of times: the same chart as one of each, and quickly
-        QString many, manyTables;
+        // (inside a series: grandchildren of the plot area)
+        const Chart inside = readOfOtherForm(QStringLiteral("<chart:series chart:values-cell-range-address=\"local-table.B1:local-table.B3\" chart:class=\"chart:line\">") + parts + QStringLiteral("</chart:series>"), QString(), styles);
+        QVERIFY(!inside.dataTable.present);
+        QCOMPARE(int(inside.plots.size()), 1);
+        QCOMPARE(int(inside.plots[0].series.size()), 2);
+        QVERIFY(!inside.plots[0].hiLowLines && !inside.plots[0].upDownBars && !inside.plots[0].dropLines);
+        // repeated 5000 times, the first of each kind unlike the others: the first is the one read
+        const QString looks = QStringLiteral("<style:style style:name=\"r1\" style:family=\"chart\"><style:graphic-properties draw:stroke=\"solid\" svg:stroke-color=\"#ff0000\"/></style:style>"
+                                             "<style:style style:name=\"r2\" style:family=\"chart\"><style:graphic-properties draw:stroke=\"solid\" svg:stroke-color=\"#0000ff\"/></style:style>"
+                                             "<style:style style:name=\"g1\" style:family=\"chart\"><style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"#00ff00\"/></style:style>"
+                                             "<style:style style:name=\"g2\" style:family=\"chart\"><style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"#0000ff\"/></style:style>"
+                                             "<style:style style:name=\"t1\" style:family=\"chart\"><style:chart-properties loext:show-keys=\"true\"/><style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"#112233\"/></style:style>"
+                                             "<style:style style:name=\"t2\" style:family=\"chart\"><style:chart-properties loext:show-keys=\"false\"/><style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"#ffffff\"/></style:style>");
+        QString many = QStringLiteral("<chart:stock-gain-marker chart:style-name=\"g1\"/><chart:stock-range-line chart:style-name=\"r1\"/><jo:drop-lines chart:style-name=\"r1\"/>");
+        QString manyTables = QStringLiteral("<loext:data-table chart:style-name=\"t1\"/>");
         for (int i = 0; i < 5000; ++i) {
-            many += QStringLiteral("<chart:stock-gain-marker chart:style-name=\"dt\"/><chart:stock-range-line chart:style-name=\"dt\"/><jo:drop-lines chart:style-name=\"dt\"/>");
-            manyTables += QStringLiteral("<loext:data-table chart:style-name=\"dt\"/>");
+            many += QStringLiteral("<chart:stock-gain-marker chart:style-name=\"g2\"/><chart:stock-range-line chart:style-name=\"r2\"/><jo:drop-lines chart:style-name=\"r2\"/>");
+            manyTables += QStringLiteral("<loext:data-table chart:style-name=\"t2\"/>");
         }
-        const Chart one = readOfOtherForm(QStringLiteral("<chart:stock-gain-marker chart:style-name=\"dt\"/><chart:stock-range-line chart:style-name=\"dt\"/><jo:drop-lines chart:style-name=\"dt\"/>"), QStringLiteral("<loext:data-table chart:style-name=\"dt\"/>"), styles);
-        const Chart repeated = readOfOtherForm(many, manyTables, styles);
-        QVERIFY(!repeated.plots.isEmpty() && !one.plots.isEmpty());
-        QCOMPARE(repeated.plots.size(), one.plots.size());
-        QCOMPARE(repeated.plots[0].upDownBars, one.plots[0].upDownBars);
-        QVERIFY(repeated.dataTable.present && repeated.plots[0].dropLines && repeated.plots[0].hiLowLines && repeated.plots[0].upDownBars);
-        // junk values: no key, no color, no width, and the gap held to the model's range
-        QVERIFY(!repeated.dataTable.keys && !repeated.dataTable.outline);
-        QVERIFY(!repeated.dataTable.fill.isValid());
-        QVERIFY(!(repeated.dataTable.line.width < 0));
-        QVERIFY(repeated.plots[0].upDownGap >= 0 && repeated.plots[0].upDownGap <= 500);
-        QCOMPARE(repeated.plots[0].upDownGap, 150);
-        QVERIFY(!repeated.plots[0].upBarFill.isValid());
+        QStringList notes;
+        const Chart repeated = readOfOtherForm(many, manyTables, styles + looks, QString(), &notes);
+        QCOMPARE(int(repeated.plots.size()), 1);
+        QCOMPARE(int(repeated.plots[0].series.size()), 1);
+        QVERIFY(notes.isEmpty());
+        QVERIFY(repeated.dataTable.present && repeated.dataTable.keys);
+        QCOMPARE(repeated.dataTable.fill, QColor(0x11, 0x22, 0x33));
+        QVERIFY(repeated.plots[0].dropLines && repeated.plots[0].hiLowLines && repeated.plots[0].upDownBars);
+        QCOMPARE(repeated.plots[0].hiLowLine.color, QColor(255, 0, 0));
+        QCOMPARE(repeated.plots[0].dropLine.color, QColor(255, 0, 0));
+        QCOMPARE(repeated.plots[0].upBarFill, QColor(0, 255, 0));
+        QVERIFY(!repeated.plots[0].downBarFill.isValid());
+        // junk values: no key, no color, no width
+        const Chart junk = readOfOtherForm(QStringLiteral("<chart:stock-gain-marker chart:style-name=\"dt\"/>"), QStringLiteral("<loext:data-table chart:style-name=\"dt\"/>"), styles);
+        QVERIFY(junk.dataTable.present && !junk.dataTable.keys && !junk.dataTable.outline);
+        QVERIFY(!junk.dataTable.fill.isValid());
+        QVERIFY(!(junk.dataTable.line.width < 0));
+        QVERIFY(!junk.plots[0].upBarFill.isValid());
+        // the gap: past the range it is held to it (an integer too large for a number is junk and leaves the usual 150)
+        const auto gapOf = [&](const char *text) {
+            const QString st = QStringLiteral("<style:style style:name=\"p1\" style:family=\"chart\"><style:chart-properties jo:up-down-gap=\"%1\"/></style:style>").arg(QLatin1String(text));
+            return readOfOtherForm(QStringLiteral("<chart:stock-gain-marker chart:style-name=\"g1\"/>"), QString(), looks + st).plots[0].upDownGap;
+        };
+        QCOMPARE(gapOf("9999"), 500);
+        QCOMPARE(gapOf("-5"), 0);
+        QCOMPARE(gapOf("250"), 250);
+        QCOMPARE(gapOf("99999999999999999999"), 150);
     }
 
 
