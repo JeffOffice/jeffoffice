@@ -4816,13 +4816,13 @@ private Q_SLOTS:
         QVERIFY(win.w.view()->insertPictureBytes(pngOf(50, 50), QStringLiteral("p")));
         win.w.refreshNow();
         QCOMPARE(frame->title(), QStringLiteral("Format Picture"));
-        QVERIFY(frame->isPageVisible(1) && !frame->isPageVisible(0));
+        QVERIFY(frame->isPageVisible(2) && !frame->isPageVisible(0));
         // nothing selected: the pane says so, and the command is off
         QTextCursor c(doc->story());
         c.setPosition(1);
         win.w.view()->setCursor(c);
         QTRY_VERIFY(!frame->message().isEmpty());
-        QVERIFY(!frame->isPageVisible(0) && !frame->isPageVisible(1));
+        QVERIFY(!frame->isPageVisible(0) && !frame->isPageVisible(1) && !frame->isPageVisible(2));
         QVERIFY(!win.w.act("object.format")->isEnabled());
     }
 
@@ -4916,11 +4916,227 @@ private Q_SLOTS:
         win.w.view()->selectObjects({first, picture});
         win.w.refreshNow();
         QCOMPARE(frameOf(win)->title(), QStringLiteral("Format Shape"));
-        QVERIFY(frameOf(win)->isPageVisible(0) && !frameOf(win)->isPageVisible(1));
+        QVERIFY(frameOf(win)->isPageVisible(0) && !frameOf(win)->isPageVisible(2));
         control<NumberField>(pane, "lineWidth")->box()->setValue(5);
         win.w.refreshNow();
         QCOMPARE(pictureAt(*doc, doc->story(), first).lineWeight, 5.0);
         QVERIFY(pictureAt(*doc, doc->story(), picture).lineWeight < 0.01);
+    }
+
+    // The Size section: height, width, and rotation are typed numbers, each one step of Undo, and the controls follow Undo, Redo, and the selection.
+    void theFormatPaneSetsTheSizeAsOneStepAndFollowsUndo()
+    {
+        Win win;
+        WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(setPictureSize(*doc, at, 100, 50));
+        win.w.view()->refresh();
+        win.w.act("picture.lockAspect")->setChecked(false);
+        QWidget *pane = formatPaneOf(win);
+        QVERIFY(pane);
+        NumberField *height = control<NumberField>(pane, "sizeHeight"), *width = control<NumberField>(pane, "sizeWidth"), *turn = control<NumberField>(pane, "sizeRotation");
+        QCOMPARE(height->value(), 50.0);
+        QCOMPARE(width->value(), 100.0);
+        auto info = [&] { return pictureAt(*doc, doc->story(), at); };
+        auto steps = [&] { return int(doc->undoNames(1000).size()); };
+        int count = steps();
+        height->box()->setValue(80);
+        win.w.refreshNow();
+        QCOMPARE(steps(), count + 1);
+        QCOMPARE(info().height, 80.0);
+        QCOMPARE(info().width, 100.0);
+        width->box()->setValue(30);
+        win.w.refreshNow();
+        QCOMPARE(steps(), count + 2);
+        QCOMPARE(info().width, 30.0);
+        QCOMPARE(info().height, 80.0);
+        turn->box()->setValue(45);
+        win.w.refreshNow();
+        QCOMPARE(steps(), count + 3);
+        QCOMPARE(info().rotation, 45.0);
+        QCOMPARE(turn->value(), 45.0);
+        win.w.act("edit.undo")->trigger();
+        win.w.refreshNow();
+        QTRY_COMPARE(turn->value(), 0.0);
+        win.w.act("edit.undo")->trigger();
+        QTRY_COMPARE(width->value(), 100.0);
+        QCOMPARE(height->value(), 80.0);
+        win.w.act("edit.redo")->trigger();
+        QTRY_COMPARE(width->value(), 30.0);
+        // another object: the boxes show its size
+        QTextCursor end(doc->story());
+        end.movePosition(QTextCursor::End);
+        win.w.view()->setCursor(end);
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        const int second = win.w.view()->selectedPicture();
+        QVERIFY(setPictureSize(*doc, second, 60, 40));
+        win.w.view()->refresh();
+        win.w.view()->selectPicture(second);
+        win.w.refreshNow();
+        QCOMPARE(width->value(), 60.0);
+        QCOMPARE(height->value(), 40.0);
+        win.w.view()->selectPicture(at);
+        win.w.refreshNow();
+        QCOMPARE(width->value(), 30.0);
+    }
+
+    // Lock aspect ratio is the ribbon's setting: with it on the other side follows the one typed, and the limits hold the size as a whole.
+    void theFormatPaneKeepsTheAspectRatioWhenLocked()
+    {
+        Win win;
+        WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(setPictureSize(*doc, at, 200, 100));
+        win.w.view()->refresh();
+        QWidget *pane = formatPaneOf(win);
+        QVERIFY(pane);
+        QCheckBox *lock = control<QCheckBox>(pane, "lockAspect");
+        QCOMPARE(lock->isChecked(), win.w.act("picture.lockAspect")->isChecked());
+        // the box and the ribbon's command are one setting
+        lock->setChecked(false);
+        QVERIFY(!win.w.act("picture.lockAspect")->isChecked());
+        win.w.act("picture.lockAspect")->setChecked(true);
+        QTRY_VERIFY(lock->isChecked());
+        auto info = [&] { return pictureAt(*doc, doc->story(), at); };
+        control<NumberField>(pane, "sizeWidth")->box()->setValue(100);
+        win.w.refreshNow();
+        QCOMPARE(info().width, 100.0);
+        QCOMPARE(info().height, 50.0);
+        QCOMPARE(control<NumberField>(pane, "sizeHeight")->value(), 50.0);
+        // unlocked: only the one typed
+        lock->setChecked(false);
+        control<NumberField>(pane, "sizeWidth")->box()->setValue(150);
+        win.w.refreshNow();
+        QCOMPARE(info().width, 150.0);
+        QCOMPARE(info().height, 50.0);
+        // locked at the least size: the proportions stay (the side that would fall short brings the other up with it)
+        lock->setChecked(true);
+        control<NumberField>(pane, "sizeHeight")->box()->setValue(0);
+        win.w.refreshNow();
+        QVERIFY(info().height >= kLeastPictureSize - 1e-9);
+        QVERIFY(std::abs(info().width / info().height - 3.0) < 0.01);
+    }
+
+    // Several objects take the same typed value as one step; a size they do not share shows as mixed.
+    void theFormatPaneSizesAllSelectedObjectsAsOneStep()
+    {
+        Win win;
+        WriteDoc *doc = win.w.document();
+        int first = 0, second = 0;
+        twoShapes(win, &first, &second);
+        QVERIFY(setPictureSize(*doc, first, 100, 50));
+        QVERIFY(setPictureSize(*doc, second, 60, 50));
+        win.w.view()->refresh();
+        win.w.act("picture.lockAspect")->setChecked(false);
+        win.w.view()->selectObjects({first, second});
+        QWidget *pane = formatPaneOf(win);
+        QVERIFY(pane);
+        NumberField *height = control<NumberField>(pane, "sizeHeight"), *width = control<NumberField>(pane, "sizeWidth");
+        QVERIFY(width->isMixed());
+        QVERIFY(!height->isMixed());
+        const int count = int(doc->undoNames(1000).size());
+        height->box()->setValue(70);
+        win.w.refreshNow();
+        QCOMPARE(int(doc->undoNames(1000).size()), count + 1);
+        QCOMPARE(pictureAt(*doc, doc->story(), first).height, 70.0);
+        QCOMPARE(pictureAt(*doc, doc->story(), second).height, 70.0);
+        QCOMPARE(pictureAt(*doc, doc->story(), first).width, 100.0);
+        QCOMPARE(pictureAt(*doc, doc->story(), second).width, 60.0);
+        QVERIFY(width->isMixed());
+        QCOMPARE(win.w.view()->selectedObjects(), (QVector<int>{first, second}));
+        QVERIFY(doc->undo());
+        win.w.view()->refresh();
+        QCOMPARE(pictureAt(*doc, doc->story(), first).height, 50.0);
+        QCOMPARE(pictureAt(*doc, doc->story(), second).height, 50.0);
+        // one width for both, then they agree
+        win.w.view()->selectObjects({first, second});
+        win.w.refreshNow();
+        width->box()->setValue(90);
+        win.w.refreshNow();
+        QVERIFY(!width->isMixed());
+        QCOMPARE(width->value(), 90.0);
+    }
+
+    // A typed size past what the model keeps is held to what it keeps, and the box shows that.
+    void theFormatPaneSizeIsWhatTheModelKeeps()
+    {
+        Win win;
+        WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(setPictureSize(*doc, at, 100, 50));
+        win.w.view()->refresh();
+        win.w.act("picture.lockAspect")->setChecked(false);
+        QWidget *pane = formatPaneOf(win);
+        QVERIFY(pane);
+        NumberField *height = control<NumberField>(pane, "sizeHeight"), *width = control<NumberField>(pane, "sizeWidth"), *turn = control<NumberField>(pane, "sizeRotation");
+        height->box()->setValue(0);
+        win.w.refreshNow();
+        QCOMPARE(pictureAt(*doc, doc->story(), at).height, kLeastPictureSize);
+        QCOMPARE(height->value(), kLeastPictureSize);
+        width->box()->setValue(kMostPictureSize + 500);
+        win.w.refreshNow();
+        QCOMPARE(pictureAt(*doc, doc->story(), at).width, kMostPictureSize);
+        QCOMPARE(width->value(), kMostPictureSize);
+        // a turn is kept as 0 up to 360
+        turn->box()->setValue(500);
+        win.w.refreshNow();
+        const double kept = pictureAt(*doc, doc->story(), at).rotation;
+        QVERIFY(kept >= 0 && kept < 360);
+        QVERIFY(std::abs(turn->value() - kept) < 0.06);
+    }
+
+    // The Size section works for an object of a header, and with Track Changes on it makes the change the ribbon's size box makes.
+    void theFormatPaneSizeWorksInAHeaderAndWithTrackChanges()
+    {
+        {
+            HeaderShapePage p;
+            p.view->selectSidePicture(p.at);
+            p.win.w.refreshNow();
+            p.win.w.act("picture.lockAspect")->setChecked(false);
+            QWidget *pane = formatPaneOf(p.win);
+            QVERIFY(pane);
+            const int count = int(p.doc()->undoNames(1000).size());
+            control<NumberField>(pane, "sizeHeight")->box()->setValue(30);
+            p.win.w.refreshNow();
+            QCOMPARE(int(p.doc()->undoNames(1000).size()), count + 1);
+            QCOMPARE(pictureAt(*p.doc(), p.story, p.at).height, 30.0);
+            QCOMPARE(p.view->selectedSidePicture(), p.at);
+            QVERIFY(p.doc()->undo());
+            p.view->refresh();
+            QCOMPARE(pictureAt(*p.doc(), p.story, p.at).height, 40.0);
+        }
+        // the pane and the ribbon's box, each on its own document, tracking on
+        QVector<double> sizes;
+        QVector<int> counts;
+        for (const bool viaPane : {true, false}) {
+            Win win;
+            WriteDoc *doc = win.w.document();
+            QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+            const int at = win.w.view()->selectedPicture();
+            QVERIFY(setPictureSize(*doc, at, 100, 50));
+            win.w.view()->refresh();
+            win.w.act("picture.lockAspect")->setChecked(false);
+            doc->setTrackChanges(true);
+            QWidget *pane = formatPaneOf(win);
+            QVERIFY(pane);
+            const int before = int(doc->undoNames(1000).size());
+            if (viaPane) {
+                control<NumberField>(pane, "sizeHeight")->box()->setValue(75);
+            } else {
+                auto *spin = win.w.findChild<QDoubleSpinBox *>(QStringLiteral("shapeHeightField"));
+                QVERIFY(spin);
+                spin->setValue(75);
+                Q_EMIT spin->editingFinished();
+            }
+            win.w.refreshNow();
+            sizes << pictureAt(*doc, doc->story(), at).height;
+            counts << int(doc->undoNames(1000).size()) - before;
+        }
+        QCOMPARE(sizes.first(), sizes.last());
+        QCOMPARE(counts.first(), counts.last());
     }
 
     // The width of the line is the model's: 0.25 to 100 points, typed or not, and no line is the choice of No line, never a typed 0.
@@ -5131,7 +5347,7 @@ private Q_SLOTS:
         QVERIFY(isGroupAt(*doc, a));
         QVERIFY(!win.w.act("object.format")->isEnabled());
         QTRY_VERIFY(!frameOf(win)->message().isEmpty());
-        QVERIFY(!frameOf(win)->isPageVisible(0) && !frameOf(win)->isPageVisible(1));
+        QVERIFY(!frameOf(win)->isPageVisible(0) && !frameOf(win)->isPageVisible(1) && !frameOf(win)->isPageVisible(2));
         // a shape beside the group
         QTextCursor end(doc->story());
         end.movePosition(QTextCursor::End);

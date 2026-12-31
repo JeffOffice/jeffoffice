@@ -9,6 +9,7 @@
 #include "core/style.h"
 #include "core/writedoc.h"
 
+#include <QCheckBox>
 #include <QCoreApplication>
 #include <QFormLayout>
 #include <QSignalBlocker>
@@ -35,6 +36,8 @@ bool same(double a, double b) { return std::abs(a - b) < 1e-6; }
 
 // What the model keeps of a line's width, in points.
 constexpr double kLeastWidth = 0.25, kMostWidth = 100;
+// What the model keeps of a size, in points (the Size boxes of the ribbon hold the same).
+constexpr double kLeastSize = write::kLeastPictureSize, kMostSize = write::kMostPictureSize;
 
 NumberField *percent(QWidget *parent, const char *name)
 {
@@ -98,6 +101,55 @@ WriteFormatPane::WriteFormatPane(const Host &host, QWidget *parent) : QWidget(pa
         for (Stroke &st : m_lineWant) change(st);
     });
     connect(m_line, &LineEditor::finished, this, [this] { commitLine(); });
+
+    // ---- Size & Properties
+    PanePage *sizePage = m_frame->addPage(QStringLiteral("size"), icon(QStringLiteral("scaling")), QCoreApplication::translate("jp::FormatPane", "Size & Properties"));
+    PaneSection *sizeSection = sizePage->addSection(QCoreApplication::translate("jp::FormatPane", "Size"), true, QStringLiteral("size"));
+    auto *sizeForm = new QFormLayout();
+    sizeForm->setContentsMargins(0, 0, 0, 0);
+    auto sizeBox = [&](const char *name) {
+        auto *f = new NumberField(sizeSection->bodyWidget());
+        f->setObjectName(QLatin1String(name));
+        f->setMeasure(true);
+        f->setRange(0, kMostSize);
+        return f;
+    };
+    m_height = sizeBox("sizeHeight");
+    m_width = sizeBox("sizeWidth");
+    m_rotation = new NumberField(sizeSection->bodyWidget());
+    m_rotation->setObjectName(QStringLiteral("sizeRotation"));
+    m_rotation->setRange(0, 359.9);
+    m_rotation->setDecimals(1);
+    m_rotation->setStep(1);
+    m_rotation->setSuffix(QStringLiteral("°"));
+    m_lock = new QCheckBox(QCoreApplication::translate("jp::FormatPane", "Lock aspect ratio"), sizeSection->bodyWidget());
+    m_lock->setObjectName(QStringLiteral("lockAspect"));
+    sizeForm->addRow(QCoreApplication::translate("jp::FormatPane", "Height"), m_height);
+    sizeForm->addRow(QCoreApplication::translate("jp::FormatPane", "Width"), m_width);
+    sizeForm->addRow(QCoreApplication::translate("jp::FormatPane", "Rotation"), m_rotation);
+    sizeSection->body()->addLayout(sizeForm);
+    sizeSection->body()->addWidget(m_lock);
+    connect(m_height, &NumberField::edited, this, [this](double v) {
+        if (m_loading) return;
+        m_heightEdited = true;
+        m_heightWant = v;
+    });
+    connect(m_width, &NumberField::edited, this, [this](double v) {
+        if (m_loading) return;
+        m_widthEdited = true;
+        m_widthWant = v;
+    });
+    connect(m_rotation, &NumberField::edited, this, [this](double v) {
+        if (m_loading) return;
+        m_rotationEdited = true;
+        m_rotationWant = v;
+    });
+    connect(m_height, &NumberField::finished, this, [this] { commitSize(); });
+    connect(m_width, &NumberField::finished, this, [this] { commitSize(); });
+    connect(m_rotation, &NumberField::finished, this, [this] { commitRotation(); });
+    connect(m_lock, &QCheckBox::toggled, this, [this](bool on) {
+        if (!m_loading && m_host.setLockAspect) m_host.setLockAspect(on);
+    });
 
     // ---- Picture
     PanePage *picturePage = m_frame->addPage(QStringLiteral("picture"), icon(QStringLiteral("image")), QCoreApplication::translate("jp::FormatPane", "Picture"));
@@ -163,6 +215,7 @@ void WriteFormatPane::reload()
     if (!unchanged)
         for (NumberField *f : findChildren<NumberField *>()) f->abandon();
     m_fillEdited = m_lineEdited = m_brightnessEdited = m_contrastEdited = false;
+    m_heightEdited = m_widthEdited = m_rotationEdited = false;
     m_now.clear();
     for (const Target &t : targets) {
         const write::PictureInfo &info = t.info;
@@ -186,6 +239,9 @@ void WriteFormatPane::reload()
         look.line.compound = Stroke::Compound(std::clamp(info.lineCompound, 0, 4));
         look.line.startArrow = info.arrowStart ? Arrow::Triangle : Arrow::None;
         look.line.endArrow = info.arrowEnd ? Arrow::Triangle : Arrow::None;
+        look.width = info.width;
+        look.height = info.height;
+        look.rotation = info.rotation;
         look.brightness = info.brightness;
         look.contrast = info.contrast;
         m_now << look;
@@ -194,6 +250,7 @@ void WriteFormatPane::reload()
         m_frame->setMessage(QCoreApplication::translate("jp::FormatPane", "Select a shape, text box, line, or picture to format it."));
         m_frame->setPageVisible(0, false);
         m_frame->setPageVisible(1, false);
+        m_frame->setPageVisible(2, false);
         return;
     }
     m_frame->setMessage(QString());
@@ -205,8 +262,9 @@ void WriteFormatPane::reload()
         if (t.info.kind != write::DrawnKind::Picture) onlyLines = onlyLines && t.info.kind == write::DrawnKind::Line;
     m_frame->setTitle(onlyPictures ? QCoreApplication::translate("jp::FormatPane", "Format Picture") : QCoreApplication::translate("jp::FormatPane", "Format Shape"));
     m_frame->setPageVisible(0, !onlyPictures);
-    m_frame->setPageVisible(1, onlyPictures);
-    if (m_frame->currentPage() != (onlyPictures ? 1 : 0)) m_frame->setCurrentPage(onlyPictures ? 1 : 0);
+    m_frame->setPageVisible(1, true);
+    m_frame->setPageVisible(2, onlyPictures);
+    if (m_frame->currentPage() != 1 && m_frame->currentPage() != (onlyPictures ? 2 : 0)) m_frame->setCurrentPage(onlyPictures ? 2 : 0);   // (the Size page stays while it is the one being used)
     m_loading = true;
     QVector<Fill> fills;
     QVector<Stroke> strokes;
@@ -220,6 +278,19 @@ void WriteFormatPane::reload()
     m_line->setArrowsShown(!shape.isEmpty() && onlyLines);
     m_line->setStrokes(strokes);
     m_fillSection->setVisible(!onlyLines);
+    {
+        QSignalBlocker a(m_height), b(m_width), c(m_rotation), d(m_lock);
+        QVector<double> hs, ws, rs;
+        for (const Look &l : m_now) {
+            hs << l.height;
+            ws << l.width;
+            rs << std::round(l.rotation * 10) / 10;
+        }
+        showShared(m_height, hs);
+        showShared(m_width, ws);
+        showShared(m_rotation, rs);
+        m_lock->setChecked(!m_host.lockAspect || m_host.lockAspect());
+    }
     {
         QSignalBlocker a(m_brightness), b(m_contrast);
         QVector<double> bs, cs;
@@ -297,6 +368,58 @@ void WriteFormatPane::commitLine()
             const bool start = w.startArrow != Arrow::None, end = w.endArrow != Arrow::None;
             if (start != (n.startArrow != Arrow::None) || end != (n.endArrow != Arrow::None)) any = write::setShapeLineEnds(doc, position, start, end) || any;
         }
+        return any;
+    });
+    reload();
+}
+
+void WriteFormatPane::commitSize()
+{
+    if (!(m_heightEdited || m_widthEdited) || !m_host.change) return;
+    const QVector<Look> now = m_now;
+    const bool heightSet = m_heightEdited, widthSet = m_widthEdited;
+    // (a typed number is held to what the model keeps before the other side follows it, so that a locked ratio stays)
+    const double height = std::clamp(m_heightWant, kLeastSize, kMostSize), width = std::clamp(m_widthWant, kLeastSize, kMostSize);
+    const bool lock = m_lock->isChecked();
+    m_heightEdited = m_widthEdited = false;
+    m_host.change([=](write::WriteDoc &doc, const QVector<int> &picked) {
+        const write::WriteDoc::StepGroup together(doc);
+        const write::WriteDoc::StepName name(doc, QCoreApplication::translate("jp::FormatPane", "Size"));
+        bool any = false;
+        for (const Look &l : now) {
+            if (!picked.contains(l.position)) continue;
+            // (as the ribbon's Size boxes: with the ratio locked the other side follows, and the limits hold the size as a whole)
+            double w = l.width, h = l.height;
+            if (lock && (l.width <= 0 || l.height <= 0)) continue;
+            if (heightSet) {
+                h = height;
+                if (lock) w = l.width * height / l.height;
+            }
+            if (widthSet) {
+                w = width;
+                if (lock) h = l.height * width / l.width;
+            }
+            if (lock) write::clampKeepingRatio(&w, &h);
+            if (same(w, l.width) && same(h, l.height)) continue;
+            any = write::setPictureSize(doc, l.position, w, h) || any;
+        }
+        return any;
+    });
+    reload();
+}
+
+void WriteFormatPane::commitRotation()
+{
+    if (!m_rotationEdited || !m_host.change) return;
+    const QVector<Look> now = m_now;
+    const double degrees = m_rotationWant;
+    m_rotationEdited = false;
+    m_host.change([=](write::WriteDoc &doc, const QVector<int> &picked) {
+        const write::WriteDoc::StepGroup together(doc);
+        const write::WriteDoc::StepName name(doc, QCoreApplication::translate("jp::FormatPane", "Rotation"));
+        bool any = false;
+        for (const Look &l : now)
+            if (picked.contains(l.position)) any = write::setShapeRotation(doc, l.position, degrees) || any;
         return any;
     });
     reload();
