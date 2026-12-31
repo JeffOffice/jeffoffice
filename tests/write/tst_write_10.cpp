@@ -2782,7 +2782,36 @@ void WriteTests::rejectingATrackedChangeOfAnotherRawPropertyBringsItBack()
     QVERIFY2(ok.contains("<w:textAlignment w:val=\"center\"/>") && !ok.contains("pPrChange"), ok.mid(ok.indexOf("<w:body")).left(700).constData());
 }
 
-void WriteTests::aFrameEndsAtARawBlockAsALoadedFileDoes() {}
+// A frame ends at an element kept as XML between paragraphs, as it does when a file is read: two paragraphs with the same settings that have a bookmark between them are two frames, before
+// and after a setter touches either, and the file read again has the same frames and the same lines.
+void WriteTests::aFrameEndsAtARawBlockAsALoadedFileDoes()
+{
+    const QByteArray pr = "<w:framePr w:w=\"2400\" w:wrap=\"around\" w:hAnchor=\"margin\" w:vAnchor=\"text\"/>";
+    const QByteArray raw = "<w:bookmarkStart w:id=\"41\" w:name=\"between\"/><w:bookmarkEnd w:id=\"41\"/>";
+    auto doc = open(makeDocx(plainP("one") + framedP("two", pr) + raw + framedP("three", pr) + plainP(wordsOf("four", 40)), kStyles));
+    QVERIFY(doc);
+    QCOMPARE(int(doc->flow().frames.size()), 2);
+    const QList<int> loaded = frameGrouping(*doc);
+    // A setter on the first changes its width and back: the two stay two.
+    QTextCursor c = cursorOfBlock(*doc, 1);
+    FrameProps f = jp::write::ownFrameOf(c.block());
+    f.w = 3000;
+    QVERIFY(jp::write::setFrame(*doc, c, f));
+    f.w = 2400;
+    QVERIFY(jp::write::setFrame(*doc, c, f));
+    QCOMPARE(frameGrouping(*doc), loaded);
+    QVERIFY(agreesWithReload(*doc));
+    auto back = open(doc->toDocx());
+    QVERIFY(back);
+    QCOMPARE(frameRects(*back), frameRects(*doc));
+    // A frame set over paragraphs with such an element between them is two as well.
+    auto plain = open(makeDocx(plainP("one") + raw + plainP("two") + plainP("three"), kStyles));
+    QVERIFY(plain);
+    QTextCursor all = selectBlocks(*plain, 0, 1);
+    QVERIFY(jp::write::setFrame(*plain, all, someFrame()));
+    QVERIFY(agreesWithReload(*plain));
+    QCOMPARE(int(plain->flow().frames.size()), 2);
+}
 void WriteTests::theFrameObjectBoundRefusesAndUnusedObjectsAreReused() {}
 void WriteTests::settingSeveralParagraphsChangesOnlyWhatWasSet() {}
 void WriteTests::framesAreNotSetInStoriesOtherThanTheBody() {}
