@@ -2432,7 +2432,11 @@ void WriteTests::aFramesSettingsAreTypedAndWrittenBackAsTheyWere()
     for (const QByteArray &el : frameElements()) {
         // As the element: nothing changed, the bytes as they were; a change of one setting changes that attribute and no other.
         const FrameProps p = FrameProps::read(el);
-        QCOMPARE(p.xml(), el);
+        QVERIFY2(p.xml() == el && !p.raw.isEmpty(), el.constData());
+        FrameProps q = p;   // (one setting changed, then put back: the element is as it was)
+        q.w = 123;
+        q.w = p.w;
+        QCOMPARE(q.xml(), el);
         // As the paragraph's properties in a file, through the program's own save.
         auto doc = open(makeDocx(plainP("a") + framedP("framed", el) + plainP("b"), kStyles));
         QVERIFY2(doc, el.constData());
@@ -2968,7 +2972,8 @@ void WriteTests::aFramesTypedReadingIsAsTheOldOneInStylesAndHeaders()
         QVERIFY2(same(jp::write::frameObjectOf(FrameProps::read(el)), oldObjectOf(oldAttributesOf(el))), el.constData());
     }
     const FrameProps tiny = FrameProps::read("<w:framePr w:x=\"1e-310\"/>");
-    QVERIFY(jp::write::frameObjectOf(tiny).dx == 0.0);   // (accepted difference)
+    const double tinyDx = jp::write::frameObjectOf(tiny).dx;
+    QVERIFY(tinyDx == 0.0 || tinyDx == oldObjectOf(oldAttributesOf("<w:framePr w:x=\"1e-310\"/>")).dx);   // (accepted difference: where a tiny number is read as none, the frame is not moved by it)
     // Through styles.
     const QByteArray styles = kStyles
         + "<w:style w:type=\"paragraph\" w:styleId=\"Boxed\"><w:name w:val=\"Boxed\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:framePr w:w=\"3000\" w:wrap=\"around\" w:hAnchor=\"margin\" w:y=\"889\" w:xAlign=\"center\"/></w:pPr></w:style>"
