@@ -59,9 +59,19 @@ struct TableStoryScope {
     ~TableStoryScope() { g_otherStory = was; }
 };
 
-// The story a command at the cursor works in: a header's or a footer's when the cursor is in one (its tables are paragraphs of its own story, with their records in the store the
-// text's are in), else the one the commands work in now.
-QTextDocument *storyAtCursor(WriteDoc &doc, const QTextCursor &c) { return doc.isHeaderFooterStory(c.document()) ? c.document() : tableStory(doc); }
+// Whether the story the commands work in now was taken from a caret that is neither in the text nor in a header or a footer (a note, or a box): the commands look for no table there.
+bool g_foreignCaret = false;
+
+// The story a command at the cursor works in: the cursor's own (a header's or a footer's have their tables as paragraphs of their own story, with their records in the store the text's
+// are in), never the text's in place of another story's. A caret in any story that is not the text's, nor a header's or a footer's, finds no table.
+QTextDocument *storyAtCursor(WriteDoc &doc, const QTextCursor &c) { return c.document() == doc.story() ? tableStory(doc) : c.document(); }
+
+struct CursorStoryScope : TableStoryScope {
+    bool wasForeign = g_foreignCaret;
+    // (the story open before this scope is not foreign: a change of a note's table being resolved runs the commands in the note)
+    CursorStoryScope(WriteDoc &doc, const QTextCursor &c) : TableStoryScope(doc, storyAtCursor(doc, c)) { g_foreignCaret = c.document() != doc.story() && !doc.isHeaderFooterStory(c.document()) && c.document() != was; }
+    ~CursorStoryScope() { g_foreignCaret = wasForeign; }
+};
 
 // The commands that do not yet work in a header's or a footer's table turn the caret there down (and say so), so that none can change the text's tables in its place.
 bool notInHeaderFooter(WriteDoc &doc, const QTextCursor &c);
@@ -90,6 +100,7 @@ struct View {
 // The table that has the position, at `depth` cells deep (-1: the innermost one that has it).
 std::shared_ptr<View> viewAt(WriteDoc &doc, int position, int depth = -1)
 {
+    if (g_foreignCaret) return nullptr;
     QTextDocument *story = tableStory(doc);
     const QTextBlock b = story->findBlock(std::clamp(position, 0, std::max(0, story->characterCount() - 1)));
     const int key = cellKeyOf(b);
@@ -266,8 +277,12 @@ bool refuse(WriteDoc &doc, const QString &why)
 bool notInHeaderFooter(WriteDoc &doc, const QTextCursor &c)
 {
     if (g_otherStory && c.document() == g_otherStory) return false;   // (resolving a change of a header's table runs the commands in its story: not a person's command)
-    if (!g_otherStory && !doc.isHeaderFooterStory(c.document())) return false;
+    if (!g_otherStory && c.document() == doc.story()) return false;
     // (Any other cursor while a story is open, another header's or the text's, would have its places looked up in the open story: that is refused as well.)
+    if (!doc.isHeaderFooterStory(c.document())) {
+        refuse(doc, QCoreApplication::translate("jp::write::Tables", "Not available for a table in a note or a box."));
+        return true;
+    }
     refuse(doc, QCoreApplication::translate("jp::write::Tables", "Not available for a table in a header or footer."));
     return true;
 }
@@ -866,7 +881,7 @@ CellRoom cellRoomAt(WriteDoc &doc, QTextDocument *story, int position)
 
 CellPlace cellPlace(WriteDoc &doc, const QTextCursor &c)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     CellPlace p;
     const auto v = viewAt(doc, c.position());
     if (!v) return p;
@@ -895,7 +910,7 @@ void giveCellKey(QTextBlock first, QTextBlock last, int key)
 
 bool removeSelectionAcrossCells(WriteDoc &doc, QTextCursor &c)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, true);   // (the keys it takes out of the story go with the step that the caller's edit makes; the caller's edit is tracked)
     if (!c.hasSelection() || doc.flow().tables.isEmpty()) return false;
     QTextDocument *d = c.document();
@@ -1593,7 +1608,7 @@ bool deleteTableCellsShiftUp(WriteDoc &doc, QTextCursor &c, bool apply)
 
 bool tabThroughCells(WriteDoc &doc, QTextCursor &c, bool back)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, true);
     auto v = viewAt(doc, c.position());
     if (!v) return false;
@@ -2212,7 +2227,7 @@ double naturalWidth(const QTextDocument *d, int from, int to, QHash<QString, QFo
 
 void setShading(WriteDoc &doc, QTextCursor &c, const QColor &fill)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, false);
     c.beginEditBlock();
@@ -2226,7 +2241,7 @@ void setShading(WriteDoc &doc, QTextCursor &c, const QColor &fill)
 
 void setBorders(WriteDoc &doc, QTextCursor &c, int sides, const flow::TableLine &line)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, false);
     c.beginEditBlock();
@@ -2433,7 +2448,7 @@ bool paintBorderEdges(WriteDoc &doc, const QVector<BorderEdge> &edges, const flo
 
 void setCellAlignment(WriteDoc &doc, QTextCursor &c, Qt::Alignment across, flow::CellAlign down)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded; the paragraphs' own alignment is recorded as any other)
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return;
@@ -2495,7 +2510,7 @@ void setCellTextDirection(WriteDoc &doc, QTextCursor &c, flow::CellDirection dir
 
 void setColumnWidth(WriteDoc &doc, QTextCursor &c, double points)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, true);
     c.beginEditBlock();
@@ -2534,7 +2549,7 @@ void setTableWidth(WriteDoc &doc, QTextCursor &c, double points)
 
 void setRowHeight(WriteDoc &doc, QTextCursor &c, double points, bool exact)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, false);
     c.beginEditBlock();
@@ -2549,7 +2564,7 @@ void setRowHeight(WriteDoc &doc, QTextCursor &c, double points, bool exact)
 
 void distributeColumns(WriteDoc &doc, QTextCursor &c)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, true);
     c.beginEditBlock();
@@ -2572,7 +2587,7 @@ void distributeColumns(WriteDoc &doc, QTextCursor &c)
 
 void distributeRows(WriteDoc &doc, QTextCursor &c)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, true);
     c.beginEditBlock();
@@ -2605,7 +2620,7 @@ double textWidthAt(WriteDoc &doc, int position)
 
 void fitTable(WriteDoc &doc, QTextCursor &c, TableFit fit)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const double room = textWidthAt(doc, c.selectionStart());
     const auto look = beginLookChange(doc, c, true);
@@ -2727,7 +2742,7 @@ bool TableProps::operator==(const TableProps &o) const
 
 TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableProps p;
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return p;
@@ -2859,7 +2874,7 @@ void setTableProps(WriteDoc &doc, QTextCursor &c, const TableProps &was, const T
 
 void setTableStyle(WriteDoc &doc, QTextCursor &c, const QString &styleId)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, true);
     if (!styleId.isEmpty()) doc.ensureTableStyle(styleId);
@@ -2925,7 +2940,7 @@ void restyleTablesOfStyles(WriteDoc &doc, const QSet<QString> &styleIds)
 
 void setTableLook(WriteDoc &doc, QTextCursor &c, int mask, bool on)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto lookRecord = beginLookChange(doc, c, true);
     c.beginEditBlock();
@@ -2986,7 +3001,7 @@ bool insertReadyTable(WriteDoc &doc, QTextCursor &c, ReadyTable kind, const QDat
     }
     table.rows = int(rows.size());
     table.columns = int(rows.first().size());
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc);
     c.beginEditBlock();
     if (!insertTable(doc, c, table)) {
@@ -3034,7 +3049,7 @@ bool roomToNest(WriteDoc &doc, int position, int columns)
 
 bool insertTable(WriteDoc &doc, QTextCursor &c, const NewTable &table)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, true);
     if (table.rows < 1 || table.columns < 1 || table.rows > 500 || table.columns > 63) return false;
     QTextDocument *d = tableStory(doc);
@@ -3706,7 +3721,7 @@ qint64 tableFontMeasuresMadeForTest() { return g_fontMeasures; }
 
 void selectInTable(WriteDoc &doc, QTextCursor &c, TableUnit unit)
 {
-    const TableStoryScope inStory(doc, storyAtCursor(doc, c));
+    const CursorStoryScope inStory(doc, c);
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return;
     const flow::TableLayout &t = *v->layout;

@@ -2882,3 +2882,89 @@ void WriteTests::movingTheCaretAboutAHeaderTableLeavesNoNotice()
     }
 }
 
+
+
+// A caret that is in neither the text nor a header or a footer (a table in a note, or a box's story) never has its places looked up in the text: every command of the table tabs, asked
+// from the window, leaves the text's table as it was, whatever the note's table holds.
+void WriteTests::aCaretInANoteOrABoxChangesNoTableOfTheText()
+{
+    WriteWindow w;
+    w.resize(1300, 1000);
+    w.show();
+    w.setDocument(open(threeNotesDocx()), QString());
+    w.view()->paginateAll();
+    WriteDoc *doc = w.document();
+    NewTable made;
+    made.rows = 2;
+    made.columns = 2;
+    {
+        QTextCursor at(doc->story());
+        QVERIFY2(insertTable(*doc, at, made), qPrintable(doc->tableNotice));
+        for (const char *word : {"a1", "a2", "b1", "b2"}) {
+            if (word[0] != 'a' || word[1] != '1') insertTab(*doc, at, false);
+            typeText(*doc, at, QString::fromLatin1(word));
+        }
+    }
+    w.view()->paginateAll();
+    QCOMPARE(cellsOf(doc->story()), 4);
+    QVERIFY(w.view()->enterFootnote(3));
+    QTextDocument *note = doc->editableFootnote(3);
+    QCOMPARE(w.view()->cursor().document(), note);
+    // (a file's note keeps no table, so the note is given the text's table as it is: the same words, the same cells, the same places as the text's)
+    QTextCursor c(note);
+    c.movePosition(QTextCursor::End);
+    for (QTextBlock b = doc->story()->begin(); b.isValid() && cellKeyOf(b); b = b.next()) {
+        c.insertBlock(b.blockFormat(), b.charFormat());
+        c.insertText(b.text());
+    }
+    QVERIFY2(cellsOf(note) >= 4, qPrintable(note->toPlainText() + " / " + QString::number(cellsOf(doc->story()))));
+    c.setPosition(note->toPlainText().indexOf(QLatin1String("a1")));
+    w.view()->setCursor(c);
+    w.view()->refresh();
+    auto parts = [&] { return doc->toDocx(); };
+    auto bodyPart = [&] { return partOf(parts(), QStringLiteral("/word/document.xml")); };
+    auto notePart = [&] { return partOf(parts(), QStringLiteral("/word/footnotes.xml")); };
+    const QByteArray bodyBefore = bodyPart(), noteBefore = notePart();
+    QVERIFY(bodyBefore.count("<w:tc>") == 4);
+    int triggered = 0;
+    for (const QString &id : w.actionIds()) {
+        if (!id.startsWith(QLatin1String("table."))) continue;
+        QAction *a = w.act(id);
+        QVERIFY(a);
+        if (!a->isEnabled()) continue;
+        w.view()->setCursor(c);
+        a->trigger();
+        ++triggered;
+        QVERIFY2(bodyPart() == bodyBefore, qPrintable(id + " changed the text's table"));
+        QVERIFY2(notePart() == noteBefore, qPrintable(id + " changed the note"));
+        QCOMPARE(w.view()->cursor().document(), note);
+        if (a->isCheckable()) a->setChecked(!a->isChecked());
+    }
+    QCOMPARE(w.view()->cursor().document(), note);
+    // The same from code, with a caret in a copy of a header's story (a box's story is a story of its own as well): the text's table, which has the same places, stays as it was.
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    std::unique_ptr<QTextDocument> box(h.story->clone());
+    QCOMPARE(cellsOf(box.get()), 4);
+    const QByteArray bodyHeld = h.bodyPart(), headHeld = h.headerParts();
+    const QString textHeld = h.doc->story()->toPlainText();
+    auto stays = [&](const char *what, const std::function<void(QTextCursor &)> &run) {
+        QTextCursor at(box.get());
+        at.setPosition(0);
+        h.doc->tableNotice.clear();
+        run(at);
+        QVERIFY2(h.bodyPart() == bodyHeld, what);
+        QVERIFY2(h.headerParts() == headHeld, what);
+        QVERIFY2(h.doc->story()->toPlainText() == textHeld, what);
+    };
+    stays("insertTableRow", [&](QTextCursor &at) { insertTableRow(*h.doc, at, true); });
+    stays("insertTableColumn", [&](QTextCursor &at) { insertTableColumn(*h.doc, at, true); });
+    stays("deleteTableRows", [&](QTextCursor &at) { deleteTableRows(*h.doc, at); });
+    stays("deleteTable", [&](QTextCursor &at) { deleteTable(*h.doc, at); });
+    stays("setTableWidth", [&](QTextCursor &at) { setTableWidth(*h.doc, at, 200); });
+    stays("setShading", [&](QTextCursor &at) { setShading(*h.doc, at, QColor(0x33, 0x99, 0xCC)); });
+    stays("setBorders", [&](QTextCursor &at) { setBorders(*h.doc, at, BorderSide::All, flow::TableLine{flow::TableLine::Style::Double, 1.5, QColor(0xAA, 0x22, 0x22)}); });
+    stays("setColumnWidth", [&](QTextCursor &at) { setColumnWidth(*h.doc, at, 97); });
+    stays("setTableProps", [&](QTextCursor &at) { TableProps was = tablePropsAt(*h.doc, at), now = was; now.header = !was.header; setTableProps(*h.doc, at, was, now); });
+    QVERIFY(triggered > 0);
+}
