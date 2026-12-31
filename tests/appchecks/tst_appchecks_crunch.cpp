@@ -3,6 +3,7 @@
 // A new window with no file must hold a blank workbook that takes typing and a name like Book1 (JeffCrunch 0.10.0 shipped without one: its window was an empty grid that said the workbook "is still
 // being opened", and nothing tested a window that was not opening a file).
 #include "appchecks.h"
+#include "../ownequationfolder.h"
 
 #include "app/crunchinfo.h"
 #include "app/crunchwindow.h"
@@ -113,6 +114,7 @@ private Q_SLOTS:
     void initTestCase()
     {
         isolateSettings();
+        (void)OwnGalleryFolder::redirected();   // (the saved equations of a test go to a folder of its own, never the person's)
         Q_INIT_RESOURCE(resources);
         Q_INIT_RESOURCE(crunch);
         setAppInfo(crunchAppInfo());
@@ -301,6 +303,13 @@ private Q_SLOTS:
                 w->insertChart(jp::office::sheet::ChartKind::Column);
                 waitFor([&] { return quiet(w); });
                 w->insertChart(jp::office::sheet::ChartKind::Line);
+                waitFor([&] { return quiet(w); });
+            }),
+            in(QStringLiteral("an equation selected"), [](CrunchWindow *w) {
+                w->act(QStringLiteral("insert.equationDesign3"))->trigger();
+                waitFor([&] { return quiet(w); });
+                for (const int id : w->objects()->idsOf(0))
+                    if (!w->objects()->isDeleted(0, id)) w->objects()->layer()->select(id);
                 waitFor([&] { return quiet(w); });
             }),
             in(QStringLiteral("a picture selected"), [](CrunchWindow *w) {

@@ -3,6 +3,7 @@
 #include <QMimeData>
 #include "core/captions.h"
 #include "appchecks.h"
+#include "../ownequationfolder.h"
 
 #include "app/animationpane.h"
 #include "app/chartedit.h"
@@ -85,6 +86,7 @@ private Q_SLOTS:
     void initTestCase()
     {
         isolateSettings();
+        (void)OwnGalleryFolder::redirected();   // (the saved equations of a test go to a folder of its own, never the person's)
         Q_INIT_RESOURCE(resources);
         Q_INIT_RESOURCE(deck);
         setAppInfo(deckAppInfo());
@@ -207,6 +209,10 @@ private Q_SLOTS:
             {QStringLiteral("a shape selected"), [onSlide](AppWindow *w, bool f) { onSlide(w, f, ItemType::Shape); }, true},
             {QStringLiteral("a picture selected"), [onSlide](AppWindow *w, bool f) { onSlide(w, f, ItemType::Picture); }, true},
             {QStringLiteral("a table selected"), [onSlide](AppWindow *w, bool f) { onSlide(w, f, ItemType::Table); }, true},
+            {QStringLiteral("an equation selected"), [](AppWindow *aw, bool f) {
+                 if (f) asDeck(aw)->editor()->setCurrentPage(1);
+                 asDeck(aw)->insertEquation(QStringLiteral("a/b"));
+             }, false},
             {QStringLiteral("a chart selected"), [](AppWindow *aw, bool f) {
                  Editor *ed = asDeck(aw)->editor();
                  if (f) ed->setCurrentPage(1);

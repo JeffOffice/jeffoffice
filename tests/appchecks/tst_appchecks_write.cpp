@@ -2,6 +2,7 @@
 #include "app/objects.h"
 #include <QMimeData>
 #include "appchecks.h"
+#include "../ownequationfolder.h"
 #include "withdialog.h"
 #include <QPushButton>
 #include <QScopeGuard>
@@ -148,6 +149,7 @@ private Q_SLOTS:
     void initTestCase()
     {
         isolateSettings();
+        (void)OwnGalleryFolder::redirected();   // (the saved equations of a test go to a folder of its own, never the person's)
         Q_INIT_RESOURCE(resources);
         Q_INIT_RESOURCE(write);
         setAppInfo(writeAppInfo());
@@ -339,6 +341,10 @@ private Q_SLOTS:
                  typed(w, f);
                  w->act(QStringLiteral("edit.selectAll"))->trigger();
                  w->act(QStringLiteral("edit.copyFormat"))->trigger();
+             }, false},
+            {QStringLiteral("an equation beside the caret"), [typed](AppWindow *w, bool f) {
+                 typed(w, f);
+                 w->act(QStringLiteral("insert.equation.design.0"))->trigger();
              }, false},
             {QStringLiteral("a picture selected"), [typed](AppWindow *w, bool f) {
                  typed(w, f);
