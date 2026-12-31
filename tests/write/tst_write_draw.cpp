@@ -61,6 +61,9 @@
 #include "app/ribboncustom.h"
 #include <QToolButton>
 #include "app/writewindow.h"
+#include "app/paneframe.h"
+#include "app/propertyeditors.h"
+#include <QRadioButton>
 #include "core/appinfo.h"
 #include "app/writeinfo.h"
 #include "core/boxlinks.h"
@@ -1534,6 +1537,14 @@ struct Drag {
 };
 
 // A floating shape of a header, with the header being edited on the first of two pages.
+// A control of the Format pane, by its name.
+template <class T> T *control(QWidget *pane, const char *name)
+{
+    T *c = pane->findChild<T *>(QString::fromLatin1(name));
+    if (!c) qFatal("no control %s", name);
+    return c;
+}
+
 struct HeaderShapePage {
     Win win;
     PageView *view = nullptr;
@@ -4168,6 +4179,238 @@ private Q_SLOTS:
         p.win.w.refreshNow();
         QVERIFY(!act("shape.pictureFill")->toolTip().contains(QLatin1String("header or footer")));
         QVERIFY(!act("shape.editPoints")->toolTip().contains(QLatin1String("header or footer")));
+    }
+
+    // ---- The Format pane (Format Shape and Format Picture)
+
+    // The pane of a window, once it is opened by the command of the object's menu.
+    static QWidget *formatPaneOf(Win &win)
+    {
+        win.w.refreshNow();
+        win.w.act("object.format")->trigger();
+        win.w.refreshNow();
+        return win.w.findChild<QWidget *>(QStringLiteral("writeFormatPane"));
+    }
+    // The text of the object menu's Format entry, or empty when the menu has none.
+    static QString formatEntryOf(Win &win)
+    {
+        QMenu menu;
+        win.w.fillContextMenu(menu);
+        for (QAction *a : menu.actions())
+            if (a == win.w.act("object.format")) return a->isEnabled() ? a->text() : QString();
+        return QString();
+    }
+
+    // The object menu of a picture, a shape, and a text box in the text, and of a shape in a header, lists Format (Format Picture for a picture, Format Shape for the others); the text alone has none.
+    void theObjectMenuListsFormatForEachKindOfObject()
+    {
+        Win win;
+        QCOMPARE(formatEntryOf(win), QString());
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(50, 50), QStringLiteral("p")));
+        win.w.refreshNow();
+        QCOMPARE(formatEntryOf(win), QStringLiteral("Format Picture…"));
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        win.w.refreshNow();
+        QCOMPARE(formatEntryOf(win), QStringLiteral("Format Shape…"));
+        QVERIFY(win.w.view()->insertTextBoxObject(textBoxDesigns().first()));
+        win.w.refreshNow();
+        QCOMPARE(formatEntryOf(win), QStringLiteral("Format Shape…"));
+        HeaderShapePage p;
+        p.view->selectSidePicture(p.at);
+        p.win.w.refreshNow();
+        QCOMPARE(formatEntryOf(p.win), QStringLiteral("Format Shape…"));
+    }
+
+    // The pane shows what the selected object looks like now: its fill, its line, and for a picture its corrections.
+    void theFormatPaneShowsTheLookOfTheSelectedObject()
+    {
+        Win win;
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        WriteDoc *doc = win.w.document();
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(setShapeFill(*doc, at, QStringLiteral("336699")));
+        QVERIFY(setShapeFillTransparency(*doc, at, 0.5));
+        QVERIFY(setShapeLine(*doc, at, QStringLiteral("112233"), 3, QStringLiteral("dash")));
+        QVERIFY(setShapeLineTransparency(*doc, at, 0.25));
+        QVERIFY(setShapeLineCap(*doc, at, Qt::RoundCap));
+        QVERIFY(setShapeLineJoin(*doc, at, Qt::BevelJoin));
+        QVERIFY(setShapeLineCompound(*doc, at, 2));
+        win.w.view()->refresh();
+        QWidget *pane = formatPaneOf(win);
+        QVERIFY(pane && pane->isVisible());
+        QVERIFY(control<QRadioButton>(pane, "fillSolid")->isChecked());
+        QCOMPARE(control<NumberField>(pane, "fillTransparency")->value(), 50.0);
+        QVERIFY(control<QRadioButton>(pane, "lineSolid")->isChecked());
+        QCOMPARE(control<NumberField>(pane, "lineWidth")->value(), 3.0);
+        QCOMPARE(control<NumberField>(pane, "lineTransparency")->value(), 25.0);
+        QCOMPARE(control<QComboBox>(pane, "lineDash")->currentIndex(), int(Stroke::DashLine));
+        QCOMPARE(control<QComboBox>(pane, "lineCap")->currentIndex(), 1);
+        QCOMPARE(control<QComboBox>(pane, "lineJoin")->currentIndex(), 1);
+        QCOMPARE(control<QComboBox>(pane, "lineCompound")->currentIndex(), 2);
+        QCOMPARE(win.w.findChild<PaneFrame *>()->title(), QStringLiteral("Format Shape"));
+        // a picture: its corrections, under its own title
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(50, 50), QStringLiteral("p")));
+        const int picture = win.w.view()->selectedPicture();
+        QVERIFY(setPictureCorrections(*doc, picture, 0.3, -0.2));
+        win.w.view()->refresh();
+        win.w.refreshNow();
+        QCOMPARE(win.w.findChild<PaneFrame *>()->title(), QStringLiteral("Format Picture"));
+        QCOMPARE(control<NumberField>(pane, "imageBrightness")->value(), 30.0);
+        QCOMPARE(control<NumberField>(pane, "imageContrast")->value(), -20.0);
+    }
+
+    // Each control changes the look as one step of Undo (a typed number as well), and Undo puts the look back.
+    void eachControlOfTheFormatPaneIsOneStepOfUndo()
+    {
+        Win win;
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        WriteDoc *doc = win.w.document();
+        const int at = win.w.view()->selectedPicture();
+        QVERIFY(setShapeFill(*doc, at, QStringLiteral("336699")));
+        QVERIFY(setShapeLine(*doc, at, QStringLiteral("112233"), 1.5, QStringLiteral("solid")));
+        win.w.view()->refresh();
+        QWidget *pane = formatPaneOf(win);
+        QVERIFY(pane);
+        auto info = [&] { return pictureAt(*doc, doc->story(), at); };
+        auto steps = [&] { return int(doc->undoNames(1000).size()); };
+        // `act` changes a control; `now` tells whether the object shows the change; Undo must bring back what it was.
+        auto oneStep = [&](const char *what, const std::function<void()> &act, const std::function<bool(const PictureInfo &)> &now) {
+            const PictureInfo before = info();
+            const int count = steps();
+            act();
+            win.w.refreshNow();
+            QVERIFY2(steps() == count + 1, what);
+            QVERIFY2(now(info()), what);
+            QVERIFY2(doc->undo(), what);
+            win.w.view()->refresh();
+            win.w.refreshNow();
+            const PictureInfo back = info();
+            QVERIFY2(back.fillColor == before.fillColor && back.lineColor == before.lineColor && std::abs(back.fillTransparency - before.fillTransparency) < 0.01 &&
+                         std::abs(back.lineTransparency - before.lineTransparency) < 0.01 && std::abs(back.lineWeight - before.lineWeight) < 0.01 && back.lineDash == before.lineDash &&
+                         back.lineCap == before.lineCap && back.lineJoin == before.lineJoin && back.lineCompound == before.lineCompound,
+                     what);
+        };
+        oneStep("fill transparency", [&] { control<NumberField>(pane, "fillTransparency")->box()->setValue(40); }, [](const PictureInfo &i) { return std::abs(i.fillTransparency - 0.4) < 0.01 && i.fillColor == QLatin1String("336699"); });
+        oneStep("no fill", [&] { control<QRadioButton>(pane, "fillNone")->click(); }, [](const PictureInfo &i) { return i.fillColor.isEmpty(); });
+        oneStep("line width", [&] { control<NumberField>(pane, "lineWidth")->box()->setValue(4.5); }, [](const PictureInfo &i) { return std::abs(i.lineWeight - 4.5) < 0.01 && i.lineColor == QLatin1String("112233"); });
+        oneStep("line transparency", [&] { control<NumberField>(pane, "lineTransparency")->box()->setValue(60); }, [](const PictureInfo &i) { return std::abs(i.lineTransparency - 0.6) < 0.01; });
+        oneStep("line dash", [&] { control<QComboBox>(pane, "lineDash")->setCurrentIndex(int(Stroke::LongDash)); }, [](const PictureInfo &i) { return i.lineDash == QLatin1String("lgDash"); });
+        oneStep("line cap", [&] { control<QComboBox>(pane, "lineCap")->setCurrentIndex(2); }, [](const PictureInfo &i) { return i.lineCap == Qt::SquareCap; });
+        oneStep("line join", [&] { control<QComboBox>(pane, "lineJoin")->setCurrentIndex(0); }, [](const PictureInfo &i) { return i.lineJoin == Qt::RoundJoin; });
+        oneStep("line compound", [&] { control<QComboBox>(pane, "lineCompound")->setCurrentIndex(1); }, [](const PictureInfo &i) { return i.lineCompound == 1; });
+        oneStep("no line", [&] { control<QRadioButton>(pane, "lineNone")->click(); }, [](const PictureInfo &i) { return i.lineColor.isEmpty(); });
+        // a line takes arrowheads, and has no fill to set
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("line")));
+        const int line = win.w.view()->selectedPicture();
+        win.w.refreshNow();
+        QVERIFY(!control<QWidget>(pane, "fillEditor")->isVisibleTo(pane));
+        const int count = steps();
+        control<QComboBox>(pane, "lineEndType")->setCurrentIndex(1);
+        win.w.refreshNow();
+        QCOMPARE(steps(), count + 1);
+        QVERIFY(pictureAt(*doc, doc->story(), line).arrowEnd && !pictureAt(*doc, doc->story(), line).arrowStart);
+        QVERIFY(doc->undo());
+        win.w.view()->refresh();
+        QVERIFY(!pictureAt(*doc, doc->story(), line).arrowEnd);
+        // a picture: brightness and contrast, typed
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(50, 50), QStringLiteral("p")));
+        const int picture = win.w.view()->selectedPicture();
+        win.w.refreshNow();
+        const int before = steps();
+        control<NumberField>(pane, "imageBrightness")->box()->setValue(35);
+        win.w.refreshNow();
+        QCOMPARE(steps(), before + 1);
+        PictureInfo shown = pictureAt(*doc, doc->story(), picture);
+        QVERIFY(std::abs(shown.brightness - 0.35) < 0.01 && std::abs(shown.contrast) < 0.01);
+        control<NumberField>(pane, "imageContrast")->box()->setValue(-45);
+        win.w.refreshNow();
+        QCOMPARE(steps(), before + 2);
+        shown = pictureAt(*doc, doc->story(), picture);
+        QVERIFY(std::abs(shown.brightness - 0.35) < 0.01 && std::abs(shown.contrast + 0.45) < 0.01);
+        QVERIFY(doc->undo());
+        win.w.view()->refresh();
+        shown = pictureAt(*doc, doc->story(), picture);
+        QVERIFY(std::abs(shown.brightness - 0.35) < 0.01 && std::abs(shown.contrast) < 0.01);
+        QVERIFY(doc->undo());
+        win.w.view()->refresh();
+        QVERIFY(std::abs(pictureAt(*doc, doc->story(), picture).brightness) < 0.01);
+    }
+
+    // The pane follows the selection (another shape, a picture), and has nothing to change while nothing it fits is selected.
+    void theFormatPaneFollowsTheSelection()
+    {
+        Win win;
+        WriteDoc *doc = win.w.document();
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        const int first = win.w.view()->selectedPicture();
+        QTextCursor end(doc->story());
+        end.movePosition(QTextCursor::End);
+        win.w.view()->setCursor(end);
+        QVERIFY(win.w.view()->insertShapeObject(QStringLiteral("rect")));
+        const int second = win.w.view()->selectedPicture();
+        QVERIFY(first >= 0 && second > first);
+        QVERIFY(setShapeLine(*doc, first, QStringLiteral("112233"), 2, QStringLiteral("solid")));
+        QVERIFY(setShapeLine(*doc, second, QStringLiteral("445566"), 6, QStringLiteral("solid")));
+        win.w.view()->refresh();
+        QWidget *pane = formatPaneOf(win);
+        QVERIFY(pane);
+        auto *frame = win.w.findChild<PaneFrame *>();
+        QCOMPARE(control<NumberField>(pane, "lineWidth")->value(), 6.0);
+        win.w.view()->selectPicture(first);
+        win.w.refreshNow();
+        QCOMPARE(control<NumberField>(pane, "lineWidth")->value(), 2.0);
+        QVERIFY(frame->message().isEmpty());
+        // a change made now is made to the first, not the second
+        control<NumberField>(pane, "lineWidth")->box()->setValue(3);
+        win.w.refreshNow();
+        QCOMPARE(pictureAt(*doc, doc->story(), first).lineWeight, 3.0);
+        QCOMPARE(pictureAt(*doc, doc->story(), second).lineWeight, 6.0);
+        // a picture
+        QVERIFY(win.w.view()->insertPictureBytes(pngOf(50, 50), QStringLiteral("p")));
+        win.w.refreshNow();
+        QCOMPARE(frame->title(), QStringLiteral("Format Picture"));
+        QVERIFY(frame->isPageVisible(1) && !frame->isPageVisible(0));
+        // nothing selected: the pane says so, and the command is off
+        QTextCursor c(doc->story());
+        c.setPosition(1);
+        win.w.view()->setCursor(c);
+        QTRY_VERIFY(!frame->message().isEmpty());
+        QVERIFY(!frame->isPageVisible(0) && !frame->isPageVisible(1));
+        QVERIFY(!win.w.act("object.format")->isEnabled());
+    }
+
+    // A shape of a header: the pane sets its look, one step each, and Undo takes it back.
+    void theFormatPaneChangesAShapeInAHeader()
+    {
+        HeaderShapePage p;
+        p.view->selectSidePicture(p.at);
+        p.win.w.refreshNow();
+        QWidget *pane = formatPaneOf(p.win);
+        QVERIFY(pane);
+        auto info = [&] { return pictureAt(*p.doc(), p.story, p.at); };
+        auto steps = [&] { return int(p.doc()->undoNames(1000).size()); };
+        QVERIFY(control<QRadioButton>(pane, "fillSolid")->isChecked());
+        int count = steps();
+        control<NumberField>(pane, "fillTransparency")->box()->setValue(50);
+        p.win.w.refreshNow();
+        QCOMPARE(steps(), count + 1);
+        QVERIFY(std::abs(info().fillTransparency - 0.5) < 0.01);
+        QCOMPARE(p.view->selectedSidePicture(), p.at);
+        QVERIFY(p.doc()->undo());
+        p.view->refresh();
+        QVERIFY(info().fillTransparency < 0.01);
+        count = steps();
+        control<QRadioButton>(pane, "lineSolid")->click();
+        control<NumberField>(pane, "lineWidth")->box()->setValue(5);
+        p.win.w.refreshNow();
+        QCOMPARE(steps(), count + 2);
+        QVERIFY(!info().lineColor.isEmpty() && std::abs(info().lineWeight - 5) < 0.01);
+        QVERIFY(p.doc()->undo());
+        QVERIFY(p.doc()->undo());
+        p.view->refresh();
+        QVERIFY(info().lineColor.isEmpty());
+        // (and the text has no shape that any of this could have reached)
+        for (int i = 0; i < p.doc()->story()->characterCount(); ++i) QVERIFY(!isDrawnObjectAt(p.doc()->story(), i));
     }
 
     void aShapeOfAHeaderDraggedOutOfTheHeaderAreaStaysInTheHeader()
