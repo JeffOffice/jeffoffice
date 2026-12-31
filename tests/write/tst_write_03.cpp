@@ -2714,7 +2714,7 @@ void WriteTests::aCommandsTipComesBackWhenTheCaretLeavesAHeaderTable()
 }
 
 
-// A table copied from the text and pasted at the edge of a paragraph beside a table of a header goes into the header (its paragraphs, its records); the text is not looked at or changed.
+// A table copied from the text and pasted at the edge of a paragraph beside a table of a header goes into the header as its words; the text is not looked at or changed.
 void WriteTests::aTableCopiedFromTheTextPastesIntoAHeaderAndLeavesTheTextAlone()
 {
     for (const bool atStart : {false, true}) {
@@ -2734,7 +2734,8 @@ void WriteTests::aTableCopiedFromTheTextPastesIntoAHeaderAndLeavesTheTextAlone()
         QVERIFY(pasteClip(*h.doc, at, clip));
         QCOMPARE(h.doc->story()->blockCount(), bodyParagraphs);
         QCOMPARE(h.bodyPart(), bodyBefore);
-        QCOMPARE(cellsOf(h.story), headCells + 4);
+        QCOMPARE(cellsOf(h.story), headCells);   // (a table pasted into a header goes in as its words, as it did before: a table of a header is part 2)
+        QVERIFY(h.story->toPlainText().count(QLatin1String("a1")) == 2);
         QVERIFY(h.headerParts() != headBefore);
         QVERIFY2(h.doc->undo(), "undo");
         QCOMPARE(h.bodyPart(), bodyBefore);
