@@ -2713,3 +2713,64 @@ void WriteTests::aCommandsTipComesBackWhenTheCaretLeavesAHeaderTable()
     }
 }
 
+
+// A table copied from the text and pasted at the edge of a paragraph beside a table of a header goes into the header (its paragraphs, its records); the text is not looked at or changed.
+void WriteTests::aTableCopiedFromTheTextPastesIntoAHeaderAndLeavesTheTextAlone()
+{
+    for (const bool atStart : {false, true}) {
+        HeaderTableWindow h(kHfKinds[2]);
+        QVERIFY(h.story);
+        const QByteArray bodyBefore = h.bodyPart(), headBefore = h.headerParts();
+        QTextCursor sel(h.doc->story());
+        const QString plain = h.doc->story()->toPlainText();
+        sel.setPosition(plain.indexOf(QLatin1String("a1")));
+        sel.setPosition(plain.indexOf(QLatin1String("b2")) + 2, QTextCursor::KeepAnchor);
+        const Clip clip = copySelection(*h.doc, sel);
+        QVERIFY(!clip.tables.isEmpty());
+        const int bodyParagraphs = h.doc->story()->blockCount(), headCells = cellsOf(h.story);
+        QTextCursor at(h.story);
+        at.setPosition(atStart ? h.story->toPlainText().indexOf(QLatin1Char('H')) : h.story->characterCount() - 1);   // (the start of the paragraph after the table, or the end of it)
+        h.w.view()->setCursor(at);
+        QVERIFY(pasteClip(*h.doc, at, clip));
+        QCOMPARE(h.doc->story()->blockCount(), bodyParagraphs);
+        QCOMPARE(h.bodyPart(), bodyBefore);
+        QCOMPARE(cellsOf(h.story), headCells + 4);
+        QVERIFY(h.headerParts() != headBefore);
+        QVERIFY2(h.doc->undo(), "undo");
+        QCOMPARE(h.bodyPart(), bodyBefore);
+        QCOMPARE(cellsOf(h.story), headCells);
+        QCOMPARE(h.headerParts(), headBefore);
+    }
+}
+
+
+// The empty paragraphs a pasted table leaves beside it are taken out of the story the paste is in: a header's, with the text's own empty paragraph at the same place left as it is.
+void WriteTests::theEmptyParagraphBesideAPastedTableGoesFromTheHeaderNotTheText()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    // An empty paragraph after the table, at the same place in the header and in the text.
+    auto emptyAfterTable = [](QTextDocument *d) {
+        int at = 0;
+        for (QTextBlock b = d->begin(); b.isValid(); b = b.next())
+            if (!cellKeyOf(b) && b.previous().isValid() && cellKeyOf(b.previous())) {
+                at = b.position();
+                break;
+            }
+        QTextCursor c(d);
+        c.setPosition(at);
+        c.insertBlock();
+        return at;
+    };
+    const int inText = emptyAfterTable(h.doc->story());
+    const int inHeader = emptyAfterTable(h.story);
+    QCOMPARE(inText, inHeader);
+    const QString text = h.doc->story()->toPlainText(), headText = h.story->toPlainText();
+    const int textBlocks = h.doc->story()->blockCount(), headBlocks = h.story->blockCount();
+    dropBracketParagraphs(*h.doc, h.story, inHeader, inHeader, false, true);
+    QCOMPARE(h.story->blockCount(), headBlocks - 1);
+    QCOMPARE(h.doc->story()->blockCount(), textBlocks);
+    QCOMPARE(h.doc->story()->toPlainText(), text);
+    QVERIFY(h.story->toPlainText() != headText);
+}
+

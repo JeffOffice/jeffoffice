@@ -2566,7 +2566,7 @@ bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
     // The tables of the copy are made here first (outside a table, in the text): their styles, then their cells' records, which the pasted paragraphs are given.
     std::optional<TableRecordScope> records;
     QHash<int, int> tableKeys;
-    if (!clip.tables.isEmpty() && c.document() == doc.story() && !inEndnoteWords(c) && !cellKeyOf(c.document()->findBlock(c.selectionStart()))) {
+    if (!clip.tables.isEmpty() && (c.document() == doc.story() || doc.isHeaderFooterStory(c.document())) && !inEndnoteWords(c) && !cellKeyOf(c.document()->findBlock(c.selectionStart()))) {
         records.emplace(doc);
         QStringList used;
         for (const CopiedTable &t : clip.tables)
@@ -2588,7 +2588,7 @@ bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
                 t.style = now;
             }
         }
-        tableKeys = makeCopiedTables(doc, tables, tracking(doc, c));
+        tableKeys = makeCopiedTables(doc, tables, tracking(doc, c), c.document());
     }
     // (Where the copy goes at the start of a paragraph, or the end of one, the empty paragraph made beside its table is a paragraph of its own: it goes when the paste is done.)
     bool dropBefore = false, dropAfter = false;
@@ -2638,7 +2638,7 @@ bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
             t.setCharFormat(redo[i].format);
         }
         renumberPastedTextBoxChains(doc, pastedFrom.position(), pastedTo.position());
-        if (dropBefore || dropAfter) dropBracketParagraphs(doc, pastedFrom.position(), pastedTo.position(), dropBefore, dropAfter);
+        if (dropBefore || dropAfter) dropBracketParagraphs(doc, c.document(), pastedFrom.position(), pastedTo.position(), dropBefore, dropAfter);
         c.endEditBlock();
         doc.keepObjectsForTheHistory();
         return true;
@@ -2791,7 +2791,7 @@ bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
         t.setPosition(b.position() + b.length() - 1, QTextCursor::KeepAnchor);
         removeSelection(doc, t);
     }
-    if (dropBefore || dropAfter) dropBracketParagraphs(doc, pastedFrom.position(), pastedTo.position(), dropBefore, dropAfter);
+    if (dropBefore || dropAfter) dropBracketParagraphs(doc, c.document(), pastedFrom.position(), pastedTo.position(), dropBefore, dropAfter);
     c.endEditBlock();
     doc.keepObjectsForTheHistory();
     return true;
