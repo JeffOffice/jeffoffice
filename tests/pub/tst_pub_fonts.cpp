@@ -1374,6 +1374,38 @@ private Q_SLOTS:
         QCOMPARE(jp::resolveCharFormat(themed, env).fontFamilies().toStringList(), QStringList{QStringLiteral("Carlito")});
     }
 
+    // Text that carries no theme reference and names no family is the default font's, as it was before the theme's fonts were looked at: with the body font missing it is
+    // not given the stand-in a named run gets (nor, in a word processor's lines, Calibri), and it measures as the same family set the plain way does.
+    void textWithNoThemeReferenceKeepsTheDefaultFontPathWhenTheBodyFontIsMissing()
+    {
+        const jp::AppInfo saved = jp::appInfo();
+        const auto restore = qScopeGuard([&] { jp::setAppInfo(saved); });
+        jp::AppInfo info = saved;
+        info.unknownFontStandIn = QStringLiteral("Carlito");
+        jp::setAppInfo(info);
+        const QString missing = QStringLiteral("Zzyzx Plain Body Test");
+        const auto clearOverride = qScopeGuard([&] { jp::overrideFamilyForTest(missing, -1); });
+        QVERIFY(!QFontDatabase::hasFamily(missing));
+        const QString sample = QStringLiteral("Some sample words to measure");
+        for (const bool word : {false, true}) {
+            jp::LayoutEnv env;
+            env.wordLines = word;
+            env.fonts.body = missing;
+            env.fonts.heading = QStringLiteral("Carlito");
+            const QTextCharFormat plain = jp::resolveCharFormat(QTextCharFormat(), env);
+            // The path the text always had is the one it takes when the family is on this computer: the same text, set where the family counts as installed.
+            jp::overrideFamilyForTest(missing, 1);
+            const QTextCharFormat before = jp::resolveCharFormat(QTextCharFormat(), env);
+            jp::overrideFamilyForTest(missing, -1);
+            QCOMPARE(plain.fontFamilies().toStringList(), before.fontFamilies().toStringList());
+            QCOMPARE(plain.fontFamilies().toStringList(), QStringList{missing});
+            QCOMPARE(plain.fontStretch(), before.fontStretch());
+            QCOMPARE(plain.fontWeight(), before.fontWeight());
+            QCOMPARE(plain.hasProperty(jp::tp::GlyphScaleY), before.hasProperty(jp::tp::GlyphScaleY));
+            QCOMPARE(QFontMetricsF(plain.font()).horizontalAdvance(sample), QFontMetricsF(before.font()).horizontalAdvance(sample));
+        }
+    }
+
     // Replace in Document for a missing font that is the theme's own: one step of Undo, the theme's entry changes, and the bar no longer lists it.
     void replacingAMissingThemeFontChangesTheThemeInOneStep()
     {
