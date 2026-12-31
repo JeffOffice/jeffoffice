@@ -2137,6 +2137,35 @@ void WriteTests::aTableSetAtAPlaceHasItsPlace()
 }
 
 
+// The overlap setting is read from the table's own properties: a nested table's, and the old properties kept inside the record of a tracked change, are not the table's.
+void WriteTests::aTablesOverlapSettingIsReadFromItsOwnProperties()
+{
+    const QByteArray at = "<w:tblpPr w:leftFromText=\"120\" w:rightFromText=\"120\" w:vertAnchor=\"text\" w:horzAnchor=\"margin\" w:tblpXSpec=\"right\" w:tblpY=\"60\"/>";
+    auto overlapOfFirst = [&](const QByteArray &body) {
+        auto doc = open(makeDocx(plainP("Before") + body + plainP("End"), kStyles));
+        std::optional<bool> out;
+        if (!doc) return out;
+        for (QTextBlock b = doc->story()->begin(); b.isValid() && !out; b = b.next())
+            if (const int key = b.blockFormat().intProperty(flow::fp::Cell))
+                if (const flow::CellRecord *rec = doc->flow().tables.get(key); rec && rec->table->place) out = rec->table->place->overlap;
+        return out;
+    };
+    // (A nested table that says never.)
+    const QByteArray inner = tableX(rowX(cellX(cellP("n"))), 1, 800, at + "<w:tblOverlap w:val=\"never\"/><w:tblW w:w=\"0\" w:type=\"auto\"/>");
+    QStringList wrong;
+    const std::optional<bool> nested = overlapOfFirst(tableX(rowX(cellX(cellP("a") + inner + cellP("b"))), 1, 1600, at + "<w:tblW w:w=\"0\" w:type=\"auto\"/>"));
+    if (!nested || !*nested) wrong << QStringLiteral("a nested table's never was taken for the table's");
+    // (The properties the table had before a tracked change said never; now it says nothing.)
+    const QByteArray change = "<w:tblPrChange w:id=\"7\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:tblPr>" + at + "<w:tblOverlap w:val=\"never\"/></w:tblPr></w:tblPrChange>";
+    const std::optional<bool> changed = overlapOfFirst(tableX(rowX(cellX(cellP("a"))), 1, 1600, at + "<w:tblW w:w=\"0\" w:type=\"auto\"/>" + change));
+    if (!changed || !*changed) wrong << QStringLiteral("the old properties of a tracked change were taken for the table's");
+    // (And the table's own never is still read.)
+    const std::optional<bool> own = overlapOfFirst(tableX(rowX(cellX(cellP("a"))), 1, 1600, at + "<w:tblOverlap w:val=\"never\"/><w:tblW w:w=\"0\" w:type=\"auto\"/>"));
+    if (!own || *own) wrong << QStringLiteral("the table's own never was not read");
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(QLatin1String("; "))));
+}
+
+
 // A table whose every paragraph is in one frame that nothing sits beside is set at the frame's place, as a table that says so is; one whose frame has the text going round it, or
 // whose paragraphs are not all framed, is a table in the text.
 void WriteTests::aTableOfFramedParagraphsHasTheFramesPlace()

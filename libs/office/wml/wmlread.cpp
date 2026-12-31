@@ -693,6 +693,8 @@ public:
                 m->colBand = std::clamp(intOf(t, c).value_or(1), 1, 100);
             } else if (name == "tblpPr") {
                 m->floating = true;
+            } else if (name == "tblOverlap") {
+                m->overlapNever = t.attr(c, "val").toLower() == QLatin1String("never");
             } else if (name == "bidiVisual") {
                 m->bidi = onOffOf(t, c).value_or(true);
             }

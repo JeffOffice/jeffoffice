@@ -260,6 +260,7 @@ struct TableMark {
     int look = 0x04A0;                // tblLook as the bit field (0x20 first row, 0x40 last row, 0x80 first column, 0x100 last column, 0x200 no row bands, 0x400 no column bands)
     int rowBand = 1, colBand = 1;     // tblStyleRowBandSize and tblStyleColBandSize
     bool floating = false;            // tblpPr
+    bool overlapNever = false;        // tblOverlap never (of the table's own properties: not a nested table's, not the record of a change)
     bool bidi = false;
     // ---- a row (trPr)
     int gridBefore = 0, gridAfter = 0;

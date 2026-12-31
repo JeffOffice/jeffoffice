@@ -1582,6 +1582,7 @@ private Q_SLOTS:
     void aThousandPicturesWithTangledWrapOutlinesAreSetInCountedWork();
     void aShapeWithNoFillOrLineHasNone();
     void aTableSetAtAPlaceHasItsPlace();
+    void aTablesOverlapSettingIsReadFromItsOwnProperties();
     void aTableOfFramedParagraphsHasTheFramesPlace();
     void aGroupInTheLineHoldsItsRoomAndAPictureTypeHasNoLine();
     void aGroupSetAtAPlaceKeepsTheTextOffItsRoom();

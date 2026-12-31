@@ -21,7 +21,7 @@ bool tagIs(const Block &b, const char *tag) { return b.tag == QLatin1String(tag)
 
 // Where a table that is set at a place says it goes (its w:tblpPr, found in the table's own bytes: the properties come first in them), as the flowing document has it; the
 // distances are twentieths of a point in the file.
-std::optional<flow::TableData::Place> floatingPlaceOf(const QByteArray &original, bool setAtPlace)
+std::optional<flow::TableData::Place> floatingPlaceOf(const QByteArray &original, bool setAtPlace, bool overlapNever)
 {
     using Place = flow::TableData::Place;
     static const QRegularExpression element(QStringLiteral("<(?:[\\w.-]+:)?tblpPr\\b([^>]*)>"));
@@ -77,9 +77,8 @@ std::optional<flow::TableData::Place> floatingPlaceOf(const QByteArray &original
     p.x = points("tblpX");
     p.y = points("tblpY");
     p.room = QMarginsF(std::max(0.0, points("leftFromText")), std::max(0.0, points("topFromText")), std::max(0.0, points("rightFromText")), std::max(0.0, points("bottomFromText")));
-    // (tblOverlap never: the table may not be over another that is set at a place; the layout moves the later of two below the earlier.)
-    static const QRegularExpression never(QStringLiteral("<(?:[\\w.-]+:)?tblOverlap\\b[^>]*\\bval\\s*=\\s*\"never\""));
-    if (setAtPlace && found.hasMatch() && never.match(QString::fromUtf8(original.left(20000))).hasMatch()) p.overlap = false;
+    // (tblOverlap never, of the table's own properties as the reader has them: the table may not be over another that is set at a place; the layout moves the later of two below the earlier.)
+    if (setAtPlace && overlapNever) p.overlap = false;
     return p;
 }
 
@@ -299,7 +298,7 @@ void TableBuilder::take(const Block &blk, QVector<Block> *pending)
             // (Before the 2013 program, the indent is to the first cell's text, and the table's edge is left of it by the cell's margin.)
             t.indent = points(m.indent);
             t.indentToText = m_compat < 15;
-            t.place = floatingPlaceOf(direct.original.isEmpty() ? blk.raw : direct.original, direct.floating || m.floating);   // (a table made again by an edit has no original: its own start has the properties)
+            t.place = floatingPlaceOf(direct.original.isEmpty() ? blk.raw : direct.original, direct.floating || m.floating, direct.overlapNever);   // (a table made again by an edit has no original: its own start has the properties)
             l.tablePart = std::make_shared<TablePart>();
             l.tablePart->open = blk.raw;
             l.tablePart->mark = blk.table;
