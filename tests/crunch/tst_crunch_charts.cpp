@@ -1317,6 +1317,44 @@ private Q_SLOTS:
         QCOMPARE(savedCharts(e.path)[0].chart.background.name(), QStringLiteral("#262626"));
     }
 
+    // Leader Lines in the Data Labels list flips the model for the series that have labels, as one step of Undo and Redo, and the file holds it.
+    void leaderLinesAreChosenInTheDataLabelsList()
+    {
+        EditWindow e;
+        QVERIFY(e.open(bookWithAChart()));
+        QTRY_VERIFY(objectsShown(e, 1));
+        e.win.w.objects()->layer()->select(0);
+        QTRY_VERIFY(e.win.w.chartElementsButton() && e.win.w.chartElementsButton()->isVisible());
+        QMenu *menu = e.win.w.chartElementsButton()->menu();
+        auto fire = [&](const QStringList &path) {
+            QMetaObject::invokeMethod(menu, "aboutToShow", Qt::DirectConnection);
+            QMenu *m = menu;
+            QAction *found = nullptr;
+            for (int i = 0; i < path.size(); ++i) {
+                found = nullptr;
+                for (QAction *a : m->actions())
+                    if (a->text() == path[i]) found = a;
+                if (!found) return false;
+                if (i + 1 < path.size()) m = found->menu();
+            }
+            found->trigger();
+            return true;
+        };
+        QVERIFY(fire({"Data Labels", "Outside End"}));
+        QVERIFY(!dataLabelLeaderLines(chartOf(e)));
+        QUndoStack *stack = e.win.w.session()->undoStack();
+        const int steps = stack->count();
+        QVERIFY(fire({"Data Labels", "Leader Lines"}));
+        QCOMPARE(stack->count(), steps + 1);
+        QVERIFY(dataLabelLeaderLines(chartOf(e)));
+        pressUndo(&e.win.w);
+        QVERIFY(!dataLabelLeaderLines(chartOf(e)));
+        pressRedo(&e.win.w);
+        QVERIFY(dataLabelLeaderLines(chartOf(e)));
+        QVERIFY(save(e));
+        QVERIFY(dataLabelLeaderLines(savedCharts(e.path)[0].chart));
+    }
+
     // What the data labels hold, what stands between, and their number format are chosen in the Data Labels list; each a step of Undo, and the file holds them.
     void dataLabelContentsAreChosenInTheElementsList()
     {

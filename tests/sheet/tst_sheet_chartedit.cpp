@@ -396,6 +396,23 @@ private Q_SLOTS:
         QVERIFY(primaryAxis(lines, false)->majorGridlines && !primaryAxis(lines, false)->gridline.set && !primaryAxis(lines, true)->line.set);
     }
 
+    // Leader lines are on or off for every series that has labels, and a file keeps which.
+    void leaderLinesAreSetForTheSeriesWithLabels()
+    {
+        Chart c = columns();
+        QVERIFY(!dataLabelLeaderLines(c));   // (no labels: nothing to lead)
+        setDataLabels(&c, true);
+        QVERIFY(!dataLabelLeaderLines(c));
+        setDataLabelLeaderLines(&c, true);
+        QVERIFY(dataLabelLeaderLines(c));
+        for (const ChartPlot &p : c.plots)
+            for (const ChartSeries &s : p.series) QCOMPARE(s.labels.leaderLines, 1);
+        QVERIFY(dataLabelLeaderLines(roundTrip(c)));
+        setDataLabelLeaderLines(&c, false);
+        QVERIFY(!dataLabelLeaderLines(c));
+        QVERIFY(!dataLabelLeaderLines(roundTrip(c)));
+    }
+
     // What a data label holds (the value, the category's name, the series' name, the percentage), what stands between them, and the number format: set for every series, kept by a save and a read.
     void dataLabelsHoldWhatIsChosen()
     {
