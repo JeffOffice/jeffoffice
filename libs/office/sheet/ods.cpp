@@ -1535,6 +1535,7 @@ struct Proto {
     bool formulaFailed = false;
     quint32 colSpan = 1, rowSpan = 1;
     quint32 matrixCols = 0, matrixRows = 0;
+    bool spill = false;   // jo:spill: the array formula is a dynamic array (its block is what it fills now)
     bool covered = false;
     QString validation;   // the rule of data validation the cell names
     QString link, linkTip;   // the address the cell's text links to (xlink:href), and the screen tip (office:title)
@@ -2501,6 +2502,7 @@ private:
                 if (p.type == CellType::Empty && valueType == QLatin1String("string")) p.type = CellType::FormulaString;
                 p.matrixCols = quint32(std::max<qint64>(0, attr(a, NS_TABLE, QLatin1String("number-matrix-columns-spanned")).toLongLong()));
                 p.matrixRows = quint32(std::max<qint64>(0, attr(a, NS_TABLE, QLatin1String("number-matrix-rows-spanned")).toLongLong()));
+                p.spill = p.matrixCols > 0 && p.matrixRows > 0 && attrJo(a, QLatin1String("spill")) == QLatin1String("true");
             } else {
                 p.formulaFailed = true;
                 ++m_s.stats.unreadFormulas;
@@ -2637,7 +2639,7 @@ private:
                 f.dRow = qint32(rowCopy);
                 f.dCol = qint32(k);
                 if (p.matrixCols > 0 && p.matrixRows > 0 && k == 0 && rowCopy == 0) {
-                    c.flags |= ArrayFormula;
+                    c.flags |= p.spill ? SpillFormula : ArrayFormula;
                     CellRange range;
                     range.row1 = row;
                     range.col1 = col;
