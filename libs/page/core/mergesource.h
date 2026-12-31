@@ -14,6 +14,8 @@ namespace jp {
 // header or far-away cell cannot make memory grow past about a few hundred megabytes). What is past them is left out, and the list says so (MergeSource::truncated).
 constexpr int kMostMergeColumns = 1000;
 constexpr qint64 kMostMergeCells = 4000000;
+// The most rows and cells looked at to empty the cells that merged blocks cover (real sheets use thousands; many merges side by side over many rows are cut there, and the list says so).
+constexpr qint64 kMostMergeBlankSteps = 4000000;
 inline int mostMergeColumns() { return kMostMergeColumns; }
 inline qint64 mostMergeCells() { return kMostMergeCells; }
 
@@ -22,7 +24,8 @@ QVector<QStringList> parseDelimited(const QString &text, QChar sep, bool *trunca
 // A spreadsheet file as rows of text, the cells as they show (a number in its format): the first sheet whole, or what `pick` says (a sheet, a block of cells, a named range, or a table); the
 // cells hold the values the file stores (a formula is not worked out again). Rows with no cell in them are not rows, and empty rows and columns at the end of what is read are left off. A block past
 // kMostMergeColumns columns or kMostMergeCells cells is cut there (`truncated`). False, with the reason, where the file can't be read or what `pick` names is not in it.
-bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QString *error, bool *truncated = nullptr, const SheetPick *pick = nullptr);
+bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QString *error, bool *truncated = nullptr, const SheetPick *pick = nullptr, qint64 *mergeSteps = nullptr);
+// (`mergeSteps`, for tests, gets the rows and cells looked at to empty the cells a merged block covers; that work stops at kMostMergeBlankSteps, and `truncated` says so.)
 // Whether the file is a workbook (.xlsx, .xlsm, .xls, .ods, .fods), by its name.
 bool isWorkbookFile(const QString &path);
 // What a person may pick in a workbook: the names of its sheets (in the order of the tabs), of its named ranges, and of its tables. False, with the reason, where the file can't be read.

@@ -301,7 +301,7 @@ static bool resolvePick(jp::office::sheet::Workbook &book, const jp::office::she
     return true;
 }
 
-bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QString *error, bool *truncated, const SheetPick *pick)
+bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QString *error, bool *truncated, const SheetPick *pick, qint64 *mergeSteps)
 {
     namespace sh = jp::office::sheet;
     sh::Workbook book;
@@ -348,7 +348,7 @@ bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QStrin
     area.col2 = std::min(area.col2, ncols - 1);
     if (qint64(area.col2) - area.col1 + 1 > kMostMergeColumns) {
         area.col2 = area.col1 + kMostMergeColumns - 1;
-        if (truncated) *truncated = true;
+        if (truncated && picked) *truncated = true;   // (the first sheet whole is cut there without a word, as it always was)
     }
     const jp::SystemLocale person = jp::systemLocale();
     const jp::calc::NumberSymbols symbols = jp::calc::NumberSymbols::of(person.decimalPoint, person.groupSeparator);
@@ -380,14 +380,24 @@ bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QStrin
         held[r].insert(c, text);
         return true;
     });
-    // A merged block gives its value to its first cell only (the others are left empty, whatever the file keeps in them).
-    for (const sh::CellRange &m : src.sheet(sheet).merges) {
-        if (!m.valid || m.row2 < area.row1 || m.row1 > area.row2) continue;
-        for (auto row = held.lowerBound(m.row1); row != held.end() && row.key() <= m.row2; ++row) {
-            for (auto cell = row.value().lowerBound(m.col1); cell != row.value().end() && cell.key() <= m.col2; ++cell)
-                if (row.key() != m.row1 || cell.key() != m.col1) cell.value().clear();
+    // A merged block gives its value to its first cell only (the others are left empty, whatever the file keeps in them): for what a person picked. The first sheet whole is read as it always was.
+    // The work is counted (rows and cells looked at, over all the merges) and stops at kMostMergeBlankSteps: a sheet of many merges side by side over many rows costs no more than that.
+    qint64 steps = 0;
+    if (picked) {
+        for (const sh::CellRange &m : src.sheet(sheet).merges) {
+            if (!m.valid || m.row2 < area.row1 || m.row1 > area.row2) continue;
+            if (steps > kMostMergeBlankSteps) break;
+            for (auto row = held.lowerBound(m.row1); row != held.end() && row.key() <= m.row2; ++row) {
+                if (++steps > kMostMergeBlankSteps) break;
+                for (auto cell = row.value().lowerBound(m.col1); cell != row.value().end() && cell.key() <= m.col2; ++cell) {
+                    ++steps;
+                    if (row.key() != m.row1 || cell.key() != m.col1) cell.value().clear();
+                }
+            }
         }
+        if (steps > kMostMergeBlankSteps && truncated) *truncated = true;
     }
+    if (mergeSteps) *mergeSteps = steps;
     for (auto row = held.constBegin(); row != held.constEnd(); ++row) {
         QStringList out;
         for (auto cell = row.value().constBegin(); cell != row.value().constEnd(); ++cell) {
@@ -397,8 +407,10 @@ bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QStrin
         while (!out.isEmpty() && out.last().isEmpty()) out.removeLast();
         rows->push_back(out);
     }
-    // (rows with nothing in them at the end are not rows of the list)
-    while (!rows->isEmpty() && rows->last().isEmpty()) rows->removeLast();
+    // (a pick leaves off the rows with nothing in them at the end; the first sheet whole keeps every row it holds, as it always did)
+    if (picked) {
+        while (!rows->isEmpty() && rows->last().isEmpty()) rows->removeLast();
+    }
     if (rows->isEmpty() && picked && !whole) {
         if (error) *error = QCoreApplication::translate("Import", "There are no cells in %1.").arg(named);
         return false;

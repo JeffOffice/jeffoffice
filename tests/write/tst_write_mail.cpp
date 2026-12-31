@@ -3527,6 +3527,66 @@ private Q_SLOTS:
         QCOMPARE(m.value(2, "Qty"), QString());
     }
 
+    void theFirstSheetWholeIsReadAsAlwaysWithNoMergeBlankingAndNoTrimming()
+    {
+        QTemporaryDir dir;
+        // C6:D6 is merged with a value in D6 (not the first cell), and the sheet holds empty texts at F4 and Z60 (a row of nothing at the end): what the program read before a pick existed.
+        const QString path = writeFile(dir, "book.xlsx", makeBook("<mergeCells count=\"1\"><mergeCell ref=\"C6:D6\"/></mergeCells>"));
+        const QVector<QStringList> expected = {{"Junk"}, {QString(), "Name", "City", "Qty"}, {QString(), "Ann", "Oslo", "5"}, {QString(), "Bo", "Rome", "12"}, {QString(), "Cy", "Lima", "7"}, {}};
+        QVector<QStringList> before, withDefault;
+        QString error;
+        bool cutBefore = false, cutDefault = false;
+        QVERIFY2(readSpreadsheetRows(path, &before, &error, &cutBefore), qPrintable(error));
+        const SheetPick none;
+        QVERIFY2(readSpreadsheetRows(path, &withDefault, &error, &cutDefault, &none), qPrintable(error));
+        QCOMPARE(before, expected);
+        QCOMPARE(withDefault, before);
+        QCOMPARE(cutDefault, cutBefore);
+        // The same through the whole load: no pick, the default pick, and the first sheet by its name left out.
+        MergeSource a, b;
+        QVERIFY2(loadMergeSource(path, &a, &error), qPrintable(error));
+        QVERIFY2(loadMergeSource(path, &b, &error, kMostMergeFileBytes, &none), qPrintable(error));
+        QCOMPARE(a.fields, b.fields);
+        QCOMPARE(a.rows, b.rows);
+        QCOMPARE(a.rows.size(), 5);   // (the rows after the first, which holds the names: "Junk")
+        QCOMPARE(a.value(3, "Qty"), QString());
+        // Only a pick empties what a merged block covers.
+        QVector<QStringList> picked;
+        const SheetPick sheet = pickOf(QStringLiteral("Sheet1"), QString());
+        QVERIFY2(readSpreadsheetRows(path, &picked, &error, nullptr, &sheet), qPrintable(error));
+        QCOMPARE(picked.size(), 5);
+        QCOMPARE(picked.value(4), (QStringList{QString(), "Cy", "Lima"}));
+    }
+
+    void theWorkOfEmptyingMergedCellsIsCountedAndBounded()
+    {
+        QTemporaryDir dir;
+        QString error;
+        const SheetPick sheet = pickOf(QStringLiteral("Sheet1"), QString());
+        // One merge over one row of two cells: the row and the two cells are what was looked at.
+        {
+            const QString small = writeFile(dir, "small.xlsx", makeBook("<mergeCells count=\"1\"><mergeCell ref=\"C6:D6\"/></mergeCells>"));
+            QVector<QStringList> rows;
+            qint64 steps = -1;
+            QVERIFY2(readSpreadsheetRows(small, &rows, &error, nullptr, &sheet, &steps), qPrintable(error));
+            QCOMPARE(steps, qint64(3));
+        }
+        // 250 merges side by side down 20000 rows would be 5,000,000 looks, one for each row of each merge: the work stops at kMostMergeBlankSteps, and the list says it was cut.
+        QByteArray rows, merges = "<mergeCells count=\"250\">";
+        for (int r = 100; r < 20100; ++r) rows += rowOf(r, num("A" + QByteArray::number(r), r));
+        for (int i = 0; i < 250; ++i)
+            merges += "<mergeCell ref=\"" + QByteArray::fromStdString(jp::office::sheet::columnName(quint32(2 + 2 * i)).toStdString()) + "100:" +
+                      QByteArray::fromStdString(jp::office::sheet::columnName(quint32(3 + 2 * i)).toStdString()) + "20099\"/>";
+        merges += "</mergeCells>";
+        const QString big = writeFile(dir, "big.xlsx", makeBook(merges, rows));
+        QVector<QStringList> out;
+        qint64 steps = -1;
+        bool cut = false;
+        QVERIFY2(readSpreadsheetRows(big, &out, &error, &cut, &sheet, &steps), qPrintable(error));
+        QVERIFY(cut);
+        QVERIFY2(steps > kMostMergeBlankSteps && steps <= kMostMergeBlankSteps + 2, qPrintable(QString::number(steps)));
+    }
+
     void aRangeThatIsNotThereOrNotARangeIsRefusedInWords()
     {
         QTemporaryDir dir;
