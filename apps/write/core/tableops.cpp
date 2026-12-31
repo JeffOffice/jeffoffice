@@ -265,7 +265,7 @@ bool refuse(WriteDoc &doc, const QString &why)
 
 bool notInHeaderFooter(WriteDoc &doc, const QTextCursor &c)
 {
-    if (!doc.isHeaderFooterStory(c.document())) return false;
+    if (g_otherStory || !doc.isHeaderFooterStory(c.document())) return false;   // (resolving a change of a header's table runs the commands in its story: not a person's command)
     refuse(doc, QCoreApplication::translate("jp::write::Tables", "Not available for a table in a header or footer."));
     return true;
 }
