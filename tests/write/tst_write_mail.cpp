@@ -3493,7 +3493,7 @@ private Q_SLOTS:
         QString error;
         const SheetPick off = pickOf(QStringLiteral("Sheet1"), QStringLiteral("B3:D6"), QString(), false);
         QVERIFY2(loadMergeSource(path, &m, &error, kMostMergeFileBytes, &off), qPrintable(error));
-        listIs(m, {"Column 1", "Column 2", "Column 3"}, {{"Name", "City", "Qty"}, {"Ann", "Oslo", "5"}, {"Bo", "Rome", "12"}, {"Cy", "Lima", "7"}});
+        listIs(m, {"Column1", "Column2", "Column3"}, {{"Name", "City", "Qty"}, {"Ann", "Oslo", "5"}, {"Bo", "Rome", "12"}, {"Cy", "Lima", "7"}});
         QVERIFY(!m.pick.firstRowHeaders);
     }
 
@@ -3599,9 +3599,18 @@ private Q_SLOTS:
             return !ok && !error.isEmpty();
         };
         // Nonsense, a corner missing, a column alone, and a place past the grid: the words say what to type.
-        for (const char *typed : {"hello", "A1:", ":B2", "A:A", "A1:B2:C3", "A0:B2", "A1:XFE5", "A1:A1048577", "A1,B2", "'A1:B2", "A1:B2 extra"}) {
+        for (const char *typed : {"hello", "A1:", ":B2", "A1:B2:C3", "A0:B2", "A1:XFE5", "A1:A1048577", "A1,B2", "'A1:B2", "A1:B2 extra", "Sheet1!A1:B2"}) {
             QVERIFY2(refused(pickOf(QStringLiteral("Sheet1"), QString::fromLatin1(typed))), typed);
             QCOMPARE(error, QStringLiteral("Type a range like A1:F200."));
+        }
+        for (const char *typed : {"A:A", "$B:$D", "b:c"}) {
+            QVERIFY2(refused(pickOf(QStringLiteral("Sheet1"), QString::fromLatin1(typed))), typed);
+            QCOMPARE(error, QStringLiteral("Whole columns can't be used. Type a range like A1:F200."));
+            QCOMPARE(rangeProblem(QString::fromLatin1(typed)), error);
+        }
+        for (const char *typed : {"1:1", "$2:$40"}) {
+            QVERIFY2(refused(pickOf(QStringLiteral("Sheet1"), QString::fromLatin1(typed))), typed);
+            QCOMPARE(error, QStringLiteral("Whole rows can't be used. Type a range like A1:F200."));
         }
         QVERIFY(!refused(pickOf(QStringLiteral("Sheet1"), QString::fromLatin1("A1:B2"))));
         // A sheet or a name that is not in the workbook, a name that is not one block of one sheet (another workbook, a sheet that is not there, a formula, several blocks, a whole column, a place past
@@ -3613,6 +3622,7 @@ private Q_SLOTS:
         for (const char *name : {"Elsewhere", "NoSheet", "Calc", "Several", "WholeColumn", "Beyond"}) {
             QVERIFY2(refused(pickOf(QString(), QString(), QString::fromLatin1(name))), name);
             QVERIFY2(error.contains(QString::fromLatin1(name)), qPrintable(error));
+            QVERIFY2(error.endsWith(QStringLiteral(" Choose another name or type a range.")), qPrintable(error));
         }
         QVERIFY(refused(pickOf(QStringLiteral("Sheet1"), QStringLiteral("H10:J12"))));
         QVERIFY2(error.contains(QStringLiteral("H10:J12")), qPrintable(error));
@@ -3684,7 +3694,7 @@ private Q_SLOTS:
         QVERIFY(back);
         QCOMPARE(back->pick, state.pick);
         QVERIFY(mail::loadSource(*back, back->sourcePath));
-        listIs(back->data, {"Column 1", "Column 2", "Column 3"}, {{"Name", "City", "Qty"}, {"Ann", "Oslo", "5"}, {"Bo", "Rome", "12"}, {"Cy", "Lima", "7"}});
+        listIs(back->data, {"Column1", "Column2", "Column3"}, {{"Name", "City", "Qty"}, {"Ann", "Oslo", "5"}, {"Bo", "Rome", "12"}, {"Cy", "Lima", "7"}});
         // A letter whose pick is the default is written as it always was (a text file's words), and the pick of a name is kept too.
         mail::State &plain = mail::stateOf(*again);
         plain.pick = SheetPick();

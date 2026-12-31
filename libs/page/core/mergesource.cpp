@@ -11,6 +11,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLocale>
+#include <QRegularExpression>
 #include <QXmlStreamReader>
 
 namespace jp {
@@ -217,6 +218,17 @@ QString normalizedRangeText(const QString &typed)
     return sh::rangeName(r);
 }
 
+QString rangeProblem(const QString &typed)
+{
+    // (a whole column, A:A, or a whole row, 1:1, says so; anything else that is not a block of cells says what to type)
+    static const QRegularExpression column(QStringLiteral("^\\$?[A-Za-z]{1,3}:\\$?[A-Za-z]{1,3}$"));
+    static const QRegularExpression row(QStringLiteral("^\\$?[0-9]{1,7}:\\$?[0-9]{1,7}$"));
+    const QString t = typed.trimmed();
+    if (t.size() <= 40 && column.match(t).hasMatch()) return QCoreApplication::translate("Import", "Whole columns can't be used. Type a range like A1:F200.");
+    if (t.size() <= 40 && row.match(t).hasMatch()) return QCoreApplication::translate("Import", "Whole rows can't be used. Type a range like A1:F200.");
+    return QCoreApplication::translate("Import", "Type a range like A1:F200.");
+}
+
 bool isWorkbookFile(const QString &path)
 {
     const QString suffix = QFileInfo(path).suffix().toLower();
@@ -255,7 +267,6 @@ bool splitSheetRef(const QString &ref, QString *sheet, jp::office::sheet::CellRa
     return jp::office::sheet::parseRangeRef(QStringView(t).mid(at + 1), cells) && cells->valid;
 }
 
-QString noRange() { return QCoreApplication::translate("Import", "Type a range like A1:F200."); }
 
 } // namespace
 
@@ -328,9 +339,9 @@ static bool resolvePick(jp::office::sheet::Workbook &book, const jp::office::she
         }
         if (!found) return say(QCoreApplication::translate("Import", "The name %1 is not in this workbook.").arg(pick.name));
         QString sheetName;
-        if (!splitSheetRef(found->ref, &sheetName, cells)) return say(QCoreApplication::translate("Import", "The name %1 does not stand for one block of cells on a sheet of this workbook.").arg(pick.name));
+        if (!splitSheetRef(found->ref, &sheetName, cells)) return say(QCoreApplication::translate("Import", "The name %1 does not stand for one block of cells on a sheet of this workbook. Choose another name or type a range.").arg(pick.name));
         *sheet = src.sheetIndex(sheetName);
-        if (*sheet < 0) return say(QCoreApplication::translate("Import", "The name %1 does not stand for one block of cells on a sheet of this workbook.").arg(pick.name));
+        if (*sheet < 0) return say(QCoreApplication::translate("Import", "The name %1 does not stand for one block of cells on a sheet of this workbook. Choose another name or type a range.").arg(pick.name));
         return true;
     }
     *sheet = 0;
@@ -342,7 +353,7 @@ static bool resolvePick(jp::office::sheet::Workbook &book, const jp::office::she
         *whole = true;
         return true;
     }
-    if (pick.range.trimmed().size() > 40 || !sh::parseRangeRef(pick.range.trimmed(), cells) || !cells->valid) return say(noRange());
+    if (pick.range.trimmed().size() > 40 || !sh::parseRangeRef(pick.range.trimmed(), cells) || !cells->valid) return say(rangeProblem(pick.range));
     return true;
 }
 
@@ -514,7 +525,7 @@ bool loadMergeSource(const QString &path, MergeSource *out, QString *error, qint
             int width = 0;
             for (const QStringList &r : std::as_const(rows)) width = std::max(width, int(r.size()));
             width = std::min(width, kMostMergeColumns);
-            for (int i = 1; i <= width; ++i) m.fields << QCoreApplication::translate("Import", "Column %1").arg(i);
+            for (int i = 1; i <= width; ++i) m.fields << QStringLiteral("Column%1").arg(i);   // (as the suite's other lists with no names call their columns)
             if (width == 0) {
                 if (error) *error = QCoreApplication::translate("Import", "The file has no rows.");
                 return false;
