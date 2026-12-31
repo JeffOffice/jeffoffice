@@ -1,5 +1,7 @@
 // The checks every app's window must pass, for JeffPub (see appchecks.h): its first five minutes, its standard commands, and every command it has.
 #include "appchecks.h"
+#include "app/equationedit.h"
+#include "../ownequationfolder.h"
 
 #include "app/backstage.h"
 #include "app/chartedit.h"
@@ -85,6 +87,7 @@ private Q_SLOTS:
     void initTestCase()
     {
         isolateSettings();
+        (void)OwnGalleryFolder::redirected();   // (the saved equations of a test go to a folder of its own, never the person's)
         setAppInfo(pubAppInfo());
         initCore();
         jp::Settings::get().setUnit(jp::Unit::Inch);
@@ -323,6 +326,10 @@ private Q_SLOTS:
             {QStringLiteral("a picture selected"), [](AppWindow *aw, bool) {
                  auto *w = asPub(aw);
                  w->insertFiles({tempFile(QStringLiteral("red.png"))}, QPointF(300, 300));
+             }, false},
+            {QStringLiteral("an equation selected"), [](AppWindow *aw, bool) {
+                 Editor *ed = asPub(aw)->editor();
+                 ed->select(insertEquation(ed, QStringLiteral("a/b")));
              }, false},
             {QStringLiteral("a chart selected"), [](AppWindow *aw, bool) { insertChart(asPub(aw)->editor(), office::sheet::ChartForm::Column); }, false},
             {QStringLiteral("a table selected"), [](AppWindow *aw, bool) {
