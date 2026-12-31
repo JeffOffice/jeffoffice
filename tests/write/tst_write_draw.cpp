@@ -1597,6 +1597,83 @@ struct HeaderShapePage {
 };
 
 
+// A document of three pages with a shape in each header and footer slot: the first page's header (100 by 30 points at 100, 25), the odd pages' (80 by 40 at 300, 20), the even pages' (60 by 60 at 200, 40), and the footer (90 by 30 at 150, 740).
+struct SlotShapesPage {
+    Win win;
+    PageView *view = nullptr;
+    SlotShapesPage()
+    {
+        office::PackageWriter w;
+        const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+        const QByteArray decl = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n";
+        auto shapeParagraph = [](int id, double x, double y, double wd, double ht) {
+            return "<w:p><w:r><w:t>words</w:t></w:r>" + anchoredGraphic(id, kShapeUri, plainShape(wd, ht, "rect"), x, y, wd, ht) + "</w:p>";
+        };
+        auto part = [&](const QString &name, const QByteArray &root, const QByteArray &inside, const QString &type, const QString &id, const QString &kind) {
+            w.addPart(name, decl + "<w:" + root + " " + kNs + ">" + inside + "</w:" + root + ">", type);
+            w.addRelationshipWithId(QStringLiteral("/word/document.xml"), id, rel + kind, name);
+        };
+        const QString header = QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml");
+        const QString footer = QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml");
+        part(QStringLiteral("/word/header1.xml"), "hdr", shapeParagraph(7, 300, 20, 80, 40), header, QStringLiteral("rIdh1"), QStringLiteral("header"));
+        part(QStringLiteral("/word/header2.xml"), "hdr", shapeParagraph(8, 100, 25, 100, 30), header, QStringLiteral("rIdh2"), QStringLiteral("header"));
+        part(QStringLiteral("/word/header3.xml"), "hdr", shapeParagraph(9, 200, 40, 60, 60), header, QStringLiteral("rIdh3"), QStringLiteral("header"));
+        part(QStringLiteral("/word/footer1.xml"), "ftr", shapeParagraph(10, 150, 740, 90, 30), footer, QStringLiteral("rIdf1"), QStringLiteral("footer"));
+        part(QStringLiteral("/word/settings.xml"), "settings", "<w:evenAndOddHeaders/>", QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"), QStringLiteral("rIds1"), QStringLiteral("settings"));
+        const QByteArray body = "<w:p><w:r><w:t>one</w:t></w:r></w:p><w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>two</w:t></w:r></w:p><w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>three</w:t></w:r></w:p>";
+        const QByteArray sect = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdh1\"/><w:headerReference w:type=\"first\" r:id=\"rIdh2\"/><w:headerReference w:type=\"even\" r:id=\"rIdh3\"/>"
+                                "<w:footerReference w:type=\"default\" r:id=\"rIdf1\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:titlePg/></w:sectPr>";
+        w.addPart(QStringLiteral("/word/document.xml"), decl + "<w:document " + kNs + "><w:body>" + body + sect + "</w:body></w:document>",
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"));
+        w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+        win.w.setDocument(open(w.finish()), QString());
+        view = win.w.view();
+        view->refresh();
+    }
+    WriteDoc *doc() { return win.w.document(); }
+    // Goes into the header or footer shown on a page, and selects its shape; the position of the shape.
+    int enterAndSelect(int page, bool footer)
+    {
+        if (!view->enterHeaderFooter(page, footer, true)) return -2;
+        win.w.refreshNow();
+        QTextDocument *story = view->headerFooterEdit().story;
+        if (!story) return -3;
+        for (int i = 0; i < story->characterCount(); ++i)
+            if (isDrawnObjectAt(story, i)) {
+                view->selectSidePicture(i);
+                win.w.refreshNow();
+                return i;
+            }
+        return -1;
+    }
+};
+
+// Where Edit Points should show each point of the shape at `at` of the edited story on a page: the shape's place on that page, as laid out, and each point of its outline from there.
+QVector<QPoint> expectedPointViews(WriteDoc &doc, PageView &view, int at, int page)
+{
+    QVector<QPoint> out;
+    const PictureInfo info = pictureAt(doc, doc.pictureStory(), at);
+    const auto made = doc.pager().materialize(page);
+    if (!made || !info.valid) return out;
+    QRectF where;
+    for (const auto &it : made->doc->pages[0]->items)
+        if (it->id.startsWith(QLatin1String("flow-object-")) && std::abs(it->rect.width() - info.width) < 0.5 && std::abs(it->rect.height() - info.height) < 0.5) where = it->rect;
+    if (where.isNull()) return out;
+    for (const QPointF &pt : shapePoints(doc, at)) out << viewAt(view, page, where.x() + pt.x(), where.y() + pt.y());
+    return out;
+}
+
+// True when the points the view shows are the ones expected, to a pixel and a half.
+bool pointsShownAre(PageView &view, const QVector<QPoint> &expected)
+{
+    const QVector<QPointF> shown = view.shapePointPositionsForTest();
+    if (expected.isEmpty() || shown.size() != expected.size()) return false;
+    for (int i = 0; i < shown.size(); ++i)
+        if (std::abs(shown[i].x() - expected[i].x()) > 1.5 || std::abs(shown[i].y() - expected[i].y()) > 1.5) return false;
+    return true;
+}
+
+
 // A window of a page of text with a rectangle at each of `places` (left, top, width, height in points), the first at position 0.
 struct SnapPage {
     Win win;
@@ -4098,7 +4175,7 @@ private Q_SLOTS:
         for (const PictureInfo &kept : headerShapeAfterSaving(*p.doc())) QVERIFY(kept.valid && std::abs(kept.rotation - 90) < 0.5 && std::abs(kept.width - now.width) < 0.5);
     }
 
-    // The Shape Format commands on a shape of a header: each acts on that shape (never on one in the text), is one step of Undo, and is kept in the header part; Edit Points is off there, with its reason (Picture Fill has its own test).
+    // The Shape Format commands on a shape of a header: each acts on that shape (never on one in the text), is one step of Undo, and is kept in the header part; Edit Points has its own test (Picture Fill too).
     void theShapeFormatCommandsActOnAShapeInAHeaderOrAreOffThereWithAReason()
     {
         HeaderShapePage p;
@@ -4162,9 +4239,9 @@ private Q_SLOTS:
         for (int i = 0; i < p.doc()->story()->characterCount(); ++i) QVERIFY(!isDrawnObjectAt(p.doc()->story(), i));
         QVERIFY(p.doc()->undo());
         QVERIFY(info().gradientFrom.isEmpty());
-        // Edit Points is off, and says why; a rectangle has no ends for arrowheads
-        QVERIFY(!act("shape.editPoints")->isEnabled());
-        QVERIFY(act("shape.editPoints")->toolTip().contains(QLatin1String("header or footer")));
+        // Edit Points is on for it; a rectangle has no ends for arrowheads
+        QVERIFY(act("shape.editPoints")->isEnabled());
+        QVERIFY(!act("shape.editPoints")->toolTip().contains(QLatin1String("header or footer")));
         QVERIFY(!act("shape.arrows.end")->isEnabled());
         QVERIFY(!act("shape.arrows.end")->toolTip().isEmpty());
         // a line in the header takes arrowheads
@@ -4182,6 +4259,353 @@ private Q_SLOTS:
         p.win.w.refreshNow();
         QVERIFY(!act("shape.pictureFill")->toolTip().contains(QLatin1String("header or footer")));
         QVERIFY(!act("shape.editPoints")->toolTip().contains(QLatin1String("header or footer")));
+    }
+
+    // ---- Edit Points on a shape of a header or footer
+
+    void editPointsShowsTheShapesPointsOnEveryPageThatShowsTheHeaderAndInAFooter()
+    {
+        HeaderShapePage p;
+        p.win.w.ribbon()->buildAllTabs();
+        p.view->selectSidePicture(p.at);
+        p.win.w.refreshNow();
+        QAction *edit = p.win.w.act("shape.editPoints");
+        QVERIFY(edit->isEnabled());
+        QVERIFY(!edit->toolTip().contains(QLatin1String("header or footer")));
+        edit->trigger();
+        QVERIFY(p.view->editingShapePoints() && edit->isChecked());
+        for (const int page : {0, 1}) {
+            QVERIFY(p.view->enterHeaderFooter(page, false, true));
+            p.win.w.refreshNow();
+            QVERIFY(p.view->editingShapePoints());
+            QCOMPARE(p.view->shapePointPositionsForTest().size(), 4);
+            QVERIFY2(pointsShownAre(*p.view, expectedPointViews(*p.doc(), *p.view, p.at, page)), qPrintable(QString::number(page)));
+        }
+        SlotShapesPage s;
+        const int at = s.enterAndSelect(2, true);   // (page 1 has the first page's footer, which has none)
+        QVERIFY2(at >= 0, qPrintable(QString::number(at)));
+        s.win.w.ribbon()->buildAllTabs();
+        s.win.w.refreshNow();
+        QVERIFY(s.win.w.act("shape.editPoints")->isEnabled());
+        s.win.w.act("shape.editPoints")->trigger();
+        QVERIFY(s.view->editingShapePoints());
+        QVERIFY(pointsShownAre(*s.view, expectedPointViews(*s.doc(), *s.view, at, 2)));
+    }
+
+    void draggingAddingAndDeletingAPointOfAHeaderShapeIsOneStepEachAndUndoneInTheHeader()
+    {
+        HeaderShapePage p;
+        p.win.w.ribbon()->buildAllTabs();
+        p.view->selectSidePicture(p.at);
+        p.win.w.refreshNow();
+        p.win.w.act("shape.editPoints")->trigger();
+        QVERIFY(p.view->editingShapePoints());
+        auto steps = [&] { return int(p.doc()->undoNames(1000).size()); };
+        auto points = [&] { return shapePoints(*p.doc(), p.at); };
+        const double s = p.pixels();
+        const QVector<QPointF> first = points();
+        QCOMPARE(first.size(), 4);
+        // drag the bottom right point
+        int before = steps();
+        QPoint from = p.view->shapePointPositionsForTest().value(2).toPoint();
+        Drag d;
+        d.run(*p.view, from, from + QPoint(int(30 * s), int(20 * s)));
+        QCOMPARE(steps(), before + 1);
+        QCOMPARE(p.doc()->undoNames(1).value(0), QStringLiteral("Edit Points"));
+        QVERIFY(isFreeformShape(*p.doc(), p.at));
+        bool moved = false;
+        for (const QPointF &pt : points()) moved = moved || (std::abs(pt.x() - 110) < 2 && std::abs(pt.y() - 60) < 2);
+        QVERIFY(moved);
+        QVERIFY(p.view->inHeaderFooter() && p.view->editingShapePoints());
+        QCOMPARE(p.view->selectedSidePicture(), p.at);
+        QVERIFY(p.doc()->undo());
+        QCOMPARE(points(), first);
+        QVERIFY(!isFreeformShape(*p.doc(), p.at));
+        QVERIFY(p.view->inHeaderFooter());
+        QVERIFY(p.doc()->redo());
+        QVERIFY(moved && isFreeformShape(*p.doc(), p.at));
+        p.win.w.refreshNow();
+        // Ctrl+click on the top edge puts a point in
+        const int count = points().size();
+        before = steps();
+        const QPoint edge = viewAt(*p.view, 0, p.onPage(0).left() + 40, p.onPage(0).top());
+        sendMouse(*p.view, QEvent::MouseButtonPress, edge, Qt::LeftButton, Qt::ControlModifier);
+        sendMouse(*p.view, QEvent::MouseButtonRelease, edge, Qt::NoButton, Qt::ControlModifier);
+        QCOMPARE(int(points().size()), count + 1);
+        QCOMPARE(steps(), before + 1);
+        QVERIFY(p.view->inHeaderFooter() && p.view->editingShapePoints());
+        QVERIFY(p.doc()->undo());
+        QCOMPARE(int(points().size()), count);
+        QVERIFY(p.doc()->redo());
+        QCOMPARE(int(points().size()), count + 1);
+        p.win.w.refreshNow();
+        // Ctrl+click on that point takes it away
+        int inserted = -1;
+        const QVector<QPointF> now = points();
+        for (int i = 0; i < now.size(); ++i)
+            if (std::abs(now[i].x() - 40) < 3 && std::abs(now[i].y()) < 3) inserted = i;
+        QVERIFY(inserted >= 0);
+        const QPoint on = p.view->shapePointPositionsForTest().value(inserted).toPoint();
+        before = steps();
+        sendMouse(*p.view, QEvent::MouseButtonPress, on, Qt::LeftButton, Qt::ControlModifier);
+        sendMouse(*p.view, QEvent::MouseButtonRelease, on, Qt::NoButton, Qt::ControlModifier);
+        QCOMPARE(int(points().size()), count);
+        QCOMPARE(steps(), before + 1);
+        QVERIFY(p.doc()->undo());
+        QCOMPARE(int(points().size()), count + 1);
+        QVERIFY(p.doc()->redo());
+        QCOMPARE(int(points().size()), count);
+        QVERIFY(p.view->inHeaderFooter());
+        // nothing reached the text
+        for (int i = 0; i < p.doc()->story()->characterCount(); ++i) QVERIFY(!isDrawnObjectAt(p.doc()->story(), i));
+    }
+
+    void leavingEditPointsInAHeaderAndSwitchingWithTheTextNeverLeavesPointsOfTheOtherStory()
+    {
+        HeaderShapePage p;
+        p.win.w.ribbon()->buildAllTabs();
+        auto start = [&] {
+            p.view->selectSidePicture(p.at);
+            p.win.w.refreshNow();
+            p.win.w.act("shape.editPoints")->trigger();
+            return p.view->editingShapePoints() && p.view->shapePointPositionsForTest().size() == 4;
+        };
+        // Escape
+        QVERIFY(start());
+        QTest::keyClick(p.view->viewport(), Qt::Key_Escape);
+        QVERIFY(!p.view->editingShapePoints() && p.view->shapePointPositionsForTest().isEmpty());
+        QVERIFY(p.view->inHeaderFooter());
+        p.win.w.refreshNow();
+        QVERIFY(!p.win.w.act("shape.editPoints")->isChecked());
+        // a click away from the shape
+        QVERIFY(start());
+        const QPoint away = viewAt(*p.view, 0, 100, 45);
+        sendMouse(*p.view, QEvent::MouseButtonPress, away, Qt::LeftButton, Qt::NoModifier);
+        sendMouse(*p.view, QEvent::MouseButtonRelease, away, Qt::NoButton, Qt::NoModifier);
+        QVERIFY(!p.view->editingShapePoints() && p.view->shapePointPositionsForTest().isEmpty());
+        p.view->selectSidePicture(p.at);   // (selecting the shape again does not bring the points back)
+        QVERIFY(!p.view->editingShapePoints() && p.view->shapePointPositionsForTest().isEmpty());
+        // leaving the header
+        QVERIFY(start());
+        p.view->leaveHeaderFooter();
+        p.win.w.refreshNow();
+        QVERIFY(!p.view->editingShapePoints() && p.view->shapePointPositionsForTest().isEmpty());
+        QVERIFY(!p.win.w.act("shape.editPoints")->isChecked());
+        // the text's shape and the header's: Edit Points on one is never shown on the other
+        QTextCursor c(p.doc()->story());
+        c.setPosition(0);
+        QCOMPARE(insertShape(*p.doc(), c, QStringLiteral("rect"), QSizeF(80, 40)), PictureResult::Ok);
+        QVERIFY(setPicturePlace(*p.doc(), 0, 150, 300));
+        p.view->refresh();
+        p.view->selectPicture(0);
+        p.win.w.refreshNow();
+        p.win.w.act("shape.editPoints")->trigger();
+        QVERIFY(p.view->editingShapePoints());
+        QCOMPARE(p.view->shapePointPositionsForTest().size(), 4);
+        QVERIFY(p.view->enterHeaderFooter(0, false, true));
+        p.win.w.refreshNow();
+        QVERIFY(!p.view->editingShapePoints() && p.view->shapePointPositionsForTest().isEmpty());
+        p.view->selectSidePicture(p.at);
+        p.win.w.refreshNow();
+        QVERIFY(!p.view->editingShapePoints() && p.view->shapePointPositionsForTest().isEmpty());
+        QVERIFY(!p.win.w.act("shape.editPoints")->isChecked());
+        p.win.w.act("shape.editPoints")->trigger();
+        QCOMPARE(p.view->shapePointPositionsForTest().size(), 4);
+        p.view->leaveHeaderFooter();
+        p.win.w.refreshNow();
+        QVERIFY(!p.view->editingShapePoints() && p.view->shapePointPositionsForTest().isEmpty());
+        // the text's shape is still as it was, and takes Edit Points again at its own place
+        QCOMPARE(p.view->selectedPicture(), 0);
+        p.win.w.act("shape.editPoints")->trigger();
+        QVERIFY(p.view->editingShapePoints());
+        QRectF r;
+        QTRY_VERIFY(p.view->pictureRect(0, &r));
+        const QVector<QPointF> shown = p.view->shapePointPositionsForTest();
+        QCOMPARE(shown.size(), 4);
+        QVERIFY(std::abs(shown[0].x() - r.left()) < 1.5 && std::abs(shown[0].y() - r.top()) < 1.5);
+    }
+
+    void aHeaderShapeEditedWithPointsIsKeptInDocxAndOdtAsTheTextsShapeIs()
+    {
+        HeaderShapePage p;
+        p.win.w.ribbon()->buildAllTabs();
+        p.view->selectSidePicture(p.at);
+        p.win.w.refreshNow();
+        p.win.w.act("shape.editPoints")->trigger();
+        const double s = p.pixels();
+        const QPoint from = p.view->shapePointPositionsForTest().value(2).toPoint();
+        Drag d;
+        d.run(*p.view, from, from + QPoint(int(30 * s), int(20 * s)));
+        QVERIFY(isFreeformShape(*p.doc(), p.at));
+        auto sameAs = [](const QVector<QPointF> &a, const QVector<QPointF> &b) {
+            if (a.size() != b.size() || a.isEmpty()) return false;
+            for (int i = 0; i < a.size(); ++i)
+                if (std::abs(a[i].x() - b[i].x()) > 0.05 || std::abs(a[i].y() - b[i].y()) > 0.05) return false;
+            return true;
+        };
+        // what a file holds, for the story and the position of its shape
+        auto kept = [&](WriteDoc &doc, bool header, bool fromOdt, QStringList *notes) {
+            QString err;
+            const QByteArray docx = doc.toDocx(&err), odt = doc.toOdt(&err, notes);
+            auto back = fromOdt ? WriteDoc::fromOdt(odt, &err) : WriteDoc::fromDocx(docx, &err);
+            QVector<QPointF> out;
+            if (!back) return out;
+            QTextDocument *story = header ? back->editableHeaderFooter(0, false, WriteDoc::kDefaultSlot) : back->story();
+            if (!story) return out;
+            back->setPictureStory(header ? story : nullptr);
+            for (int i = 0; i < story->characterCount() && out.isEmpty(); ++i)
+                if (isDrawnObjectAt(story, i)) out = shapePoints(*back, i);
+            back->setPictureStory(nullptr);
+            return out;
+        };
+        const QVector<QPointF> now = shapePoints(*p.doc(), p.at);
+        QStringList headerNotes, bodyNotes;
+        QVERIFY(sameAs(kept(*p.doc(), true, false, &headerNotes), now));
+        const QVector<QPointF> headerOdt = kept(*p.doc(), true, true, &headerNotes);
+        // the text's shape, edited the same way, in a document of its own
+        Win win;
+        WriteDoc *doc = win.w.document();
+        QTextCursor c(doc->story());
+        c.setPosition(0);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect"), QSizeF(80, 40)), PictureResult::Ok);
+        QVERIFY(now.size() == 4 && moveShapePoint(*doc, 0, 2, now[2]));
+        QVERIFY(sameAs(kept(*doc, false, false, &bodyNotes), shapePoints(*doc, 0)));
+        const QVector<QPointF> bodyOdt = kept(*doc, false, true, &bodyNotes);
+        // an .odt keeps the points, or says what it cannot, exactly as it does for the text's shape (no new loss)
+        QCOMPARE(headerOdt.size(), bodyOdt.size());
+        if (!bodyOdt.isEmpty()) QVERIFY(sameAs(headerOdt, bodyOdt));
+        QCOMPARE(headerNotes, bodyNotes);
+    }
+
+    void editPointsOnAHeaderShapeWithTrackedChangesOnActsAsOnTheTextsShape()
+    {
+        struct Seen {
+            bool changed = false, noticed = false, marked = false;
+            int steps = 0, added = 0;
+        };
+        auto run = [&](bool header) {
+            Seen seen;
+            Win win;
+            WriteDoc *doc = win.w.document();
+            PageView *view = win.w.view();
+            int at = 0;
+            std::unique_ptr<HeaderShapePage> p;
+            if (header) {
+                p = std::make_unique<HeaderShapePage>();
+                doc = p->doc();
+                view = p->view;
+                at = p->at;
+                view->selectSidePicture(at);
+                p->win.w.refreshNow();
+                p->win.w.act("shape.editPoints")->trigger();
+            } else {
+                QTextCursor c(doc->story());
+                c.setPosition(0);
+                if (insertShape(*doc, c, QStringLiteral("rect"), QSizeF(80, 40)) != PictureResult::Ok || !setPicturePlace(*doc, 0, 300, 20)) return seen;
+                view->refresh();
+                view->selectPicture(0);
+                win.w.refreshNow();
+                win.w.act("shape.editPoints")->trigger();
+            }
+            Win &w = header ? p->win : win;
+            doc->setTrackChanges(true);
+            const double s = 96.0 / 72.0 * view->zoom();
+            const QPoint from = view->shapePointPositionsForTest().value(2).toPoint();
+            const int before = int(doc->undoNames(1000).size());
+            w.w.statusBar()->clearMessage();
+            Drag d;
+            d.run(*view, from, from + QPoint(int(30 * s), int(20 * s)));
+            seen.changed = isFreeformShape(*doc, at);
+            seen.noticed = w.w.statusBar()->currentMessage() == write::untrackedNoticeText();
+            seen.steps = int(doc->undoNames(1000).size()) - before;
+            const int count = int(shapePoints(*doc, at).size());
+            const QVector<QPointF> shown = view->shapePointPositionsForTest();
+            QPoint edge = shown.size() > 1 ? ((shown[0] + shown[1]) / 2).toPoint() : QPoint();
+            sendMouse(*view, QEvent::MouseButtonPress, edge, Qt::LeftButton, Qt::ControlModifier);
+            sendMouse(*view, QEvent::MouseButtonRelease, edge, Qt::NoButton, Qt::ControlModifier);
+            seen.added = int(shapePoints(*doc, at).size()) - count;
+            const QByteArray xml = doc->toDocx();
+            office::Package pkg;
+            pkg.read(xml);
+            for (const QString &name : pkg.partNames())
+                if (name.endsWith(QLatin1String(".xml")) && (pkg.part(name).contains("<w:ins ") || pkg.part(name).contains("<w:del "))) seen.marked = true;
+            return seen;
+        };
+        const Seen body = run(false), header = run(true);
+        QVERIFY(body.changed && header.changed);
+        QCOMPARE(header.noticed, body.noticed);
+        QCOMPARE(header.steps, body.steps);
+        QCOMPARE(header.added, body.added);
+        QCOMPARE(header.marked, body.marked);
+        QVERIFY(!header.marked);
+        QCOMPARE(header.steps, 1);
+    }
+
+    void editPointsInTheFirstPageEvenPageAndFooterSlotsChangesOnlyTheSlotThatWasClicked()
+    {
+        struct Slot { int page; bool footer; int slot; };
+        for (const Slot where : {Slot{0, false, WriteDoc::kFirstSlot}, Slot{1, false, WriteDoc::kEvenSlot}, Slot{2, false, WriteDoc::kDefaultSlot}, Slot{2, true, WriteDoc::kDefaultSlot}}) {
+            SlotShapesPage s;
+            const int at = s.enterAndSelect(where.page, where.footer);
+            QVERIFY2(at >= 0, qPrintable(QString::number(where.page) + QLatin1Char('/') + QString::number(at)));
+            s.win.w.ribbon()->buildAllTabs();
+            s.win.w.refreshNow();
+            QTextDocument *clicked = s.view->headerFooterEdit().story;
+            QCOMPARE(clicked, s.doc()->headerFooterStory(0, where.footer, where.slot));
+            // what the others hold now
+            QVector<QPair<QTextDocument *, QVector<QPointF>>> others;
+            for (const bool footer : {false, true})
+                for (const int slot : {WriteDoc::kDefaultSlot, WriteDoc::kFirstSlot, WriteDoc::kEvenSlot}) {
+                    QTextDocument *story = s.doc()->headerFooterStory(0, footer, slot);
+                    if (!story || story == clicked) continue;
+                    for (int i = 0; i < story->characterCount(); ++i)
+                        if (isDrawnObjectAt(story, i)) {
+                            s.doc()->setPictureStory(story);
+                            others.push_back({story, shapePoints(*s.doc(), i)});
+                            s.doc()->setPictureStory(clicked);
+                        }
+                }
+            QVERIFY(others.size() >= 3);
+            s.win.w.act("shape.editPoints")->trigger();
+            QVERIFY(s.view->editingShapePoints());
+            QVERIFY(pointsShownAre(*s.view, expectedPointViews(*s.doc(), *s.view, at, where.page)));
+            const QVector<QPointF> was = shapePoints(*s.doc(), at);
+            const double sc = 96.0 / 72.0 * s.view->zoom();
+            const QPoint from = s.view->shapePointPositionsForTest().value(2).toPoint();
+            Drag d;
+            d.run(*s.view, from, from + QPoint(int(20 * sc), int(10 * sc)));
+            QVERIFY(shapePoints(*s.doc(), at) != was);
+            QVERIFY(isFreeformShape(*s.doc(), at));
+            for (const auto &o : others) {
+                s.doc()->setPictureStory(o.first);
+                int found = -1;
+                for (int i = 0; i < o.first->characterCount(); ++i)
+                    if (isDrawnObjectAt(o.first, i)) found = i;
+                QVERIFY(found >= 0 && shapePoints(*s.doc(), found) == o.second && !isFreeformShape(*s.doc(), found));
+                s.doc()->setPictureStory(clicked);
+            }
+            QVERIFY(s.doc()->undo());
+            QCOMPARE(shapePoints(*s.doc(), at), was);
+        }
+    }
+
+    void aHeaderRemovedWhilePointsAreShownEndsEditPointsWithoutHarm()
+    {
+        HeaderShapePage p;
+        p.win.w.ribbon()->buildAllTabs();
+        p.view->selectSidePicture(p.at);
+        p.win.w.refreshNow();
+        p.win.w.act("shape.editPoints")->trigger();
+        QVERIFY(p.view->editingShapePoints());
+        QVERIFY(p.doc()->removeHeaderFooter(0, false));
+        p.view->refreshHeaderFooter(false);
+        p.win.w.refreshNow();
+        QVERIFY(!p.view->editingShapePoints());
+        QVERIFY(p.view->shapePointPositionsForTest().isEmpty());
+        p.view->viewport()->repaint();
+        // the same with a stale position: a point drag cannot reach the text
+        for (int i = 0; i < p.doc()->story()->characterCount(); ++i) QVERIFY(!isDrawnObjectAt(p.doc()->story(), i));
+        QVERIFY(!p.win.w.act("shape.editPoints")->isChecked());
     }
 
     // ---- The Format pane (Format Shape and Format Picture)

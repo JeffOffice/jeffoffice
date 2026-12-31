@@ -240,6 +240,8 @@ public:
     int snapGathersForTest() const { return m_snapGathers; }
     int snapStepsForTest() const { return m_snapSteps; }
     int snapLineCountForTest() const { return m_pictureDrag.lines.size(); }
+    // Where Edit Points shows the points of the selected shape now, in the window's pixels (empty when it is not on).
+    QVector<QPointF> shapePointPositionsForTest() { return pointViewPositions(); }
     // Guides the person pulls out of the rulers (Print Layout): a thin line across every page at a place measured from the page's top-left, `h` for the horizontal lines (from the top), `v` for
     // the vertical ones (from the left), in points. Objects dragged or sized by the mouse snap to them (Alt keeps a drag free). They belong to this window's document for as long as it is
     // open: no file format keeps them, they are not printed or exported, and Undo does not take them back.
@@ -501,6 +503,7 @@ public:
     bool nudgeSelectedObjects(int key, Qt::KeyboardModifiers modifiers);
     // Edit Points: the points of the selected shape's outline are shown and pulled (Ctrl+click a point takes it away, Ctrl+click the outline puts one in); Escape, or another selection, ends it.
     void setEditPoints(bool on);
+    void endShapePointsForStoryChange();
     // Edit Wrap Points: the outline of the selected picture's tight wrap, with a point to drag at each corner (Ctrl and a click on the outline puts one in, on a point takes it away).
     void setEditWrap(bool on);
     bool editingWrap() const { return m_editWrap; }
@@ -875,12 +878,13 @@ private:
     };
     int m_adjustHandleHit = 0;
     bool m_editPoints = false, m_editWrap = false;
-    int m_pointHit = -1;
+    int m_pointHit = -1, m_editPointsAt = -1;   // (the position, in the header or footer, of the shape Edit Points was begun on)
     bool pointsActive() const;
     // What the selected shape is, its yellow handles, and its points, worked out once for a selection and a revision of the text and kept (the pages ask on every mouse move and every paint).
     struct ShapeCache {
         bool valid = false, editPoints = false, editWrap = false;
         int position = -1, revision = -1;
+        const QTextDocument *story = nullptr;   // (the text or the header or footer the shape is in; only compared, and the cache is dropped when one is entered or left)
         PictureInfo info;
         QVector<ShapeHandle> handles;
         QVector<QPointF> points;
