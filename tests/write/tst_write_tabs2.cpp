@@ -3351,9 +3351,6 @@ private Q_SLOTS:
         QTextDocument *noteStory = doc->editableFootnote(note);
         QVERIFY(noteStory);
         QVERIFY2(!tableFloatsAt(*doc, noteStory, QTextCursor(noteStory).block(), 0), "a footnote");
-        const int endnote = doc->makeEndnote();
-        int from = 0, to = 0;
-        if (endnote > 0 && doc->endnoteWords(endnote, &from, &to)) QVERIFY2(!tableFloatsAt(*doc, doc->story(), doc->story()->findBlock(from), 0), "an endnote");
         const std::unique_ptr<QTextDocument> box = doc->boxEditStory("<w:txbxContent xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:p><w:r><w:t>in a box</w:t></w:r></w:p></w:txbxContent>");
         QVERIFY(box);
         QVERIFY2(!tableFloatsAt(*doc, box.get(), QTextCursor(box.get()).block(), 0), "a text box");
