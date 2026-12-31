@@ -5,6 +5,7 @@
 #include "core/commentops.h"
 #include "core/contentcontrolops.h"
 #include "core/editops.h"
+#include "core/frameops.h"
 #include "core/pictureops.h"
 #include "core/reviewnolook.h"
 #include "core/tableops.h"
@@ -817,9 +818,13 @@ bool resolveParagraphChange(WriteDoc &doc, const QTextBlock &b, bool accept)
         ParaProps target = sheet.paragraph(old.style.isEmpty() ? styleIdOf(doc, b) : old.style);
         target.overlay(old);
         target.style = old.style.isEmpty() ? styleIdOf(doc, b) : old.style;
+        // (The old properties are what the paragraph had, the raw ones too: only the paragraph mark's own properties, which carry its record of a change, are as they are now.)
         QVector<RawChild> kept;
+        for (const RawChild &c : old.extra)
+            if (elementName(c.xml) != "pPrChange" && elementName(c.xml) != "rPr") kept.push_back(c);
         for (const RawChild &c : extra)
-            if (elementName(c.xml) != "pPrChange") kept.push_back(c);
+            if (elementName(c.xml) == "rPr") kept.push_back(c);
+        std::stable_sort(kept.begin(), kept.end(), [](const RawChild &a, const RawChild &b) { return a.rank < b.rank; });
         target.extra = kept;
         ParaProps cur = paraPropsOf(bf);
         const QTextBlockFormat before = blockFormatOf(cur);
@@ -847,6 +852,7 @@ bool resolveParagraphChange(WriteDoc &doc, const QTextBlock &b, bool accept)
     else setStored(nf, prop::RawPPr, packRaw(kept));
     QTextCursor t(b);
     t.setBlockFormat(nf);
+    if (b.document() == doc.story()) refreshFrameKeys(doc, b, b);   // (the frame the paragraph is in is the one its properties say now)
     if (!restoreList) return true;
     const QTextBlockFormat now = b.blockFormat();
     const bool inList = now.hasProperty(prop::NumId);
