@@ -3724,6 +3724,49 @@ private Q_SLOTS:
         QVERIFY(std::abs(shown.left() - now.left()) < 0.5 && std::abs(shown.top() - now.top()) < 0.5);
     }
 
+    void aShapeInAHeaderIsSizedByItsHandlesWithTheMouseInOneStepEach()
+    {
+        HeaderShapePage p;
+        for (const PageView::PictureHandle handle : {PageView::PictureHandle::BottomRight, PageView::PictureHandle::TopLeft}) {
+            p.view->selectSidePicture(p.at);
+            const QRectF before = p.box();
+            const quint64 serial = p.doc()->lastStepSerial();
+            QRectF r;
+            QVERIFY(p.view->sidePictureRect(p.at, &r));
+            const bool corner = handle == PageView::PictureHandle::BottomRight;
+            const QPoint from = (corner ? r.bottomRight() : r.topLeft()).toPoint();
+            QCOMPARE(p.view->pictureHandleAt(from), handle);
+            const int dx = qRound((corner ? 30 : -20) * p.pixels()), dy = qRound((corner ? 12 : -10) * p.pixels());
+            Drag d;
+            d.run(*p.view, from, from + QPoint(dx, dy));
+            QVERIFY(p.doc()->lastStepSerial() != serial);
+            const QRectF now = p.box();
+            const double gx = dx / p.pixels(), gy = dy / p.pixels();
+            QVERIFY2(std::abs(now.width() - (before.width() + (corner ? gx : -gx))) < 1.0 && std::abs(now.height() - (before.height() + (corner ? gy : -gy))) < 1.0,
+                     qPrintable(QStringLiteral("%1 x %2").arg(now.width()).arg(now.height())));
+            // the opposite corner stays where it was
+            if (corner) QVERIFY(std::abs(now.left() - before.left()) < 0.5 && std::abs(now.top() - before.top()) < 0.5);
+            else QVERIFY(std::abs(now.right() - before.right()) < 1.0 && std::abs(now.bottom() - before.bottom()) < 1.0);
+            QVERIFY(p.view->inHeaderFooter());
+            QCOMPARE(p.view->selectedSidePicture(), p.at);
+            // every page that shows the header shows the new frame
+            QVERIFY(std::abs(p.onPage(0).width() - now.width()) < 0.5 && std::abs(p.onPage(1).width() - now.width()) < 0.5);
+            // one step takes it back
+            QVERIFY(p.doc()->undo());
+            QVERIFY(std::abs(p.box().width() - before.width()) < 0.01 && std::abs(p.box().left() - before.left()) < 0.01 && std::abs(p.box().top() - before.top()) < 0.01);
+            QVERIFY(p.doc()->redo());
+            QVERIFY(std::abs(p.box().width() - now.width()) < 0.01);
+            // saved: the header part holds the new size
+            office::Package pkg;
+            QVERIFY(pkg.read(p.doc()->toDocx()));
+            QByteArray header;
+            for (const QString &name : pkg.partNames())
+                if (name.toLower().contains(QLatin1String("header"))) header += pkg.part(name);
+            const QByteArray cx = "cx=\"" + QByteArray::number(qint64(std::llround(now.width() * 12700))) + "\"";
+            QVERIFY2(header.contains(cx), header.left(1500).constData());
+        }
+    }
+
     void aShapeOfAHeaderDraggedOutOfTheHeaderAreaStaysInTheHeader()
     {
         HeaderShapePage p;
