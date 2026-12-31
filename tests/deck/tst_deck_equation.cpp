@@ -4,6 +4,9 @@
 #include "../withdialog.h"
 #include "app/equationedit.h"
 #include "app/equationtab.h"
+#include "../ownequationfolder.h"
+#include "app/blockgallery.h"
+#include <QMenu>
 #include "app/theme.h"
 #include "app/ribbon.h"
 #include "app/ribboncustom.h"
@@ -92,7 +95,73 @@ int darkIn(const QImage &img, const QRect &area)
 class DeckEquationTests : public QObject {
     Q_OBJECT
 
+private:
+    static QMenu *galleryMenu(DeckWindow &w)
+    {
+        QAction *design = w.act(QStringLiteral("insert.equationDesign0"));
+        for (QToolButton *b : w.findChildren<QToolButton *>())
+            if (b->menu() && b->menu()->actions().contains(design)) return b->menu();
+        return nullptr;
+    }
+    static QAction *ownAction(QMenu *menu, int n = 0)
+    {
+        int seen = 0;
+        for (QAction *a : menu->actions())
+            if (!a->property("ownEquationId").toString().isEmpty() && seen++ == n) return a;
+        return nullptr;
+    }
+
 private Q_SLOTS:
+    // The person's own equations in JeffDeck: saved from the selected equation (the command is off until one is selected), listed, put in, and removed.
+    void ownEquationsAreSavedListedInsertedAndRemoved()
+    {
+        OwnGalleryFolder folder;
+        DeckWindow w;
+        QAction *save = w.act(QStringLiteral("equation.saveToGallery"));
+        QVERIFY(save);
+        insertLine(w, QStringLiteral("a/b"));
+        QTRY_VERIFY(save->isEnabled());
+        withDialog([&] { save->trigger(); }, QStringLiteral("saveEquationBox"), [&](QDialog *d) { d->findChild<QLineEdit *>(QStringLiteral("equationName"))->setText(QStringLiteral("Ratio")); });
+        QCOMPARE(jp::ownEquations().size(), 1);
+        QMenu *menu = galleryMenu(w);
+        QVERIFY(menu);
+        Q_EMIT menu->aboutToShow();
+        QVERIFY(ownAction(menu));
+        QCOMPARE(equationCount(*w.editor()->doc()), 1);
+        ownAction(menu)->trigger();
+        QCOMPARE(equationCount(*w.editor()->doc()), 2);
+        QVERIFY(jp::removeOwnEquation(jp::ownEquations().first().id));
+        Q_EMIT menu->aboutToShow();
+        QVERIFY(!ownAction(menu));
+    }
+
+    // An own equation no line makes exactly (a matrix with no brackets, a double-struck letter) goes in as the stored equation itself, also while the Linear form is set.
+    void anOwnEquationNoLineMakesGoesInAsStored()
+    {
+        OwnGalleryFolder folder;
+        const bool before = jp::equationLinearSetting();
+        jp::setEquationLinearSetting(true);
+        auto restore = qScopeGuard([&] { jp::setEquationLinearSetting(before); });
+        const QByteArray matrix = office::wml::equationFromUnicodeMath(QStringLiteral("■(1&2@3&4)"));
+        const QByteArray struck = office::wml::equationMarkup(QStringLiteral("\U0001D538+b"));
+        const QByteArray noLine = "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:func><m:fName><m:r><m:rPr><m:sty m:val=\"p\"/></m:rPr><m:t>sin</m:t></m:r></m:fName><m:e><m:r><m:t>x</m:t></m:r></m:e></m:func></m:oMath>";
+        QVERIFY(!matrix.isEmpty() && !struck.isEmpty() && office::wml::equationLinear(noLine).isEmpty());
+        for (const QByteArray &markup : {matrix, struck, noLine}) {
+            DeckWindow w;
+            QCOMPARE(jp::saveOwnEquationAs(markup, QStringLiteral("Own"), true), jp::OwnEquationSave::Saved);
+            QMenu *menu = galleryMenu(w);
+            QVERIFY(menu);
+            Q_EMIT menu->aboutToShow();
+            QVERIFY(ownAction(menu));
+            ownAction(menu)->trigger();
+            EquationItem *eq = firstEquation(*w.editor()->doc());
+            QVERIFY(eq);
+            QCOMPARE(eq->markup, markup);
+            QCOMPARE(eq->linearForm, !exactEquationLinear(markup).isEmpty());   // (a line only where it makes exactly this equation: never a blank or changed one)
+            if (markup == noLine) QVERIFY(!eq->linearForm && eq->linear.isEmpty());
+        }
+    }
+
     void initTestCase() { initDeckTestCase(); }
 
     // Insert > Equation puts the equation in the middle of the slide, selected, as one step: Undo takes it away and Redo puts it back.

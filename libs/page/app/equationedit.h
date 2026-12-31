@@ -22,6 +22,9 @@ std::shared_ptr<EquationItem> makeEquationFromMarkup(const QByteArray &markup, c
 
 // Puts the equation in the middle of the page being edited, selected, as one step that undoes ("Insert Equation"). The id of the item, or empty when the line makes none.
 QString insertEquation(Editor *ed, const QString &linear);
+// The line that makes exactly this markup again, or an empty string for markup no line makes (a matrix with no brackets, a styled letter): such an equation is kept and shown as the
+// markup it is, never as a blank or changed line.
+QString exactEquationLinear(const QByteArray &markup);
 QString insertEquationMarkup(Editor *ed, const QByteArray &markup, const QString &linear, bool linearForm);
 
 // Changes the line of the equation `id`, keeping its middle and the size its letters are at; one step that undoes ("Edit Equation"). False for a line that makes no equation, or where

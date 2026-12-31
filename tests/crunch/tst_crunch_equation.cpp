@@ -18,6 +18,9 @@
 #include "office/xml.h"
 #include "sheet/oldsave.h"
 #include "sheet/sheetreader.h"
+#include "../ownequationfolder.h"
+#include "app/equationtab.h"
+#include "app/blockgallery.h"
 #include "wml/wmlmathedit.h"
 #include "wml/wmlmathpath.h"
 #include "wml/wml.h"
@@ -26,6 +29,8 @@
 #include <QFileInfo>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
+#include <QToolButton>
 #include <QRegularExpression>
 #include <QScopeGuard>
 
@@ -91,6 +96,91 @@ class CrunchEquationTests : public QObject {
         for (const int id : e.win.w.objects()->idsOf(0))
             if (!e.win.w.objects()->isDeleted(0, id)) out.push_back(id);
         return out;
+    }
+
+    static QMenu *galleryMenu(CrunchWindow &w)
+    {
+        QAction *design = w.act(QStringLiteral("insert.equationDesign0"));
+        for (QToolButton *b : w.findChildren<QToolButton *>())
+            if (b->menu() && b->menu()->actions().contains(design)) return b->menu();
+        return nullptr;
+    }
+    static QAction *ownAction(QMenu *menu, int n = 0)
+    {
+        int seen = 0;
+        for (QAction *a : menu->actions())
+            if (!a->property("ownEquationId").toString().isEmpty() && seen++ == n) return a;
+        return nullptr;
+    }
+
+private Q_SLOTS:
+    // The person's own equations in JeffCrunch: saved from the selected equation, listed, put in, and removed; the one a store holds as a paragraph of equations goes in as its one equation, and one
+    // with more after it is never listed, so the saved file holds only the equation.
+    void ownEquationsAreSavedListedInsertedAndRemovedAndTheFileHoldsOnlyTheEquation()
+    {
+        OwnGalleryFolder folder;
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        QAction *save = e.win.w.act(QStringLiteral("equation.saveToGallery"));
+        QVERIFY(save);
+        e.win.w.act(QStringLiteral("insert.equationDesign3"))->trigger();
+        QVERIFY(e.settle());
+        QVERIFY(!save->isEnabled() || there(e).size() == 1);
+        e.win.w.objects()->layer()->select(there(e)[0]);
+        QTRY_VERIFY(save->isEnabled());
+        withDialog([&] { save->trigger(); }, QStringLiteral("saveEquationBox"), [&](QDialog *d) { d->findChild<QLineEdit *>(QStringLiteral("equationName"))->setText(QStringLiteral("Mine")); });
+        QCOMPARE(jp::ownEquations().size(), 1);
+        const QByteArray one = jp::office::wml::equationMarkup(QStringLiteral("a+b"));
+        const QByteArray para = "<m:oMathPara xmlns:m=\"" + kMath.toUtf8() + "\">" + one + "</m:oMathPara>";
+        const QByteArray trailing = one + "<xdr:TRAILMARK/>";
+        jp::BlockLibrary &lib = jp::BlockLibrary::shared();
+        for (const auto &named : {std::make_pair(QStringLiteral("Para"), para), std::make_pair(QStringLiteral("Trailing"), trailing)}) {
+            jp::BlockEntry entry;
+            entry.info.name = named.first;
+            entry.info.gallery = jp::kEquationsGallery;
+            entry.info.format = QStringLiteral("omml");
+            entry.data = named.second;
+            QString err;
+            QVERIFY2(lib.add(entry, nullptr, &err), qPrintable(err));
+        }
+        QMenu *menu = galleryMenu(e.win.w);
+        QVERIFY(menu);
+        Q_EMIT menu->aboutToShow();
+        QVERIFY(ownAction(menu, 0) && ownAction(menu, 1) && !ownAction(menu, 2));   // (the one with more after it is not listed)
+        const int before = int(there(e).size());
+        ownAction(menu, 1)->trigger();
+        QVERIFY(e.settle());
+        QCOMPARE(int(there(e).size()), before + 1);
+        QVERIFY(saveWindow(e));
+        for (const QByteArray &bytes : savedParts(e.path)) {
+            QVERIFY(!bytes.contains("TRAILMARK"));
+        }
+        const QByteArray drawing = savedParts(e.path).value(QStringLiteral("xl/drawings/drawing1.xml"));
+        QCOMPARE(QString::fromUtf8(drawing).count(QRegularExpression(QStringLiteral("<m:oMath[ >]"))), before + 1);
+        // Remove
+        const QVector<jp::OwnEquation> own = jp::ownEquations();
+        QVERIFY(jp::removeOwnEquation(own[0].id));
+        Q_EMIT menu->aboutToShow();
+        QVERIFY(ownAction(menu, 0) && !ownAction(menu, 1));
+    }
+
+    // An own equation no line makes exactly (a matrix, a double-struck letter) goes in as the stored equation itself.
+    void anOwnEquationGoesInAsStored()
+    {
+        OwnGalleryFolder folder;
+        EditWindow e;
+        QVERIFY(e.open(editBook()));
+        const QByteArray struck = jp::office::wml::equationMarkup(QStringLiteral("\U0001D538+b"));
+        QCOMPARE(jp::saveOwnEquationAs(struck, QStringLiteral("Struck")), jp::OwnEquationSave::Saved);
+        QMenu *menu = galleryMenu(e.win.w);
+        QVERIFY(menu);
+        Q_EMIT menu->aboutToShow();
+        QVERIFY(ownAction(menu));
+        ownAction(menu)->trigger();
+        QVERIFY(e.settle());
+        QByteArray markup;
+        QVERIFY(e.win.w.objects()->equationOf(0, there(e).back(), nullptr, &markup));
+        QVERIFY(markup.contains(QString::fromUcs4(U"\U0001D538").toUtf8()));
     }
 
 private Q_SLOTS:

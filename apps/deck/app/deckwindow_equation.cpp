@@ -335,7 +335,7 @@ bool DeckWindow::insertEquation(const QString &linear)
 bool DeckWindow::insertEquationMarkup(const QByteArray &markup)
 {
     const QSizeF ps = m_ed->doc()->pageSize();
-    return placeEquation(*this, makeEquationFromMarkup(markup, office::wml::equationLinear(markup), equationLinearSetting(), QPointF(ps.width() / 2, ps.height() / 2), kSlideLetters));
+    return placeEquation(*this, makeEquationFromMarkup(markup, exactEquationLinear(markup), !exactEquationLinear(markup).isEmpty() && equationLinearSetting(), QPointF(ps.width() / 2, ps.height() / 2), kSlideLetters));
 }
 
 bool DeckWindow::editEquation(QString id)

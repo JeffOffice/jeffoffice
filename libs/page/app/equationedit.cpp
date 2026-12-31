@@ -35,6 +35,12 @@ std::shared_ptr<EquationItem> makeEquation(const QString &linear, const QPointF 
     return makeEquationFromMarkup(markup, linear, false, center, size);
 }
 
+QString exactEquationLinear(const QByteArray &markup)
+{
+    const QString line = office::wml::equationLinear(markup);
+    return !line.isEmpty() && office::wml::equationMarkup(line) == markup ? line : QString();
+}
+
 QString insertEquationMarkup(Editor *ed, const QByteArray &markup, const QString &linear, bool linearForm)
 {
     const QSizeF ps = ed->doc()->pageSize();
