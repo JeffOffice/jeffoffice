@@ -2,6 +2,7 @@
 
 #include "app/editor.h"
 #include "core/document.h"
+#include "text/textprops.h"
 #include "text/fontreplace.h"
 
 #include <QCoreApplication>
@@ -131,6 +132,8 @@ MissingFontsHost pageMissingFontsHost(Editor *ed, const std::function<QString(co
                 for (QTextBlock b = d->begin(); b.isValid(); b = b.next())
                     for (auto f = b.begin(); !f.atEnd(); ++f) {
                         const QStringList fams = fontFamiliesOf(f.fragment().charFormat());
+                        // (Text that follows the theme stays following it: the theme's own entry is what changes, below.)
+                        if (fams.isEmpty() && !f.fragment().charFormat().stringProperty(tp::ThemeFont).isEmpty()) continue;
                         if (fams.isEmpty()) unnamed.push_back({f.fragment().position(), f.fragment().length()});
                         else named = named || fams.contains(from, Qt::CaseInsensitive);
                     }

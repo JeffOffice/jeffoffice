@@ -1411,6 +1411,63 @@ private Q_SLOTS:
         QVERIFY(listed().contains(missing));
     }
 
+    // Replace in Document for a missing BODY font: text that follows the theme keeps following it (no family written on it), heading text does not change,
+    // and only text that names the missing font itself gets the new family. Also when the heading and body fonts are the same missing font.
+    void replacingAMissingBodyThemeFontKeepsThemeTextFollowingTheTheme_data()
+    {
+        QTest::addColumn<bool>("sameFont");
+        QTest::newRow("heading installed") << false;
+        QTest::newRow("heading is the same font") << true;
+    }
+    void replacingAMissingBodyThemeFontKeepsThemeTextFollowingTheTheme()
+    {
+        QFETCH(bool, sameFont);
+        const QString missing = QStringLiteral("Zzyzx Theme Replace Test"), other = QStringLiteral("Carlito"), heading = QStringLiteral("Cambria");
+        QVERIFY(!QFontDatabase::hasFamily(missing));
+        jp::MainWindow w;
+        w.show();
+        jp::Editor *ed = w.editor();
+        ed->doc()->fonts.body = missing;
+        ed->doc()->fonts.heading = sameFont ? missing : heading;
+        QString story;
+        ed->change(QStringLiteral("Add"), [&] {
+            auto t = std::make_shared<jp::TextItem>();
+            t->rect = QRectF(72, 72, 400, 60);
+            t->storyId = story = ed->doc()->createStory(QStringLiteral("HeadRun BodyRun NamedRun"));
+            ed->doc()->pages[0]->items.push_back(t);
+            QTextDocument *d = ed->doc()->storyDoc(story);
+            const auto mark = [&](int from, int to, const char *scheme, const QString &family) {
+                QTextCursor c(d);
+                c.setPosition(from);
+                c.setPosition(to, QTextCursor::KeepAnchor);
+                QTextCharFormat f;
+                if (scheme) f.setProperty(jp::tp::ThemeFont, QString::fromLatin1(scheme));
+                if (!family.isEmpty()) f.setFontFamilies({family});
+                c.mergeCharFormat(f);
+            };
+            mark(0, 7, "major", {});
+            mark(8, 15, "minor", {});
+            mark(16, 24, nullptr, missing);
+        });
+        QVERIFY(ed->doc()->storyDoc(story)->defaultFont().family() == missing);
+        const jp::MissingFontsHost host = w.missingFontsHost();
+        QVERIFY(host.replace(missing, other) >= 1);
+        QTextDocument *d = ed->doc()->storyDoc(story);
+        const auto runAt = [&](int pos) {
+            QTextCursor c(d);
+            c.setPosition(pos + 1);
+            return c.charFormat();
+        };
+        const QTextCharFormat head = runAt(2), body = runAt(10), named = runAt(18);
+        QCOMPARE(head.stringProperty(jp::tp::ThemeFont), QStringLiteral("major"));
+        QVERIFY(head.fontFamilies().toStringList().isEmpty());
+        QCOMPARE(body.stringProperty(jp::tp::ThemeFont), QStringLiteral("minor"));
+        QVERIFY(body.fontFamilies().toStringList().isEmpty());
+        QCOMPARE(named.fontFamilies().toStringList(), QStringList{other});
+        QCOMPARE(ed->doc()->fonts.body, other);
+        QCOMPARE(ed->doc()->fonts.heading, sameFont ? other : heading);
+    }
+
     // The choice for Helvetica and for the case of a name is made when asked, not when the table is first built, and a family is looked at again when fonts change;
     // the person's own choice in the missing-fonts dialog comes first.
     void standInChoicesAreMadeWhenAsked()
