@@ -2968,3 +2968,101 @@ void WriteTests::aCaretInANoteOrABoxChangesNoTableOfTheText()
     stays("setTableProps", [&](QTextCursor &at) { TableProps was = tablePropsAt(*h.doc, at), now = was; now.header = !was.header; setTableProps(*h.doc, at, was, now); });
     QVERIFY(triggered > 0);
 }
+
+
+// A selection that starts in a header's table and ends in the header's other text (the paragraph after the table): each command that is on either changes the header's table only, or says no
+// and changes nothing; the text's table (the same shape) and the words of the header outside the table are as they were.
+void WriteTests::aSelectionFromAHeaderTableIntoTheHeadersOtherTextChangesNoTextOfTheBody()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    h.caretIn(true);
+    QTRY_VERIFY(h.w.act("table.border.all")->isEnabled());
+    const QByteArray bodyBefore = h.bodyPart();
+    const QString outside = h.story->findBlock(h.story->characterCount() - 1).text();
+    int acted = 0;
+    for (const QString &id : h.w.actionIds()) {
+        if (!id.startsWith(QLatin1String("table.")) || id == QLatin1String("table.bordersShading") || id == QLatin1String("table.style.new")) continue;   // (these two ask in a dialog)
+        h.caretIn(true);
+        QAction *a = h.w.act(id);
+        if (!a->isEnabled()) continue;
+        QTextCursor sel(h.story);
+        sel.setPosition(0);
+        sel.setPosition(h.story->characterCount() - 1, QTextCursor::KeepAnchor);
+        h.w.view()->setCursor(sel);
+        const QByteArray head = h.headerParts();
+        const QString wasText = h.story->toPlainText();
+        const bool wasChecked = a->isCheckable() && a->isChecked();
+        a->trigger();
+        QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(id + " changed the text"));
+        QVERIFY2(h.story->findBlock(h.story->characterCount() - 1).text() == outside, qPrintable(id + " changed the header's other text"));
+        QVERIFY2(h.story->toPlainText() == wasText || id.startsWith(QLatin1String("table.select")), qPrintable(id + " changed the words of the header"));
+        QVERIFY(h.w.view()->inHeaderFooter());
+        QCOMPARE(h.w.view()->cursor().document(), h.story);
+        if (h.headerParts() != head) {
+            QVERIFY2(h.doc->undo(), qPrintable(id));
+            QVERIFY2(h.headerParts() == head, qPrintable(id + " is not one step to undo"));
+            QVERIFY(h.bodyPart() == bodyBefore);
+        }
+        if (a->isCheckable()) a->setChecked(wasChecked);
+        ++acted;
+    }
+    QVERIFY(acted > 10);
+}
+
+
+// Two sections (a narrow page, then a wide one) use one header ("same as previous"): a fit command on its table changes the one story once, in one step that Undo takes back, and fits it to
+// the width of the text of the first section that has the header (the program does not know which page's section the caret was shown in).
+void WriteTests::aTableOfAHeaderTwoSectionsShareIsFittedOnceToTheFirstSectionsWidth()
+{
+    const QByteArray one = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader1\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" "
+                           "w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>";
+    const QByteArray two = "<w:sectPr><w:pgSz w:w=\"20160\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>";
+    const QByteArray body = "<w:p><w:pPr>" + one + "</w:pPr><w:r><w:t>one</w:t></w:r></w:p><w:p><w:r><w:t>two</w:t></w:r></w:p>";
+    auto given = open(makeDocxWithParts(body, two, {{QStringLiteral("/word/header1.xml"), headerPart("hdr", {"<w:r><w:t>H</w:t></w:r>"})}}));
+    QVERIFY(given);
+    QCOMPARE(given->pager().pageCount(), 2);
+    // (the header is entered from the page of the second section, the wide one)
+    HeaderTableWindow h(HfKind{1, false, WriteDoc::kDefaultSlot}, std::move(given));
+    QVERIFY(h.story);
+    QCOMPARE(h.doc->headerFooterStory(0, false, WriteDoc::kDefaultSlot), h.doc->headerFooterStory(1, false, WriteDoc::kDefaultSlot));
+    QCOMPARE(h.doc->headerFooterStory(0, false, WriteDoc::kDefaultSlot), h.story);
+    auto textWidth = [&](int section) {
+        const flow::Section &s = h.doc->flow().section(section);
+        return s.paper.width() - s.margins.left() - s.margins.right();
+    };
+    QVERIFY(textWidth(1) > textWidth(0) + 100);
+    auto gridWidth = [&] {
+        const QByteArray part = partOf(h.doc->toDocx(), QStringLiteral("/word/header1.xml"));
+        double sum = 0;
+        QRegularExpressionMatchIterator it = QRegularExpression(QStringLiteral("<w:gridCol w:w=\"(\\d+)\"")).globalMatch(QString::fromUtf8(part));
+        while (it.hasNext()) sum += it.next().captured(1).toDouble() / 20;
+        return sum;
+    };
+    QVERIFY(!partOf(h.doc->toDocx(), QStringLiteral("/word/header2.xml")).size());
+    h.caretIn(true);
+    QTRY_VERIFY(h.w.act("table.autofitWindow")->isEnabled());
+    const QByteArray head = h.headerParts(), bodyBefore = h.bodyPart();
+    const int steps = int(h.doc->nextStepSerial());
+    h.w.act("table.autofitWindow")->trigger();
+    QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+    QCOMPARE(int(h.headerParts().count("<w:tbl>")), 1);
+    const double fitted = gridWidth();
+    // the table is the first section's text wide, less the room of the cells' margins, and nowhere near the second's
+    QVERIFY2(fitted <= textWidth(0) && fitted > textWidth(0) - 30, qPrintable(QStringLiteral("%1 for a text %2 wide").arg(fitted).arg(textWidth(0))));
+    QVERIFY(fitted < textWidth(1) - 100);
+    QVERIFY(h.bodyPart() == bodyBefore);
+    QVERIFY(h.doc->undo());
+    QCOMPARE(h.headerParts(), head);
+    QVERIFY(h.doc->redo());
+    QCOMPARE(gridWidth(), fitted);
+    QVERIFY(h.doc->undo());
+    // The width of a column is set once in the shared story as well.
+    h.caretIn(true);
+    const QByteArray before = h.headerParts();
+    QTextCursor c = h.w.view()->cursor();
+    setColumnWidth(*h.doc, c, 97);
+    QVERIFY(h.headerParts() != before);
+    QVERIFY(h.doc->undo());
+    QCOMPARE(h.headerParts(), before);
+}
