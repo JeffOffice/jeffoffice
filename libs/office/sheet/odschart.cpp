@@ -193,8 +193,7 @@ struct Sty {
     QString chart, graphic, text, data;
 };
 
-// Which plot of the chart read back a plot is: the reader makes one plot for each kind of drawing (series of one kind share it), in the order the kinds first appear; the writer names a plot's
-// parts by that place.
+// The kind of a plot: the reader puts the series that name no plot of their own (another program's) in one plot for each kind, in the order the kinds first appear.
 int plotKindKey(ChartType type, bool filledRadar, bool stock, bool bubble)
 {
     return int(type) * 2 + (type == ChartType::Radar && filledRadar ? 1 : 0) + (stock ? 100 : 0) + (bubble ? 200 : 0);
@@ -260,10 +259,15 @@ public:
         if (cutChartPoints) note(QCoreApplication::translate("Sheet", "points past the %1 a chart may have").arg(kMaxPointsInChart));
         const bool scatter = m_c.type() == ChartType::Scatter;
         noteWhatIsLost();
+        // the place of each plot with a series written, among the plots the reader rebuilds (in the order of their first series); a kind that two of them share is named on its series
+        QHash<int, int> plotsOfKind;
         for (const Entry &e : all) {
-            const int key = plotKindKey(e.plot->type, e.plot->filled, e.plot->stock, e.plot->bubbles);
-            if (!m_ordinal.contains(key)) m_ordinal.insert(key, int(m_ordinal.size()));
+            if (m_plotIndex.contains(e.plot)) continue;
+            m_plotIndex.insert(e.plot, int(m_plotIndex.size()));
+            ++plotsOfKind[plotKindKey(e.plot->type, e.plot->filled, e.plot->stock, e.plot->bubbles)];
         }
+        for (auto it = m_plotIndex.constBegin(); it != m_plotIndex.constEnd(); ++it)
+            if (plotsOfKind.value(plotKindKey(it.key()->type, it.key()->filled, it.key()->stock, it.key()->bubbles)) > 1) m_sharedKind.insert(it.key());
 
         // the table of numbers: the categories, then each series (a scatter's x values before its y values)
         const int rows = int(std::min<qint64>(kMaxPoints, longest(all)));
@@ -310,7 +314,7 @@ public:
             QString x = QStringLiteral("<chart:series chart:values-cell-range-address=\"%1\"").arg(odsdraw::xmlText(values));
             if (!nameRef.isEmpty() && !nameRef.contains(QLatin1Char(':'))) x += QStringLiteral(" chart:label-cell-address=\"%1\"").arg(odsdraw::xmlText(nameRef));
             else if (!s.name.isEmpty()) x += QStringLiteral(" chart:label-cell-address=\"%1\"").arg(odsdraw::xmlText(localHeader(nameCol)));
-            x += QStringLiteral(" chart:class=\"%1\" chart:style-name=\"%2\">").arg(classOfPlot(*e.plot), styleName(seriesStyle(s, *e.plot))) + domain;
+            x += QStringLiteral(" chart:class=\"%1\" chart:style-name=\"%2\"%3>").arg(classOfPlot(*e.plot), styleName(seriesStyle(s, *e.plot)), m_sharedKind.contains(e.plot) ? QStringLiteral(" jo:plot=\"%1\"").arg(m_plotIndex.value(e.plot)) : QString()) + domain;
             x += curvesOf(s) + errorBarsOf(s, &extras, 1 + seriesColumns, rows) + pointsOf(s);
             x += QStringLiteral("</chart:series>");
             seriesXml << x;
@@ -347,7 +351,7 @@ public:
         body += dataTableXml();
         QString plot = QStringLiteral("<chart:plot-area chart:style-name=\"%1\"").arg(styleName(plotAreaStyle()));
         if (m_c.plotManual) plot += QStringLiteral(" svg:x=\"%1\" svg:y=\"%2\" svg:width=\"%3\" svg:height=\"%4\"").arg(lengthEmu(m_c.plotX * double(m_w)), lengthEmu(m_c.plotY * double(m_h)), lengthEmu(m_c.plotW * double(m_w)), lengthEmu(m_c.plotH * double(m_h)));
-        plot += QStringLiteral(" chart:data-source-has-labels=\"both\">") + axes + seriesXml.join(QString()) + barsXml();
+        plot += QStringLiteral(" chart:data-source-has-labels=\"both\">") + axes + seriesXml.join(QString()) + plotSettingsXml() + barsXml();
         plot += QStringLiteral("<chart:wall chart:style-name=\"%1\"/>").arg(styleName(wallStyle())) + QStringLiteral("</chart:plot-area>");
         body += plot;
         body += tableXml(categories, columns, rows);
@@ -370,7 +374,8 @@ private:
     QSet<QString> m_told;
     int m_count = 0, m_dataCount = 0;
     QHash<QString, QString> m_dataOfCode;   // the data style made for each number format: made once
-    QHash<int, int> m_ordinal;              // the place of each kind of plot among those written (see plotKindKey)
+    QHash<const ChartPlot *, int> m_plotIndex;   // the place of each plot among those written
+    QSet<const ChartPlot *> m_sharedKind;        // the plots that share their kind with another (their series carry the index, and their looks are written)
 
     void note(const QString &what)
     {
@@ -713,22 +718,42 @@ private:
     const ChartPlot *firstBars() const
     {
         for (const ChartPlot &p : m_c.plots)
-            if (hasBarsToWrite(p) && m_ordinal.contains(plotKindKey(p.type, p.filled, p.stock, p.bubbles))) return &p;
+            if (hasBarsToWrite(p) && m_plotIndex.contains(&p)) return &p;
         return nullptr;
+    }
+
+    // The looks of a plot that the plot area's one style cannot hold for each plot: the project's jo:plot-settings, one for each plot that shares its kind with another, with that plot's place.
+    QString plotSettingsXml() const
+    {
+        QString out;
+        for (const ChartPlot &p : m_c.plots) {
+            if (!m_sharedKind.contains(&p)) continue;
+            static const char *const grouping[] = {"standard", "clustered", "stacked", "percent"};
+            const int g = p.grouping == jp::office::ChartGrouping::Stacked ? 2 : p.grouping == jp::office::ChartGrouping::PercentStacked ? 3 : p.grouping == jp::office::ChartGrouping::Clustered ? 1 : 0;
+            out += QStringLiteral("<jo:plot-settings jo:plot=\"%1\" jo:grouping=\"%2\" jo:horizontal=\"%3\" jo:gap-width=\"%4\" jo:overlap=\"%5\" jo:markers=\"%6\" jo:lines=\"%7\" jo:vary-colors=\"%8\" jo:smooth=\"%9\" jo:first-slice-angle=\"%10\" jo:hole-size=\"%11\"/>")
+                       .arg(m_plotIndex.value(&p))
+                       .arg(QLatin1String(grouping[g]), p.horizontal ? QStringLiteral("true") : QStringLiteral("false"))
+                       .arg(std::clamp(p.gapWidth, 0, 500))
+                       .arg(std::clamp(p.overlap, -100, 100))
+                       .arg(p.markers ? QStringLiteral("true") : QStringLiteral("false"), p.lines ? QStringLiteral("true") : QStringLiteral("false"), p.varyColors ? QStringLiteral("true") : QStringLiteral("false"), p.smooth ? QStringLiteral("true") : QStringLiteral("false"))
+                       .arg(((p.firstSliceAngle % 360) + 360) % 360)
+                       .arg(std::clamp(p.holeSize, 0, 100));
+        }
+        return out;
     }
 
     // The lines and bars between the series, in the plot area, after the series. The standard has one set of stock elements for a plot area: the up and down bars (the gain and loss markers, each
     // with its fill and border in its style) and the high-low lines (the range line) are written in it for the first plot that has each, with the project's attribute jo:plot, the place of that
-    // plot among the chart's. The parts of any other plot are the project's own elements of the same names (jo:stock-gain-marker, jo:stock-loss-marker, jo:stock-range-line), each with its jo:plot
-    // and its own style; the format has no drop lines, so each plot that has them gets a jo:drop-lines of its own. A plot of the same kind as one written before is the same plot when read.
+    // plot among the plots the reader rebuilds. The parts of any other plot are the project's own elements of the same names (jo:stock-gain-marker, jo:stock-loss-marker, jo:stock-range-line), each with its jo:plot
+    // and its own style; the format has no drop lines, so each plot that has them gets a jo:drop-lines of its own.
     QString barsXml()
     {
         QString standard, own;
         QSet<int> doneBars, doneRange, doneDrop;
         bool standardBars = false, standardRange = false;
         for (const ChartPlot &p : m_c.plots) {
-            const auto found = m_ordinal.constFind(plotKindKey(p.type, p.filled, p.stock, p.bubbles));
-            if (found == m_ordinal.constEnd()) continue;
+            const auto found = m_plotIndex.constFind(&p);
+            if (found == m_plotIndex.constEnd()) continue;
             const int ordinal = found.value();
             const QString at = QStringLiteral(" jo:plot=\"%1\"").arg(ordinal);
             if (hasBarsToWrite(p) && !doneBars.contains(ordinal)) {
@@ -959,6 +984,8 @@ public:
         const QVector<QColor> palette = c.palette.isEmpty() ? defaultPalette() : c.palette;
         QVector<ChartPlot> plots;
         QHash<int, int> plotOfType;
+        QHash<int, int> plotOfName;   // the plot a series' jo:plot names
+        QVector<int> plotKeys;        // the kind of each plot
         int k = 0;
         qint64 total = 0;
         bool cutSeries = false, cutPoints = false;
@@ -979,7 +1006,22 @@ public:
                 ChartSeries s = seriesOf(n, k, st, palette, categoriesAddress, &cutPoints, &total);
                 const bool stock = st == ChartType::Line && el == QLatin1String("stockChart");
                 const int key = plotKindKey(st, m_filledRadar, stock, bubble);
-                if (!plotOfType.contains(key)) {
+                // the project's own index of the plot (jo:plot) puts the series on the plot it was written for; one that is missing, not a number, out of range (a plot has at least one series,
+                // so no plot is numbered past the series' limit), or of another kind than that plot is ignored, and the series goes by its kind as another program's does
+                int named = -1;
+                if (n->attrs.contains(QStringLiteral("plot"))) {
+                    bool ok = false;
+                    const int v = n->attrs.value(QStringLiteral("plot")).toInt(&ok);
+                    if (ok && v >= 0 && v < kMaxSeries) named = v;
+                }
+                const auto namedPlot = named >= 0 ? plotOfName.constFind(named) : plotOfName.constEnd();
+                if (namedPlot != plotOfName.constEnd() && plotKeys[namedPlot.value()] == key) {
+                    plots[namedPlot.value()].series.append(s);
+                    ++k;
+                    continue;
+                }
+                const bool nameIsNew = named >= 0 && namedPlot == plotOfName.constEnd();
+                if (nameIsNew || !plotOfType.contains(key)) {
                     ChartPlot p;
                     p.type = st;
                     p.element = st == ChartType::Other ? el : QString();
@@ -989,8 +1031,13 @@ public:
                     p.axisIds[0] = 111;
                     p.axisIds[1] = 222;
                     p.varyColors = st == ChartType::Pie || st == ChartType::Doughnut;
-                    plotOfType.insert(key, int(plots.size()));
+                    if (!plotOfType.contains(key)) plotOfType.insert(key, int(plots.size()));
+                    if (nameIsNew) plotOfName.insert(named, int(plots.size()));
+                    plotKeys.append(key);
                     plots.append(p);
+                    plots.last().series.append(s);
+                    ++k;
+                    continue;
                 }
                 plots[plotOfType[key]].series.append(s);
                 ++k;
@@ -1024,6 +1071,43 @@ public:
                 p.markers = false;
                 p.hiLowLines = true;
                 p.upDownBars = p.series.size() == 4;
+            }
+        }
+        // the looks of the plots that share a kind with another (the project's jo:plot-settings, each with the place of its plot): the first for each plot is used, and one for a plot that is not
+        // there, or a value that is not one, is ignored
+        if (plotArea) {
+            QSet<int> done;
+            const auto flag = [](const NodePtr &e, const char *name, bool *out) {
+                const QString v = e->attrs.value(QLatin1String(name));
+                if (v == QLatin1String("true")) *out = true;
+                else if (v == QLatin1String("false")) *out = false;
+            };
+            const auto number = [](const NodePtr &e, const char *name, int lo, int hi, int *out) {
+                bool ok = false;
+                const int v = e->attrs.value(QLatin1String(name)).toInt(&ok);
+                if (ok) *out = std::clamp(v, lo, hi);
+            };
+            for (const NodePtr &n : plotArea->children) {
+                if (n->name != QLatin1String("plot-settings")) continue;
+                bool ok = false;
+                const int at = n->attrs.value(QStringLiteral("plot")).toInt(&ok);
+                if (!ok || at < 0 || at >= int(plots.size()) || done.contains(at)) continue;
+                done.insert(at);
+                ChartPlot &p = plots[at];
+                const QString g = n->attrs.value(QStringLiteral("grouping"));
+                if (g == QLatin1String("standard")) p.grouping = jp::office::ChartGrouping::Standard;
+                else if (g == QLatin1String("clustered")) p.grouping = jp::office::ChartGrouping::Clustered;
+                else if (g == QLatin1String("stacked")) p.grouping = jp::office::ChartGrouping::Stacked;
+                else if (g == QLatin1String("percent")) p.grouping = jp::office::ChartGrouping::PercentStacked;
+                flag(n, "horizontal", &p.horizontal);
+                number(n, "gap-width", 0, 500, &p.gapWidth);
+                number(n, "overlap", -100, 100, &p.overlap);
+                if (!p.stock) flag(n, "markers", &p.markers);
+                if (p.type == ChartType::Scatter && !p.bubbles) flag(n, "lines", &p.lines);
+                flag(n, "vary-colors", &p.varyColors);
+                flag(n, "smooth", &p.smooth);
+                number(n, "first-slice-angle", 0, 359, &p.firstSliceAngle);
+                number(n, "hole-size", 0, 100, &p.holeSize);
             }
         }
         // the lines and bars between the series: the plot area's own elements. Each names its plot by the project's jo:plot (the place among the chart's plots); with none (another program's file) it is for

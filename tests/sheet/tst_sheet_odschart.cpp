@@ -1732,8 +1732,8 @@ private Q_SLOTS:
             s.color = QColor(0x20, 0x90, 0x30);
             s.smooth = true;
         }
-        for (ChartPlot *p : {&c.plots[0], &q})
-            for (auto &s : p->series) s.marker.symbol = ChartMarker::Circle;
+        for (auto &s : c.plots[0].series) s.marker.symbol = ChartMarker::Circle;
+        for (auto &s : q.series) s.marker.symbol = ChartMarker::None;   // (the second plot has no markers)
         q.markers = false;
         q.gapWidth = 30;
         q.overlap = -20;
@@ -1790,7 +1790,13 @@ private Q_SLOTS:
                 QCOMPARE(after.plots[0].overlap, c.plots[0].overlap);
             }
             // what a person sees: the chart drawn from the model before and after is the same picture
-            QVERIFY2(jp::office::chartSvg(c, QSizeF(400, 300)) == jp::office::chartSvg(after, QSizeF(400, 300)), qPrintable(kind));
+            const QByteArray svgBefore = jp::office::chartSvg(c, QSizeF(400, 300)), svgAfter = jp::office::chartSvg(after, QSizeF(400, 300));
+            if (svgBefore != svgAfter) {
+                QFile fa(QStringLiteral("/home/user/jo-scratch/small-batch/690-%1-b.svg").arg(kind)), fb(QStringLiteral("/home/user/jo-scratch/small-batch/690-%1-a.svg").arg(kind));
+                if (fa.open(QIODevice::WriteOnly)) fa.write(svgBefore);
+                if (fb.open(QIODevice::WriteOnly)) fb.write(svgAfter);
+            }
+            QVERIFY2(svgBefore == svgAfter, qPrintable(kind));
         }
     }
 
@@ -1817,16 +1823,22 @@ private Q_SLOTS:
             const Chart back = read(x);
             QVERIFY2(back.plots.size() == 1 && back.plots[0].series.size() == 4, bad);
         }
-        // an index that names a plot of another kind is ignored: the series goes by its class
+        // two plots that name the same place are one plot; a series that names a plot of another kind than its own goes by its kind, and does not join that plot
+        QByteArray same = good;
+        same.replace(" jo:plot=\"1\">", " jo:plot=\"0\">");
+        QCOMPARE(int(read(same).plots.size()), 1);
+        QCOMPARE(int(read(same).plots[0].series.size()), 4);
         QByteArray other = good;
-        other.replace("chart:class=\"chart:line\" chart:style-name=\"ch", "chart:class=\"chart:bar\" chart:style-name=\"ch");   // every series becomes a bar
-        const Chart back = read(other);
-        QCOMPARE(int(back.plots.size()), 1);
-        QCOMPARE(int(back.plots[0].type), int(ChartType::Bar));
-        QCOMPARE(int(back.plots[0].series.size()), 4);
-        // the plots are bounded by the series: a thousand series that name a thousand plots is a thousand series
-        QByteArray many = good;
-        QCOMPARE(int(read(many).plots.size()), 2);
+        const QRegularExpression second(QStringLiteral("chart:class=\"chart:line\"( chart:style-name=\"ch[0-9]+\") jo:plot=\"1\""));
+        QString text = QString::fromUtf8(other);
+        QVERIFY(text.contains(second));
+        text.replace(second, QStringLiteral("chart:class=\"chart:bar\"\\1 jo:plot=\"0\""));
+        const Chart back = read(text.toUtf8());
+        QCOMPARE(int(back.plots.size()), 2);
+        QCOMPARE(int(back.plots[0].type), int(ChartType::Line));
+        QCOMPARE(int(back.plots[1].type), int(ChartType::Bar));
+        QCOMPARE(int(back.plots[0].series.size()), 2);
+        QCOMPARE(int(back.plots[1].series.size()), 2);
     }
 
     void thePartsOfASecondPlotOfTheSameKindStayOnIt()
