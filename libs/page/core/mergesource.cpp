@@ -137,9 +137,19 @@ static QString quotedPart(const QString &text)
 
 QString SheetPick::queryText() const
 {
-    if (!name.isEmpty()) return quotedPart(name);
+    // (a name that belongs to one sheet keeps the sheet before it, the way a range does: `Sheet2$Total`; a name of the whole workbook or a table is just its name)
+    if (!name.isEmpty()) return sheet.isEmpty() ? quotedPart(name) : quotedPart(sheet + QLatin1Char('$') + name);
     if (sheet.isEmpty() && range.isEmpty()) return QString();
     return quotedPart(sheet + QLatin1Char('$') + range);
+}
+
+// A defined name: a letter, an underscore, or a backslash first, then letters, digits, points, and underscores.
+static bool nameLooksRight(const QString &t)
+{
+    if (t.isEmpty() || t.size() > 255) return false;
+    for (int i = 0; i < t.size(); ++i)
+        if (!(t[i].isLetter() || t[i] == QLatin1Char('_') || t[i] == QLatin1Char('\\') || (i > 0 && (t[i].isDigit() || t[i] == QLatin1Char('.'))))) return false;
+    return true;
 }
 
 bool SheetPick::fromQueryText(const QString &text, SheetPick *out)
@@ -165,7 +175,11 @@ bool SheetPick::fromQueryText(const QString &text, SheetPick *out)
         const QString cells = inner.mid(dollar + 1);
         if (!cells.isEmpty()) {
             p.range = normalizedRangeText(cells);
-            if (p.range.isEmpty()) return false;
+            if (p.range.isEmpty()) {
+                // (not a block of cells: the name of the sheet's own name, if it can be one)
+                if (!nameLooksRight(cells)) return false;
+                p.name = cells;
+            }
         }
     }
     if (p.name.size() > 1000 || p.sheet.size() > 1000) return false;
@@ -176,7 +190,7 @@ bool SheetPick::fromQueryText(const QString &text, SheetPick *out)
 
 QString SheetPick::label() const
 {
-    if (!name.isEmpty()) return name;
+    if (!name.isEmpty()) return sheet.isEmpty() ? name : name + QStringLiteral(" (") + sheet + QLatin1Char(')');
     if (range.isEmpty()) return sheet;
     return sheet.isEmpty() ? range : sheet + QStringLiteral(", ") + range;
 }
@@ -247,11 +261,21 @@ bool listWorkbookParts(const QString &path, WorkbookParts *out, QString *error)
         if (!e.deleted && e.kind == sh::SheetKind::Worksheet) out->sheets << e.name;
     // (as many names as a person could scroll through)
     constexpr int kMostListed = 5000;
+    // (a name that belongs to one sheet is listed with the sheet, "Total (Sheet2)": the same name may be on several sheets, and each is its own list)
     for (const sh::DefinedName &n : info.definedNames) {
         QString sheet;
         sh::CellRange cells;
-        if (out->names.size() < kMostListed && usableName(n) && splitSheetRef(n.ref, &sheet, &cells) && out->sheets.contains(sheet, Qt::CaseInsensitive) && !out->names.contains(n.name, Qt::CaseInsensitive))
-            out->names << n.name;
+        if (out->names.size() >= kMostListed || !usableName(n) || !splitSheetRef(n.ref, &sheet, &cells) || !out->sheets.contains(sheet, Qt::CaseInsensitive)) continue;
+        QString scope;
+        if (n.localSheet >= 0) {
+            if (n.localSheet >= info.sheets.size()) continue;
+            scope = info.sheets[n.localSheet].name;
+        }
+        const QString label = scope.isEmpty() ? n.name : n.name + QStringLiteral(" (") + scope + QLatin1Char(')');
+        if (out->names.contains(label, Qt::CaseInsensitive)) continue;
+        out->names << label;
+        out->nameBare << n.name;
+        out->nameSheets << scope;
     }
     for (const sh::Table &t : book.tables())
         if (out->tables.size() < kMostListed && !t.name.isEmpty() && !out->tables.contains(t.name, Qt::CaseInsensitive)) out->tables << t.name;
@@ -268,7 +292,7 @@ static bool resolvePick(jp::office::sheet::Workbook &book, const jp::office::she
     if (!pick.name.isEmpty()) {
         const QString key = pick.name.toCaseFolded();
         for (const sh::Table &t : book.tables()) {
-            if (t.name.toCaseFolded() != key) continue;
+            if (!pick.sheet.isEmpty() || t.name.toCaseFolded() != key) continue;
             if (t.sheet < 0 || t.sheet >= src.sheetCount()) break;
             *sheet = t.sheet;
             cells->row1 = t.row1; cells->col1 = t.col1; cells->col2 = t.col2;
@@ -277,8 +301,16 @@ static bool resolvePick(jp::office::sheet::Workbook &book, const jp::office::she
             return true;
         }
         const sh::DefinedName *found = nullptr;
+        const QString scope = pick.sheet.toCaseFolded();
+        const QVector<sh::SheetEntry> &places = book.info().sheets;
         for (const sh::DefinedName &n : book.info().definedNames) {
             if (!usableName(n) || n.name.toCaseFolded() != key) continue;
+            if (!scope.isEmpty()) {
+                // (a name of one sheet: the one of that sheet)
+                if (n.localSheet >= 0 && n.localSheet < places.size() && places[n.localSheet].name.toCaseFolded() == scope) { found = &n; break; }
+                continue;
+            }
+            // (no sheet kept with it: the name of the whole workbook, else the first)
             if (!found || (found->localSheet >= 0 && n.localSheet < 0)) found = &n;
         }
         if (!found) return say(QCoreApplication::translate("Import", "The name %1 is not in this workbook.").arg(pick.name));

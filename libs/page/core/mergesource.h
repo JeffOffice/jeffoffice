@@ -29,8 +29,11 @@ bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QStrin
 // Whether the file is a workbook (.xlsx, .xlsm, .xls, .ods, .fods), by its name.
 bool isWorkbookFile(const QString &path);
 // What a person may pick in a workbook: the names of its sheets (in the order of the tabs), of its named ranges, and of its tables. False, with the reason, where the file can't be read.
+// `names` are as they are shown ("Total (Sheet2)" for a name that belongs to one sheet, the plain name for a name of the whole workbook); `nameBare` and `nameSheets` (empty for the whole workbook) are
+// what a pick keeps, at the same places.
 struct WorkbookParts {
     QStringList sheets, names, tables;
+    QStringList nameBare, nameSheets;
 };
 bool listWorkbookParts(const QString &path, WorkbookParts *out, QString *error);
 // The block of cells a typed range names, "A1:F200" (with or without $, in either order of corners), as the text it is kept as; empty where the text is not one.
