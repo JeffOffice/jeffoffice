@@ -3245,6 +3245,33 @@ private Q_SLOTS:
         QVERIFY(props.contains(QLatin1String("w:val=\"never\"")));
     }
 
+    // With Track Changes on, a change of place is recorded as a change of alignment is, and says the same thing to the person.
+    void aPlacementChangeWithTrackChangesOnIsMarkedAsAnAlignmentChangeIs()
+    {
+        auto run = [](bool place, QString *notice) {
+            QTextCursor c;
+            auto doc = positioningDoc(&c);
+            if (!doc) return QByteArray();
+            doc->setTrackChanges(true);
+            if (place) {
+                if (!positionTable(doc.get(), &c, [](QDialog *d) { typeDistance(d, "horizontalDistance", 40); })) return QByteArray();
+            } else {
+                const TableProps was = tablePropsAt(*doc, c);
+                TableProps now = was;
+                now.align = flow::TableData::Align::Center;
+                setTableProps(*doc, c, was, now);
+            }
+            *notice = doc->tableNotice;
+            return documentPartOf(*doc);
+        };
+        QString alignNotice, placeNotice;
+        const QByteArray aligned = run(false, &alignNotice), placed = run(true, &placeNotice);
+        QVERIFY(!aligned.isEmpty() && !placed.isEmpty());
+        QVERIFY2(aligned.contains("tblPrChange") || !alignNotice.isEmpty(), "an alignment change is marked or told");
+        QCOMPARE(placed.contains("tblPrChange"), aligned.contains("tblPrChange"));
+        QCOMPARE(placeNotice, alignNotice);
+    }
+
     // A table that has text going round it is saved in .odt and .rtf in the text, and the save says so; a table in the text, or none, says nothing.
     void savingATableWithTextAroundItAsOdtOrRtfSaysItIsLeftOut()
     {
