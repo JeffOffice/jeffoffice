@@ -886,6 +886,20 @@ private Q_SLOTS:
         QCOMPARE(t.value(2).first, 0);
     }
 
+    // An annotation inside another one (an odd or hostile file) is a comment of its own: the reply and the resolved mark of each land on the comment they are written on.
+    void anAnnotationInsideAnAnnotationDoesNotMoveWhichCommentAMarkLandsOn()
+    {
+        Made m;
+        m.body = "<text:p>x<office:annotation office:name=\"o\" loext:resolved=\"true\"><text:p>outer<office:annotation office:name=\"i\" loext:parent-name=\"o\"><text:p>inner</text:p></office:annotation></text:p></office:annotation>"
+                 "<office:annotation office:name=\"s\" loext:parent-name=\"i\"><text:p>after</text:p></office:annotation>y</text:p>";
+        const QByteArray docx = docxOf(m.build());
+        const Threads t = threadsOf(docx);
+        QCOMPARE(t.size(), 3);
+        QCOMPARE(t.value(0), (Link{-1, true}));
+        QCOMPARE(t.value(1), (Link{0, false}));
+        QCOMPARE(t.value(2), (Link{1, false}));
+    }
+
     void aLongChainOfRepliesIsReadWithoutDepthTrouble()
     {
         Made m;
