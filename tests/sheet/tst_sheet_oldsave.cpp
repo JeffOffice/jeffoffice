@@ -1980,7 +1980,7 @@ private Q_SLOTS:
                  qPrintable(QStringLiteral("%1 %2 %3 %4 / %5 %6 %7 %8").arg(inXlsx.x1).arg(inXlsx.y1).arg(inXlsx.x2).arg(inXlsx.y2).arg(end.x1).arg(end.y1).arg(end.x2).arg(end.y2)));
     }
 
-    // The copy report names what an .xls or .ods copy truly loses of notes now: a conversation of comments (kept as a plain note), formatting inside the words of a note, and, for an .xls copy, the date an
+    // The copy report names what an .xls or .ods copy truly loses of notes now: a conversation of comments (kept as a plain note in an .xls copy), formatting inside the words of a note, and, for an .xls copy, the date an
     // .ods note has. A plain note, its author, its box, and whether it shows are kept, so the report says nothing of them.
     void theCopyReportSaysWhatIsTrulyLostOfNotes()
     {
@@ -2014,7 +2014,8 @@ private Q_SLOTS:
         parts[QStringLiteral("xl/threadedComments/threadedComment1.xml")] = "<ThreadedComments xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments\"/>";
         Workbook threaded;
         QVERIFY2(openXlsx(zipOf(parts), &threaded, &why), qPrintable(why));
-        for (const CopyKind kind : {CopyKind::Xls, CopyKind::Ods}) QVERIFY2(featuresNotInCopy(threaded, kind).join(QLatin1Char('|')).contains(QStringLiteral("conversations")), "threads are flattened");
+        QVERIFY2(featuresNotInCopy(threaded, CopyKind::Xls).join(QLatin1Char('|')).contains(QStringLiteral("conversations")), "threads are flattened in an .xls copy");
+        QVERIFY2(!featuresNotInCopy(threaded, CopyKind::Ods).join(QLatin1Char('|')).contains(QStringLiteral("conversations")), "an .ods copy keeps them");
     }
 
     // ---- hostile models
