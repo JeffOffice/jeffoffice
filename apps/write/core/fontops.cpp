@@ -7,6 +7,7 @@
 #include "wml/wml.h"
 
 #include <QCoreApplication>
+#include <QDomDocument>
 #include <QMap>
 #include <QRegularExpression>
 #include <QTextBlock>
@@ -209,6 +210,22 @@ void eachLevelRun(Numbering &numbering, Fn &&fn)
         for (Level &l : n.levelOverrides) fn(l.rPr, static_cast<AbstractNum *>(nullptr));
 }
 
+// The theme part with the latin typeface of its heading font (`major`) or body font set to `to`; empty when the part can't be read or has no such font.
+QByteArray themePartWithFont(const QByteArray &part, bool major, const QString &to)
+{
+    static const QString drawing = QStringLiteral("http://schemas.openxmlformats.org/drawingml/2006/main");
+    QDomDocument xml;
+    if (!xml.setContent(part, true)) return {};
+    const QDomNodeList fonts = xml.elementsByTagNameNS(drawing, major ? QStringLiteral("majorFont") : QStringLiteral("minorFont"));
+    if (fonts.isEmpty()) return {};
+    for (QDomElement e = fonts.at(0).firstChildElement(); !e.isNull(); e = e.nextSiblingElement())
+        if (e.namespaceURI() == drawing && e.localName() == QLatin1String("latin")) {
+            e.setAttribute(QStringLiteral("typeface"), to);
+            return xml.toByteArray(-1);
+        }
+    return {};
+}
+
 bool isScheme(const QString &key) { return key == QLatin1String("+Heading") || key == QLatin1String("+Body"); }
 
 } // namespace
@@ -278,12 +295,13 @@ int replaceFont(WriteDoc &doc, const QString &from, const QString &to)
             const bool major = from == QLatin1String("+Heading");
             QString &name = major ? parts.theme.majorLatin : parts.theme.minorLatin;
             if (doc.theme() && !name.isEmpty() && name != to) {
-                static const QRegularExpression majorFont(QStringLiteral("(<a:majorFont>\\s*<a:latin typeface=\")[^\"]*(\")")), minorFont(QStringLiteral("(<a:minorFont>\\s*<a:latin typeface=\")[^\"]*(\")"));
-                QString xml = QString::fromUtf8(parts.themePart);
-                xml.replace(major ? majorFont : minorFont, QStringLiteral("\\1") + QString(to).toHtmlEscaped().replace(QLatin1Char('\\'), QStringLiteral("\\\\")) + QStringLiteral("\\2"));
-                parts.themePart = xml.toUtf8();
+                // (The theme part is changed by reading it, so a file that writes it another way, with other prefixes or the attributes in another order, is changed too; one
+                // that can't be read has the theme written again from what the document holds, with the new name.)
+                const QByteArray changed = themePartWithFont(parts.themePart, major, to);
+                parts.themePart = changed;
                 parts.theme.xml.clear();
                 name = to;
+                if (parts.themePart.isEmpty()) parts.themePart = parts.theme.xml = office::writeTheme(parts.theme);
                 // (every run that follows the theme's font is a use)
                 int followed = 0, other = 0;
                 QMap<QString, int> ignored;

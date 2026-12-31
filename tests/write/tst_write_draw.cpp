@@ -2097,6 +2097,45 @@ private Q_SLOTS:
         QCOMPARE(bodyOut.count("Carlito"), 2);   // (the one run that named it: ascii and hAnsi)
     }
 
+    // A saved file's theme part that is written another way than ours (the attributes in another order, another prefix for the namespace) still carries the replacement after save.
+    void replacingTheThemesBodyFontSurvivesSaveWhateverWayTheThemePartIsWritten_data()
+    {
+        QTest::addColumn<int>("variant");
+        QTest::newRow("panose before typeface") << 0;
+        QTest::newRow("another prefix") << 1;
+        QTest::newRow("spaces and a line break") << 2;
+    }
+    void replacingTheThemesBodyFontSurvivesSaveWhateverWayTheThemePartIsWritten()
+    {
+        QFETCH(int, variant);
+        const QString gone = QStringLiteral("Zzyzx Body Text Face");
+        const QByteArray styles = "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/>"
+                                  "<w:rPr><w:rFonts w:asciiTheme=\"minorHAnsi\" w:hAnsiTheme=\"minorHAnsi\"/></w:rPr></w:style>";
+        office::Theme t = office::defaultTheme();
+        t.majorLatin = QStringLiteral("Cambria");
+        t.minorLatin = gone;
+        QByteArray xml = office::writeTheme(t);
+        const QByteArray latin = "<a:latin typeface=\"" + gone.toUtf8() + "\"";
+        QVERIFY(xml.contains(latin));
+        if (variant == 0) xml.replace(latin, "<a:latin panose=\"02040503050406030204\" typeface=\"" + gone.toUtf8() + "\"");
+        else if (variant == 1) xml.replace("a:", "th:").replace("xmlns:a=", "xmlns:th=");
+        else xml.replace("<a:minorFont>", "<a:minorFont>\n  ").replace(latin, "<a:latin   typeface = \"" + gone.toUtf8() + "\"");
+        t.xml = xml;
+        auto doc = open(themedDocx("<w:p><w:r><w:t>Words</w:t></w:r></w:p>", kThemedSect, styles, "<w:p><w:r><w:t>h</w:t></w:r></w:p>", t));
+        QVERIFY(doc);
+        QCOMPARE(doc->theme()->minorLatin, gone);
+        QVERIFY(replaceFont(*doc, QStringLiteral("+Body"), QStringLiteral("Carlito")) > 0);
+        QCOMPARE(doc->theme()->minorLatin, QStringLiteral("Carlito"));
+        const QByteArray part = partOf(doc->toDocx(), QStringLiteral("/word/theme/theme1.xml"));
+        QVERIFY(part.contains("Carlito"));
+        QVERIFY(!part.contains(gone.toUtf8()));
+        // and opened again, the file has the new font
+        auto again = open(doc->toDocx());
+        QVERIFY(again);
+        QCOMPARE(again->theme()->minorLatin, QStringLiteral("Carlito"));
+        QCOMPARE(again->theme()->majorLatin, QStringLiteral("Cambria"));
+    }
+
     // ---------------------------------------------------------------- themes
     // Design > Colors, Fonts, and Themes: the theme's colors and fonts change as one step; the runs and styles that take a theme slot follow, a plain color stays.
     void themeColorsRecolorThemedRunsAndStylesAsOneStepThatUndoes()
