@@ -97,6 +97,23 @@ void WriteWindow::refreshSectionMoveUi()
     }
 }
 
+// The guides are drawn in Print Layout only, and are changed only where the document may be: elsewhere the two commands are off, and say why in their tooltips.
+void WriteWindow::refreshGuidesUi()
+{
+    QAction *show = act(QStringLiteral("view.rulerGuides"));
+    QAction *clear = act(QStringLiteral("view.clearRulerGuides"));
+    if (!show || !clear) return;
+    const bool drawn = m_doc && !m_view->draft() && !m_view->webLayout() && !m_outlineOn;
+    const QString showWhy = !m_doc || drawn ? QString() : tr("Ruler guides show in Print Layout. Switch to Print Layout to use them.");
+    QString clearWhy;
+    if (!m_doc || m_doc->rulerGuides().isEmpty()) clearWhy = tr("There are no ruler guides to clear.");
+    else if (m_view->readOnly()) clearWhy = tr("This document is read only, so its ruler guides cannot be changed. Turn off Read Mode or protection to clear them.");
+    show->setEnabled(m_doc && drawn);
+    show->setToolTip(jp::plainToolTip(showWhy.isEmpty() ? jp::withoutMnemonic(show->text()) : showWhy));
+    clear->setEnabled(clearWhy.isEmpty());
+    clear->setToolTip(jp::plainToolTip(clearWhy.isEmpty() ? jp::withoutMnemonic(clear->text()) : clearWhy));
+}
+
 void WriteWindow::moveSectionAtCaret(bool up)
 {
     if (!m_doc) return;
@@ -427,6 +444,7 @@ void WriteWindow::refreshViewUi()
     // (Reset Window Position puts a pair of side-by-side windows back: with none it has nothing to do.)
     act(QStringLiteral("view.resetWindowPosition"))->setEnabled(m_sidePartner != nullptr);
     refreshSectionMoveUi();
+    refreshGuidesUi();
 }
 
 } // namespace jp

@@ -165,6 +165,7 @@ void WriteWindow::applyReadOnly()
     AppWindow::setReadOnly(on);
     m_view->setReadOnly(on);
     m_ruler->setEnabled(!on);
+    refreshGuidesUi();
     updateTitle();
     if (m_ribbon && m_actions.contains(QStringLiteral("arrange.flip.h"))) refreshShapeUi();   // (Flip, Regroup, and Rotate are not offered while the document is held read only)
 }
