@@ -23,6 +23,10 @@ namespace jp::office::sheet {
 // `[2]Sheet1!A1` (`'[2]My Sheet'!A1`), as the .xlsx form writes it. Without it, a formula that reads another file's cells is not converted.
 QString odfFormulaToText(const QString &formula, bool *ok = nullptr, const QHash<QString, QString> *sheetNames = nullptr, const std::function<int(const QString &)> *links = nullptr);
 
+// The text of a formula as the model keeps it (what a cell of ours holds in jo:formula when the standard cannot say it), checked as a typed formula is (nesting, arguments, text that is no
+// formula), with the sheets whose names were changed followed. `ok` false (and an empty text) if it is no formula, or names another workbook's cells (the numbers of links are not kept for it).
+QString ownFormulaToText(const QString &text, bool *ok = nullptr, const QHash<QString, QString> *sheetNames = nullptr);
+
 // A cell range as the attributes of a named range write it: "$Sheet1.$A$1:.$B$2" or "$'My Sheet'.A1" gives "Sheet1!$A$1:$B$2" or "'My Sheet'!A1". `ok` false if it is no range.
 QString odfRangeToText(const QString &address, bool *ok = nullptr, const QHash<QString, QString> *sheetNames = nullptr);
 

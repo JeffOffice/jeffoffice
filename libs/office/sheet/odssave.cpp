@@ -2134,18 +2134,24 @@ private:
         } else if (c.hasFormula() && !(c.flags & DataTable)) {
             QString f;
             const QString text = singleCalls(sheet.formulaText(c), SingleMode::CallDropped);   // (no such call there: the old rule is what a formula has)
-            // (a form the standard has no way to say is written in the .xlsx form's own text, in the namespace the reader knows, with the value beside it)
+            // (a formula the standard has no way to say is written as main writes it for other programs, the value alone, and our own attribute holds the model's text; a formula that names another
+            // workbook by its number is not given one, as the number is only right beside the list of links of this file)
             const bool standard = !text.isEmpty() && toOpenFormula(text, &f);
-            if (!standard && !text.isEmpty() && text.size() <= kMaxOwnFormChars) f = QStringLiteral("msoxl:=") + text;
-            if (text.isEmpty() || (!standard && text.size() > kMaxOwnFormChars)) {
-                ++m_reasons[text.isEmpty() ? QStringLiteral("no text") : QStringLiteral("a formula of a form the standard has no name for, longer than a copy writes")];
+            QHash<int, int> linkedAt;
+            if (!standard && !text.isEmpty()) withoutLinkNumbers(text, &linkedAt);
+            const bool own = !standard && !text.isEmpty() && text.size() <= kMaxOwnFormChars && linkedAt.isEmpty();
+            if (!standard && !own) {
+                ++m_reasons[text.isEmpty() ? QStringLiteral("no text") : QStringLiteral("a reference or name OpenFormula cannot say")];
                 ++m_formulasAsValues;
             } else {
-                x += QStringLiteral(" table:formula=\"%1\"").arg(esc(f));
+                if (standard) x += QStringLiteral(" table:formula=\"%1\"").arg(esc(f));
+                else x += QStringLiteral(" jo:formula=\"%1\"").arg(esc(text));
                 if (c.flags & (ArrayFormula | SpillFormula)) {
                     const CellRange r = sheet.formulaRange(c);
-                    if (r.valid && (!(c.flags & SpillFormula) || r.cellCount() > 1)) x += QStringLiteral(" table:number-matrix-columns-spanned=\"%1\" table:number-matrix-rows-spanned=\"%2\"").arg(r.col2 - r.col1 + 1).arg(r.row2 - r.row1 + 1);
-                    if (r.valid && (c.flags & SpillFormula) && r.cellCount() > 1) x += QStringLiteral(" jo:spill=\"true\"");   // (other programs read it as an array; ours spills again)
+                    const QString cols = QString::number(r.col2 - r.col1 + 1), rows = QString::number(r.row2 - r.row1 + 1);
+                    if (r.valid && standard && (!(c.flags & SpillFormula) || r.cellCount() > 1)) x += QStringLiteral(" table:number-matrix-columns-spanned=\"%1\" table:number-matrix-rows-spanned=\"%2\"").arg(cols, rows);
+                    if (r.valid && own && (!(c.flags & SpillFormula) || r.cellCount() > 1)) x += QStringLiteral(" jo:matrix-columns=\"%1\" jo:matrix-rows=\"%2\"").arg(cols, rows);
+                    if (r.valid && (c.flags & SpillFormula)) x += QStringLiteral(" jo:spill=\"true\"");   // (other programs read it as an array; ours spills again)
                 }
                 ++m_formulas;
             }

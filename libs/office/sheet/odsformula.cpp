@@ -3,6 +3,7 @@
 #include "calc/formula.h"
 #include "calc/functions.h"
 #include "sheet/entry.h"
+#include "sheet/xlsformula.h"
 
 #include <QRegularExpression>
 #include <QStringList>
@@ -461,13 +462,6 @@ QString odfFormulaToText(const QString &formula, bool *ok, const QHash<QString, 
     if (m.hasMatch()) {
         const QString ns = m.captured(1).toLower();
         f = f.mid(int(m.capturedLength()));
-        if (ns == QLatin1String("msoxl")) {
-            // the other format's own form: as the model keeps it
-            jp::calc::ParseOptions own;
-            const bool good = !f.trimmed().isEmpty() && jp::calc::parseFormula(f, own).ok();
-            if (ok) *ok = good;
-            return good ? f : QString();
-        }
         if (ns != QLatin1String("of") && ns != QLatin1String("oooc")) return fail();
     } else if (f.startsWith(QLatin1Char('='))) {
         f = f.mid(1);
@@ -480,6 +474,34 @@ QString odfFormulaToText(const QString &formula, bool *ok, const QHash<QString, 
     // (a text that the engine cannot read is not kept as a formula)
     jp::calc::ParseOptions po;
     if (!jp::calc::parseFormula(out, po).ok()) return fail();
+    if (ok) *ok = true;
+    return out;
+}
+
+QString ownFormulaToText(const QString &text, bool *ok, const QHash<QString, QString> *sheetNames)
+{
+    if (ok) *ok = false;
+    // (the same bounded parse a typed formula gets: nesting past 64 levels, too many arguments, and text that is no formula are refused)
+    jp::calc::ParseOptions opts;
+    opts.limits = jp::calc::ParseLimits::grid();
+    if (text.trimmed().isEmpty() || !jp::calc::parseFormula(text, opts).ok()) return QString();
+    // (another workbook's cells: `[2]Sheet1!A1` or `'[2]Sheet1'!A1`; the number is the place in the list of links, which the .xlsx form's own list makes right and this text does not carry)
+    static const QRegularExpression strings(QStringLiteral("\"(?:[^\"]|\"\")*\""));
+    static const QRegularExpression linkNumber(QStringLiteral("(?:^|[^A-Za-z0-9_.\\]])'?\\[[0-9]{1,6}\\][A-Za-z_']"));
+    if (QString(text).remove(strings).contains(linkNumber)) return QString();
+    QString out = text;
+    std::vector<jp::calc::ReferenceAt> refs;
+    if (!jp::calc::findReferences(text, opts, &refs, true)) return QString();
+    std::sort(refs.begin(), refs.end(), [](const jp::calc::ReferenceAt &a, const jp::calc::ReferenceAt &b) { return a.start > b.start; });
+    for (const jp::calc::ReferenceAt &r : refs) {
+        if (r.afterWorkbook || text.at(r.start) == QLatin1Char('[') || (text.at(r.start) == QLatin1Char('\'') && r.start + 1 < text.size() && text.at(r.start + 1) == QLatin1Char('['))) return QString();
+        if (!sheetNames || sheetNames->isEmpty()) continue;
+        const bool first = !r.sheet1.isEmpty() && sheetNames->contains(r.sheet1);
+        const bool last = !r.sheet2.isEmpty() && sheetNames->contains(r.sheet2);
+        if (!first && !last) continue;
+        if (!r.sheet2.isEmpty()) return QString();   // (a range of sheets with one renamed: not followed)
+        out.replace(r.start, r.body - r.start, quoteSheetName(sheetNames->value(r.sheet1)) + QLatin1Char('!'));
+    }
     if (ok) *ok = true;
     return out;
 }
