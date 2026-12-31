@@ -784,6 +784,20 @@ int WriteWindow::selectedEquation() const
     return now.selectionEnd() - now.selectionStart() == 1 && !write::equationMarkupAt(*m_doc, now.selectionStart()).isEmpty() ? now.selectionStart() : -1;
 }
 
+int WriteWindow::equationNearCaret(QByteArray *markup) const
+{
+    if (!m_doc || !m_view) return -1;
+    const QTextCursor now = m_view->cursor();
+    const int from = now.selectionStart(), to = now.selectionEnd();
+    for (const int candidate : to - from == 1 ? QList<int>{from} : (to == from ? QList<int>{from, from - 1} : QList<int>{})) {
+        const QByteArray found = candidate >= 0 ? write::equationMarkupAt(*m_doc, candidate) : QByteArray();
+        if (found.isEmpty()) continue;
+        if (markup) *markup = found;
+        return candidate;
+    }
+    return -1;
+}
+
 // An equation selected by itself or next to the caret is changed (whatever markup it has: one no line says is written in UnicodeMath or LaTeX); any other place puts a new one in.
 // `pick` is what a button of the Equation tab puts in the line ("" for none).
 void WriteWindow::equationDialog(const QString &pick)
@@ -792,19 +806,8 @@ void WriteWindow::equationDialog(const QString &pick)
     int editAt = -1;
     QString editLine;
     QByteArray markup;
-    {
-        const QTextCursor now = m_view->cursor();
-        const int from = now.selectionStart(), to = now.selectionEnd();
-        for (const int candidate : to - from == 1 ? QList<int>{from} : (to == from ? QList<int>{from, from - 1} : QList<int>{})) {
-            const QByteArray found = candidate >= 0 ? write::equationMarkupAt(*m_doc, candidate) : QByteArray();
-            if (!found.isEmpty()) {
-                editAt = candidate;
-                markup = found;
-                editLine = write::equationAt(*m_doc, candidate);
-                break;
-            }
-        }
-    }
+    editAt = equationNearCaret(&markup);
+    if (editAt >= 0) editLine = write::equationAt(*m_doc, editAt);
     // (This program lays an equation out as a line, so it keeps no form of it: Professional and Linear are only what the dialog starts in.)
     EquationForm form = equationLinearSetting() ? EquationForm::Linear : EquationForm::Professional;
     const QByteArray before = markup;
@@ -843,12 +846,12 @@ void WriteWindow::createPictureAdjustActions()
     mk("insert.equation", tr("Equation…"), "square-pi", QKeySequence(QStringLiteral("Alt+=")), [this] { insertEquationDialog(); });
     createEquationTabActions();
     mk("equation.saveToGallery", tr("Save Selection to Equation Gallery…"), "package-plus", QKeySequence(), [this] {
-        const int at = selectedEquation();
-        if (at < 0) {
+        QByteArray markup;
+        if (equationNearCaret(&markup) < 0) {
             statusBar()->showMessage(tr("Select an equation first."), 6000);
             return;
         }
-        if (jp::saveOwnEquation(this, write::equationMarkupAt(*m_doc, at))) statusBar()->showMessage(tr("Saved to the equation gallery."), 5000);
+        if (jp::saveOwnEquation(this, markup)) statusBar()->showMessage(tr("Saved to the equation gallery."), 5000);
         m_view->setFocus(Qt::OtherFocusReason);
     });
     for (int i = 0; i < write::equationGallery().size(); ++i)
@@ -1466,7 +1469,13 @@ void WriteWindow::refreshShapeUi()
     refreshChartUi();
     m_ribbon->setContextVisible(QStringLiteral("Shape Tools"), shape, false);
     m_ribbon->setContextVisible(QString::fromLatin1(kEquationContext), selectedEquation() >= 0, false);
-    act("equation.saveToGallery")->setEnabled(selectedEquation() >= 0);
+    {
+        // (on while the caret is in or beside an equation, as the Equation tab's own commands treat it; off, its tip says why)
+        QAction *save = act("equation.saveToGallery");
+        const bool near = equationNearCaret() >= 0;
+        save->setEnabled(near);
+        save->setToolTip(jp::plainToolTip(near ? jp::withoutMnemonic(save->text()) : tr("Select an equation first.")));
+    }
     showEquationTabChoices([this](const QString &id) { return m_actions.value(id); }, equationLinearSetting(), equationSyntaxSetting());
     // (A group is one object: its parts take no fill, line, or words through it; it moves, sizes, orders, and is taken apart.)
     const bool group = info.valid && write::isGroupAt(*m_doc, bodyAt);
