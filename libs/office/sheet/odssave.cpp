@@ -4,7 +4,6 @@
 // XML would; a document is never made past the size the reader accepts.
 
 #include "core/papersnap.h"
-#include "office/odfthread.h"
 #include "sheet/oldsave.h"
 #include "core/lossnotes.h"
 #include "sheet/notes.h"
@@ -1497,6 +1496,18 @@ private:
         if (w.place >= 0) {
             bool leftOut = false;
             noteMap = m_book.foreignBook() ? noteInfosOf(sheet, kMaxNotes, &leftOut, &m_noteContext) : readSheetNoteInfos(m_book, w.place, &leftOut, kMaxNotes, &m_noteContext);
+            // (a conversation's person ids and mentions have no place in the file: the comments, their replies, and which are resolved are kept)
+            const QString personsLost = QCoreApplication::translate("Sheet", "conversations of comments (each is kept as a plain note)");
+            if (!m_drawingNotes.contains(personsLost))
+                for (const auto &entry : noteMap) {
+                    const NoteInfo &ni = entry.second;
+                    if (!ni.threaded || !ni.thread) continue;
+                    const bool held = std::any_of(ni.thread->begin(), ni.thread->end(), [](const ThreadComment &c) { return !c.personId.isEmpty() || !c.userId.isEmpty() || !c.providerId.isEmpty() || !c.extra.isEmpty(); });
+                    if (held) {
+                        m_drawingNotes << personsLost;
+                        break;
+                    }
+                }
             if (leftOut && m_noteContext.exhausted) m_drawingNotes << noteBookLimitMessage();   // (the notes of all the sheets together are bounded as those of one workbook are)
         }
         std::optional<odsdraw::Grid> noteGrid;
@@ -2062,45 +2073,31 @@ private:
     // A note as the standard's annotation: shown or not, its size and place (in points from the sheet's top left), who wrote it, and its text as paragraphs.
     QString annotationXml(const NoteInfo &note, quint32 row, quint32 col, const odsdraw::Grid &grid) const
     {
-        // A conversation with a reply or a resolved mark is one annotation for each comment, named, with the parent's name and the resolved state (odfthread.h); any other note is the one annotation it was.
-        const bool conversation = note.threaded && note.thread && !note.thread->empty() && (note.thread->size() > 1 || note.thread->front().done);
-        if (conversation) {
-            const ThreadList &list = *note.thread;
-            std::vector<QString> names;
-            QSet<QString> used;
-            for (size_t i = 0; i < list.size(); ++i) {
-                const QString name = !list[i].id.isEmpty() && !used.contains(list[i].id) ? list[i].id : QStringLiteral("odf%1").arg(i);
-                used.insert(name);
-                names.push_back(name);
-            }
-            QString all;
-            for (size_t i = 0; i < list.size(); ++i) {
-                const ThreadComment &c = list[i];
-                QString parent;
-                for (size_t k = 0; k < list.size() && !c.parentId.isEmpty(); ++k)
-                    if (k != i && list[k].id == c.parentId) {
-                        parent = names[k];
-                        break;
-                    }
-                QString x = QStringLiteral("<office:annotation office:name=\"") + esc(names[i]) + QStringLiteral("\" office:display=\"%1\"").arg(i == 0 && note.shown ? QStringLiteral("true") : QStringLiteral("false"));
-                double bx = 0, by = 0, bw = 0, bh = 0;
-                if (i == 0 && noteBoxToOds(note.box, row, col, grid, &bx, &by, &bw, &bh))
-                    x += QStringLiteral(" svg:width=\"%1pt\" svg:height=\"%2pt\" svg:x=\"%3pt\" svg:y=\"%4pt\"").arg(bw, 0, 'f', 2).arg(bh, 0, 'f', 2).arg(bx, 0, 'f', 2).arg(by, 0, 'f', 2);
-                x += odfthread::attributes(parent, c.done) + QStringLiteral(">");
-                if (!c.author.isEmpty()) x += QStringLiteral("<dc:creator>") + esc(c.author) + QStringLiteral("</dc:creator>");
-                if (!c.time.isEmpty()) x += QStringLiteral("<dc:date>") + esc(c.time) + QStringLiteral("</dc:date>");
-                all += x + textParagraphs(c.text) + QStringLiteral("</office:annotation>");
-            }
-            return all;
-        }
         QString x = QStringLiteral("<office:annotation office:display=\"%1\"").arg(note.shown ? QStringLiteral("true") : QStringLiteral("false"));
         double bx = 0, by = 0, bw = 0, bh = 0;
         if (noteBoxToOds(note.box, row, col, grid, &bx, &by, &bw, &bh))
             x += QStringLiteral(" svg:width=\"%1pt\" svg:height=\"%2pt\" svg:x=\"%3pt\" svg:y=\"%4pt\"").arg(bw, 0, 'f', 2).arg(bh, 0, 'f', 2).arg(bx, 0, 'f', 2).arg(by, 0, 'f', 2);
+        // A conversation is one annotation, as it always was: the words of every comment in it (the other programs read one annotation to a cell), and, for this program, the comments
+        // themselves in our own extension after the words (odfthread.h); `loext:resolved` says the whole conversation is resolved. A reader takes the comments only while the words are still those.
+        const bool conversation = note.threaded && note.thread && !note.thread->empty() && threadWords(*note.thread) == note.text;
+        if (conversation && threadResolved(*note.thread)) x += QStringLiteral(" loext:resolved=\"true\"");
         x += QStringLiteral(">");
         if (!note.author.isEmpty()) x += QStringLiteral("<dc:creator>") + esc(note.author) + QStringLiteral("</dc:creator>");
         if (!note.date.isEmpty()) x += QStringLiteral("<dc:date>") + esc(note.date) + QStringLiteral("</dc:date>");
-        return x + textParagraphs(note.text) + QStringLiteral("</office:annotation>");
+        x += textParagraphs(note.text);
+        if (conversation) {
+            x += QStringLiteral("<jo:thread>");
+            for (const ThreadComment &c : *note.thread) {
+                x += QStringLiteral("<jo:comment jo:id=\"") + esc(c.id) + QLatin1Char('"');
+                if (!c.parentId.isEmpty()) x += QStringLiteral(" jo:parent=\"") + esc(c.parentId) + QLatin1Char('"');
+                if (!c.author.isEmpty()) x += QStringLiteral(" jo:author=\"") + esc(c.author) + QLatin1Char('"');
+                if (!c.time.isEmpty()) x += QStringLiteral(" jo:date=\"") + esc(c.time) + QLatin1Char('"');
+                if (c.done) x += QStringLiteral(" jo:resolved=\"true\"");
+                x += QLatin1Char('>') + esc(c.text) + QStringLiteral("</jo:comment>");
+            }
+            x += QStringLiteral("</jo:thread>");
+        }
+        return x + QStringLiteral("</office:annotation>");
     }
 
     QString cellXml(const Sheet &sheet, const PlacedCell *pc, quint32 rowSpan, quint32 colSpan, bool covered, const QString &noteXml = QString(), const QString &validation = QString())

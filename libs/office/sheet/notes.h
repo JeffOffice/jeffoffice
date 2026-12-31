@@ -91,6 +91,8 @@ std::map<quint64, NoteInfo> readSheetNoteInfos(const Workbook &book, int sheet, 
 qint64 noteReads();
 // How many thread parts have been parsed since the program began (a part that many sheets name is parsed once for a workbook).
 qint64 threadPartReads();
+// The comments of the conversation an OpenDocument note stands for (empty for a plain note): `chars` is charged for the words of those after the first.
+ThreadList threadOfImportedNote(const ImportedNote &n, qint64 *chars = nullptr);
 // The notes of a sheet read from an OpenDocument file, as the model has them (at most `most`; `truncated`, if given, is told whether that stopped it).
 // With a `context`, the characters are counted for the workbook: the notes of a sheet that would take them past kMaxNoteCharsPerBook are all left out (and `truncated` is set).
 std::map<quint64, NoteInfo> noteInfosOf(const Sheet &sheet, qint64 most = kMaxNotes, bool *truncated = nullptr, NoteReadContext *context = nullptr);

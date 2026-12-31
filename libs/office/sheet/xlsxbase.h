@@ -3,6 +3,7 @@
 // (every sheet with its cells, formulas, and results, the strings, the styles, the names, the widths, merged ranges, and panes), with the cell formats, the strings, and the sheets in
 // the places the workbook has them, and then puts the changes in that file as it does in any other (see xlsxsave.h). Nothing here changes the workbook.
 
+#include "sheet/notesave.h"
 #include "sheet/sheetreader.h"
 
 #include <QByteArray>
@@ -28,8 +29,10 @@ QString baseSheetPart(int index);
 // An embedded object an OpenDocument file held that is not one of ours is written as its picture only, and `notes` (if given) says so; a file that is written only to be saved on as an OpenDocument one (`keepOdfObjects`) keeps them whole; `keepOdfNotes` carries the date of a note, and that it has no box, as SaveChanges says.
 // `oldKept` says what the workbook's old storages (Workbook::oldKept) go into the file as, any of: kBaseKeepProject, the macro project as the project part of a macro-enabled workbook (the main part is given that
 // kind's type); kBaseKeepStorages, all of them as the part of our own a copy in the older form is made through. A file that is only to be an .xlsx has neither.
+// `threadOps`, if given, is told each conversation of comments an OpenDocument note stands for (by the sheet's place): the note is written as the words it shows, and the save puts the conversation in its place (a file made to be saved on as an OpenDocument one has none).
 constexpr int kBaseKeepProject = 1, kBaseKeepStorages = 2;
-bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error = nullptr, const std::atomic<bool> *cancel = nullptr, QStringList *notes = nullptr, bool keepOdfObjects = false, int extraLinks = 0, bool dropLinks = false, bool keepOdfNotes = false, int oldKept = 0);
+bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error = nullptr, const std::atomic<bool> *cancel = nullptr, QStringList *notes = nullptr, bool keepOdfObjects = false, int extraLinks = 0, bool dropLinks = false, bool keepOdfNotes = false, int oldKept = 0,
+                   std::vector<std::pair<int, NoteOp>> *threadOps = nullptr);
 
 // For a workbook read from an OpenDocument spreadsheet: a package with the drawing parts, relationships, and pictures of the sheets that have drawing objects (each sheet's part is a stand-in), named as
 // writeBaseXlsx names them. Null if the workbook has none. The sheets that may have objects are read whole to find them.

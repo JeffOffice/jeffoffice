@@ -1789,6 +1789,9 @@ struct ImportedNote {
         bool resolved = false;
     };
     QVector<Reply> replies;
+    // The comments of a conversation as our own extension on the annotation has them (the annotation holds all the words as one note; see odfthread.h): the whole thread, the first comment too.
+    // Empty for any other note.
+    QVector<Reply> thread;
 };
 
 struct Sheet {
