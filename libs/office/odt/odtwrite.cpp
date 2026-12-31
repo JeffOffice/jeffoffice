@@ -690,6 +690,9 @@ QByteArray Writer::stylesPart()
     QList<QByteArray> used = m_markersUsed.values();
     std::sort(used.begin(), used.end());
     for (const QByteArray &name : std::as_const(used)) x += "<draw:marker draw:name=\"" + name + "\" " + markers.value(name) + "/>";
+    // The pictures that shapes are filled with: a named fill image each, naming the picture's part (which is in the package once, however many shapes use it).
+    for (auto it = m_fillImages.constBegin(); it != m_fillImages.constEnd(); ++it)
+        x += "<draw:fill-image draw:name=\"" + esc(it.value()) + "\" xlink:href=\"" + esc(it.key()) + "\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>";
     return x;
 }
 

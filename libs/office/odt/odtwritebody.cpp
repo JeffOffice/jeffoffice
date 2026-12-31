@@ -1189,6 +1189,7 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
         while (!stack.isEmpty() && guard++ < 4000 && blip < 0 && txbx < 0 && chartNode < 0) {
             const int n = stack.takeLast();
             if (t.localName(n) == "chart" && t.localName(t.parent(n)) == "graphicData" && !t.attr(n, "id", wml::NsR).isEmpty()) chartNode = n;
+            else if (t.localName(n) == "blip" && t.localName(t.parent(n)) == "blipFill" && t.localName(t.parent(t.parent(n))) == "spPr") continue;   // (a shape's picture fill: written with its fill, not as a picture)
             else if (t.localName(n) == "blip" && blip < 0) blip = n;
             else if (t.localName(n) == "txbxContent" && txbx < 0) txbx = n;
             else if (t.localName(n) == "prstGeom" && shapePrst.isEmpty() && t.localName(t.parent(t.parent(n))) == "wsp") shapePrst = t.attr(n, "prst");
@@ -1555,6 +1556,10 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
                 }
                 if (hasEffect)
                     left(QCoreApplication::translate("odt", "shadows, glows, and other effects of shapes and text boxes"));
+                if (t.localName(k) == "blipFill") {
+                    pictureFillProps(t, k, &pr);
+                    continue;
+                }
                 if (t.localName(k) == "solidFill" || t.localName(k) == "gradFill") {
                     // (a gradient is kept as its first color: the shape's fill has no place for a gradient here)
                     int source = k;
@@ -1711,6 +1716,48 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
     x += (growsToFit ? QByteArray("><draw:text-box fo:min-height=\"") : QByteArray(" svg:height=\"")) + emuLength(cy) + (growsToFit ? "\">" : "\"><draw:text-box>") + (inner.isEmpty() ? QByteArray("<text:p text:style-name=\"Standard\"/>") : inner) + "</draw:text-box>" + contour + "</draw:frame>";
     Q_UNUSED(depth);
     return x;
+}
+
+QString Writer::fillImageName(const QString &href)
+{
+    const auto it = m_fillImages.constFind(href);
+    if (it != m_fillImages.constEnd()) return it.value();
+    const QString name = QStringLiteral("FillImage%1").arg(m_fillImages.size() + 1);
+    m_fillImages.insert(href, name);
+    return name;
+}
+
+// A shape's picture fill (the shape properties' blipFill) as the graphic properties of the standard's bitmap fill: the picture stretched over the shape, or repeated, and how solid it is. What the
+// format has no property for is told.
+void Writer::pictureFillProps(const T &t, int blipFill, QMap<QByteArray, QByteArray> *pr)
+{
+    const int blip = t.child(blipFill, "blip", t.ns(blipFill));
+    QString href;
+    if (blip < 0 || imagePart(t.attr(blip, "embed", wml::NsR), &href).isEmpty()) {
+        left(QCoreApplication::translate("odt", "pictures that fill shapes and can't be read (the shapes are kept without them)"));
+        return;
+    }
+    auto moved = [&](int node, const char *const *names) {
+        for (; *names; ++names)
+            if (const QString v = t.attr(node, *names); !v.isEmpty() && v.toLongLong() != 0) return true;
+        return false;
+    };
+    static const char *const edges[] = {"l", "t", "r", "b", nullptr};
+    const int tile = t.child(blipFill, "tile", t.ns(blipFill)), cut = t.child(blipFill, "srcRect", t.ns(blipFill)), stretch = t.child(blipFill, "stretch", t.ns(blipFill));
+    const int offsets = stretch >= 0 ? t.child(stretch, "fillRect", t.ns(stretch)) : -1;
+    bool lost = (cut >= 0 && moved(cut, edges)) || (offsets >= 0 && moved(offsets, edges));
+    if (tile >= 0) {
+        static const char *const places[] = {"tx", "ty", nullptr};
+        lost = lost || moved(tile, places) || (!t.attr(tile, "sx").isEmpty() && t.attr(tile, "sx").toLongLong() != 100000) || (!t.attr(tile, "sy").isEmpty() && t.attr(tile, "sy").toLongLong() != 100000);
+    }
+    if (lost) left(QCoreApplication::translate("odt", "the crop, offset, and tile size of pictures that fill shapes (the picture is kept, over the whole shape)"));
+    pr->insert("draw:fill", "bitmap");
+    pr->insert("draw:fill-image-name", esc(fillImageName(href)));
+    pr->insert("style:repeat", tile >= 0 ? "repeat" : "stretch");
+    if (const int alpha = t.child(blip, "alphaModFix", t.ns(blip)); alpha >= 0 && t.attr(alpha, "amt").toDouble() < 99999.0) {
+        const double share = std::clamp(t.attr(alpha, "amt").toDouble() / 1000.0, 0.0, 100.0);
+        pr->insert("draw:opacity", QByteArray::number(share, 'f', 2) + "%");
+    }
 }
 
 QByteArray Writer::lineEndAttrs(const char *side, const QString &type, qint64 lineWidth)

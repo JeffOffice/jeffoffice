@@ -10555,6 +10555,26 @@ private Q_SLOTS:
         QCOMPARE(setShapePictureFill(*doc, 7, QByteArray("not a picture")), PictureResult::Unreadable);
     }
 
+    // The shapes with a picture fill that an .odt written from `doc` holds, as the (position, fill) of each drawn object found in its first paragraph.
+    static int shapesFilledAfterOdt(WriteDoc &doc, QStringList *notes, QMap<QString, QByteArray> *parts, int *shapes = nullptr)
+    {
+        QString err;
+        const QByteArray odt = doc.toOdt(&err, notes);
+        if (odt.isEmpty() || !readZip(odt, *parts)) return -1;
+        auto back = WriteDoc::fromOdt(odt, &err);
+        if (!back) return -1;
+        int filled = 0, found = 0;
+        for (int at = 0; at < 6; ++at) {
+            const PictureInfo again = pictureAt(*back, back->story(), at);
+            if (!again.valid) continue;
+            ++found;
+            if ((again.kind == DrawnKind::Shape || again.kind == DrawnKind::TextBox) && again.pictureFill) ++filled;
+        }
+        if (shapes) *shapes = found;
+        return filled;
+    }
+
+    // The picture fill of a shape and of a text box is kept in an .odt as the standard's bitmap fill, and the picture is in the package once, however many shapes use it.
     void aShapeFilledWithAPictureKeepsTheFillInOdt()
     {
         auto doc = textDoc({"Before after"});
@@ -10562,16 +10582,96 @@ private Q_SLOTS:
         c.setPosition(7);
         QCOMPARE(insertShape(*doc, c, QStringLiteral("rect")), PictureResult::Ok);
         QCOMPARE(setShapePictureFill(*doc, 7, pngOf(40, 40)), PictureResult::Ok);
-        QString err;
         QStringList notes;
-        const QByteArray odt = doc->toOdt(&err, &notes);
-        QVERIFY2(!odt.isEmpty(), qPrintable(err));
-        auto back = WriteDoc::fromOdt(odt, &err);
-        QVERIFY(back);
-        const PictureInfo again = pictureAt(*back, back->story(), 0);
-        QVERIFY(again.valid);
-        QCOMPARE(int(again.kind), int(DrawnKind::Shape));
-        QVERIFY(again.pictureFill);
+        QMap<QString, QByteArray> parts;
+        int shapes = 0;
+        QCOMPARE(shapesFilledAfterOdt(*doc, &notes, &parts, &shapes), 1);
+        QCOMPARE(shapes, 1);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char(';'))));
+        const QByteArray styles = parts.value(QStringLiteral("styles.xml")), content = parts.value(QStringLiteral("content.xml"));
+        QVERIFY(styles.contains("<draw:fill-image draw:name=\"FillImage1\" xlink:href=\"Pictures/image1.png\""));
+        QVERIFY(content.contains("draw:fill=\"bitmap\"") && content.contains("draw:fill-image-name=\"FillImage1\"") && content.contains("style:repeat=\"stretch\""));
+        QVERIFY(!content.contains("<draw:image"));
+        QVERIFY(parts.contains(QStringLiteral("Pictures/image1.png")));
+        QVERIFY(parts.value(QStringLiteral("META-INF/manifest.xml")).contains("manifest:full-path=\"Pictures/image1.png\" manifest:media-type=\"image/png\""));
+        // A text box keeps its words and its fill.
+        auto boxed = textDoc({"Before after"});
+        QTextCursor b(boxed->story());
+        b.setPosition(7);
+        QCOMPARE(insertTextBox(*boxed, b, textBoxDesigns().first()), PictureResult::Ok);
+        QCOMPARE(setShapePictureFill(*boxed, 7, pngOf(30, 20)), PictureResult::Ok);
+        parts.clear();
+        notes.clear();
+        QCOMPARE(shapesFilledAfterOdt(*boxed, &notes, &parts), 1);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char(';'))));
+        QVERIFY(parts.value(QStringLiteral("content.xml")).contains("<draw:text-box"));
+    }
+
+    void twoShapesFilledWithOnePictureHaveOnePictureInTheOdt()
+    {
+        auto doc = textDoc({"Before after"});
+        QTextCursor c(doc->story());
+        c.setPosition(7);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect")), PictureResult::Ok);
+        c.setPosition(3);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("ellipse")), PictureResult::Ok);
+        const QByteArray picture = pngOf(40, 40);
+        QCOMPARE(setShapePictureFill(*doc, 3, picture), PictureResult::Ok);
+        QCOMPARE(setShapePictureFill(*doc, 8, picture), PictureResult::Ok);
+        QStringList notes;
+        QMap<QString, QByteArray> parts;
+        QCOMPARE(shapesFilledAfterOdt(*doc, &notes, &parts), 2);
+        int pictures = 0;
+        for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) pictures += it.key().startsWith(QLatin1String("Pictures/"));
+        QCOMPARE(pictures, 1);
+        QCOMPARE(parts.value(QStringLiteral("styles.xml")).count("<draw:fill-image "), 1);
+        QCOMPARE(parts.value(QStringLiteral("content.xml")).count("draw:fill-image-name=\"FillImage1\""), 1);   // (the two shapes share one style)
+        QCOMPARE(parts.value(QStringLiteral("META-INF/manifest.xml")).count("Pictures/"), 1);
+    }
+
+    void aShapeWithNoPictureFillIsWrittenWithoutAFillImage()
+    {
+        auto doc = textDoc({"Before after"});
+        QTextCursor c(doc->story());
+        c.setPosition(7);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect")), PictureResult::Ok);
+        QVERIFY(setShapeFill(*doc, 7, QStringLiteral("00FF00")));
+        QStringList notes;
+        QMap<QString, QByteArray> parts;
+        QCOMPARE(shapesFilledAfterOdt(*doc, &notes, &parts), 0);
+        for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) {
+            QVERIFY(!it.key().startsWith(QLatin1String("Pictures/")));
+            QVERIFY(!it.value().contains("fill-image"));
+            QVERIFY(!it.value().contains("bitmap"));
+        }
+    }
+
+    // What the format has no place for in a picture fill is told: a crop of the picture.
+    void aPictureFillWithACropIsToldInTheOdtNotice()
+    {
+        auto doc = textDoc({"Before after"});
+        QTextCursor c(doc->story());
+        c.setPosition(7);
+        QCOMPARE(insertShape(*doc, c, QStringLiteral("rect")), PictureResult::Ok);
+        QCOMPARE(setShapePictureFill(*doc, 7, pngOf(40, 40)), PictureResult::Ok);
+        QStringList notes;
+        QMap<QString, QByteArray> parts;
+        QCOMPARE(shapesFilledAfterOdt(*doc, &notes, &parts), 1);
+        QVERIFY(notes.isEmpty());
+        QByteArray docx = doc->toDocx();
+        QMap<QString, QByteArray> pieces;
+        QVERIFY(readZip(docx, pieces));
+        QByteArray body = pieces.value(QStringLiteral("word/document.xml"));
+        QVERIFY(body.contains("<a:stretch><a:fillRect/></a:stretch>"));
+        body.replace("<a:stretch><a:fillRect/></a:stretch>", "<a:srcRect l=\"20000\"/><a:stretch><a:fillRect/></a:stretch>");
+        ZipWriter z;
+        for (auto it = pieces.cbegin(); it != pieces.cend(); ++it) z.add(it.key(), it.key() == QLatin1String("word/document.xml") ? body : it.value(), true);
+        QString err;
+        auto cropped = WriteDoc::fromDocx(z.finish(), &err);
+        QVERIFY2(cropped, qPrintable(err));
+        parts.clear();
+        QCOMPARE(shapesFilledAfterOdt(*cropped, &notes, &parts), 1);
+        QVERIFY2(notes.join(QLatin1Char(';')).contains(QLatin1String("pictures that fill shapes")), qPrintable(notes.join(QLatin1Char(';'))));
     }
 
     void aShapeTakesAGradientFill()

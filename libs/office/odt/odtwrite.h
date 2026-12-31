@@ -138,6 +138,10 @@ private:
     // A line end as the graphic properties that name its marker style (the marker is written with the common styles); empty for none or an unknown kind. `side` is "start" or "end"; the width is the line's, in EMU.
     QByteArray lineEndAttrs(const char *side, const QString &type, qint64 lineWidth);
     QSet<QByteArray> m_markersUsed;
+    // The named picture a shape is filled with (the standard's fill image, written with the common styles), by the picture's place in the package; made once for each picture.
+    QMap<QString, QString> m_fillImages;
+    QString fillImageName(const QString &href);
+    void pictureFillProps(const T &t, int blipFill, QMap<QByteArray, QByteArray> *properties);
     // The drawn shapes of a w:pict (the older drawing form): each as the standard's rectangle, ellipse, line, or text box in a frame; empty when there is none to write.
     QByteArray shapesXml(const T &t, int pict, ParaCtx *pc, const QVector<wml::Shape> &shapes);
     // The shapes from `from` on, each as its drawing element (a group in the line as the standard's group of its members, to a bounded depth); `*written` counts the shapes made (a bounded number in all).

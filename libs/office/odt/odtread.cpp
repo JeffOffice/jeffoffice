@@ -554,6 +554,7 @@ void Reader::collectStyles(const Odf &o, int root, bool automaticOnly)
             else if (o.is(c, "style:page-layout")) collectPageLayout(o, c);
             else if (o.is(c, "style:master-page")) collectMasterPage(o, c);
             else if (common && o.is(c, "text:linenumbering-configuration")) collectLineNumbers(o, c);
+            else if (common && o.is(c, "draw:fill-image") && !o.at(c, "draw:name").isEmpty() && !m_fillImages.contains(o.at(c, "draw:name"))) m_fillImages.insert(o.at(c, "draw:name"), {&o, c});
         }
     }
 }
