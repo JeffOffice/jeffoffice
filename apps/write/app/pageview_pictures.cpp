@@ -472,6 +472,7 @@ bool PageView::regroupObjects()
 bool PageView::flipSelectedObjects(bool horizontal)
 {
     if (!m_doc || editsBlockedAtSelection()) return false;
+    if (m_hf.active) return changeSelectedPicture([horizontal](WriteDoc &d, int position) { return flipObject(d, position, horizontal); });   // (a shape of a header or footer is one object, in that story)
     const QVector<int> positions = selectedObjects();
     if (positions.isEmpty()) return false;
     const bool changed = changeObjects([&](WriteDoc &d) {

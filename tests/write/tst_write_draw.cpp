@@ -3813,6 +3813,42 @@ private Q_SLOTS:
         for (const PictureInfo &kept : headerShapeAfterSaving(*p.doc())) QVERIFY2(kept.valid && std::abs(kept.rotation - 90) < 0.5, qPrintable(QString::number(kept.rotation)));
     }
 
+    void theFlipCommandsFlipAShapeInAHeaderInOneStepEachOnEveryPageThatShowsIt()
+    {
+        HeaderShapePage p;
+        p.win.w.ribbon()->buildAllTabs();
+        p.view->selectSidePicture(p.at);
+        p.win.w.refreshNow();
+        auto shownFlipped = [&](int page, bool horizontal) {
+            const auto made = p.doc()->pager().materialize(page);
+            if (!made) return false;
+            for (const auto &it : made->doc->pages[0]->items)
+                if (it->id.startsWith(QLatin1String("flow-object-"))) return horizontal ? it->flipH : it->flipV;
+            return false;
+        };
+        for (const bool horizontal : {true, false}) {
+            const char *id = horizontal ? "arrange.flip.h" : "arrange.flip.v";
+            QVERIFY2(p.win.w.act(QString::fromLatin1(id))->isEnabled(), id);
+            const int steps = int(p.doc()->undoNames(1000).size());
+            p.win.w.act(QString::fromLatin1(id))->trigger();
+            QCOMPARE(int(p.doc()->undoNames(1000).size()), steps + 1);
+            auto flipped = [&] { const PictureInfo i = pictureAt(*p.doc(), p.story, p.at); return horizontal ? i.flipH : i.flipV; };
+            QVERIFY(flipped());
+            QCOMPARE(p.view->selectedSidePicture(), p.at);
+            QVERIFY(p.view->inHeaderFooter());
+            QVERIFY(shownFlipped(0, horizontal) && shownFlipped(1, horizontal));
+            for (const PictureInfo &kept : headerShapeAfterSaving(*p.doc())) QVERIFY(kept.valid && (horizontal ? kept.flipH : kept.flipV));
+            QVERIFY(p.doc()->undo());
+            QVERIFY(!flipped());
+            QVERIFY(!shownFlipped(0, horizontal));
+            QVERIFY(p.doc()->redo());
+            QVERIFY(flipped());
+            QVERIFY(p.doc()->undo());
+            p.win.w.refreshNow();
+        }
+        for (int i = 0; i < p.doc()->story()->characterCount(); ++i) QVERIFY(!isDrawnObjectAt(p.doc()->story(), i));
+    }
+
     void aShapeInAHeaderIsTurnedByItsTurnHandleInOneStep()
     {
         HeaderShapePage p;
