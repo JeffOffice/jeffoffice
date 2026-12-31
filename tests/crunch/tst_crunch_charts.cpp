@@ -736,7 +736,8 @@ private Q_SLOTS:
             const QVector<SavedChart> saved = savedCharts(again);
             QCOMPARE(saved.size(), 1);
             QVERIFY2(saved[0].chart.dateSystem == jp::calc::DateSystem::Date1904, kind);
-            for (const QString &day : chartAllSeries(saved[0].chart).first().categories) QVERIFY2(day.contains(QStringLiteral("2026")), qPrintable(day));
+            const QStringList savedDays = chartAllSeries(saved[0].chart).first().categories;  // a copy: the list of series is a temporary
+            for (const QString &day : savedDays) QVERIFY2(day.contains(QStringLiteral("2026")), qPrintable(day));
         }
     }
 
