@@ -7,11 +7,13 @@
 #include "sheet/chartedit.h"
 #include "sheet/chartembed.h"
 #include "office/chart.h"
+#include "office/chart_write.h"
 #include "io/zip.h"
 #include "withdialog.h"
 
 #include "app/theme.h"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QFile>
 #include <QTemporaryDir>
@@ -163,6 +165,176 @@ struct ChartTextRowsScenarios {
         QCOMPARE(look(a, Part::AxisTitleH).size, 7.0);
         a.undo();
         QCOMPARE(look(a, Part::AxisTitleH).size, 0.0);
+    }
+
+    // Issue 435: Bold and Italic show what is drawn (two states), for every element the window lists: a table of the elements against the resolver the drawing uses, with the title and the axis
+    // titles drawn bold by default, a legend that is not, a title whose text properties say bold off (read back from a saved file), and a chart whose own text is bold. Switching the element refreshes.
+    static QCheckBox *box(QDialog *d, const char *name) { return d->findChild<QCheckBox *>(QString::fromLatin1(name)); }
+
+    static void checkBoxesAgainstResolver(const office::Chart &chart, const QString &when)
+    {
+        FormatChartTextDialog dialog(chart, int(Part::Title));
+        QVERIFY(dialog.partsShown() >= 5);
+        for (int i = 0; i < dialog.partsShown(); ++i) {
+            const Part part = Part(dialog.partAt(i));
+            dialog.choosePart(i);
+            QCheckBox *bold = box(&dialog, "chartTextBold"), *italic = box(&dialog, "chartTextItalic");
+            QVERIFY(bold && italic);
+            QVERIFY2(!bold->isTristate() && !italic->isTristate(), qPrintable(when));
+            const QString what = when + QStringLiteral(": ") + FormatChartTextDialog::partName(int(part));
+            QVERIFY2(bold->isChecked() == office::sheet::textPartDrawnBold(chart, part), qPrintable(what + QStringLiteral(" bold")));
+            QVERIFY2(italic->isChecked() == office::sheet::textPartDrawnItalic(chart, part), qPrintable(what + QStringLiteral(" italic")));
+        }
+    }
+
+    static void theBoxesShowWhatTheChartDraws(A &a)
+    {
+        a.madeFresh();
+        showEveryElement(a);
+        office::Chart chart = a.chart();
+        checkBoxesAgainstResolver(chart, QStringLiteral("as made"));
+        {
+            // (what the table must come to, from the rules themselves: titles bold, the rest not)
+            FormatChartTextDialog dialog(chart, int(Part::Title));
+            for (int i = 0; i < dialog.partsShown(); ++i) {
+                dialog.choosePart(i);
+                const Part part = Part(dialog.partAt(i));
+                const bool titled = part == Part::Title || part == Part::AxisTitleH || part == Part::AxisTitleV;
+                QCOMPARE(box(&dialog, "chartTextBold")->isChecked(), titled);
+                QVERIFY(!box(&dialog, "chartTextItalic")->isChecked());
+                // (switching back and forth shows the same)
+                dialog.choosePart((i + 1) % dialog.partsShown());
+                dialog.choosePart(i);
+                QCOMPARE(box(&dialog, "chartTextBold")->isChecked(), titled);
+            }
+            // (each element's own setting shows when it is chosen)
+            dialog.choosePart(indexOf(&dialog, Part::Title));
+            box(&dialog, "chartTextBold")->click();
+            QVERIFY(!box(&dialog, "chartTextBold")->isChecked());
+            dialog.choosePart(indexOf(&dialog, Part::Legend));
+            QVERIFY(!box(&dialog, "chartTextBold")->isChecked());
+            box(&dialog, "chartTextItalic")->click();
+            dialog.choosePart(indexOf(&dialog, Part::Title));
+            QVERIFY(!box(&dialog, "chartTextBold")->isChecked());
+            QVERIFY(!box(&dialog, "chartTextItalic")->isChecked());
+            dialog.choosePart(indexOf(&dialog, Part::Legend));
+            QVERIFY(box(&dialog, "chartTextItalic")->isChecked());
+        }
+        // A look from a file that says bold off (on a title that is drawn bold otherwise), and one that says bold on.
+        QVERIFY(a.changeChart([](office::Chart *c) {
+            office::ChartFont off, on;
+            off.bold = 0;
+            on.bold = 1;
+            on.italic = 1;
+            office::sheet::setTextLook(c, Part::AxisTitleH, off);
+            office::sheet::setTextLook(c, Part::AxisLabelsV, on);
+        }));
+        QVERIFY(a.refreshed());
+        a.reopen();
+        chart = a.chart();
+        QCOMPARE(look(a, Part::AxisTitleH).bold, 0);
+        checkBoxesAgainstResolver(chart, QStringLiteral("opened from a file"));
+        {
+            FormatChartTextDialog dialog(chart, int(Part::AxisTitleH));
+            QVERIFY(!box(&dialog, "chartTextBold")->isChecked());
+            dialog.choosePart(indexOf(&dialog, Part::AxisLabelsV));
+            QVERIFY(box(&dialog, "chartTextBold")->isChecked() && box(&dialog, "chartTextItalic")->isChecked());
+        }
+        // The chart's own text bold and italic: every element not saying otherwise shows both.
+        chart.font.bold = 1;
+        chart.font.italic = 1;
+        checkBoxesAgainstResolver(chart, QStringLiteral("the chart's text bold"));
+        FormatChartTextDialog dialog(chart, int(Part::Legend));
+        QVERIFY(box(&dialog, "chartTextBold")->isChecked() && box(&dialog, "chartTextItalic")->isChecked());
+        dialog.choosePart(indexOf(&dialog, Part::AxisTitleH));
+        QVERIFY(!box(&dialog, "chartTextBold")->isChecked());   // (its own look says off)
+    }
+
+    static QMap<QString, QByteArray> chartPartsSaved(A &a, const QString &name)
+    {
+        QTemporaryDir out;
+        QMap<QString, QByteArray> chartParts;
+        const QString path = out.filePath(name + a.ending());
+        if (!a.saveTo(path)) return chartParts;
+        QFile file(path);
+        if (!file.open(QIODevice::ReadOnly)) return chartParts;
+        QMap<QString, QByteArray> parts;
+        if (!readZip(file.readAll(), parts)) return chartParts;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it)
+            if (it.key().contains(QStringLiteral("charts/chart")) && it.key().endsWith(QLatin1String(".xml"))) chartParts.insert(it.key(), it.value());
+        return chartParts.isEmpty() ? parts : chartParts;   // (a file of JeffPub's own kind keeps the chart inside its page: every part of the file then)
+    }
+
+    // One click turns a drawn-bold title off and a not-bold legend on, each as one step; Undo and Redo move the boxes of the window opened again; the window opened and closed with OK and nothing
+    // touched changes nothing, not the chart and not the file.
+    static void oneClickChangesBoldAndAVisitThatTouchesNothingChangesNothing(A &a)
+    {
+        a.madeFresh();
+        showEveryElement(a);
+        QVERIFY(a.enabled("chartdesign.formatText", true));
+        const office::Chart before = a.chart();
+        const QMap<QString, QByteArray> fileBefore = chartPartsSaved(a, QStringLiteral("before"));
+        QVERIFY(!fileBefore.isEmpty());
+        int steps = a.steps();
+        withDialog([&] { a.act("chartdesign.formatText")->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            auto *dialog = static_cast<FormatChartTextDialog *>(d);
+            for (int i = 0; i < dialog->partsShown(); ++i) {   // (looked at, not changed)
+                dialog->choosePart(i);
+                QVERIFY(box(d, "chartTextBold") && box(d, "chartTextItalic"));
+            }
+        });
+        QCOMPARE(a.steps(), steps);
+        QVERIFY(office::writeChartPart(a.chart()) == office::writeChartPart(before));   // (the model as the chart part writes it)
+        QCOMPARE(chartPartsSaved(a, QStringLiteral("after")), fileBefore);
+        QCOMPARE(look(a, Part::Title).bold, -1);
+        // One click on the checked Bold of the title.
+        withDialog([&] { a.act("chartdesign.formatText")->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            auto *dialog = static_cast<FormatChartTextDialog *>(d);
+            dialog->choosePart(indexOf(d, Part::Title));
+            QVERIFY(box(d, "chartTextBold")->isChecked());
+            box(d, "chartTextBold")->click();
+            QVERIFY(!box(d, "chartTextBold")->isChecked());
+        });
+        QCOMPARE(a.steps(), steps + 1);
+        QCOMPARE(look(a, Part::Title).bold, 0);
+        QCOMPARE(look(a, Part::Legend).bold, -1);
+        // One click on the unchecked Bold of the legend.
+        withDialog([&] { a.act("chartdesign.formatText")->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            auto *dialog = static_cast<FormatChartTextDialog *>(d);
+            dialog->choosePart(indexOf(d, Part::Title));
+            QVERIFY(!box(d, "chartTextBold")->isChecked());   // (the window shows what the step made)
+            dialog->choosePart(indexOf(d, Part::Legend));
+            QVERIFY(!box(d, "chartTextBold")->isChecked());
+            box(d, "chartTextBold")->click();
+            QVERIFY(box(d, "chartTextBold")->isChecked());
+        });
+        QCOMPARE(a.steps(), steps + 2);
+        QCOMPARE(look(a, Part::Legend).bold, 1);
+        QCOMPARE(look(a, Part::Title).bold, 0);
+        auto boxesAre = [&](bool title, bool legend, const QString &when) {
+            withDialog([&] { a.act("chartdesign.formatText")->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+                auto *dialog = static_cast<FormatChartTextDialog *>(d);
+                dialog->choosePart(indexOf(d, Part::Title));
+                QVERIFY2(box(d, "chartTextBold")->isChecked() == title, qPrintable(when + QStringLiteral(": title")));
+                dialog->choosePart(indexOf(d, Part::Legend));
+                QVERIFY2(box(d, "chartTextBold")->isChecked() == legend, qPrintable(when + QStringLiteral(": legend")));
+            });
+        };
+        boxesAre(false, true, QStringLiteral("after both clicks"));
+        a.undo();
+        QVERIFY(a.refreshed());
+        boxesAre(false, false, QStringLiteral("after one Undo"));
+        a.undo();
+        QVERIFY(a.refreshed());
+        boxesAre(true, false, QStringLiteral("after two Undos"));
+        QVERIFY(office::writeChartPart(a.chart()) == office::writeChartPart(before));
+        a.redo();
+        QVERIFY(a.refreshed());
+        boxesAre(false, false, QStringLiteral("after one Redo"));
+        a.redo();
+        QVERIFY(a.refreshed());
+        boxesAre(false, true, QStringLiteral("after two Redos"));
+        QCOMPARE(a.steps(), steps + 2);
     }
 
     // The look set on each element is kept by a save in the OpenDocument kind of the program (.odt or .odp) and read back: every element's look, as set.

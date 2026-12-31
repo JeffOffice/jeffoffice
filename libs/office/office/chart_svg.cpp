@@ -432,8 +432,8 @@ QFont ChartPainter::fontOf(const ChartFont &own, double size, bool bold) const
     if (family.isEmpty()) family = safeFamily(m_chart.fontFamily);
     QFont f(family);
     f.setPointSizeF(std::clamp(own.size > 0 ? own.size : m_chart.font.size > 0 ? m_chart.font.size : size, 1.0, 400.0));
-    f.setBold(own.bold >= 0 ? own.bold == 1 : m_chart.font.bold >= 0 ? m_chart.font.bold == 1 : bold);
-    f.setItalic(own.italic >= 0 ? own.italic == 1 : m_chart.font.italic == 1);
+    f.setBold(chartTextBold(m_chart, own, bold));
+    f.setItalic(chartTextItalic(m_chart, own));
     return f;
 }
 
@@ -501,7 +501,7 @@ QColor ChartPainter::lineColor() const { return chartLineColor(m_chart); }
 
 void ChartPainter::titleBlock(const ChartTitle &t, double defaultSize, QFont *font, QColor *color) const
 {
-    *font = fontOf(t.font, defaultSize, true);
+    *font = fontOf(t.font, defaultSize, kChartTitleDefaultBold);
     *color = colorOf(t.font);
 }
 

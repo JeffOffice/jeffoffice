@@ -1108,6 +1108,16 @@ bool chartAllowsDataTable(const Chart &chart)
     return true;
 }
 
+bool chartTextBold(const Chart &chart, const ChartFont &own, bool partDefault)
+{
+    return own.bold >= 0 ? own.bold == 1 : chart.font.bold >= 0 ? chart.font.bold == 1 : partDefault;
+}
+
+bool chartTextItalic(const Chart &chart, const ChartFont &own)
+{
+    return own.italic >= 0 ? own.italic == 1 : chart.font.italic == 1;
+}
+
 // ---- frames
 
 bool isChartFrame(const QDomElement &graphicFrame)

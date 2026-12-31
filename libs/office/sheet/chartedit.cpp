@@ -1290,6 +1290,21 @@ ChartFont textLookOf(const Chart &chart, ChartTextPart part)
     return ChartFont();
 }
 
+bool textPartDefaultBold(ChartTextPart part)
+{
+    return (part == ChartTextPart::Title || part == ChartTextPart::AxisTitleH || part == ChartTextPart::AxisTitleV) && kChartTitleDefaultBold;
+}
+
+bool textPartDrawnBold(const Chart &chart, ChartTextPart part)
+{
+    return chartTextBold(chart, textLookOf(chart, part), textPartDefaultBold(part));
+}
+
+bool textPartDrawnItalic(const Chart &chart, ChartTextPart part)
+{
+    return chartTextItalic(chart, textLookOf(chart, part));
+}
+
 bool setTextLook(Chart *chart, ChartTextPart part, const ChartFont &look)
 {
     if (!chartTextPartApplies(*chart, part)) return false;

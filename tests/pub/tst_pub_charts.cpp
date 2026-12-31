@@ -458,6 +458,16 @@ private Q_SLOTS:
         PubSide a;
         PubTextRows::eachElementsTextLookIsSetOnItsOwn(a);
     }
+    void chartTextBoldAndItalicShowWhatTheChartDrawsInPub()
+    {
+        PubSide a;
+        PubTextRows::theBoxesShowWhatTheChartDraws(a);
+    }
+    void oneClickOnBoldChangesItAndAnUntouchedVisitChangesNothingInPub()
+    {
+        PubSide a;
+        PubTextRows::oneClickChangesBoldAndAVisitThatTouchesNothingChangesNothing(a);
+    }
     void anAxisElementsTextLookSetAloneIsAppliedInPub()
     {
         PubSide a;

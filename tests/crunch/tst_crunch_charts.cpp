@@ -1885,6 +1885,116 @@ private Q_SLOTS:
         QCOMPARE(jp::office::sheet::textLookOf(again, Part::Legend).italic, 1);
     }
 
+    // Issue 435: Bold and Italic in Format Chart Text show what is drawn, for every element the window lists (compared with the rule the drawing uses), one click changes them as one step, the boxes
+    // follow Undo and Redo, and a visit that touches neither box changes nothing: not the chart, and not the bytes of the chart part in the saved .xlsx.
+    void formatChartTextBoldAndItalicShowWhatIsDrawnAndAVisitThatTouchesNothingChangesNothing()
+    {
+        using Part = jp::office::sheet::ChartTextPart;
+        EditWindow e;
+        QVERIFY(e.open(plainBook()));
+        QVERIFY(e.settle());
+        selectRange(e, QStringLiteral("A1:C4"));
+        QVERIFY(e.win.w.insertChart(ChartKind::Column));
+        QTRY_VERIFY(objectsShown(e, 1));
+        e.win.w.objects()->layer()->select(0);
+        QVERIFY(e.win.w.changePickedChart(QStringLiteral("Elements"), [](Chart *c) {
+            jp::office::sheet::setChartTitle(c, jp::office::sheet::TitleMode::Above);
+            jp::office::sheet::setChartTitleText(c, QStringLiteral("Sales"));
+            jp::office::sheet::setAxisTitleText(c, true, QStringLiteral("Months"));
+            jp::office::sheet::setAxisTitleText(c, false, QStringLiteral("Amount"));
+            jp::office::sheet::setLegend(c, QStringLiteral("r"));
+            jp::office::sheet::setDataLabels(c, true);
+            jp::office::ChartFont off;
+            off.bold = 0;
+            jp::office::sheet::setTextLook(c, Part::AxisTitleV, off);   // (a title that says bold off)
+        }));
+        QAction *format = e.win.w.act(QStringLiteral("chartdesign.formatText"));
+        QTRY_VERIFY(format->isEnabled());
+        auto box = [](QDialog *d, const char *name) { return d->findChild<QCheckBox *>(QString::fromLatin1(name)); };
+        auto indexOf = [](QDialog *d, Part part) {
+            auto *dialog = static_cast<jp::FormatChartTextDialog *>(d);
+            for (int i = 0; i < dialog->partsShown(); ++i)
+                if (dialog->partAt(i) == int(part)) return i;
+            return -1;
+        };
+        auto look = [&e](Part part) { return jp::office::sheet::textLookOf(chartOf(e), part); };
+        QTemporaryDir folder;
+        auto partBytes = [&e, &folder](const QString &name) {
+            const QString copy = folder.filePath(name);
+            QByteArray out;
+            QSignalSpy savedSpy(&e.win.w, &CrunchWindow::saved);
+            if (!e.win.w.saveAs(copy) || !savedOk(savedSpy)) return out;
+            const QVector<SavedChart> charts = savedCharts(copy);
+            Package p;
+            QString why;
+            if (charts.size() == 1 && p.readLazyFile(copy, &why)) out = p.part(charts[0].part);
+            return out;
+        };
+        // every element in the list: the boxes against the rule the drawing uses (and what that rule comes to)
+        withDialog([&] { format->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            auto *dialog = static_cast<jp::FormatChartTextDialog *>(d);
+            QCOMPARE(dialog->partsShown(), jp::office::sheet::kChartTextParts);
+            for (int i = 0; i < dialog->partsShown(); ++i) {
+                dialog->choosePart(i);
+                const Part part = Part(dialog->partAt(i));
+                QVERIFY(!box(d, "chartTextBold")->isTristate() && !box(d, "chartTextItalic")->isTristate());
+                QCOMPARE(box(d, "chartTextBold")->isChecked(), jp::office::sheet::textPartDrawnBold(chartOf(e), part));
+                QCOMPARE(box(d, "chartTextItalic")->isChecked(), jp::office::sheet::textPartDrawnItalic(chartOf(e), part));
+                const bool titled = part == Part::Title || part == Part::AxisTitleH;   // (the vertical axis title says off)
+                QCOMPARE(box(d, "chartTextBold")->isChecked(), titled);
+            }
+        });
+        // OK with nothing touched
+        const Chart before = chartOf(e);
+        const QByteArray fileBefore = partBytes(QStringLiteral("before.xlsx"));
+        QVERIFY(!fileBefore.isEmpty());
+        const int steps = e.win.w.session()->undoStack()->index();
+        withDialog([&] { format->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            auto *dialog = static_cast<jp::FormatChartTextDialog *>(d);
+            for (int i = 0; i < dialog->partsShown(); ++i) dialog->choosePart(i);
+        });
+        QCOMPARE(e.win.w.session()->undoStack()->index(), steps);
+        QVERIFY(jp::office::writeChartPart(chartOf(e)) == jp::office::writeChartPart(before));
+        QCOMPARE(look(Part::Title).bold, -1);
+        QCOMPARE(partBytes(QStringLiteral("after.xlsx")), fileBefore);
+        // one click each
+        withDialog([&] { format->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            static_cast<jp::FormatChartTextDialog *>(d)->choosePart(indexOf(d, Part::Title));
+            QVERIFY(box(d, "chartTextBold")->isChecked());
+            box(d, "chartTextBold")->click();
+            QVERIFY(!box(d, "chartTextBold")->isChecked());
+        });
+        QCOMPARE(e.win.w.session()->undoStack()->index(), steps + 1);
+        QCOMPARE(look(Part::Title).bold, 0);
+        withDialog([&] { format->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+            static_cast<jp::FormatChartTextDialog *>(d)->choosePart(indexOf(d, Part::Legend));
+            QVERIFY(!box(d, "chartTextBold")->isChecked());
+            box(d, "chartTextBold")->click();
+            QVERIFY(box(d, "chartTextBold")->isChecked());
+        });
+        QCOMPARE(e.win.w.session()->undoStack()->index(), steps + 2);
+        QCOMPARE(look(Part::Legend).bold, 1);
+        auto boxesAre = [&](bool title, bool legend, const QString &when) {
+            withDialog([&] { format->trigger(); }, QStringLiteral("formatChartTextDialog"), [&](QDialog *d) {
+                auto *dialog = static_cast<jp::FormatChartTextDialog *>(d);
+                dialog->choosePart(indexOf(d, Part::Title));
+                QVERIFY2(box(d, "chartTextBold")->isChecked() == title, qPrintable(when + QStringLiteral(": title")));
+                dialog->choosePart(indexOf(d, Part::Legend));
+                QVERIFY2(box(d, "chartTextBold")->isChecked() == legend, qPrintable(when + QStringLiteral(": legend")));
+            });
+        };
+        boxesAre(false, true, QStringLiteral("after both"));
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        boxesAre(false, false, QStringLiteral("after Undo"));
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        boxesAre(true, false, QStringLiteral("after two Undos"));
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("edit.redo"))->isEnabled());
+        e.win.w.act(QStringLiteral("edit.redo"))->trigger();
+        boxesAre(false, false, QStringLiteral("after Redo"));
+        e.win.w.act(QStringLiteral("edit.redo"))->trigger();
+        boxesAre(false, true, QStringLiteral("after two Redos"));
+    }
+
     // The look set on each element is kept by a copy saved as .ods too: opened again, every element has it.
     void formatChartTextLooksAreKeptByAnOpenDocumentSpreadsheet()
     {
