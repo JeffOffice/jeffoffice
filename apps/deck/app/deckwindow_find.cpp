@@ -44,19 +44,21 @@ void DeckWindow::showFindPane(bool replace)
     m_find->focusFind();   // (Replace starts in Find what too: the word to look for comes first)
 }
 
-void DeckWindow::replaceFonts()
+int DeckWindow::replaceThemeFont(Document &d, const QString &key, const QString &to)
 {
     // The theme's own font: the presentation's font scheme changes (as Design > Fonts does), and text set in it follows.
-    const auto theme = [](Document &d, const QString &key, const QString &to) {
-        deck::FontSet scheme = deck::fontSetOf(d);
-        (key == QLatin1String("+Heading") ? scheme.heading : scheme.body) = to;
-        int n = 0;
-        for (const FontUse &u : pageFontsUsed(d))
-            if (u.key == key) n = u.uses;
-        deck::applyFonts(d, scheme);
-        return n;
-    };
-    const ReplaceFontsResult done = askReplacePageFonts(this, m_ed, theme);
+    deck::FontSet scheme = deck::fontSetOf(d);
+    (key == QLatin1String("+Heading") ? scheme.heading : scheme.body) = to;
+    int n = 0;
+    for (const FontUse &u : pageFontsUsed(d))
+        if (u.key == key) n = u.uses;
+    deck::applyFonts(d, scheme);
+    return n;
+}
+
+void DeckWindow::replaceFonts()
+{
+    const ReplaceFontsResult done = askReplacePageFonts(this, m_ed, &DeckWindow::replaceThemeFont);
     statusBar()->showMessage(done.uses > 0 ? done.message() : tr("No fonts were replaced."), 6000);
 }
 

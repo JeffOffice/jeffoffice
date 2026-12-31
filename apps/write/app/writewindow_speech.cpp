@@ -95,11 +95,13 @@ jp::MissingFontsHost WriteWindow::missingFontsHost()
         jp::FontUsage u;
         if (!m_doc) return u;
         // The text (the endnotes are paragraphs of it), then the headers, footers, and footnotes.
-        u.addDocument(m_doc->story(), tr("Text"), [this](const QTextBlock &b) { return m_doc->endnoteIdOf(b) ? tr("Endnotes") : tr("Text"); });
+        // (Text that follows the theme's fonts is drawn in the layout's heading and body fonts.)
+        const jp::FontUsage::ThemeFonts theme{m_doc->flow().env.fonts.heading, m_doc->flow().env.fonts.body};
+        u.addDocument(m_doc->story(), tr("Text"), [this](const QTextBlock &b) { return m_doc->endnoteIdOf(b) ? tr("Endnotes") : tr("Text"); }, theme);
         for (QTextDocument *d : m_doc->storiesWithChanges(true)) {
             int section = 0, slot = 0;
             bool footer = false;
-            u.addDocument(d, m_doc->footnoteIdOf(d) ? tr("Footnotes") : m_doc->headerFooterSlotOf(d, &section, &footer, &slot) && footer ? tr("Footers") : tr("Headers"));
+            u.addDocument(d, m_doc->footnoteIdOf(d) ? tr("Footnotes") : m_doc->headerFooterSlotOf(d, &section, &footer, &slot) && footer ? tr("Footers") : tr("Headers"), {}, theme);
         }
         return u;
     };
@@ -116,7 +118,7 @@ jp::MissingFontsHost WriteWindow::missingFontsHost()
 int WriteWindow::replaceMissingFont(const QString &from, const QString &to)
 {
     if (!m_doc || refuseIfReadOnly()) return -1;
-    const int n = write::replaceFont(*m_doc, from, to);
+    const int n = write::replaceMissingFont(*m_doc, from, to);
     refreshNow();
     return n;
 }

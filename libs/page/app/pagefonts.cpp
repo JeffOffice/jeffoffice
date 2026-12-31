@@ -105,17 +105,18 @@ QTextDocument *wordsOf(const Document &doc, const FindStory &s) { return s.art ?
 
 }
 
-MissingFontsHost pageMissingFontsHost(Editor *ed, const std::function<QString(const FindStory &)> &place, const std::function<bool()> &refuse)
+MissingFontsHost pageMissingFontsHost(Editor *ed, const std::function<QString(const FindStory &)> &place, const std::function<bool()> &refuse,
+                                    const std::function<int(Document &, const QString &, const QString &)> &theme)
 {
     MissingFontsHost host;
     host.usage = [ed, place] {
         FontUsage u;
         const Document &doc = *ed->doc();
         for (const FindStory &s : findStories(doc, kEveryStory))
-            if (const QTextDocument *d = wordsOf(doc, s)) u.addDocument(d, place(s));
+            if (const QTextDocument *d = wordsOf(doc, s)) u.addDocument(d, place(s), {}, {doc.fonts.heading, doc.fonts.body});
         return u;
     };
-    host.replace = [ed, refuse](const QString &from, const QString &to) {
+    host.replace = [ed, refuse, theme](const QString &from, const QString &to) {
         if (refuse && refuse()) return -1;
         int changed = 0;
         ed->change(QCoreApplication::translate("jp::MissingFonts", "Replace Font"), [&] {
@@ -153,6 +154,13 @@ MissingFontsHost pageMissingFontsHost(Editor *ed, const std::function<QString(co
             }
             // Then the one swap every app shares: the runs and paragraph marks of every story, the styles, the Text Art, and the fonts the document lists.
             changed += replacePageFont(doc, from, to);
+            // The theme's own font entry too when it is the missing font (the text that follows it is a use, as text in the story's default font is).
+            // (A program with more to change for the theme, such as a presentation's masters, does that through `theme`.)
+            for (const QString &key : {QStringLiteral("+Heading"), QStringLiteral("+Body")}) {
+                const QString &scheme = key == QLatin1String("+Heading") ? doc.fonts.heading : doc.fonts.body;
+                if (scheme.isEmpty() || scheme.compare(from, Qt::CaseInsensitive) != 0) continue;
+                changed += theme ? theme(doc, key, to) : replacePageFont(doc, key, to);
+            }
         });
         return changed;
     };

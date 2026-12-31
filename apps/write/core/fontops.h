@@ -18,5 +18,7 @@ QVector<FontUse> fontsUsed(WriteDoc &doc);
 // Puts `to` in the place of `from` (without regard to case) everywhere it is named, as one step that Undo takes back; how many places changed (no step is made when none did). It looks at
 // the document once: it does not scan for the font first.
 int replaceFont(WriteDoc &doc, const QString &from, const QString &to);
+// The same for a font the bar of missing fonts names: when it is also the theme's heading or body font, the theme's entry changes in the same step (the text that follows it is a use).
+int replaceMissingFont(WriteDoc &doc, const QString &from, const QString &to);
 
 } // namespace jp::write

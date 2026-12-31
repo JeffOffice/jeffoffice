@@ -3,6 +3,7 @@
 #include "app/missingfonts.h"
 #include "app/settings.h"
 #include "core/fonts.h"
+#include "text/textprops.h"
 #include "../testrunner.h"
 #include "../withdialog.h"
 
@@ -392,6 +393,82 @@ private Q_SLOTS:
             d->findChild<QPushButton *>(QStringLiteral("missingFontsReplace"))->click();
             QVERIFY(!d->findChild<QLabel *>(QStringLiteral("missingFontsNote"))->text().isEmpty());
             QCOMPARE(d->findChild<QTableWidget *>(QStringLiteral("missingFontsTable"))->rowCount(), 2);
+        });
+    }
+
+    // A document with a heading paragraph that follows the theme's heading font and a normal paragraph that follows its body font (the runs name no font).
+    static void themedParagraphs(QTextDocument *doc, bool heading, bool body)
+    {
+        QTextCursor c(doc);
+        QTextCharFormat major, minor;
+        major.setProperty(tp::ThemeFont, QStringLiteral("major"));
+        minor.setProperty(tp::ThemeFont, QStringLiteral("minor"));
+        if (heading) c.insertText(QStringLiteral("Title"), major);
+        if (heading && body) c.insertBlock();
+        if (body) c.insertText(QStringLiteral("Words"), minor);
+    }
+    void textInTheThemesHeadingFontCountsAsThatFont()
+    {
+        QTextDocument doc;
+        themedParagraphs(&doc, true, true);
+        FontUsage u;
+        u.addDocument(&doc, QStringLiteral("Text"), {}, {kGone, m_stand});
+        QCOMPARE(u.families(), QStringList{kGone});
+        QCOMPARE(u.places(kGone), QStringList{QStringLiteral("Text")});
+        // the body's font counts the same way
+        FontUsage body;
+        body.addDocument(&doc, QStringLiteral("Text"), {}, {m_stand, kGone2});
+        QCOMPARE(body.families(), QStringList{kGone2});
+        // both missing: both are listed, the heading's first
+        FontUsage both;
+        both.addDocument(&doc, QStringLiteral("Text"), {}, {kGone, kGone2});
+        QCOMPARE(both.families(), (QStringList{kGone, kGone2}));
+    }
+    void aThemeFontNoTextTakesIsNotReported()
+    {
+        QTextDocument doc;
+        themedParagraphs(&doc, false, true);   // (only body text: nothing follows the heading font)
+        FontUsage u;
+        u.addDocument(&doc, QStringLiteral("Text"), {}, {kGone, m_stand});
+        QVERIFY(u.isEmpty());
+        // and no theme given: as before, text that names none is in the document's own font
+        QFont own;
+        own.setFamily(kGone2);
+        doc.setDefaultFont(own);
+        FontUsage plain;
+        plain.addDocument(&doc, QStringLiteral("Text"));
+        QCOMPARE(plain.families(), QStringList{kGone2});
+    }
+    void theBarComesAndDetailsListsAMissingThemeHeadingFont()
+    {
+        QTextDocument doc;
+        themedParagraphs(&doc, true, true);
+        MissingFontsHost h;
+        h.usage = [&] {
+            FontUsage u;
+            u.addDocument(&doc, QStringLiteral("Text"), {}, {kGone, m_stand});
+            return u;
+        };
+        QMainWindow win;
+        win.show();
+        checkMissingFonts(&win, h);
+        auto *dock = win.findChild<QDockWidget *>(QStringLiteral("missingFontsDock"));
+        QVERIFY(dock && dock->isVisible());
+        withDialog([&] { win.findChild<QPushButton *>(QStringLiteral("missingFontsDetails"))->click(); }, QStringLiteral("missingFontsDialog"), [&](QDialog *d) {
+            auto *t = d->findChild<QTableWidget *>(QStringLiteral("missingFontsTable"));
+            QCOMPARE(t->rowCount(), 1);
+            QCOMPARE(t->item(0, 0)->data(Qt::UserRole).toString(), kGone);
+        });
+        // with the body font (and only that) missing and a heading that is installed, the bar still comes
+        MissingFontsHost other;
+        other.usage = [&] {
+            FontUsage u;
+            u.addDocument(&doc, QStringLiteral("Text"), {}, {m_stand, kGone2});
+            return u;
+        };
+        checkMissingFonts(&win, other);
+        withDialog([&] { win.findChild<QPushButton *>(QStringLiteral("missingFontsDetails"))->click(); }, QStringLiteral("missingFontsDialog"), [&](QDialog *d) {
+            QCOMPARE(d->findChild<QTableWidget *>(QStringLiteral("missingFontsTable"))->item(0, 0)->data(Qt::UserRole).toString(), kGone2);
         });
     }
 };

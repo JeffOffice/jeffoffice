@@ -33,7 +33,8 @@ int replacePageFont(Document &doc, const QString &key, const QString &to);
 // The result says what was done; the window shows its message.
 ReplaceFontsResult askReplacePageFonts(QWidget *parent, Editor *ed, const std::function<int(Document &, const QString &key, const QString &to)> &theme = nullptr);
 
-// `place` names where a story is, as the person knows it ("Page 3", "Slide 3", "Master page"); `refuse` says, after telling the person why, that the document can't be changed (read-only).
-JO_COMMON_EXPORT MissingFontsHost pageMissingFontsHost(Editor *editor, const std::function<QString(const FindStory &)> &place, const std::function<bool()> &refuse = {});
+// `place` names where a story is, as the person knows it ("Page 3", "Slide 3", "Master page"); `refuse` says, after telling the person why, that the document can't be changed (read-only); `theme` changes the theme's own font ("+Heading" or "+Body") for a program that keeps more with it (Replace in Document does that when the missing font is the theme's).
+JO_COMMON_EXPORT MissingFontsHost pageMissingFontsHost(Editor *editor, const std::function<QString(const FindStory &)> &place, const std::function<bool()> &refuse = {},
+                                                      const std::function<int(Document &, const QString &key, const QString &to)> &theme = nullptr);
 
 } // namespace jp
