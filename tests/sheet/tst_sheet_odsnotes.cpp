@@ -139,7 +139,7 @@ private Q_SLOTS:
         QCOMPARE(content.count("jo:resolved=\"true\""), 1);
         QVERIFY(!content.contains("loext:resolved"));   // (the whole conversation is not resolved: its first comment is not)
         // (the one annotation shows every comment's words)
-        const qsizetype shown = content.indexOf("<office:annotation "), shownEnd = content.indexOf("<jo:thread>");
+        const qsizetype shown = content.indexOf("<office:annotation "), shownEnd = content.indexOf("<jo:thread ");
         QVERIFY(shown >= 0 && shownEnd > shown);
         for (const char *word : {"question", "answer", "agreed"}) QVERIFY2(content.mid(shown, shownEnd - shown).contains(word), word);
         Workbook again;

@@ -542,14 +542,14 @@ private Q_SLOTS:
         const QByteArray content = parts.value(QStringLiteral("content.xml"));
         QCOMPARE(content.count("<office:annotation "), 3);
         QCOMPARE(content.count("office:display=\"true\""), 1);
-        QCOMPARE(content.count("<jo:thread>"), 1);
+        QCOMPARE(content.count("<jo:thread "), 1);
         QCOMPARE(content.count("<jo:comment "), 2);
         QCOMPARE(content.count("jo:parent=\"{11111111-2222-3333-4444-555555555555}\""), 1);
         QVERIFY(!content.contains("loext:parent-name"));
         // (every word of the conversation is inside the one annotation's visible text, before the extension)
         const qsizetype thread = content.indexOf("Is this figure final?");
         QVERIFY(thread > 0);
-        const qsizetype start = content.lastIndexOf("<office:annotation ", thread), end = content.indexOf("<jo:thread>", thread);
+        const qsizetype start = content.lastIndexOf("<office:annotation ", thread), end = content.indexOf("<jo:thread ", thread);
         QVERIFY(start >= 0 && end > thread);
         QVERIFY(content.mid(start, end - start).contains("Yes, final."));
         QVERIFY(!content.contains("threaded"));
