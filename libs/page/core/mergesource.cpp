@@ -156,16 +156,29 @@ bool SheetPick::fromQueryText(const QString &text, SheetPick *out)
 {
     QString t = text.trimmed();
     if (t.startsWith(QLatin1String("SELECT * FROM "), Qt::CaseInsensitive)) t = t.mid(14).trimmed();
-    if (t.size() < 3 || t.size() > 2200 || !t.startsWith(QLatin1Char('`')) || !t.endsWith(QLatin1Char('`'))) return false;
-    t = t.mid(1, t.size() - 2);
-    // (a backtick inside is doubled; one alone ends the name early, which is not a name)
+    if (t.size() < 3 || t.size() > 2200) return false;
     QString inner;
-    for (int i = 0; i < t.size(); ++i) {
-        if (t[i] == QLatin1Char('`')) {
-            if (i + 1 >= t.size() || t[i + 1] != QLatin1Char('`')) return false;
-            ++i;
+    if (t.startsWith(QLatin1Char('`')) && t.endsWith(QLatin1Char('`'))) {
+        t = t.mid(1, t.size() - 2);
+        // (a backtick inside is doubled; one alone ends the name early, which is not a name)
+        for (int i = 0; i < t.size(); ++i) {
+            if (t[i] == QLatin1Char('`')) {
+                if (i + 1 >= t.size() || t[i + 1] != QLatin1Char('`')) return false;
+                ++i;
+            }
+            inner += t[i];
         }
-        inner += t[i];
+    } else if (t.startsWith(QLatin1Char('[')) && t.endsWith(QLatin1Char(']'))) {
+        // (the way another program writes it: [Sheet1$] or [Sheet1$A1:F200])
+        inner = t.mid(1, t.size() - 2);
+        if (inner.contains(QLatin1Char('[')) || inner.contains(QLatin1Char(']')) || inner.contains(QLatin1Char('`'))) return false;
+        if (!inner.contains(QLatin1Char('$')) && !nameLooksRight(inner)) return false;
+    } else {
+        // (or bare: Sheet1$ or Sheet1$A1:F200, which has a dollar and neither a space nor a slash, so that a path is not one)
+        for (const QChar c : t)
+            if (c.isSpace() || c == QLatin1Char('\\') || c == QLatin1Char('/') || c == QLatin1Char('`') || c == QLatin1Char('[') || c == QLatin1Char(']') || c == QLatin1Char('"') || c == QLatin1Char('\'')) return false;
+        if (!t.contains(QLatin1Char('$'))) return false;
+        inner = t;
     }
     SheetPick p;
     const qsizetype dollar = inner.lastIndexOf(QLatin1Char('$'));
@@ -176,7 +189,7 @@ bool SheetPick::fromQueryText(const QString &text, SheetPick *out)
         if (!cells.isEmpty()) {
             p.range = normalizedRangeText(cells);
             if (p.range.isEmpty()) {
-                // (not a block of cells: the name of the sheet's own name, if it can be one)
+                // (not a block of cells: a name that belongs to the sheet, if it can be one)
                 if (!nameLooksRight(cells)) return false;
                 p.name = cells;
             }

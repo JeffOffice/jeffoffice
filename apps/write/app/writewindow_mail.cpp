@@ -337,6 +337,7 @@ struct MailUi {
         s.settings = office::wml::MailMergeSettings();
         s.sourcePath.clear();
         s.pick = SheetPick();
+        s.foreignQuery.clear();
         s.data = MergeSource();
         s.loaded = false;
         s.fieldMap.clear();
@@ -439,6 +440,7 @@ struct MailUi {
         s.exclusionsNote = (s.exclusionsUnread + QLatin1Char(' ') + applyExclusions(m, s.exclusions).problem).trimmed();
         s.data = m;
         s.pick = m.pick;
+        s.foreignQuery.clear();
         s.sourcePath = QFileInfo(path).absoluteFilePath();
         s.loaded = true;
         touch();
@@ -460,6 +462,7 @@ struct MailUi {
         s.exclusions = exclusionsOf(m, s.exclusions.salt);
         s.sourcePath = m.path;
         s.pick = SheetPick();
+        s.foreignQuery.clear();
         s.loaded = true;
         touch();
         refreshPreview();

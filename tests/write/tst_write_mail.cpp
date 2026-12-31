@@ -3696,6 +3696,84 @@ private Q_SLOTS:
         QCOMPARE(mail::stateIfAny(*named)->pick, plain.pick);
     }
 
+    void aQueryThisDoesNotReadIsKeptAsItWasUntilAnotherListOrPickIsChosen()
+    {
+        QTemporaryDir dir;
+        const QString book = writeFile(dir, "book.xlsx", makeBook());
+        const QString theirs = QStringLiteral("SELECT * FROM `Sheet1$` WHERE `Name` <> 'x' ORDER BY `Name`");
+        auto doc = open(makeDocx(para(field("MERGEFIELD Name", "x"))));
+        QVERIFY(doc);
+        mail::State &state = mail::stateOf(*doc);
+        state.settings.type = mail::kindValue(mail::Kind::Letters);
+        state.settings.dataType = QStringLiteral("spreadsheet");
+        state.settings.query = theirs;
+        state.settings.connectString = QStringLiteral("Provider=Other;IMEX=1");
+        state.sourcePath = book;
+        state.foreignQuery = theirs;
+        state.foreignConnect = state.settings.connectString;
+        state.foreignPath = book;
+        state.changed = true;
+        QByteArray saved = doc->toDocx();
+        QByteArray settings = partOf(saved, QStringLiteral("/word/settings.xml"));
+        QVERIFY2(settings.contains("ORDER BY"), settings.constData());
+        // Opened and saved again, with something else changed: the query and the connection are as the other program wrote them.
+        auto again = open(saved);
+        QVERIFY(again);
+        mail::State *back = mail::stateIfAny(*again);
+        QVERIFY(back);
+        QCOMPARE(back->foreignQuery, theirs);
+        back->changed = true;
+        settings = partOf(again->toDocx(), QStringLiteral("/word/settings.xml"));
+        QVERIFY2(settings.contains("WHERE") && settings.contains("ORDER BY") && settings.contains("IMEX=1") && settings.contains("w:val=\"spreadsheet\""), settings.constData());
+        // A new pick: this program's own query.
+        back->pick = pickOf(QStringLiteral("Sheet1"), QStringLiteral("B3:D6"));
+        settings = partOf(again->toDocx(), QStringLiteral("/word/settings.xml"));
+        QVERIFY2(!settings.contains("ORDER BY") && !settings.contains("IMEX=1") && settings.contains("`Sheet1$B3:D6`"), settings.constData());
+        // A query of the plain form this writes is not kept: it is written as it was.
+        auto plain = open(makeDocx(para(field("MERGEFIELD Name", "x"))));
+        mail::State &ps = mail::stateOf(*plain);
+        ps.settings.type = mail::kindValue(mail::Kind::Letters);
+        ps.sourcePath = book;
+        ps.changed = true;
+        auto plainBack = open(plain->toDocx());
+        QVERIFY(plainBack);
+        QVERIFY(mail::stateIfAny(*plainBack)->foreignQuery.isEmpty());
+    }
+
+    void aSheetNamedWithoutBackquotesIsReadBackAsThatSheet()
+    {
+        for (const char *text : {"SELECT * FROM Other$", "SELECT * FROM [Other$]", "[Other$]", "Other$", "SELECT * FROM `Other$`"}) {
+            SheetPick pick;
+            QVERIFY2(SheetPick::fromQueryText(QString::fromLatin1(text), &pick), text);
+            QCOMPARE(pick, pickOf(QStringLiteral("Other"), QString()));
+        }
+        SheetPick ranged;
+        QVERIFY(SheetPick::fromQueryText(QStringLiteral("SELECT * FROM [My Sheet$b3:d6]"), &ranged));
+        QCOMPARE(ranged, pickOf(QStringLiteral("My Sheet"), QStringLiteral("B3:D6")));
+        // Paths are not sheets.
+        SheetPick none;
+        for (const char *text : {"SELECT * FROM C:\\data$\\list.xlsx", "SELECT * FROM /data/list$.xlsx", "SELECT * FROM [C:\\list.xlsx]", "SELECT * FROM list.xlsx"}) QVERIFY2(!SheetPick::fromQueryText(QString::fromLatin1(text), &none), text);
+        // Through the letter: the sheet is the one read, not the first.
+        QTemporaryDir dir;
+        const QString book = writeFile(dir, "book.xlsx", makeBook());
+        auto doc = open(makeDocx(para(field("MERGEFIELD Name", "x"))));
+        mail::State &state = mail::stateOf(*doc);
+        state.settings.type = mail::kindValue(mail::Kind::Letters);
+        state.sourcePath = book;
+        state.settings.query = QStringLiteral("SELECT * FROM [Other$]");
+        state.settings.dataType = QStringLiteral("spreadsheet");
+        state.foreignQuery = state.settings.query;   // (written as it is: the way another program's letter has it)
+        state.foreignPath = book;
+        state.changed = true;
+        auto again = open(doc->toDocx());
+        QVERIFY(again);
+        mail::State *back = mail::stateIfAny(*again);
+        QVERIFY(back);
+        QCOMPARE(back->pick.sheet, QStringLiteral("Other"));
+        QVERIFY(mail::loadSource(*back, back->sourcePath));
+        QCOMPARE(back->data.rows, (QVector<QStringList>{{"Zed"}}));
+    }
+
     void aRangeThatIsGoneWhenTheLetterIsOpenedSaysSoAndNamesIt()
     {
         QTemporaryDir dir;

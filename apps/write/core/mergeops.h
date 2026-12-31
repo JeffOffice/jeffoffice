@@ -51,6 +51,10 @@ struct State {
     QString sourcePath;                  // the file the list is read from (empty: a typed list that is not saved yet)
     SheetPick pick;                      // what of a workbook the list is read from (the file's query on a spreadsheet: a sheet, a range, a name, a table; and its HDR=NO)
     MergeSource data;                    // the list, once it is read or made
+    // A query another program wrote that this does not read (it has WHERE or ORDER BY, or is a form this never writes): kept as the file had it, and written back as it was for as long as the same
+    // file and pick are kept (a new list, or a new pick, writes this program's own query).
+    QString foreignQuery, foreignConnect, foreignPath;
+    SheetPick foreignPick;
     bool loaded = false;                 // `data` is the list
     bool changed = false;                // what the file has differs: it is written when the document is saved
     QHash<QString, QString> fieldMap;    // a field of the address block (see logicalFields()) -> the column that holds it (as Match Fields set it)
