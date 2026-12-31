@@ -129,13 +129,19 @@ private Q_SLOTS:
         QCOMPARE(first.thread->at(2).parentId, first.thread->at(0).id);
         QVERIFY(!first.thread->at(1).done && first.thread->at(2).done);
         QCOMPARE(first.thread->at(2).text, QStringLiteral("agreed"));
-        // saved as .ods: one annotation for each comment, with the attributes
+        // saved as .ods: one annotation, with the comments in the extension
         const QByteArray ods = odsOf(wb);
         QVERIFY(!ods.isEmpty());
         const QByteArray content = contentOf(ods);
-        QCOMPARE(content.count("<office:annotation "), 3);
-        QCOMPARE(content.count("loext:parent-name=\""), 2);
-        QCOMPARE(content.count("loext:resolved=\"true\""), 1);
+        QCOMPARE(content.count("<office:annotation "), 1);
+        QCOMPARE(content.count("<jo:comment "), 3);
+        QCOMPARE(content.count("jo:parent=\""), 2);
+        QCOMPARE(content.count("jo:resolved=\"true\""), 1);
+        QVERIFY(!content.contains("loext:resolved"));   // (the whole conversation is not resolved: its first comment is not)
+        // (the one annotation shows every comment's words)
+        const qsizetype shown = content.indexOf("<office:annotation "), shownEnd = content.indexOf("<jo:thread>");
+        QVERIFY(shown >= 0 && shownEnd > shown);
+        for (const char *word : {"question", "answer", "agreed"}) QVERIFY2(content.mid(shown, shownEnd - shown).contains(word), word);
         Workbook again;
         QVERIFY2(openIt(ods, &again, &why), qPrintable(why));
         const NoteInfo second = notesOf(again).at(noteKey(0, 0));
@@ -147,6 +153,125 @@ private Q_SLOTS:
             QCOMPARE(second.thread->at(i).text, first.thread->at(i).text);
             QCOMPARE(second.thread->at(i).id, first.thread->at(i).id);
         }
+    }
+
+    // A conversation as one annotation the way this program writes it: the visible words, then the comments in the extension (id, parent, author, date, resolved, and the words).
+    static QString oneAnnotationWithComments(const QString &visible, const QString &comments, const QString &attrs = QString())
+    {
+        return notedCell(annotation(QStringLiteral("<dc:creator></dc:creator>") + visible + QStringLiteral("<jo:thread>") + comments + QStringLiteral("</jo:thread>"), attrs));
+    }
+    static QString visibleOf(const QStringList &lines)
+    {
+        QString out;
+        for (const QString &l : lines) out += QStringLiteral("<text:p>%1</text:p>").arg(l);
+        return out;
+    }
+
+    void aThreadWrittenAsOneAnnotationIsReadBackAndEditedWordsMakeAPlainNote()
+    {
+        auto comment = [](const QString &id, const QString &parent, const QString &author, const QString &text, bool resolved) {
+            return QStringLiteral("<jo:comment jo:id=\"%1\"%2 jo:author=\"%3\"%4>%5</jo:comment>").arg(id, parent.isEmpty() ? QString() : QStringLiteral(" jo:parent=\"%1\"").arg(parent), author, resolved ? QStringLiteral(" jo:resolved=\"true\"") : QString(), text);
+        };
+        const QString comments = comment(QStringLiteral("a"), QString(), QStringLiteral("Ann"), QStringLiteral("question"), false) + comment(QStringLiteral("b"), QStringLiteral("a"), QStringLiteral("Bo"), QStringLiteral("answer"), false)
+                                 + comment(QStringLiteral("c"), QStringLiteral("a"), QStringLiteral("Cy"), QStringLiteral("agreed"), true);
+        // the words as the program flattens them: "Author: text", a blank line between comments
+        const QStringList words = {QStringLiteral("Ann: question"), QString(), QStringLiteral("Bo: answer"), QString(), QStringLiteral("Cy: agreed")};
+        NoteInfo n = threadAt(oneAnnotationWithComments(visibleOf(words), comments));
+        QVERIFY(n.threaded && n.thread);
+        QCOMPARE(n.thread->size(), size_t(3));
+        QCOMPARE(n.thread->at(1).parentId, n.thread->at(0).id);
+        QCOMPARE(n.thread->at(2).parentId, n.thread->at(0).id);
+        QVERIFY(n.thread->at(2).done && !n.thread->at(1).done);
+        QCOMPARE(n.thread->at(1).author, QStringLiteral("Bo"));
+        // another program changed the words: they win, and the thread is dropped (a plain note)
+        QStringList edited = words;
+        edited[2] = QStringLiteral("Bo: answer, changed");
+        n = threadAt(oneAnnotationWithComments(visibleOf(edited), comments));
+        QVERIFY(!n.threaded && !n.thread);
+        QCOMPARE(n.text, QStringLiteral("Ann: question\n\nBo: answer, changed\n\nCy: agreed"));
+        // and a resolved mark on the annotation whose thread was dropped does not make a thread of it
+        n = threadAt(oneAnnotationWithComments(visibleOf(edited), comments, QStringLiteral("loext:resolved=\"true\"")));
+        QVERIFY(!n.threaded);
+    }
+
+    // The conversation's comments are bounded where they are read: a cell's comments past the most a thread holds make a plain note of the words, and the book's total is the workbook's.
+    void theCommentsOfTheExtensionAndOfAWorkbookAreBounded()
+    {
+        QString comments;
+        QStringList words;
+        const int most = kMaxThreadComments + 5;
+        for (int i = 0; i < most; ++i) {
+            comments += QStringLiteral("<jo:comment jo:id=\"i%1\">w</jo:comment>").arg(i);
+            if (i > 0) words << QString();
+            words << QStringLiteral("w");
+        }
+        NoteInfo n = threadAt(oneAnnotationWithComments(visibleOf(words), comments));
+        QVERIFY2(!n.threaded, "more comments than a thread holds are not read as one");
+        QCOMPARE(n.text.count(QLatin1Char('w')), most);   // (and no word is lost)
+        // the workbook's total: with all but one of the book's comments read, a conversation of three keeps one (and says it was cut)
+        const QString three = QStringLiteral("<jo:comment jo:id=\"a\">w</jo:comment><jo:comment jo:id=\"b\" jo:parent=\"a\">w</jo:comment><jo:comment jo:id=\"c\" jo:parent=\"a\">w</jo:comment>");
+        const QStringList three3 = {QStringLiteral("w"), QString(), QStringLiteral("w"), QString(), QStringLiteral("w")};
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(gridBook(rowOf(oneAnnotationWithComments(visibleOf(three3), three))), &wb, &why), qPrintable(why));
+        Sheet sheet;
+        QVERIFY(wb.readSheet(0, &sheet));
+        NoteReadContext context;
+        context.threadComments = kMaxThreadCommentsPerBook - 1;
+        bool truncated = false;
+        auto notes = noteInfosOf(sheet, kMaxNotes, &truncated, &context);
+        QVERIFY(truncated);
+        QVERIFY(notes.at(noteKey(0, 0)).threaded);
+        QCOMPARE(notes.at(noteKey(0, 0)).thread->size(), size_t(1));
+        QVERIFY(notes.at(noteKey(0, 0)).threadCut);
+        context = NoteReadContext();
+        context.threadComments = kMaxThreadCommentsPerBook;
+        notes = noteInfosOf(sheet, kMaxNotes, &truncated, &context);
+        QVERIFY(!notes.at(noteKey(0, 0)).threaded);
+        QCOMPARE(notes.at(noteKey(0, 0)).text.count(QLatin1Char('w')), 3);
+    }
+
+    // A resolved value of "false" (the other form's way to say not resolved) leaves a plain note a plain note: the author stays the author, and a second annotation is not a reply.
+    void resolvedFalseWithNoReplyLeavesAPlainNote()
+    {
+        NoteInfo n = threadAt(notedCell(namedAnnotation(QStringLiteral("a"), QStringLiteral("alone"), QStringLiteral("loext:resolved=\"false\""))));
+        QVERIFY(!n.threaded && !n.thread);
+        QCOMPARE(n.author, QStringLiteral("Ann"));
+        QCOMPARE(n.text, QStringLiteral("alone"));
+        n = threadAt(notedCell(namedAnnotation(QStringLiteral("a"), QStringLiteral("one"), QStringLiteral("loext:resolved=\"false\"")) + namedAnnotation(QStringLiteral("b"), QStringLiteral("two"), QStringLiteral("loext:resolved=\"false\""))));
+        QVERIFY(!n.threaded);
+        QCOMPARE(n.text, QStringLiteral("one"));
+        // saved and read again, the author is still the author
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(gridBook(rowOf(notedCell(namedAnnotation(QStringLiteral("a"), QStringLiteral("alone"), QStringLiteral("loext:resolved=\"false\""))))), &wb, &why), qPrintable(why));
+        const QByteArray content = contentOf(odsOf(wb));
+        QVERIFY(content.contains("<dc:creator>Ann</dc:creator>"));
+        QVERIFY(!content.contains("jo:thread"));
+    }
+
+    // A document with no conversation is written as it always was: one plain annotation, with no extension and no resolved mark.
+    void aNoteWithNoConversationIsWrittenAsBefore()
+    {
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(gridBook(rowOf(notedCell(annotation(QStringLiteral("<dc:creator>Ann</dc:creator><text:p>plain</text:p>"))))), &wb, &why), qPrintable(why));
+        const QByteArray content = contentOf(odsOf(wb));
+        QVERIFY(content.contains("<office:annotation office:display=\"false\""));
+        QVERIFY(content.contains("<dc:creator>Ann</dc:creator><text:p>plain</text:p></office:annotation>"));
+        QVERIFY(!content.contains("jo:thread") && !content.contains("loext:resolved") && !content.contains("jo:comment"));
+    }
+
+    // A whole conversation that is resolved says so on its annotation (the one attribute the other programs read).
+    void aResolvedConversationIsMarkedResolvedOnItsAnnotation()
+    {
+        const QString comments = QStringLiteral("<jo:comment jo:id=\"a\" jo:author=\"Ann\" jo:resolved=\"true\">q</jo:comment><jo:comment jo:id=\"b\" jo:parent=\"a\" jo:author=\"Bo\">r</jo:comment>");
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(gridBook(rowOf(oneAnnotationWithComments(visibleOf({QStringLiteral("Ann: q"), QString(), QStringLiteral("Bo: r")}), comments))), &wb, &why), qPrintable(why));
+        const QByteArray content = contentOf(odsOf(wb));
+        QCOMPARE(content.count("loext:resolved=\"true\""), 1);
+        QCOMPARE(content.count("<office:annotation "), 1);
     }
 
     void aReplyThatNamesNoCommentItselfOrALoopIsATopComment()

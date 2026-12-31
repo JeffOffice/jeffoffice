@@ -1969,12 +1969,12 @@ private:
         if (m_cellBeyond) return skipElementCounted();   // (a cell past the sheet's last column is not one)
         const QString nameOf = attr(a, NS_OFFICE, QLatin1String("name")).left(odfthread::kMaxNameChars), parentOf = attr(a, NS_LOEXT, QLatin1String("parent-name"));
         const QString resolvedOf = attr(a, NS_LOEXT, QLatin1String("resolved"));
-        const bool marked = !parentOf.isEmpty() || !resolvedOf.isEmpty();
+        const bool marked = !parentOf.isEmpty() || odfthread::isResolved(resolvedOf);
         // (a later annotation of a cell is a reply when the conversation is marked, by it or by the first: the standard has one annotation to a cell, and other readers keep the first)
         const bool reply = *noted && !m_s.importedNotes.isEmpty() && m_s.importedNotes.last().row == m_cellRow && m_s.importedNotes.last().col == m_cellCol && (marked || m_s.importedNotes.last().marked);
         if (reply) {
             if (m_s.importedNotes.last().replies.size() + 1 >= kMaxThreadComments || m_noteChars >= kMaxNoteChars) {
-                m_notesOver = true;
+                m_threadsOver = true;
                 return skipElementCounted();
             }
         }
@@ -2001,8 +2001,12 @@ private:
             raw.h = h;
         }
         QString text, author, date;
-        int depth = 1, paragraphs = 0, paragraphDepth = 0, authorDepth = 0, dateDepth = 0;
+        int depth = 1, paragraphs = 0, paragraphDepth = 0, authorDepth = 0, dateDepth = 0, extDepth = 0;
         bool inParagraph = false, inAuthor = false, inDate = false, cut = false;
+        // our extension: the thread the annotation's words were made from (odfthread.h); `extOver` when it has more than is read
+        QVector<ImportedNote::Reply> ext;
+        bool extFound = false, extOver = false, inExt = false;
+        qint64 extChars = 0;
         // (what fits is kept, and the rest of the note's characters are left out: the text is never longer than a note may be, however many characters the file stands for)
         auto room = [&] { return std::min<qint64>(kMaxOdsNoteChars - text.size(), kMaxNoteChars - m_noteChars - text.size()); };
         auto add = [&](QStringView part) {
@@ -2034,6 +2038,23 @@ private:
                     if (inParagraph) fill(QLatin1Char('\t'), 1);
                 } else if (ns == NS_TEXT && name == QLatin1String("line-break")) {
                     if (inParagraph) fill(QLatin1Char('\n'), 1);
+                } else if (ns == NS_JO && name == QLatin1String("thread")) {
+                    extFound = true;
+                } else if (ns == NS_JO && name == QLatin1String("comment") && extFound && !reply) {
+                    if (ext.size() >= kMaxThreadComments) {
+                        extOver = true;
+                    } else {
+                        const QXmlStreamAttributes ca = xml.attributes();
+                        ImportedNote::Reply c;
+                        c.name = attr(ca, NS_JO, QLatin1String("id")).left(odfthread::kMaxNameChars);
+                        c.parent = attr(ca, NS_JO, QLatin1String("parent")).left(odfthread::kMaxNameChars + 1);
+                        c.author = attr(ca, NS_JO, QLatin1String("author")).left(kMaxPersonChars * 5);
+                        c.date = attr(ca, NS_JO, QLatin1String("date")).left(64);
+                        c.resolved = odfthread::isResolved(attr(ca, NS_JO, QLatin1String("resolved")));
+                        ext.push_back(c);
+                        inExt = true;
+                        extDepth = depth;
+                    }
                 } else if (ns == NS_DC && name == QLatin1String("creator")) {
                     inAuthor = true;
                     authorDepth = depth;
@@ -2044,11 +2065,18 @@ private:
             } else if (t == QXmlStreamReader::EndElement) {
                 --m_depth;
                 if (--depth == 0) break;
+                if (inExt && depth == extDepth - 1) inExt = false;
                 if (inParagraph && depth == paragraphDepth - 1) inParagraph = false;
                 if (inAuthor && depth == authorDepth - 1) inAuthor = false;
                 if (inDate && depth == dateDepth - 1) inDate = false;
             } else if (t == QXmlStreamReader::Characters) {
-                if (inAuthor) {
+                if (inExt) {
+                    if (extChars + xml.text().size() > kMaxOdsNoteChars) extOver = true;
+                    else {
+                        ext.last().text += xml.text();
+                        extChars += xml.text().size();
+                    }
+                } else if (inAuthor) {
                     if (author.size() < kMaxPersonChars * 5) author += xml.text();
                 } else if (inDate) {
                     if (date.size() < 64) date += xml.text();
@@ -2063,6 +2091,24 @@ private:
         n.text = text;
         n.author = author.trimmed();
         n.date = odsDateText(date);
+        if (extFound && !reply) {
+            // (the thread is restored only while the words the annotation shows are still those it was made from: another program that changed them has the last word)
+            ThreadList words;
+            for (const ImportedNote::Reply &c : ext) {
+                ThreadComment tc;
+                tc.author = c.author;
+                tc.text = c.text;
+                words.push_back(std::move(tc));
+            }
+            if (!extOver && !ext.isEmpty() && threadWords(words) == text) {
+                n.thread = ext;
+                n.marked = true;
+            } else {
+                n.marked = false;
+                n.resolved = false;
+                m_threadsOver = m_threadsOver || extOver;
+            }
+        }
         m_noteChars += text.size() + n.author.size() + 16;
         if (reply) {
             m_s.importedNotes.last().replies.append({n.name, n.parent, n.author, n.text, n.date, n.resolved});
@@ -2870,6 +2916,7 @@ private:
                 if (raw.ok) n.box = noteBoxFromOds(raw.x, raw.y, raw.w, raw.h, n.row, n.col, grid);
             }
         }
+        if (m_threadsOver) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "Only the first %n comment(s) of a conversation on a cell are kept.", nullptr, kMaxThreadComments);
         if (m_notesOver) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "Only the first %1 notes on a sheet are kept.").arg(jp::systemLocale().toString(qint64(kMaxNotes)));
         const int cut = int(qMin(m_notesCut, qint64(1000000000)));
         if (cut > 0) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "%n note(s) cut to %1 characters", nullptr, cut).arg(jp::systemLocale().toString(qint64(kMaxOdsNoteChars)));
@@ -3094,7 +3141,7 @@ private:
     };
     std::vector<NoteRaw> m_noteRaw;   // the lengths of each note of m_s.importedNotes
     qint64 m_noteChars = 0, m_notesCut = 0;
-    bool m_notesOver = false;
+    bool m_notesOver = false, m_threadsOver = false;
     std::vector<ValidatedRanges> m_validated;   // by rule, in the order the cells first named them
     QHash<QString, qsizetype> m_validatedAt;
     std::vector<OdsCondFormat> m_condFormats;   // the conditional formats of the sheet, in the order of the file

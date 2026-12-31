@@ -35,6 +35,7 @@
 #include <QSet>
 
 #include <algorithm>
+#include <set>
 #include <map>
 #include <tuple>
 
@@ -2036,11 +2037,13 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
     };
     // A workbook read from the older binary form has no package yet: the first save writes one from what was read (xlsxbase.h), and the changes are put in that.
     Package baseFile;
+    std::vector<std::pair<int, NoteOp>> conversations;   // the conversations of comments an OpenDocument workbook has, to be put as the changes of a person are
     const Package *base = &book.package();
     if (!base->isLazy() && book.isConverted()) {
         QByteArray bytes;
         if (!writeBaseXlsx(book, &bytes, &why, cancel, &rep.notes, requested.keepOdfObjects, int(requested.newExternalLinks.size()), requested.dropExternalLinks, requested.keepOdfNotes,
-                           requested.keepOldStorages ? kBaseKeepStorages : (requested.targetKind == QLatin1String("xlsm") || requested.targetKind == QLatin1String("xltm") || requested.targetKind == QLatin1String("xlam") ? kBaseKeepProject : 0))) return fail(why);
+                           requested.keepOldStorages ? kBaseKeepStorages : (requested.targetKind == QLatin1String("xlsm") || requested.targetKind == QLatin1String("xltm") || requested.targetKind == QLatin1String("xlam") ? kBaseKeepProject : 0),
+                           &conversations)) return fail(why);
         if (!baseFile.readLazy(bytes, &why)) return fail(why);
         base = &baseFile;
     }
@@ -2049,9 +2052,26 @@ bool saveXlsx(const Workbook &book, const SaveChanges &requested, QByteArray *ou
     // ---- a sheet that gets its first drawing is given the relationship that names it, and the element in its XML (the sheet's changes say so)
     SaveChanges adjusted;
     const SaveChanges *useChanges = &requested;
+    if (!conversations.empty()) {
+        adjusted = requested;
+        useChanges = &adjusted;
+        std::set<std::pair<int, quint64>> named;   // (a change of a person to a note is the later word)
+        for (const auto &[sheet, changes] : requested.sheets)
+            for (const NoteOp &o : changes.noteOps) named.insert({sheet, noteKey(o.row, o.col)});
+        std::set<int> touched;
+        for (auto &[sheet, op] : conversations) {
+            if (!named.insert({sheet, noteKey(op.row, op.col)}).second) continue;
+            adjusted.sheets[sheet].noteOps.push_back(std::move(op));
+            touched.insert(sheet);
+        }
+        for (const int sheet : touched) {
+            std::vector<NoteOp> &ops = adjusted.sheets[sheet].noteOps;
+            std::stable_sort(ops.begin(), ops.end(), [](const NoteOp &a, const NoteOp &b) { return a.row != b.row ? a.row < b.row : a.col < b.col; });
+        }
+    }
     std::map<int, QString> newDrawingRel;   // by the sheet's place: the id of the relationship from the sheet to the drawing that is made for it
     if (!requested.addedObjects.empty()) {
-        adjusted = requested;
+        if (useChanges == &requested) adjusted = requested;
         useChanges = &adjusted;
         qint64 objects = 0;
         for (const auto &[sheet, add] : requested.addedObjects) {

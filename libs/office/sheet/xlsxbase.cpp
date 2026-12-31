@@ -1119,7 +1119,7 @@ void Workbook::makeStyleTables()
     m_styleXfsInFile = m_styles.styleXfs.size();
 }
 
-bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const std::atomic<bool> *cancel, QStringList *notes, bool keepOdfObjects, int extraLinks, bool dropLinks, bool keepOdfNotes, int oldKept)
+bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const std::atomic<bool> *cancel, QStringList *notes, bool keepOdfObjects, int extraLinks, bool dropLinks, bool keepOdfNotes, int oldKept, std::vector<std::pair<int, NoteOp>> *threadOps)
 {
     auto fail = [&](const QString &why) {
         if (error) *error = why;
@@ -1469,6 +1469,17 @@ bool writeBaseXlsx(const Workbook &book, QByteArray *out, QString *error, const 
                 if (keepOdfNotes) op.date = n.date;   // (an .xlsx has no date for a note: only a copy made to be saved on as .ods carries it)
                 op.shown = n.shown;
                 op.box = n.box;
+                if (threadOps && !keepOdfNotes) {
+                    // (a conversation an OpenDocument note stands for: the note holds its words here, and the save puts the conversation, with the older note that stands for it, in its place)
+                    ThreadList list = threadOfImportedNote(n);
+                    if (!list.empty()) {
+                        NoteOp put = op;
+                        put.author = legacyThreadAuthor(list);
+                        put.text = legacyThreadText(list);
+                        put.thread = std::make_shared<const ThreadList>(std::move(list));
+                        threadOps->emplace_back(i, std::move(put));
+                    }
+                }
                 ops.push_back(std::move(op));
             }
             QByteArray vml;

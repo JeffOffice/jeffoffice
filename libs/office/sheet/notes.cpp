@@ -7,6 +7,7 @@
 
 #include <QCoreApplication>
 #include <QIODevice>
+#include <QSet>
 #include <QXmlStreamReader>
 
 #include <atomic>
@@ -642,6 +643,35 @@ quint32 NoteGrid::partOf(int pixels, int cellPixels, int parts)
 
 QString noteBookLimitMessage() { return QCoreApplication::translate("jp::office::sheet::Save", "The workbook has more note text than this program keeps; the rest was left out."); }
 
+ThreadList threadOfImportedNote(const ImportedNote &n, qint64 *chars)
+{
+    ThreadList list;
+    if (!n.marked && n.replies.isEmpty() && n.thread.isEmpty()) return list;
+    // the comments our own extension has, or the first annotation and the ones after it (a name that fits no comment makes a top comment)
+    QVector<ImportedNote::Reply> all = n.thread;
+    if (all.isEmpty()) {
+        all.push_back({n.name, n.parent, n.author, n.text, n.date, n.resolved});
+        all += n.replies;
+    }
+    std::vector<odfthread::Link> links;
+    QSet<QString> used;   // (the ids, so that two comments never share one: the later is given a new)
+    for (const ImportedNote::Reply &r : std::as_const(all)) {
+        links.push_back({r.name, r.parent, r.resolved});
+        ThreadComment c;
+        c.id = !r.name.isEmpty() && !used.contains(r.name) ? r.name : QStringLiteral("odf%1").arg(list.size());
+        used.insert(c.id);
+        c.author = r.author;
+        c.text = r.text;
+        c.time = r.date;
+        c.done = r.resolved;
+        list.push_back(std::move(c));
+        if (list.size() > 1 && chars) *chars += r.text.size() + r.author.size() + 16;
+    }
+    const std::vector<int> parents = odfthread::parentsOf(links);
+    for (size_t i = 0; i < list.size(); ++i) list[i].parentId = parents[i] >= 0 ? list[size_t(parents[i])].id : QString();
+    return list;
+}
+
 std::map<quint64, NoteInfo> noteInfosOf(const Sheet &sheet, qint64 most, bool *truncated, NoteReadContext *context)
 {
     std::map<quint64, NoteInfo> out;
@@ -659,32 +689,27 @@ std::map<quint64, NoteInfo> noteInfosOf(const Sheet &sheet, qint64 most, bool *t
         info.date = n.date;
         info.shown = n.shown;
         info.box = n.box;
-        if (n.marked || !n.replies.isEmpty()) {
-            // a conversation: the first annotation and the ones after it, with the replies they name (a name that fits no comment makes a top comment)
-            std::vector<odfthread::Link> links{{n.name, n.parent, n.resolved}};
-            ThreadList list;
-            auto add = [&](const QString &name, const QString &author, const QString &text, const QString &date, bool resolved) {
-                ThreadComment c;
-                c.id = !name.isEmpty() && std::none_of(list.begin(), list.end(), [&](const ThreadComment &o) { return o.id == name; }) ? name : QStringLiteral("odf%1").arg(list.size());
-                c.author = author;
-                c.text = text;
-                c.time = date;
-                c.done = resolved;
-                list.push_back(c);
-            };
-            add(n.name, n.author, n.text, n.date, n.resolved);
-            for (const ImportedNote::Reply &r : n.replies) {
-                links.push_back({r.name, r.parent, r.resolved});
-                add(r.name, r.author, r.text, r.date, r.resolved);
-                chars += r.text.size() + r.author.size() + 16;
+        ThreadList list = threadOfImportedNote(n, &chars);
+        if (!list.empty()) {
+            // (the comments of all the sheets together are bounded as those of one workbook are: what is past it is read as the words of one note)
+            bool plain = false;
+            if (context) {
+                const qint64 room = kMaxThreadCommentsPerBook - context->threadComments;
+                if (room < qint64(list.size())) {
+                    if (truncated) *truncated = true;
+                    if (room < 1) plain = true;
+                    else list.resize(size_t(room));
+                    info.threadCut = !plain;
+                }
+                if (!plain) context->threadComments += qint64(list.size());
             }
-            const std::vector<int> parents = odfthread::parentsOf(links);
-            for (size_t i = 0; i < list.size(); ++i) list[i].parentId = parents[i] >= 0 ? list[size_t(parents[i])].id : QString();
-            info.threaded = true;
-            info.author.clear();
-            info.text = threadWords(list);
-            info.thread = std::make_shared<const ThreadList>(std::move(list));
-            info.fileThread = info.thread;
+            if (!plain) {
+                info.threaded = true;
+                info.author.clear();
+                info.text = threadWords(list);
+                info.thread = std::make_shared<const ThreadList>(std::move(list));
+                info.fileThread = info.thread;
+            }
         }
     }
     if (context && !out.empty()) {

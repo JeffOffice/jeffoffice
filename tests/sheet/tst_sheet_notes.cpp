@@ -528,8 +528,8 @@ private Q_SLOTS:
         QVERIFY(!entriesOf(again->bytes).value(QStringLiteral("xl/threadedComments/threadedComment1.xml")).contains("ref=\"B5\""));
     }
 
-    // A conversation of comments saved as an .ods is one annotation for each comment, with the name of the comment replied to; the other notes and the shown states are kept.
-    void aThreadSavedAsAnOdsKeepsItsReplies()
+    // A conversation of comments saved as an .ods is one annotation on its cell (the other programs read one to a cell, and see every word), with the comments themselves in our own extension; the other notes and the shown states are kept.
+    void aThreadSavedAsAnOdsIsOneAnnotationWithItsWordsAndItsComments()
     {
         auto o = open(notesBook());
         QVERIFY2(o->ok, qPrintable(o->why));
@@ -540,18 +540,44 @@ private Q_SLOTS:
         QMap<QString, QByteArray> parts;
         QVERIFY(jp::readZip(ods, parts));
         const QByteArray content = parts.value(QStringLiteral("content.xml"));
-        QCOMPARE(content.count("<office:annotation "), 4);
+        QCOMPARE(content.count("<office:annotation "), 3);
         QCOMPARE(content.count("office:display=\"true\""), 1);
-        QCOMPARE(content.count("loext:parent-name=\"{11111111-2222-3333-4444-555555555555}\""), 1);
+        QCOMPARE(content.count("<jo:thread>"), 1);
+        QCOMPARE(content.count("<jo:comment "), 2);
+        QCOMPARE(content.count("jo:parent=\"{11111111-2222-3333-4444-555555555555}\""), 1);
+        QVERIFY(!content.contains("loext:parent-name"));
+        // (every word of the conversation is inside the one annotation's visible text, before the extension)
         const qsizetype thread = content.indexOf("Is this figure final?");
         QVERIFY(thread > 0);
-        QVERIFY(content.indexOf("Yes, final.") > thread);
+        const qsizetype start = content.lastIndexOf("<office:annotation ", thread), end = content.indexOf("<jo:thread>", thread);
+        QVERIFY(start >= 0 && end > thread);
+        QVERIFY(content.mid(start, end - start).contains("Yes, final."));
         QVERIFY(!content.contains("threaded"));
-        // (and the report no longer says the conversation is lost)
-        QVERIFY2(!report.notKept.join(QLatin1Char('|')).contains(QLatin1String("conversations")), qPrintable(report.notKept.join(QLatin1Char('|'))));
+        // (and a conversation with person ids is told: this file has no place for them)
+        QVERIFY2(report.notKept.join(QLatin1Char('|')).contains(QLatin1String("conversations")), qPrintable(report.notKept.join(QLatin1Char('|'))));
     }
 
-    // .xlsx -> .ods -> read again: the conversation comes back as one, with its reply, and the other notes as they were.
+    // The notice for what an .ods file does not keep of a conversation (the person ids and the mentions) is given only for a conversation that has some.
+    void aConversationWithNoPersonIdsOrMentionsGetsNoNoticeInAnOds()
+    {
+        QByteArray bare = QByteArray(kThreads);
+        bare.replace(" personId=\"{AAAAAAAA-0000-0000-0000-000000000001}\"", "").replace(" personId=\"{AAAAAAAA-0000-0000-0000-000000000002}\"", "");
+        QVERIFY(!bare.contains("personId"));
+        for (const bool withPersons : {false, true}) {
+            auto o = open(notesBook(true, withPersons ? QByteArray(kThreads) : bare));
+            QVERIFY2(o->ok, qPrintable(o->why));
+            QByteArray ods;
+            CopyReport report;
+            QString why;
+            QVERIFY2(saveOds(o->book, &ods, &report, &why), qPrintable(why));
+            QCOMPARE(report.notKept.join(QLatin1Char('|')).contains(QLatin1String("conversations")), withPersons);
+            QMap<QString, QByteArray> parts;
+            QVERIFY(jp::readZip(ods, parts));
+            QCOMPARE(parts.value(QStringLiteral("content.xml")).count("<jo:comment "), 2);
+        }
+    }
+
+    // .xlsx -> .ods -> .xlsx: the conversation comes back as one, with its reply, in the .xlsx file too (and .ods -> read again).
     void aThreadThroughOdsComesBackAsAThread()
     {
         auto o = open(notesBook());
@@ -571,6 +597,23 @@ private Q_SLOTS:
         QCOMPARE(thread.thread->at(1).text, QStringLiteral("Yes, final."));
         QVERIFY(notes.at(noteKey(2, 2)).shown);
         QCOMPARE(notes.at(noteKey(2, 2)).text, QStringLiteral("Bob says hi"));
+        // the .xlsx a save of that workbook makes has the thread part, with the reply naming its comment
+        QByteArray xlsx;
+        QVERIFY2(saveXlsx(viaOds, SaveChanges(), &xlsx, &why), qPrintable(why));
+        const QMap<QString, QByteArray> files = entriesOf(xlsx);
+        const QByteArray part = files.value(QStringLiteral("xl/threadedComments/threadedComment1.xml"));
+        QVERIFY2(!part.isEmpty(), "the thread part is written");
+        QCOMPARE(part.count("<threadedComment "), 2);
+        QVERIFY(part.contains("Is this figure final?") && part.contains("Yes, final."));
+        QCOMPARE(part.count("parentId=\""), 1);
+        auto back = open(xlsx);
+        QVERIFY2(back->ok, qPrintable(back->why));
+        const auto again = readSheetNoteInfos(back->book, 0);
+        const NoteInfo &t2 = again.at(noteKey(4, 1));
+        QVERIFY(t2.threaded && t2.thread);
+        QCOMPARE(t2.thread->size(), size_t(2));
+        QCOMPARE(t2.thread->at(1).parentId, t2.thread->at(0).id);
+        QCOMPARE(again.at(noteKey(2, 2)).text, QStringLiteral("Bob says hi"));
     }
 
     void aThreadTakenAwayLeavesNeitherThreadNorNote()
