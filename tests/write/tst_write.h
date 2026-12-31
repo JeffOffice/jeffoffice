@@ -1080,6 +1080,7 @@ private Q_SLOTS:
     void tableCommandsNotMadeForAHeaderTableRefuseAtTheCore();
     void aCommandsTipComesBackWhenTheCaretLeavesAHeaderTable();
     void aTableCommandIsRefusedForACaretOutsideTheStoryThatIsOpen();
+    void aFormulaInAHeaderTableAddsTheHeadersCells();
     void aTableCopiedFromTheTextPastesIntoAHeaderAndLeavesTheTextAlone();
     void theEmptyParagraphBesideAPastedTableGoesFromTheHeaderNotTheText();
     void removeHeaderAndFooterLetGoOfTheSectionsOwnAndBlankWhatItWouldShare();

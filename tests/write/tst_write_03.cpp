@@ -2805,3 +2805,26 @@ void WriteTests::aTableCommandIsRefusedForACaretOutsideTheStoryThatIsOpen()
     QVERIFY(h.doc->tableNotice != reason);
 }
 
+
+// The numbers a formula in a cell of a header's table adds (above it, and by name) are that table's, not the numbers the text's table has at the same places. (The field engine updates the
+// text's fields only; this is what it asks for when it does a header's.)
+void WriteTests::aFormulaInAHeaderTableAddsTheHeadersCells()
+{
+    auto table = [&](const char *a, const char *b) { return tableX(rowX(cellX(cellP(a))) + rowX(cellX(cellP(b))) + rowX(cellX(cellP("x"))), 1); };
+    const QByteArray header = "<w:hdr " + QByteArray(kNs) + ">" + table("55", "77") + "<w:p/></w:hdr>";
+    QMap<QString, QByteArray> parts;
+    parts.insert(QStringLiteral("/word/header1.xml"), header);
+    auto doc = open(makeDocxWithParts(table("10", "20") + "<w:p><w:r><w:t>after</w:t></w:r></w:p>", sectionNaming({{"default", "rIdheader1"}}), parts));
+    QVERIFY(doc);
+    QTextDocument *story = doc->editableHeaderFooter(0, false, WriteDoc::kDefaultSlot);
+    QVERIFY(story);
+    const int inHeader = story->toPlainText().indexOf(QLatin1Char('x')), inText = doc->story()->toPlainText().indexOf(QLatin1Char('x'));
+    QCOMPARE(inHeader, inText);   // (the same offsets)
+    const auto above = tableCellValues(*doc, inHeader, QStringLiteral("ABOVE"), nullptr, story);
+    QVERIFY(above);
+    QCOMPARE(*above, (QVector<double>{77, 55}));
+    const auto named = tableCellValues(*doc, inHeader, QStringLiteral("A1"), nullptr, story);
+    QVERIFY(named);
+    QCOMPARE(*named, (QVector<double>{55}));
+    QCOMPARE(*tableCellValues(*doc, inText, QStringLiteral("ABOVE")), (QVector<double>{20, 10}));
+}

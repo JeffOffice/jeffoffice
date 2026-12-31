@@ -326,7 +326,7 @@ public:
         env.cells = [this](const QString &name) -> std::optional<QVector<double>> {
             // (a range costs a step for each cell it looks at, as well as the step of asking)
             qint64 scanned = 0;
-            auto values = tableCellValues(this->doc, env.position, name, &scanned);
+            auto values = tableCellValues(this->doc, env.position, name, &scanned, this->doc.isHeaderFooterStory(this->story) ? this->story : nullptr);
             m_formulaBudget -= scanned;
             if (m_formulaBudget < 0) return std::nullopt;
             return values;
