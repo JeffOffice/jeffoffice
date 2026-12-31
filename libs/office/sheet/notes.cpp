@@ -1,4 +1,5 @@
 #include "sheet/notes.h"
+#include "office/odfthread.h"
 
 #include "sheet/cellref.h"
 #include "sheet/foreignbook.h"
@@ -658,6 +659,33 @@ std::map<quint64, NoteInfo> noteInfosOf(const Sheet &sheet, qint64 most, bool *t
         info.date = n.date;
         info.shown = n.shown;
         info.box = n.box;
+        if (n.marked || !n.replies.isEmpty()) {
+            // a conversation: the first annotation and the ones after it, with the replies they name (a name that fits no comment makes a top comment)
+            std::vector<odfthread::Link> links{{n.name, n.parent, n.resolved}};
+            ThreadList list;
+            auto add = [&](const QString &name, const QString &author, const QString &text, const QString &date, bool resolved) {
+                ThreadComment c;
+                c.id = !name.isEmpty() && std::none_of(list.begin(), list.end(), [&](const ThreadComment &o) { return o.id == name; }) ? name : QStringLiteral("odf%1").arg(list.size());
+                c.author = author;
+                c.text = text;
+                c.time = date;
+                c.done = resolved;
+                list.push_back(c);
+            };
+            add(n.name, n.author, n.text, n.date, n.resolved);
+            for (const ImportedNote::Reply &r : n.replies) {
+                links.push_back({r.name, r.parent, r.resolved});
+                add(r.name, r.author, r.text, r.date, r.resolved);
+                chars += r.text.size() + r.author.size() + 16;
+            }
+            const std::vector<int> parents = odfthread::parentsOf(links);
+            for (size_t i = 0; i < list.size(); ++i) list[i].parentId = parents[i] >= 0 ? list[size_t(parents[i])].id : QString();
+            info.threaded = true;
+            info.author.clear();
+            info.text = threadWords(list);
+            info.thread = std::make_shared<const ThreadList>(std::move(list));
+            info.fileThread = info.thread;
+        }
     }
     if (context && !out.empty()) {
         if (context->exhausted || context->chars + chars > kMaxNoteCharsPerBook) {

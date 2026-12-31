@@ -1,5 +1,6 @@
 #include "sheet/ods.h"
 #include "office/odfcrypt.h"
+#include "office/odfthread.h"
 #include "sheet/sheetcrypt.h"
 #include "sheet/trackedchanges.h"
 
@@ -1966,11 +1967,26 @@ private:
     {
         QXmlStreamReader &xml = *m_xml;
         if (m_cellBeyond) return skipElementCounted();   // (a cell past the sheet's last column is not one)
-        const bool keep = !*noted && qint64(m_s.importedNotes.size()) < kMaxNotes && m_noteChars < kMaxNoteChars;
+        const QString nameOf = attr(a, NS_OFFICE, QLatin1String("name")).left(odfthread::kMaxNameChars), parentOf = attr(a, NS_LOEXT, QLatin1String("parent-name"));
+        const QString resolvedOf = attr(a, NS_LOEXT, QLatin1String("resolved"));
+        const bool marked = !parentOf.isEmpty() || !resolvedOf.isEmpty();
+        // (a later annotation of a cell is a reply when the conversation is marked, by it or by the first: the standard has one annotation to a cell, and other readers keep the first)
+        const bool reply = *noted && !m_s.importedNotes.isEmpty() && m_s.importedNotes.last().row == m_cellRow && m_s.importedNotes.last().col == m_cellCol && (marked || m_s.importedNotes.last().marked);
+        if (reply) {
+            if (m_s.importedNotes.last().replies.size() + 1 >= kMaxThreadComments || m_noteChars >= kMaxNoteChars) {
+                m_notesOver = true;
+                return skipElementCounted();
+            }
+        }
+        const bool keep = reply || (!*noted && qint64(m_s.importedNotes.size()) < kMaxNotes && m_noteChars < kMaxNoteChars);
         if (!*noted && !keep) m_notesOver = true;
         if (!keep) return skipElementCounted();
         *noted = true;
         ImportedNote n;
+        n.name = nameOf;
+        n.parent = parentOf.left(odfthread::kMaxNameChars + 1);
+        n.resolved = odfthread::isResolved(resolvedOf);
+        n.marked = marked;
         n.row = m_cellRow;
         n.col = m_cellCol;
         n.shown = attr(a, NS_OFFICE, QLatin1String("display")) == QLatin1String("true");
@@ -2047,7 +2063,11 @@ private:
         n.text = text;
         n.author = author.trimmed();
         n.date = odsDateText(date);
-        m_noteChars += text.size() + n.author.size();
+        m_noteChars += text.size() + n.author.size() + 16;
+        if (reply) {
+            m_s.importedNotes.last().replies.append({n.name, n.parent, n.author, n.text, n.date, n.resolved});
+            return true;
+        }
         m_s.importedNotes.append(n);
         m_noteRaw.push_back(raw);
         return true;

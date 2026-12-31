@@ -97,6 +97,93 @@ class SheetOdsNotesTests : public QObject {
     Q_OBJECT
 
 private Q_SLOTS:
+    // ---- conversations of comments (the attributes other suites write: loext:parent-name and loext:resolved on the annotation)
+
+    static QString namedAnnotation(const QString &name, const QString &words, const QString &attrs = QString())
+    {
+        return annotation(QStringLiteral("<dc:creator>Ann</dc:creator><text:p>%1</text:p>").arg(words), QStringLiteral("office:name=\"%1\"%2").arg(name, attrs.isEmpty() ? QString() : QLatin1Char(' ') + attrs));
+    }
+    static NoteInfo threadAt(const QString &cellXml, bool *ok = nullptr)
+    {
+        Workbook wb;
+        QString why;
+        const bool opened = openIt(gridBook(rowOf(cellXml)), &wb, &why);
+        if (ok) *ok = opened;
+        const auto notes = opened ? notesOf(wb) : std::map<quint64, NoteInfo>();
+        return notes.count(noteKey(0, 0)) ? notes.at(noteKey(0, 0)) : NoteInfo();
+    }
+
+    void aThreadWithTwoRepliesOneResolvedIsReadWrittenAndReadAgain()
+    {
+        // (the form another suite writes, built here as text: two replies to the first comment, the second reply resolved)
+        const QString cellXml = notedCell(namedAnnotation(QStringLiteral("a"), QStringLiteral("question")) + namedAnnotation(QStringLiteral("b"), QStringLiteral("answer"), QStringLiteral("loext:parent-name=\"a\""))
+                                          + namedAnnotation(QStringLiteral("c"), QStringLiteral("agreed"), QStringLiteral("loext:parent-name=\"a\" loext:resolved=\"true\"")));
+        Workbook wb;
+        QString why;
+        QVERIFY2(openIt(gridBook(rowOf(cellXml)), &wb, &why), qPrintable(why));
+        const NoteInfo first = notesOf(wb).at(noteKey(0, 0));
+        QVERIFY(first.threaded && first.thread);
+        QCOMPARE(first.thread->size(), size_t(3));
+        QCOMPARE(first.thread->at(0).parentId, QString());
+        QCOMPARE(first.thread->at(1).parentId, first.thread->at(0).id);
+        QCOMPARE(first.thread->at(2).parentId, first.thread->at(0).id);
+        QVERIFY(!first.thread->at(1).done && first.thread->at(2).done);
+        QCOMPARE(first.thread->at(2).text, QStringLiteral("agreed"));
+        // saved as .ods: one annotation for each comment, with the attributes
+        const QByteArray ods = odsOf(wb);
+        QVERIFY(!ods.isEmpty());
+        const QByteArray content = contentOf(ods);
+        QCOMPARE(content.count("<office:annotation "), 3);
+        QCOMPARE(content.count("loext:parent-name=\""), 2);
+        QCOMPARE(content.count("loext:resolved=\"true\""), 1);
+        Workbook again;
+        QVERIFY2(openIt(ods, &again, &why), qPrintable(why));
+        const NoteInfo second = notesOf(again).at(noteKey(0, 0));
+        QVERIFY(second.threaded && second.thread);
+        QCOMPARE(second.thread->size(), size_t(3));
+        for (size_t i = 0; i < 3; ++i) {
+            QCOMPARE(second.thread->at(i).parentId, first.thread->at(i).parentId);
+            QCOMPARE(second.thread->at(i).done, first.thread->at(i).done);
+            QCOMPARE(second.thread->at(i).text, first.thread->at(i).text);
+            QCOMPARE(second.thread->at(i).id, first.thread->at(i).id);
+        }
+    }
+
+    void aReplyThatNamesNoCommentItselfOrALoopIsATopComment()
+    {
+        auto parentsOfCell = [&](const QString &attrsB, const QString &attrsC) {
+            const NoteInfo n = threadAt(notedCell(namedAnnotation(QStringLiteral("a"), QStringLiteral("one")) + namedAnnotation(QStringLiteral("b"), QStringLiteral("two"), attrsB) + namedAnnotation(QStringLiteral("c"), QStringLiteral("three"), attrsC)));
+            return n.thread ? *n.thread : ThreadList();
+        };
+        ThreadList t = parentsOfCell(QStringLiteral("loext:parent-name=\"nobody\""), QStringLiteral("loext:parent-name=\"a\""));
+        QCOMPARE(t.size(), size_t(3));
+        QVERIFY(t[1].parentId.isEmpty());
+        QCOMPARE(t[2].parentId, t[0].id);
+        t = parentsOfCell(QStringLiteral("loext:parent-name=\"b\""), QStringLiteral("loext:parent-name=\"a\""));
+        QVERIFY(t[1].parentId.isEmpty());
+        QCOMPARE(t[2].parentId, t[0].id);
+        t = parentsOfCell(QStringLiteral("loext:parent-name=\"c\""), QStringLiteral("loext:parent-name=\"b\""));
+        QVERIFY(t[1].parentId.isEmpty() && t[2].parentId.isEmpty());
+        QCOMPARE(threadResolved(t), false);
+    }
+
+    void theCommentsOfOneThreadAreBounded()
+    {
+        QString all = namedAnnotation(QStringLiteral("n0"), QStringLiteral("w"));
+        for (int i = 1; i < kMaxThreadComments + 50; ++i) all += namedAnnotation(QStringLiteral("n%1").arg(i), QStringLiteral("w"), QStringLiteral("loext:parent-name=\"n%1\"").arg(i - 1));
+        const NoteInfo n = threadAt(notedCell(all));
+        QVERIFY(n.thread);
+        QCOMPARE(n.thread->size(), size_t(kMaxThreadComments));
+    }
+
+    // An annotation with none of the attributes, twice in a cell, is still one note (the standard has one to a cell).
+    void plainAnnotationsAfterTheFirstAreStillLeftOut()
+    {
+        const NoteInfo n = threadAt(notedCell(annotation(QStringLiteral("<text:p>one</text:p>")) + annotation(QStringLiteral("<text:p>two</text:p>"))));
+        QVERIFY(!n.threaded);
+        QCOMPARE(n.text, QStringLiteral("one"));
+    }
+
     // The text (paragraphs, line breaks, spaces, and spans), the author, and whether it is shown are read from an annotation; one that is not said to be shown is hidden.
     void anAnnotationIsReadWithItsTextAuthorAndShownState()
     {

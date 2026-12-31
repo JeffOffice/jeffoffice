@@ -314,7 +314,8 @@ QStringList Features::result() const
         if (embedded && m_kind == CopyKind::Xls) add(QT_TRANSLATE_NOOP("Sheet", "embedded objects"));
         if (pivots && m_kind != CopyKind::Ods) add(QT_TRANSLATE_NOOP("Sheet", "pivot tables"));   // (an .ods copy writes what it can, and says what it cannot: below)
         // (the notes themselves are written by both copies, with their authors, boxes, and shown states; what they cannot hold is said)
-        if (threads) add(QT_TRANSLATE_NOOP("Sheet", "conversations of comments (each is kept as a plain note)"));
+        // (an .ods copy keeps each conversation: the comments, their replies, and which are resolved)
+        if (threads && m_kind != CopyKind::Ods) add(QT_TRANSLATE_NOOP("Sheet", "conversations of comments (each is kept as a plain note)"));
         if (richNotes) add(QT_TRANSLATE_NOOP("Sheet", "formatting inside the words of a note"));
         if (macros) add(QT_TRANSLATE_NOOP("Sheet", "macros"));
         // (an .xlsx keeps its tracked changes as parts, in every save; neither kind of copy has them yet)

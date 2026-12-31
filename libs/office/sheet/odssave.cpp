@@ -4,6 +4,7 @@
 // XML would; a document is never made past the size the reader accepts.
 
 #include "core/papersnap.h"
+#include "office/odfthread.h"
 #include "sheet/oldsave.h"
 #include "core/lossnotes.h"
 #include "sheet/notes.h"
@@ -2061,6 +2062,37 @@ private:
     // A note as the standard's annotation: shown or not, its size and place (in points from the sheet's top left), who wrote it, and its text as paragraphs.
     QString annotationXml(const NoteInfo &note, quint32 row, quint32 col, const odsdraw::Grid &grid) const
     {
+        // A conversation with a reply or a resolved mark is one annotation for each comment, named, with the parent's name and the resolved state (odfthread.h); any other note is the one annotation it was.
+        const bool conversation = note.threaded && note.thread && !note.thread->empty() && (note.thread->size() > 1 || note.thread->front().done);
+        if (conversation) {
+            const ThreadList &list = *note.thread;
+            std::vector<QString> names;
+            QSet<QString> used;
+            for (size_t i = 0; i < list.size(); ++i) {
+                const QString name = !list[i].id.isEmpty() && !used.contains(list[i].id) ? list[i].id : QStringLiteral("odf%1").arg(i);
+                used.insert(name);
+                names.push_back(name);
+            }
+            QString all;
+            for (size_t i = 0; i < list.size(); ++i) {
+                const ThreadComment &c = list[i];
+                QString parent;
+                for (size_t k = 0; k < list.size() && !c.parentId.isEmpty(); ++k)
+                    if (k != i && list[k].id == c.parentId) {
+                        parent = names[k];
+                        break;
+                    }
+                QString x = QStringLiteral("<office:annotation office:name=\"") + esc(names[i]) + QStringLiteral("\" office:display=\"%1\"").arg(i == 0 && note.shown ? QStringLiteral("true") : QStringLiteral("false"));
+                double bx = 0, by = 0, bw = 0, bh = 0;
+                if (i == 0 && noteBoxToOds(note.box, row, col, grid, &bx, &by, &bw, &bh))
+                    x += QStringLiteral(" svg:width=\"%1pt\" svg:height=\"%2pt\" svg:x=\"%3pt\" svg:y=\"%4pt\"").arg(bw, 0, 'f', 2).arg(bh, 0, 'f', 2).arg(bx, 0, 'f', 2).arg(by, 0, 'f', 2);
+                x += odfthread::attributes(parent, c.done) + QStringLiteral(">");
+                if (!c.author.isEmpty()) x += QStringLiteral("<dc:creator>") + esc(c.author) + QStringLiteral("</dc:creator>");
+                if (!c.time.isEmpty()) x += QStringLiteral("<dc:date>") + esc(c.time) + QStringLiteral("</dc:date>");
+                all += x + textParagraphs(c.text) + QStringLiteral("</office:annotation>");
+            }
+            return all;
+        }
         QString x = QStringLiteral("<office:annotation office:display=\"%1\"").arg(note.shown ? QStringLiteral("true") : QStringLiteral("false"));
         double bx = 0, by = 0, bw = 0, bh = 0;
         if (noteBoxToOds(note.box, row, col, grid, &bx, &by, &bw, &bh))

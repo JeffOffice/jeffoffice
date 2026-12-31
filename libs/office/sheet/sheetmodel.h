@@ -1781,6 +1781,14 @@ struct ImportedNote {
     QString date;   // as the file has it (the standard's date and time), or nothing
     bool shown = false;
     NoteBox box;
+    // The comment's place in a conversation (the standard's extension on the annotation: odfthread.h), and the annotations after it in the same cell (the replies).
+    QString name, parent;
+    bool resolved = false, marked = false;   // `marked`: the annotation has one of the two attributes
+    struct Reply {
+        QString name, parent, author, text, date;
+        bool resolved = false;
+    };
+    QVector<Reply> replies;
 };
 
 struct Sheet {

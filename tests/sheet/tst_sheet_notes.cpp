@@ -528,9 +528,8 @@ private Q_SLOTS:
         QVERIFY(!entriesOf(again->bytes).value(QStringLiteral("xl/threadedComments/threadedComment1.xml")).contains("ref=\"B5\""));
     }
 
-    // A conversation of comments has no form in an .ods file: saved as one it is a plain note whose text is the comments' words (the thread itself is not written, and is not read back as one); the
-    // other notes and the shown states are kept, and each note is an annotation with the standard's attributes.
-    void aThreadSavedAsAnOdsIsAPlainNoteWithItsWords()
+    // A conversation of comments saved as an .ods is one annotation for each comment, with the name of the comment replied to; the other notes and the shown states are kept.
+    void aThreadSavedAsAnOdsKeepsItsReplies()
     {
         auto o = open(notesBook());
         QVERIFY2(o->ok, qPrintable(o->why));
@@ -541,20 +540,19 @@ private Q_SLOTS:
         QMap<QString, QByteArray> parts;
         QVERIFY(jp::readZip(ods, parts));
         const QByteArray content = parts.value(QStringLiteral("content.xml"));
-        QCOMPARE(content.count("<office:annotation "), 3);
+        QCOMPARE(content.count("<office:annotation "), 4);
         QCOMPARE(content.count("office:display=\"true\""), 1);
+        QCOMPARE(content.count("loext:parent-name=\"{11111111-2222-3333-4444-555555555555}\""), 1);
         const qsizetype thread = content.indexOf("Is this figure final?");
         QVERIFY(thread > 0);
         QVERIFY(content.indexOf("Yes, final.") > thread);
         QVERIFY(!content.contains("threaded"));
-        // (the words are inside one annotation, the one on B5)
-        const qsizetype start = content.lastIndexOf("<office:annotation ", thread), end = content.indexOf("</office:annotation>", thread);
-        QVERIFY(start >= 0 && end > thread);
-        QVERIFY(content.mid(start, end - start).contains("Yes, final."));
+        // (and the report no longer says the conversation is lost)
+        QVERIFY2(!report.notKept.join(QLatin1Char('|')).contains(QLatin1String("conversations")), qPrintable(report.notKept.join(QLatin1Char('|'))));
     }
 
-    // What happens today to a conversation of comments through .xlsx -> .ods -> .xlsx: it comes back as one plain note on its cell that holds all the words (no thread part), the other notes as they were.
-    void aThreadThroughOdsComesBackAsOnePlainNoteWithAllTheWords()
+    // .xlsx -> .ods -> read again: the conversation comes back as one, with its reply, and the other notes as they were.
+    void aThreadThroughOdsComesBackAsAThread()
     {
         auto o = open(notesBook());
         QVERIFY2(o->ok, qPrintable(o->why));
@@ -564,18 +562,13 @@ private Q_SLOTS:
         QVERIFY2(saveOds(o->book, &ods, &report, &why), qPrintable(why));
         Workbook viaOds;
         QVERIFY2(openBytes(ods, QStringLiteral("t.ods"), &viaOds, &why), qPrintable(why));
-        QByteArray xlsx;
-        QVERIFY2(saveXlsx(viaOds, SaveChanges(), &xlsx, &why), qPrintable(why));
-        const QMap<QString, QByteArray> parts = entriesOf(xlsx);
-        for (auto it = parts.begin(); it != parts.end(); ++it) QVERIFY2(!it.key().contains(QLatin1String("threadedComment")), qPrintable(it.key()));
-        auto back = open(xlsx);
-        QVERIFY2(back->ok, qPrintable(back->why));
-        const auto notes = readSheetNoteInfos(back->book, 0);
+        const auto notes = readSheetNoteInfos(viaOds, 0);
         QCOMPARE(notes.size(), size_t(3));
         const NoteInfo &thread = notes.at(noteKey(4, 1));
-        QVERIFY(!thread.threaded);
-        QVERIFY(thread.text.contains(QStringLiteral("Is this figure final?")));
-        QVERIFY(thread.text.contains(QStringLiteral("Yes, final.")));
+        QVERIFY(thread.threaded && thread.thread);
+        QCOMPARE(thread.thread->size(), size_t(2));
+        QCOMPARE(thread.thread->at(1).parentId, thread.thread->at(0).id);
+        QCOMPARE(thread.thread->at(1).text, QStringLiteral("Yes, final."));
         QVERIFY(notes.at(noteKey(2, 2)).shown);
         QCOMPARE(notes.at(noteKey(2, 2)).text, QStringLiteral("Bob says hi"));
     }
