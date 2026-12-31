@@ -13,8 +13,8 @@
 
 namespace jp::write {
 
-// The most objects set at places that a file's pages have (the frames' objects are among them).
-constexpr int kMostFrameObjects = 20000;
+// Whether two objects are the same frame (what the layout reads of them).
+bool sameFrameObject(const flow::FloatingObject &a, const flow::FloatingObject &b);
 
 // How many times a paragraph's properties were looked into for a frame since the program began (a paragraph that has no frame element does not reach the expression).
 std::atomic<qint64> &frameExpressionRuns();
@@ -42,7 +42,9 @@ office::wml::FrameProps frameOf(const WriteDoc &doc, const QTextBlock &block);
 
 // Makes the frame keys of the paragraphs from `first` to `last` (and of the framed paragraphs that go on from them) again from the settings the paragraphs have now: next paragraphs
 // with the same settings are one frame, and a paragraph that is in none has none. For the commands that change paragraph properties of the body (a rejected or accepted change too).
-void refreshFrameKeys(WriteDoc &doc, QTextBlock first, QTextBlock last);
+// With `virtualFormats` (by paragraph number) the settings are those of the formats a command is about to give, and with `onlyCheck` nothing is changed: whether every frame could be made is
+// told (false where the document has the most objects it can, kMostFlowObjects).
+bool refreshFrameKeys(WriteDoc &doc, QTextBlock first, QTextBlock last, const QHash<int, QTextBlockFormat> *virtualFormats = nullptr, bool onlyCheck = false);
 
 // Sets the frame of the paragraphs the cursor has (those of the selection) to `frame`, each with the same element, so that they are one frame: as one step of Undo, and as a change of
 // the paragraphs' properties when Track Changes is on. Paragraphs in a table, kept as XML, or locked are left as they are. The paragraphs next to them that are in a frame with the same

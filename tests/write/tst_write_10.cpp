@@ -2812,7 +2812,49 @@ void WriteTests::aFrameEndsAtARawBlockAsALoadedFileDoes()
     QVERIFY(agreesWithReload(*plain));
     QCOMPARE(int(plain->flow().frames.size()), 2);
 }
-void WriteTests::theFrameObjectBoundRefusesAndUnusedObjectsAreReused() {}
+// At the most objects a document can have, setting a frame changes nothing and says so (the file and the screen never disagree), and the objects of frames that nothing uses (a set that was
+// undone, a frame that was changed) are used again or let go, so that setting and undoing over and over never comes to that bound.
+void WriteTests::theFrameObjectBoundRefusesAndUnusedObjectsAreReused()
+{
+    const int most = jp::write::kMostFlowObjects;
+    {
+        auto doc = open(makeDocx(plainP("one") + plainP("two") + plainP("three"), kStyles));
+        QVERIFY(doc);
+        doc->flow().objects.resize(size_t(most - 1) - doc->flow().objects.size() + 0);
+        QTextCursor first = cursorOfBlock(*doc, 0), third = cursorOfBlock(*doc, 2);
+        QVERIFY(jp::write::setFrame(*doc, first, someFrame()));   // (the last object there is room for)
+        const QByteArray before = documentXml(doc->toDocx());
+        const quint64 steps = doc->nextStepSerial();
+        QVERIFY(!jp::write::setFrame(*doc, third, someFrame(3000)));
+        QCOMPARE(documentXml(doc->toDocx()), before);
+        QCOMPARE(doc->nextStepSerial(), steps);
+        QCOMPARE(doc->story()->findBlockByNumber(2).blockFormat().intProperty(flow::fp::Frame), 0);
+        QVERIFY(int(doc->flow().objects.size()) <= most);
+        QVERIFY(agreesWithReload(*doc));
+        // (What an edit of the one that exists can still do: the same settings for the next paragraph join it.)
+        QTextCursor second = cursorOfBlock(*doc, 1);
+        QVERIFY(jp::write::setFrame(*doc, second, someFrame()));
+        QVERIFY(agreesWithReload(*doc));
+    }
+    auto doc = open(makeDocx(plainP("one") + plainP("two") + plainP("three"), kStyles));
+    QVERIFY(doc);
+    QTextCursor c = cursorOfBlock(*doc, 1);
+    for (int i = 0; i < 30000; ++i) {
+        QVERIFY(jp::write::setFrame(*doc, c, someFrame(1000 + i)));
+        doc->undo();
+    }
+    QVERIFY2(doc->liveObjectRecordsForTest() < 6000 && doc->objectSlotsForTest() < 6000, qPrintable(QStringLiteral("%1 live, %2 places").arg(doc->liveObjectRecordsForTest()).arg(doc->objectSlotsForTest())));
+    QCOMPARE(doc->story()->findBlockByNumber(1).blockFormat().intProperty(flow::fp::Frame), 0);
+    // The same settings again and again use one object.
+    const int slots = doc->objectSlotsForTest();
+    for (int i = 0; i < 2000; ++i) {
+        QVERIFY(jp::write::setFrame(*doc, c, someFrame(7777)));
+        doc->undo();
+    }
+    QVERIFY(doc->objectSlotsForTest() <= slots + 1);
+    QVERIFY(jp::write::setFrame(*doc, c, someFrame(7777)));
+    QVERIFY(agreesWithReload(*doc));
+}
 void WriteTests::settingSeveralParagraphsChangesOnlyWhatWasSet() {}
 void WriteTests::framesAreNotSetInStoriesOtherThanTheBody() {}
 void WriteTests::aFrameFromTheStyleIsKeptOutOfTheParagraph() {}

@@ -39,17 +39,20 @@ StyleFrame styleFrameOf(const StyleSheet &sheet, const QString &styleId)
     return out;
 }
 
-bool framable(const QTextBlock &b)
+bool framable(const QTextBlockFormat &bf)
 {
-    const QTextBlockFormat bf = b.blockFormat();
     return !bf.hasProperty(prop::RawBlock) && bf.intProperty(flow::fp::Cell) == 0 && !bf.hasProperty(prop::EndnoteBlock);
 }
 
-bool sameObject(const flow::FloatingObject &a, const flow::FloatingObject &b)
+} // namespace
+
+bool sameFrameObject(const flow::FloatingObject &a, const flow::FloatingObject &b)
 {
     return a.frameWidth == b.frameWidth && a.frameHeight == b.frameHeight && a.frameExactHeight == b.frameExactHeight && a.frameShrinks == b.frameShrinks && a.hRel == b.hRel && a.vRel == b.vRel
            && a.dx == b.dx && a.dy == b.dy && a.hAlign == b.hAlign && a.vAlign == b.vAlign && a.gap == b.gap && a.wrap == b.wrap;
 }
+
+namespace {
 
 QString styleOfBlock(const WriteDoc &doc, const QTextBlockFormat &bf)
 {
@@ -69,11 +72,20 @@ bool changeFrames(WriteDoc &doc, QTextCursor &c, const std::function<void(QTextB
     if (!intoBody(c)) return false;
     const QVector<QTextBlock> blocks = selectedBlocks(c);
     if (blocks.isEmpty()) return false;
+    // What the paragraphs would be, and whether the frames they come to could all be made, before anything is changed: at the most objects the document can have nothing is changed.
+    QHash<int, QTextBlockFormat> coming;
     QVector<QTextBlockFormat> was;
-    for (const QTextBlock &b : blocks) was.push_back(b.blockFormat());
+    for (const QTextBlock &b : blocks) {
+        QTextBlockFormat nf = b.blockFormat();
+        was.push_back(nf);
+        if (!framable(nf)) continue;
+        change(nf);
+        if (nf != b.blockFormat()) coming.insert(b.blockNumber(), nf);
+    }
+    if (coming.isEmpty() || !refreshFrameKeys(doc, blocks.first(), blocks.last(), &coming, true)) return false;
     c.beginEditBlock();
     changeBlockFormat(doc, c, [&](QTextBlockFormat &bf) {
-        if (bf.hasProperty(prop::RawBlock) || bf.intProperty(flow::fp::Cell) != 0) return;
+        if (!framable(bf)) return;
         change(bf);
     });
     bool changed = false;
@@ -81,65 +93,92 @@ bool changeFrames(WriteDoc &doc, QTextCursor &c, const std::function<void(QTextB
         if (blocks[i].blockFormat() != was[i]) changed = true;
     if (changed) refreshFrameKeys(doc, blocks.first(), blocks.last());
     c.endEditBlock();
+    if (changed) doc.keepObjectsForTheHistory();
     return changed;
 }
 
 } // namespace
 
-// The frame keys of the paragraphs from `first` to `last` (and of those framed paragraphs that go on from them), made again from the settings the paragraphs have now: next paragraphs with the
-// same settings are one frame (the key of the first is kept where its object is as the settings ask, else a new object is made), and a paragraph that is in none has none.
-void refreshFrameKeys(WriteDoc &doc, QTextBlock first, QTextBlock last)
+// The frame keys of the paragraphs from `first` to `last` (and of those framed paragraphs that go on from them), made again from the settings the paragraphs have now (or, for the
+// paragraphs of `virtualFormats`, those formats, which a command is about to give): next paragraphs with the same settings are one frame unless an element kept as XML is between them (as
+// when a file is read), the key of the first is kept where its object is as the settings ask, else a key is made. With `onlyCheck` nothing is changed: whether every frame could have its
+// key is what is told (the document has no more than kMostFlowObjects objects).
+bool refreshFrameKeys(WriteDoc &doc, QTextBlock first, QTextBlock last, const QHash<int, QTextBlockFormat> *virtualFormats, bool onlyCheck)
 {
-    auto framed = [](const QTextBlock &b) { return b.isValid() && b.blockFormat().intProperty(flow::fp::Frame) > 0 && b.blockFormat().boolProperty(tp::OutOfLayout); };
+    auto formatOf = [&](const QTextBlock &b) {
+        if (virtualFormats) {
+            const auto it = virtualFormats->constFind(b.blockNumber());
+            if (it != virtualFormats->constEnd()) return *it;
+        }
+        return b.blockFormat();
+    };
+    auto framed = [&](const QTextBlock &b) { return b.isValid() && formatOf(b).intProperty(flow::fp::Frame) > 0 && formatOf(b).boolProperty(tp::OutOfLayout); };
     while (framed(first.previous())) first = first.previous();
     while (framed(last.next())) last = last.next();
     flow::FlowDocument &flow = doc.flow();
     StyleFrames styles;
-    struct Item { QTextBlock block; QByteArray key; FrameProps props; bool startsNew = false; };
+    struct Item { QTextBlock block; QTextBlockFormat format; QByteArray key; FrameProps props; bool startsNew = false; };
     QVector<Item> items;
     for (QTextBlock b = first; b.isValid(); b = b.next()) {
-        Item it{b, {}, {}, false};
+        Item it{b, formatOf(b), {}, {}, false};
         // (A frame ends at an element kept as XML between paragraphs, as a file's frames do when it is read.)
-        it.startsNew = !items.isEmpty() && (!storedBytes(b.blockFormat(), prop::RawBefore).isEmpty() || !storedBytes(b.previous().blockFormat(), prop::RawAfter).isEmpty());
-        if (framable(b)) it.props = frameOfParagraph(doc.styleSheet(), styleOfBlock(doc, b.blockFormat()), unpackRaw(storedBytes(b.blockFormat(), prop::RawPPr)), &it.key, &styles);
+        it.startsNew = !items.isEmpty() && (!storedBytes(it.format, prop::RawBefore).isEmpty() || !storedBytes(formatOf(b.previous()), prop::RawAfter).isEmpty());
+        if (framable(it.format)) it.props = frameOfParagraph(doc.styleSheet(), styleOfBlock(doc, it.format), unpackRaw(storedBytes(it.format, prop::RawPPr)), &it.key, &styles);
         items.push_back(it);
         if (b == last) break;
     }
     QSet<int> used;   // (the keys of the frames of this run: one that was one frame and is two keeps its key in one only, for a key is a frame)
+    QSet<int> taken;  // (with the keys that the paragraphs outside the run have: not for another frame)
+    bool scanned = false, complete = true;
+    int pending = 0;
     for (int i = 0; i < items.size();) {
         int e = i;
         while (e + 1 < items.size() && !items[i].key.isEmpty() && items[e + 1].key == items[i].key && !items[e + 1].startsNew) ++e;
         int key = 0;
         if (!items[i].key.isEmpty()) {
             const flow::FloatingObject want = frameObjectOf(items[i].props);
-            const int has = items[i].block.blockFormat().intProperty(flow::fp::Frame);
-            const bool kept = has > 0 && !used.contains(has) && has <= flow.frames.size() && items[i].block.blockFormat().boolProperty(tp::OutOfLayout) && flow.frames[has - 1] >= 1 && size_t(flow.frames[has - 1]) <= flow.objects.size()
-                              && sameObject(flow.objects[size_t(flow.frames[has - 1]) - 1], want);
+            const int has = items[i].format.intProperty(flow::fp::Frame);
+            const bool kept = has > 0 && !used.contains(has) && has <= flow.frames.size() && items[i].format.boolProperty(tp::OutOfLayout) && flow.frames[has - 1] >= 1 && size_t(flow.frames[has - 1]) <= flow.objects.size()
+                              && sameFrameObject(flow.objects[size_t(flow.frames[has - 1]) - 1], want);
             if (kept) {
                 key = has;
-            } else if (int(flow.objects.size()) < kMostFrameObjects) {
-                flow.objects.push_back(want);
-                const int id = int(flow.objects.size());
-                flow.objects[id - 1].frame = int(flow.frames.size()) + 1;
-                flow.frames.push_back(id);
-                key = int(flow.frames.size());
+            } else {
+                if (!scanned) {
+                    scanned = true;
+                    taken = used;
+                    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next())
+                        if (b.blockNumber() < first.blockNumber() || b.blockNumber() > last.blockNumber()) taken.insert(b.blockFormat().intProperty(flow::fp::Frame));
+                }
+                const int made = doc.frameKeyFor(want, taken, !onlyCheck, &pending);
+                if (made == 0) complete = false;
+                else if (made > 0) key = made;
             }
         }
-        if (key > 0) used.insert(key);
-        for (int k = i; k <= e; ++k) {
-            QTextBlockFormat bf = items[k].block.blockFormat();
-            const QTextBlockFormat was = bf;
-            if (key > 0) {
-                bf.setProperty(flow::fp::Frame, key);
-                bf.setProperty(tp::OutOfLayout, true);
-            } else {
-                bf.clearProperty(flow::fp::Frame);
-                bf.clearProperty(tp::OutOfLayout);
+        if (key > 0) {
+            used.insert(key);
+            if (scanned) taken.insert(key);
+        }
+        if (!onlyCheck) {
+            for (int k = i; k <= e; ++k) {
+                QTextBlockFormat bf = items[k].block.blockFormat();
+                const QTextBlockFormat was = bf;
+                if (key > 0) {
+                    bf.setProperty(flow::fp::Frame, key);
+                    bf.setProperty(tp::OutOfLayout, true);
+                } else {
+                    bf.clearProperty(flow::fp::Frame);
+                    bf.clearProperty(tp::OutOfLayout);
+                }
+                if (bf != was) {
+                    doc.touchFrameKey(was.intProperty(flow::fp::Frame));
+                    doc.touchFrameKey(key);
+                    QTextCursor(items[k].block).setBlockFormat(bf);
+                }
             }
-            if (bf != was) QTextCursor(items[k].block).setBlockFormat(bf);
         }
         i = e + 1;
     }
+    return complete;
 }
 
 std::atomic<qint64> &frameExpressionRuns() { return s_runs; }
@@ -213,7 +252,7 @@ FrameProps ownFrameOf(const QTextBlock &block)
 
 FrameProps frameOf(const WriteDoc &doc, const QTextBlock &block)
 {
-    if (!block.isValid() || !framable(block)) return FrameProps();
+    if (!block.isValid() || !framable(block.blockFormat())) return FrameProps();
     QByteArray key;
     StyleFrames styles;
     const QTextBlockFormat bf = block.blockFormat();

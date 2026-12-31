@@ -85,8 +85,7 @@ constexpr int kMostFieldNestingMarked = 32;   // the fields open at once whose r
 
 // The most paragraphs of a header or footer that are read (the rest is left out).
 constexpr int kMostHeaderParagraphs = 400;
-// The most objects set at places that a file's pages have, and the most pictures (a file with more has the rest left out).
-constexpr int kMostObjects = 20000;
+// The most pictures (a file with more has the rest left out); the most objects is kMostFlowObjects (core/writedoc.h).
 constexpr int kMostImages = 2000;
 // The most parts that the groups set in the text have in all (a group's file may hold ten thousand: the parts past this many, over every group of the document, are left out).
 constexpr int kMostGroupParts = 20000;
@@ -811,7 +810,7 @@ void WriteDoc::fillStory(QTextDocument *story, const QVector<Block> &bodyIn, boo
             } else {
                 if (lastFrameKey == 0 || frameXml != lastFrameXml) {
                     lastFrameKey = 0;
-                    if (m_flow->objects.size() < kMostObjects) {
+                    if (m_flow->objects.size() < kMostFlowObjects) {
                         m_flow->objects.push_back(frameObjectOf(frameAt));
                         const int id = int(m_flow->objects.size());
                         m_flow->objects[id - 1].frame = int(m_flow->frames.size()) + 1;
@@ -1481,9 +1480,12 @@ void WriteDoc::collectObjectRecords()
 {
     flow::FlowDocument &f = *m_flow;
     QSet<int> inText;
-    for (QTextBlock b = story()->begin(); b.isValid(); b = b.next())
+    for (QTextBlock b = story()->begin(); b.isValid(); b = b.next()) {
+        const int frame = b.blockFormat().intProperty(flow::fp::Frame);   // (the object of a frame a paragraph is in is reached)
+        if (frame > 0 && frame <= f.frames.size() && f.frames[frame - 1] > 0) inText.insert(f.frames[frame - 1]);
         for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it)
             for (int id = it.fragment().charFormat().intProperty(flow::fp::AnchorId), steps = 0; id > 0 && id <= f.objects.size() && steps < 64; id = f.objects[id - 1].next, ++steps) inText.insert(id);
+    }
     const QSet<quint64> steps = stepSerials();
     QVector<int> gone;
     for (auto it = m_objectHeld.cbegin(); it != m_objectHeld.cend(); ++it)
@@ -1491,11 +1493,13 @@ void WriteDoc::collectObjectRecords()
     if (!gone.isEmpty()) {
         QSet<int> freed(gone.cbegin(), gone.cend());
         for (int id : gone) {
+            if (const int frame = f.objects[id - 1].frame; frame > 0 && frame <= f.frames.size() && f.frames[frame - 1] == id) f.frames[frame - 1] = 0;   // (a frame's place stays, with no object)
             f.objects[id - 1] = flow::FloatingObject();
             m_freeObjects.push_back(id);
             m_objectHeld.remove(id);
         }
         for (auto it = m_objectsByDrawing.begin(); it != m_objectsByDrawing.end();) it = freed.contains(it.value()) ? m_objectsByDrawing.erase(it) : std::next(it);
+        m_madeFrames.erase(std::remove_if(m_madeFrames.begin(), m_madeFrames.end(), [&](int key) { return key > f.frames.size() || f.frames[key - 1] == 0; }), m_madeFrames.end());
     }
     m_collectAt = std::max<qsizetype>(2000, 2 * m_objectHeld.size());
 }
@@ -1632,6 +1636,54 @@ void WriteDoc::setEquationLimits(int images, qint64 bytes, qint64 elements)
     m_mostEquationImages = images;
     m_mostEquationBytes = bytes;
     m_mostEquationElements = elements;
+}
+
+int WriteDoc::frameKeyFor(const flow::FloatingObject &want, const QSet<int> &inUse, bool make, int *pending)
+{
+    flow::FlowDocument &f = *m_flow;
+    for (int at = int(m_madeFrames.size()) - 1; at >= 0; --at) {
+        const int key = m_madeFrames[at];
+        if (inUse.contains(key) || key > f.frames.size()) continue;
+        const int id = f.frames[key - 1];
+        if (id < 1 || id > f.objects.size() || !sameFrameObject(f.objects[size_t(id) - 1], want)) continue;
+        if (make) touchFrameKey(key);
+        return key;
+    }
+    const int wanted = pending ? *pending : 0;
+    if (int(f.objects.size()) - int(m_freeObjects.size()) + wanted >= kMostFlowObjects) {
+        collectObjectRecords();
+        if (int(f.objects.size()) - int(m_freeObjects.size()) + wanted >= kMostFlowObjects) return 0;
+    }
+    if (!make) {
+        if (pending) ++*pending;
+        return -1;
+    }
+    int id = 0;
+    if (!m_freeObjects.isEmpty()) {
+        id = m_freeObjects.takeLast();
+        f.objects[size_t(id) - 1] = want;
+    } else {
+        f.objects.push_back(want);
+        id = int(f.objects.size());
+    }
+    f.objects[size_t(id) - 1].frame = int(f.frames.size()) + 1;
+    f.frames.push_back(id);
+    const int key = int(f.frames.size());
+    m_madeFrames.push_back(key);
+    m_objectHeld[id] = 0;
+    m_objectPending.push_back(id);
+    return key;
+}
+
+void WriteDoc::touchFrameKey(int key)
+{
+    const flow::FlowDocument &f = *m_flow;
+    if (key < 1 || key > f.frames.size()) return;
+    const int id = f.frames[key - 1];
+    if (id > 0 && m_objectHeld.contains(id)) {
+        m_objectHeld[id] = 0;
+        m_objectPending.push_back(id);
+    }
 }
 
 bool WriteDoc::drawnObjects(const Inline &atom, const QString &part, QTextCharFormat *format, double lineWidth, const QVector<Inline> *content)
@@ -1885,7 +1937,7 @@ bool WriteDoc::drawnObjects(const Inline &atom, const QString &part, QTextCharFo
             inlinePicture = true;
             continue;
         }
-        if (f.objects.size() - m_freeObjects.size() - m_objectHeld.size() >= kMostObjects) break;
+        if (f.objects.size() - m_freeObjects.size() - m_objectHeld.size() >= kMostFlowObjects) break;
         flow::FloatingObject o;
         using Rel = flow::FloatingObject::Rel;
         // (Across, a position measured from the paragraph or the line is from the column; down, one from the column is from the paragraph, and one from a character is from the line.)
@@ -2037,7 +2089,7 @@ bool WriteDoc::drawnObjects(const Inline &atom, const QString &part, QTextCharFo
         // The sides of a picture's border that are lines beside it (a picture set by offsets: one that is aligned is not drawn with them).
         if (s.kind == Shape::Picture && s.hAlign == Shape::NoAlign && s.vAlign == Shape::NoAlign)
             for (const auto &line : borderLines(s)) {
-                if (f.objects.size() - m_freeObjects.size() - m_objectHeld.size() >= kMostObjects) break;
+                if (f.objects.size() - m_freeObjects.size() - m_objectHeld.size() >= kMostFlowObjects) break;
                 flow::FloatingObject lo = o;
                 lo.item = line;
                 lo.image = flow::FloatingObject().image;
