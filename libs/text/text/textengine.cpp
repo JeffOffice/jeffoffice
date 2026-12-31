@@ -69,7 +69,7 @@ bool hasFamilyCached(const QString &family)
     const auto it = known.constFind(family);
     if (it != known.constEnd()) return it.value();
     const int set = jp::familyOverrideForTest(family);
-    const bool has = set >= 0 ? set == 1 : QFontDatabase::hasFamily(family);
+    const bool has = set >= 0 ? set == 1 : jp::familyInstalled(family);
     if (known.size() < 4096) known.insert(family, has);
     return has;
 }
@@ -1542,6 +1542,20 @@ static bool picturesInRunsFamily(const QString &family)
     return isSymbolFont(family) && !hasFamilyCached(family) && symbolFontLetterWidths(family);
 }
 
+// Whether the environment's heading and body fonts are missing from this computer, worked out once for the environment (again when its fonts or the computer's fonts change).
+static const LayoutEnv::ThemeMissing &themeFontsMissing(const LayoutEnv &env)
+{
+    LayoutEnv::ThemeMissing &c = env.themeMissing;
+    if (c.generation != fontGeneration() || c.headingName != env.fonts.heading || c.bodyName != env.fonts.body) {
+        c.generation = fontGeneration();
+        c.headingName = env.fonts.heading;
+        c.bodyName = env.fonts.body;
+        c.heading = !env.fonts.heading.isEmpty() && !hasFamilyCached(env.fonts.heading);
+        c.body = !env.fonts.body.isEmpty() && !hasFamilyCached(env.fonts.body);
+    }
+    return c;
+}
+
 QTextCharFormat resolveCharFormat(const QTextCharFormat &original, const LayoutEnv &env, const QColor &behind)
 {
     QTextCharFormat f = original;
@@ -1557,11 +1571,11 @@ QTextCharFormat resolveCharFormat(const QTextCharFormat &original, const LayoutE
     // A run in the theme's font is drawn in the heading or body font. When this computer lacks that font, the run goes the way a run that names it does (its stand-in, its widths,
     // its weight); one that has the font is left as it was.
     // (Text with no theme reference is the default font's and takes the path it always had.)
-    if (!f.hasProperty(QTextFormat::FontFamilies)) {
-        const QString scheme = f.stringProperty(tp::ThemeFont);
-        if (!scheme.isEmpty()) {
-            const QString &themed = scheme == QLatin1String("major") ? env.fonts.heading : env.fonts.body;
-            if (!themed.isEmpty() && !hasFamilyCached(themed)) f.setFontFamilies({themed});
+    if (!f.hasProperty(QTextFormat::FontFamilies) && f.hasProperty(tp::ThemeFont)) {
+        const LayoutEnv::ThemeMissing &missing = themeFontsMissing(env);
+        if (missing.heading || missing.body) {
+            const bool major = f.stringProperty(tp::ThemeFont) == QLatin1String("major");
+            if (major ? missing.heading : missing.body) f.setFontFamilies({major ? env.fonts.heading : env.fonts.body});
         }
     }
     // A word processor sets a family that isn't on its machine in Calibri (its stand-in): the names it knows, the ones this machine has, and those the

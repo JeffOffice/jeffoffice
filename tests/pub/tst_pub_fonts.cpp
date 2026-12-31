@@ -1406,6 +1406,26 @@ private Q_SLOTS:
         }
     }
 
+    // Laying out many runs that follow the theme asks the font database a bounded number of times (the two theme fonts, once), whether the fonts are installed or missing.
+    void manyThemeRunsAskTheFontDatabaseABoundedNumberOfTimes()
+    {
+        const QStringList names{QStringLiteral("Carlito"), QStringLiteral("Zzyzx Counted Theme Test")};
+        for (const bool installed : {true, false}) {
+            jp::LayoutEnv env;
+            env.fonts.heading = installed ? names.at(0) : names.at(1);
+            env.fonts.body = installed ? names.at(0) : names.at(1) + QStringLiteral(" Body");
+            QTextCharFormat major, minor;
+            major.setProperty(jp::tp::ThemeFont, QStringLiteral("major"));
+            minor.setProperty(jp::tp::ThemeFont, QStringLiteral("minor"));
+            const qint64 asked = jp::fontDatabaseAskedForTest();
+            for (int i = 0; i < 3000; ++i) {
+                jp::resolveCharFormat(major, env);
+                jp::resolveCharFormat(minor, env);
+            }
+            QVERIFY(jp::fontDatabaseAskedForTest() - asked <= 8);
+        }
+    }
+
     // Replace in Document for a missing font that is the theme's own: one step of Undo, the theme's entry changes, and the bar no longer lists it.
     void replacingAMissingThemeFontChangesTheThemeInOneStep()
     {
