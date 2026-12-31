@@ -43,6 +43,8 @@ struct StyleEntry {
 namespace mail { struct State; }
 // The most diagrams a document draws (each from the drawing its file keeps, once for each size it is shown at); the rest are shown as boxes that say what they are.
 constexpr int kMostDiagramsDrawn = 500;
+// The most objects set at places that a file's pages have (the frames' objects are among them): what a file is read with, and what the commands that set frames can bring a document to.
+constexpr int kMostFlowObjects = 20000;
 
 class WriteDoc;
 
@@ -897,6 +899,11 @@ public:
     int objectSlotsForTest() const { return int(m_flow->objects.size()); }
     int liveObjectRecordsForTest() const { return int(m_flow->objects.size() - m_freeObjects.size()); }
     void collectObjectRecordsForTest() { collectObjectRecords(); }
+    // The key (an index into the frames of the flow, from 1) of a frame for the object `want`, for the commands that set frames: a key the program made that no paragraph has (`inUse`) with the same
+    // object is used again, else an object is made (and held for the history like a picture's form). 0 where the document has the most objects it can; with `make` false nothing is made, and a key
+    // that would be made is told as -1 (`pending` counts them, so that several are checked together). `touchFrameKey` is for a key a command takes from, or gives to, a paragraph.
+    int frameKeyFor(const flow::FloatingObject &want, const QSet<int> &inUse, bool make, int *pending);
+    void touchFrameKey(int key);
     // The drawn forms the program made of pictures are let go when nothing can reach them: no character of the text, and no step of the history (Undo or Redo). A form made again
     // for the same drawing is the one made before. These keep the books: `retireDrawnForm` for the form a character had before a change, and `keepObjectsForTheHistory` once the
     // change is a step.
@@ -1005,6 +1012,7 @@ private:
     const office::wml::StyleSheet &sheetFor(const QString &styleId) const;
 
     int m_drawingId = 0;
+    QVector<int> m_madeFrames;                     // the keys of the frames that commands made (their objects are held like the forms of pictures, and let go with them)
     QVector<int> m_freeObjects;                    // places of FlowDocument::objects that hold no form now (a new form takes one)
     QHash<QByteArray, int> m_objectsByDrawing;     // the first form made for a drawing's bytes, while it is held
     QHash<int, quint64> m_objectHeld;              // the forms the program made of pictures, each with the step that last made, changed, or took it from a character (0: not yet a step)
