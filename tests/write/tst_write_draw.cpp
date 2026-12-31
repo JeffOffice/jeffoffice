@@ -3768,18 +3768,18 @@ private Q_SLOTS:
     }
 
     // What a .docx and an .odt written from `doc` hold as the first drawn object of the first page's header.
-    static QVector<PictureInfo> headerShapeAfterSaving(WriteDoc &doc)
+    static QVector<PictureInfo> headerShapeAfterSaving(WriteDoc &doc, const QString &preset = QString(), QStringList *odtNotes = nullptr)
     {
         QVector<PictureInfo> out;
         QString err;
-        const QByteArray docx = doc.toDocx(&err), odt = doc.toOdt(&err);
+        const QByteArray docx = doc.toDocx(&err), odt = doc.toOdt(&err, odtNotes);
         for (const bool fromOdt : {false, true}) {
             auto back = fromOdt ? WriteDoc::fromOdt(odt, &err) : WriteDoc::fromDocx(docx, &err);
             PictureInfo found;
             if (back)
                 if (QTextDocument *story = back->editableHeaderFooter(0, false, WriteDoc::kDefaultSlot))
                     for (int i = 0; i < story->characterCount(); ++i)
-                        if (isDrawnObjectAt(story, i)) found = pictureAt(*back, story, i);
+                        if (isDrawnObjectAt(story, i) && (preset.isEmpty() || pictureAt(*back, story, i).preset == preset)) found = pictureAt(*back, story, i);
             out << found;
         }
         return out;
@@ -3871,6 +3871,92 @@ private Q_SLOTS:
         QVERIFY(std::abs(pictureAt(*p.doc(), p.story, p.at).width - before.width()) < 0.01 && std::abs(p.box().left() - before.left()) < 0.01 && std::abs(p.box().top() - before.top()) < 0.01);
         QVERIFY(p.doc()->redo());
         for (const PictureInfo &kept : headerShapeAfterSaving(*p.doc())) QVERIFY(kept.valid && std::abs(kept.rotation - 90) < 0.5 && std::abs(kept.width - now.width) < 0.5);
+    }
+
+    // The Shape Format commands on a shape of a header: each acts on that shape (never on one in the text), is one step of Undo, and is kept in the header part; Edit Points is off there, with its reason.
+    void theShapeFormatCommandsActOnAShapeInAHeaderOrAreOffThereWithAReason()
+    {
+        HeaderShapePage p;
+        p.win.w.ribbon()->buildAllTabs();
+        p.view->selectSidePicture(p.at);
+        p.win.w.refreshNow();
+        auto info = [&] { return pictureAt(*p.doc(), p.story, p.at); };
+        auto act = [&](const char *id) { return p.win.w.act(QString::fromLatin1(id)); };
+        auto steps = [&] { return int(p.doc()->undoNames(1000).size()); };
+        auto oneStep = [&](const char *id) {
+            QAction *a = act(id);
+            if (!a->isEnabled()) return false;
+            const int before = steps(), picked = p.view->selectedSidePicture();
+            a->trigger();
+            return steps() == before + 1 && p.view->selectedSidePicture() == picked;
+        };
+        // fill transparency
+        QVERIFY(oneStep("shape.transparency.50"));
+        QVERIFY(std::abs(info().fillTransparency - 0.5) < 0.01);
+        QVERIFY(p.doc()->undo());
+        QVERIFY(info().fillTransparency < 0.01);
+        // effects: a shadow from the menu
+        auto *menu = p.win.w.findChild<QMenu *>(QStringLiteral("shapeEffectsMenu"));
+        QVERIFY(menu);
+        Q_EMIT menu->aboutToShow();
+        QAction *entry = nullptr;
+        for (QAction *a : menu->actions())
+            if (a->menu() && a->text() == QLatin1String("Shadow")) entry = a;
+        QVERIFY(entry && entry->isEnabled() && entry->menu()->actions().size() > 2);
+        int before = steps();
+        entry->menu()->actions().at(2)->trigger();
+        QCOMPARE(steps(), before + 1);
+        QCOMPARE(p.doc()->undoNames(1).value(0), QStringLiteral("Shape Effects"));
+        office::Package pkg;
+        QVERIFY(pkg.read(p.doc()->toDocx()));
+        QByteArray header;
+        for (const QString &name : pkg.partNames())
+            if (name.toLower().contains(QLatin1String("header"))) header += pkg.part(name);
+        QVERIFY2(header.contains("<a:outerShdw"), header.left(1500).constData());
+        QStringList notes;
+        QVERIFY(headerShapeAfterSaving(*p.doc(), QString(), &notes).size() == 2);
+        QVERIFY2(notes.join(QLatin1Char('|')).contains(QLatin1String("effects of shapes and text boxes")), qPrintable(notes.join(QLatin1Char('|'))));
+        QVERIFY(p.doc()->undo());
+        header.clear();
+        QVERIFY(pkg.read(p.doc()->toDocx()));
+        for (const QString &name : pkg.partNames())
+            if (name.toLower().contains(QLatin1String("header"))) header += pkg.part(name);
+        QVERIFY(!header.contains("<a:outerShdw"));
+        // picture fill is off in a header, with its reason, and comes back with its own tip in the text
+        QVERIFY(!act("shape.pictureFill")->isEnabled());
+        QVERIFY(act("shape.pictureFill")->toolTip().contains(QLatin1String("header or footer")));
+        // a gradient
+        QVERIFY(oneStep("shape.gradient.down"));
+        const PictureInfo graded = info();
+        QVERIFY(!graded.gradientFrom.isEmpty() && graded.gradientFrom != graded.gradientTo);
+        // (a .docx keeps the gradient; a .odt keeps its first color, as it does for a shape in the text)
+        const QVector<PictureInfo> savedGraded = headerShapeAfterSaving(*p.doc());
+        QVERIFY2(savedGraded[0].valid && savedGraded[0].gradientFrom == graded.gradientFrom && savedGraded[0].gradientTo == graded.gradientTo, qPrintable(savedGraded[0].gradientFrom));
+        QVERIFY2(savedGraded[1].valid && (savedGraded[1].fillColor == graded.gradientFrom || savedGraded[1].gradientFrom == graded.gradientFrom), qPrintable(savedGraded[1].fillColor + QLatin1Char('/') + savedGraded[1].gradientFrom));
+        // (and the text has no shape that any of this could have reached)
+        for (int i = 0; i < p.doc()->story()->characterCount(); ++i) QVERIFY(!isDrawnObjectAt(p.doc()->story(), i));
+        QVERIFY(p.doc()->undo());
+        QVERIFY(info().gradientFrom.isEmpty());
+        // Edit Points is off, and says why; a rectangle has no ends for arrowheads
+        QVERIFY(!act("shape.editPoints")->isEnabled());
+        QVERIFY(act("shape.editPoints")->toolTip().contains(QLatin1String("header or footer")));
+        QVERIFY(!act("shape.arrows.end")->isEnabled());
+        QVERIFY(!act("shape.arrows.end")->toolTip().isEmpty());
+        // a line in the header takes arrowheads
+        QVERIFY(p.view->insertShapeObject(QStringLiteral("line")));
+        const int line = p.view->selectedSidePicture();
+        QVERIFY(line >= 0 && line != p.at);
+        p.win.w.refreshNow();
+        QVERIFY(oneStep("shape.arrows.end"));
+        QVERIFY(pictureAt(*p.doc(), p.story, line).arrowEnd && !pictureAt(*p.doc(), p.story, line).arrowStart);
+        for (const PictureInfo &kept : headerShapeAfterSaving(*p.doc(), pictureAt(*p.doc(), p.story, line).preset)) QVERIFY(kept.valid && kept.arrowEnd);
+        QVERIFY(p.doc()->undo());
+        QVERIFY(!pictureAt(*p.doc(), p.story, line).arrowEnd);
+        // out of the header, the tips are the commands' own again
+        p.view->leaveHeaderFooter();
+        p.win.w.refreshNow();
+        QVERIFY(!act("shape.pictureFill")->toolTip().contains(QLatin1String("header or footer")));
+        QVERIFY(!act("shape.editPoints")->toolTip().contains(QLatin1String("header or footer")));
     }
 
     void aShapeOfAHeaderDraggedOutOfTheHeaderAreaStaysInTheHeader()

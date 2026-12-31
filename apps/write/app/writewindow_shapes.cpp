@@ -1056,7 +1056,7 @@ qint64 WriteWindow::compressPictures(double ppi, bool all, bool deleteCropped, i
 // Shape Format > Picture Fill: a picture chosen from a file is stretched over the shape or text box.
 void WriteWindow::fillSelectedShapeWithPicture()
 {
-    const int at = m_view->selectedPicture();
+    const int at = m_view->selectedPictureForCommands();
     if (!m_doc || at < 0) return;
     QString path;
     if (m_pictureChooser) {
@@ -1422,10 +1422,10 @@ void WriteWindow::mergeShapes(jp::pathops::Op op)
 // on to do nothing.
 void WriteWindow::refreshShapeEffectsMenus()
 {
-    const int at = m_doc ? m_view->selectedPicture() : -1;
-    const write::PictureInfo info = at >= 0 ? write::pictureAt(*m_doc, m_doc->story(), at) : write::PictureInfo();
+    const int at = m_doc ? m_view->selectedPictureForCommands() : -1;
+    const write::PictureInfo info = at >= 0 ? write::pictureAt(*m_doc, m_doc->pictureStory(), at) : write::PictureInfo();
     const bool shape = info.valid && info.kind != write::DrawnKind::Picture && info.kind != write::DrawnKind::Chart && info.kind != write::DrawnKind::Diagram;
-    const bool on = shape && info.editable && !write::isGroupAt(*m_doc, at);
+    const bool on = shape && info.editable && !(at >= 0 && !m_view->inHeaderFooter() && write::isGroupAt(*m_doc, at));
     for (QMenu *m : findChildren<QMenu *>(QStringLiteral("shapeEffectsMenu")))
         for (QAction *a : m->actions()) a->setEnabled(on);
 }
@@ -1521,8 +1521,23 @@ void WriteWindow::refreshShapeUi()
     {
         // (Edit Points says why it is not offered for a shape drawn in more than one part, a flipped one, or one with too many points.)
         const QString problem = editable && m_doc ? write::editPointsProblem(*m_doc, bodyAt) : QString();
-        act("shape.editPoints")->setEnabled(editable && m_doc && problem.isEmpty() && !write::shapePoints(*m_doc, bodyAt).isEmpty());
-        act("shape.editPoints")->setToolTip(jp::plainToolTip(problem.isEmpty() ? tr("Edit Points") : problem));
+        // (Points are pulled on the text's own page: a shape of a header or footer has none to pull, and its tip says so.)
+        const bool inSide = m_view->inHeaderFooter();
+        act("shape.editPoints")->setEnabled(!inSide && editable && m_doc && problem.isEmpty() && !write::shapePoints(*m_doc, bodyAt).isEmpty());
+        act("shape.editPoints")->setToolTip(jp::plainToolTip(inSide ? tr("Edit Points is off for a shape in a header or footer.") : problem.isEmpty() ? tr("Edit Points") : problem));
+    }
+    {
+        // (A picture fill is kept with the document's own pictures, which a header or footer's shape does not reach: off there, and the tip says so.)
+        QAction *fill = act("shape.pictureFill");
+        const bool inSide = m_view->inHeaderFooter();
+        if (inSide) {
+            fill->setEnabled(false);
+            if (!fill->property("tipBeforeSidePicture").isValid()) fill->setProperty("tipBeforeSidePicture", fill->toolTip());
+            fill->setToolTip(jp::plainToolTip(tr("Picture Fill is off for a shape in a header or footer.")));
+        } else if (fill->property("tipBeforeSidePicture").isValid()) {
+            fill->setToolTip(fill->property("tipBeforeSidePicture").toString());   // plain: reviewed: the tip this action had before, set by the program
+            fill->setProperty("tipBeforeSidePicture", QVariant());
+        }
     }
     if (!act("shape.editPoints")->isEnabled() || !m_view->editingShapePoints()) act("shape.editPoints")->setChecked(m_view->editingShapePoints());
     act("shape.editText")->setEnabled(editable && write::textBoxText(*m_doc, bodyAt).has_value());
@@ -1602,9 +1617,9 @@ void WriteWindow::alignSelectedObject(int align)
 // Fills the selected shape with a gradient from a lighter to a darker shade of its fill (or of a blue it has none of), or from yellow to red.
 void WriteWindow::gradientSelectedShape(double angle, bool twoColors)
 {
-    const int at = m_view->selectedPicture();
+    const int at = m_view->selectedPictureForCommands();
     if (!m_doc || at < 0) return;
-    const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->story(), at);
+    const write::PictureInfo info = write::pictureAt(*m_doc, m_doc->pictureStory(), at);
     QColor base(QLatin1Char('#') + (info.fillColor.isEmpty() ? QStringLiteral("3B78B8") : info.fillColor));
     QString from = base.lighter(150).name(QColor::HexRgb).mid(1).toUpper(), to = base.darker(140).name(QColor::HexRgb).mid(1).toUpper();
     if (twoColors) {
