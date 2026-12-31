@@ -2649,11 +2649,38 @@ QByteArray lookXml(int look)
 
 } // namespace
 
+flow::TableData::Place defaultTablePlace()
+{
+    flow::TableData::Place p;
+    p.across = flow::TableData::Place::From::Margin;
+    p.acrossSpec = flow::TableData::Place::Spec::Start;
+    p.y = 0.05;   // (a twentieth of a point: the offset the file's own default has)
+    p.room = QMarginsF(9, 0, 9, 0);
+    return p;
+}
+
+flow::TableData::Place keptTablePlace(const flow::TableData::Place &place)
+{
+    using Spec = flow::TableData::Place::Spec;
+    auto twips = [](double v, double least) { return std::clamp(std::lround(v * 20) / 20.0, least, kMostTablePlaceDistance); };
+    flow::TableData::Place p = place;
+    p.x = p.acrossSpec == Spec::None ? twips(p.x, -kMostTablePlaceDistance) : 0;
+    p.y = p.downSpec == Spec::None ? twips(p.y, -kMostTablePlaceDistance) : 0;
+    p.room = QMarginsF(twips(p.room.left(), 0), twips(p.room.top(), 0), twips(p.room.right(), 0), twips(p.room.bottom(), 0));
+    return p;
+}
+
+bool sameTablePlace(const flow::TableData::Place &a, const flow::TableData::Place &b)
+{
+    return a.across == b.across && a.down == b.down && a.acrossSpec == b.acrossSpec && a.downSpec == b.downSpec && std::abs(a.x - b.x) < 0.001 && std::abs(a.y - b.y) < 0.001 &&
+           a.room == b.room && a.overlap == b.overlap;
+}
+
 bool TableProps::operator==(const TableProps &o) const
 {
     return align == o.align && indent == o.indent && widthKind == o.widthKind && width == o.width && fixedLayout == o.fixedLayout && margins == o.margins && spacing == o.spacing &&
            altTitle == o.altTitle && altText == o.altText && decorative == o.decorative && style == o.style && look == o.look && rowHeight == o.rowHeight && rowExact == o.rowExact && cantSplit == o.cantSplit &&
-           header == o.header && columnWidth == o.columnWidth && valign == o.valign && noWrap == o.noWrap && fitText == o.fitText && direction == o.direction && wrapAround == o.wrapAround;
+           header == o.header && columnWidth == o.columnWidth && valign == o.valign && noWrap == o.noWrap && fitText == o.fitText && direction == o.direction && wrapAround == o.wrapAround && sameTablePlace(place, o.place);
 }
 
 TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
@@ -2677,6 +2704,8 @@ TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
     p.fixedLayout = m.layout == QLatin1String("fixed");
     p.margins = data.margins;
     p.wrapAround = data.place.has_value();
+    if (data.place) p.place = keptTablePlace(*data.place);
+    p.canFloat = v->depth == 0 && !doc.isHeaderFooterStory(c.document());
     p.spacing = data.spacing;
     p.altTitle = textOfElement(x.open, "tblCaption");
     p.altText = textOfElement(x.open, "tblDescription");
@@ -2721,8 +2750,23 @@ void setTableProps(WriteDoc &doc, QTextCursor &c, const TableProps &was, const T
             table.push_back({"tblW", w});
         }
         // (Text wrapped round the table: it is set at a place, a little from the text on either side, with the text going round it; off, it is in the text again.)
-        if (now.wrapAround != was.wrapAround)
-            table.push_back({"tblpPr", now.wrapAround ? QByteArray("<w:tblpPr w:leftFromText=\"180\" w:rightFromText=\"180\" w:vertAnchor=\"text\" w:horzAnchor=\"margin\" w:tblpXSpec=\"left\" w:tblpY=\"1\"/>") : QByteArray()});
+        if (was.canFloat && (now.wrapAround != was.wrapAround || (now.wrapAround && !sameTablePlace(now.place, was.place)))) {
+            using Place = flow::TableData::Place;
+            const Place p = keptTablePlace(now.place);
+            auto anchor = [](Place::From f) { return f == Place::From::Margin ? "margin" : f == Place::From::Page ? "page" : "text"; };
+            auto spec = [](Place::Spec s, bool across) {
+                return s == Place::Spec::Start ? (across ? "left" : "top") : s == Place::Spec::Center ? "center" : s == Place::Spec::End ? (across ? "right" : "bottom")
+                       : s == Place::Spec::Inside ? "inside" : "outside";
+            };
+            QByteArray at = "<w:tblpPr w:leftFromText=\"" + twipsText(p.room.left()) + "\" w:rightFromText=\"" + twipsText(p.room.right()) + "\"";
+            if (p.room.top() > 0) at += " w:topFromText=\"" + twipsText(p.room.top()) + "\"";
+            if (p.room.bottom() > 0) at += " w:bottomFromText=\"" + twipsText(p.room.bottom()) + "\"";
+            at += QByteArray(" w:vertAnchor=\"") + anchor(p.down) + "\" w:horzAnchor=\"" + anchor(p.across) + "\"";
+            at += p.acrossSpec == Place::Spec::None ? " w:tblpX=\"" + twipsText(p.x) + "\"" : QByteArray(" w:tblpXSpec=\"") + spec(p.acrossSpec, true) + "\"";
+            at += p.downSpec == Place::Spec::None ? " w:tblpY=\"" + twipsText(p.y) + "\"" : QByteArray(" w:tblpYSpec=\"") + spec(p.downSpec, false) + "\"";
+            table.push_back({"tblpPr", now.wrapAround ? at + "/>" : QByteArray()});
+            table.push_back({"tblOverlap", now.wrapAround && !p.overlap ? QByteArray("<w:tblOverlap w:val=\"never\"/>") : QByteArray()});
+        }
         if (now.fixedLayout != was.fixedLayout) table.push_back({"tblLayout", QByteArray("<w:tblLayout w:type=\"") + (now.fixedLayout ? "fixed" : "autofit") + "\"/>"});
         if (now.margins != was.margins)
             table.push_back({"tblCellMar", "<w:tblCellMar><w:top w:w=\"" + twipsText(now.margins.top()) + "\" w:type=\"dxa\"/><w:left w:w=\"" + twipsText(now.margins.left()) +

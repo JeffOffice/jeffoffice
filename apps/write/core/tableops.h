@@ -263,6 +263,14 @@ void distributeRows(WriteDoc &doc, QTextCursor &c);
 void fitTable(WriteDoc &doc, QTextCursor &c, TableFit fit);
 
 // Table Properties.
+// The farthest a table's place is kept from where it is measured from (a distance in points, either way), and the most room the text keeps from it.
+constexpr double kMostTablePlaceDistance = 10000;
+// The place a table gets when the text is set to go round it: from the margin at the left, from the text down, a little in from the text on either side.
+flow::TableData::Place defaultTablePlace();
+// The place as the table keeps it: distances inside the most kept, to a twentieth of a point, and no offset where the place is by an alignment (the file has no offset then).
+flow::TableData::Place keptTablePlace(const flow::TableData::Place &place);
+bool sameTablePlace(const flow::TableData::Place &a, const flow::TableData::Place &b);
+
 struct TableProps {
     // the table
     flow::TableData::Align align = flow::TableData::Align::Left;
@@ -288,6 +296,9 @@ struct TableProps {
     bool fitText = false;               // the text of each line of the cell is spaced to fill the cell's width (w:tcFitText)
     flow::CellDirection direction = flow::CellDirection::Horizontal;
     bool wrapAround = false;            // the table is set at a place with the text going round it (w:tblpPr)
+    // Where a table that wraps goes (what the table keeps of its file's w:tblpPr and w:tblOverlap); a table that does not wrap has the usual place, which turning wrapping on gives it.
+    flow::TableData::Place place = defaultTablePlace();
+    bool canFloat = true;               // false for a table in a header or a footer, or in a cell of another table: the layout sets only the tables of the text of the page at a place
     bool operator==(const TableProps &o) const;
 };
 TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c);

@@ -20,6 +20,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QPushButton>
 #include <QMessageBox>
 #include <QRadioButton>
 #include <QSignalBlocker>
@@ -132,6 +133,115 @@ bool splitCellsDialog(QWidget *parent, int *columns, int *rows, int mostRows)
     return true;
 }
 
+bool tablePositioningDialog(QWidget *parent, flow::TableData::Place *place)
+{
+    using Place = flow::TableData::Place;
+    using From = Place::From;
+    using Spec = Place::Spec;
+    if (!place) return false;
+    QDialog dlg(parent);
+    dlg.setObjectName(QStringLiteral("tablePositioningDialog"));
+    dlg.setWindowTitle(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Table Positioning")));
+    auto *v = new QVBoxLayout(&dlg);
+    // A distance as a person types it: kept to a twentieth of a point and inside what the table keeps, and the box shows what is kept.
+    auto distance = [&](const char *name, const QString &accessible, double points, double least) {
+        auto *spin = new MeasureSpin(&dlg);
+        spin->setObjectName(QLatin1String(name));
+        spin->setAccessibleName(accessible);
+        spin->setRange(least, kMostTablePlaceDistance);
+        spin->setPoints(points);
+        QObject::connect(spin, &QDoubleSpinBox::editingFinished, spin, [spin, least] { spin->setValue(std::clamp(std::round(spin->value() * 20) / 20, least, kMostTablePlaceDistance)); });
+        return spin;
+    };
+    auto choice = [&](const char *name, const QString &accessible, const QList<std::pair<QString, int>> &items, int current) {
+        auto *box = new QComboBox(&dlg);
+        box->setObjectName(QLatin1String(name));
+        box->setAccessibleName(accessible);
+        for (const auto &item : items) box->addItem(item.first, item.second);
+        box->setCurrentIndex(std::max(0, box->findData(current)));
+        return box;
+    };
+    constexpr int kDistance = 100;   // (the choice that is a typed distance)
+    auto specChoice = [](Spec s) { return s == Spec::None ? kDistance : int(s); };
+    const QString horizontalName = QCoreApplication::translate("ScreenReader", "Horizontal position"), verticalName = QCoreApplication::translate("ScreenReader", "Vertical position");
+
+    auto *horizontal = new jp::Section(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Horizontal")), &dlg);
+    auto *hf = new QFormLayout(horizontal);
+    auto *hPosition = choice("horizontalPosition", horizontalName,
+                             {{tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Left")), int(Spec::Start)}, {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Center")), int(Spec::Center)},
+                              {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Right")), int(Spec::End)}, {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Inside")), int(Spec::Inside)},
+                              {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Outside")), int(Spec::Outside)}, {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Distance")), kDistance}},
+                             specChoice(place->acrossSpec));
+    auto *hDistance = distance("horizontalDistance", QCoreApplication::translate("ScreenReader", "Horizontal distance"), place->x, -kMostTablePlaceDistance);
+    auto *hFrom = choice("horizontalRelativeTo", QCoreApplication::translate("ScreenReader", "Horizontal position relative to"),
+                         {{tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Column")), int(From::Text)}, {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Margin")), int(From::Margin)},
+                          {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Page")), int(From::Page)}},
+                         int(place->across));
+    auto *hRow = new QHBoxLayout;
+    hRow->addWidget(hPosition);
+    hRow->addWidget(hDistance);
+    hf->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Position")), hRow);
+    hf->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Relative to")), hFrom);
+    v->addWidget(horizontal);
+
+    auto *vertical = new jp::Section(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Vertical")), &dlg);
+    auto *vf = new QFormLayout(vertical);
+    auto *vPosition = choice("verticalPosition", verticalName,
+                             {{tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Top")), int(Spec::Start)}, {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Center")), int(Spec::Center)},
+                              {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Bottom")), int(Spec::End)}, {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Inside")), int(Spec::Inside)},
+                              {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Outside")), int(Spec::Outside)}, {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Distance")), kDistance}},
+                             specChoice(place->downSpec));
+    auto *vDistance = distance("verticalDistance", QCoreApplication::translate("ScreenReader", "Vertical distance"), place->y, -kMostTablePlaceDistance);
+    auto *vFrom = choice("verticalRelativeTo", QCoreApplication::translate("ScreenReader", "Vertical position relative to"),
+                         {{tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Paragraph")), int(From::Text)}, {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Margin")), int(From::Margin)},
+                          {tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Page")), int(From::Page)}},
+                         int(place->down));
+    auto *vRow = new QHBoxLayout;
+    vRow->addWidget(vPosition);
+    vRow->addWidget(vDistance);
+    vf->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Position")), vRow);
+    vf->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Relative to")), vFrom);
+    v->addWidget(vertical);
+    // (A distance is typed only for the choice Distance.)
+    auto showDistances = [=] {
+        hDistance->setEnabled(hPosition->currentData().toInt() == kDistance);
+        vDistance->setEnabled(vPosition->currentData().toInt() == kDistance);
+    };
+    showDistances();
+    QObject::connect(hPosition, &QComboBox::currentIndexChanged, &dlg, showDistances);
+    QObject::connect(vPosition, &QComboBox::currentIndexChanged, &dlg, showDistances);
+
+    auto *around = new jp::Section(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Distance from surrounding text")), &dlg);
+    auto *af = new QFormLayout(around);
+    auto *top = distance("textTop", QCoreApplication::translate("ScreenReader", "Distance from text, top"), place->room.top(), 0);
+    auto *bottom = distance("textBottom", QCoreApplication::translate("ScreenReader", "Distance from text, bottom"), place->room.bottom(), 0);
+    auto *left = distance("textLeft", QCoreApplication::translate("ScreenReader", "Distance from text, left"), place->room.left(), 0);
+    auto *right = distance("textRight", QCoreApplication::translate("ScreenReader", "Distance from text, right"), place->room.right(), 0);
+    af->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Top")), top);
+    af->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Bottom")), bottom);
+    af->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Left")), left);
+    af->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Right")), right);
+    v->addWidget(around);
+
+    auto *overlap = new QCheckBox(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Allow overlap")), &dlg);
+    overlap->setObjectName(QStringLiteral("allowOverlap"));
+    overlap->setChecked(place->overlap);
+    v->addWidget(overlap);
+    okCancel(&dlg, v);
+    if (dlg.exec() != QDialog::Accepted) return false;
+    Place now = *place;
+    now.acrossSpec = hPosition->currentData().toInt() == kDistance ? Spec::None : Spec(hPosition->currentData().toInt());
+    now.downSpec = vPosition->currentData().toInt() == kDistance ? Spec::None : Spec(vPosition->currentData().toInt());
+    now.across = From(hFrom->currentData().toInt());
+    now.down = From(vFrom->currentData().toInt());
+    now.x = hDistance->value();
+    now.y = vDistance->value();
+    now.room = QMarginsF(left->value(), top->value(), right->value(), bottom->value());
+    now.overlap = overlap->isChecked();
+    *place = keptTablePlace(now);
+    return true;
+}
+
 bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
 {
     if (!doc || !cursor) return false;
@@ -198,10 +308,32 @@ bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     fixedLayout->setObjectName(QStringLiteral("fixedLayout"));
     fixedLayout->setChecked(was.fixedLayout);
     tf->addRow(QString(), fixedLayout);
-    auto *wrapAround = new QCheckBox(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Wrap text around the table")), tablePage);
-    wrapAround->setObjectName(QStringLiteral("wrapAround"));
-    wrapAround->setChecked(was.wrapAround);
-    tf->addRow(QString(), wrapAround);
+    // Text wrapping: none (the table is in the text) or around (it is set at a place, with the text going round it; Positioning says where). A table the layout cannot set at a place
+    // (one in a header, a footer, or another table) keeps the text as it is, and says why.
+    auto *wrapping = new QComboBox(tablePage);
+    wrapping->setObjectName(QStringLiteral("textWrapping"));
+    wrapping->setAccessibleName(QCoreApplication::translate("ScreenReader", "Text wrapping"));
+    wrapping->addItem(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "None")), false);
+    wrapping->addItem(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Around")), true);
+    wrapping->setCurrentIndex(was.wrapAround ? 1 : 0);
+    auto *positioning = new QPushButton(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Positioning…")), tablePage);
+    positioning->setObjectName(QStringLiteral("positioningButton"));
+    positioning->setAccessibleName(QCoreApplication::translate("ScreenReader", "Table positioning"));
+    flow::TableData::Place place = was.place;
+    auto showPositioning = [=] { positioning->setEnabled(was.canFloat && wrapping->currentData().toBool()); };
+    showPositioning();
+    if (!was.canFloat) {
+        const QString why = tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Text cannot go around a table in a header, a footer, or another table. Select a table in the text of the page to set this."));
+        wrapping->setEnabled(false);
+        wrapping->setToolTip(why);
+        positioning->setToolTip(why);
+    }
+    QObject::connect(wrapping, &QComboBox::currentIndexChanged, &dlg, showPositioning);
+    QObject::connect(positioning, &QPushButton::clicked, &dlg, [&dlg, &place] { tablePositioningDialog(&dlg, &place); });
+    auto *wrapRow = new QHBoxLayout;
+    wrapRow->addWidget(wrapping);
+    wrapRow->addWidget(positioning);
+    tf->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Text wrapping")), wrapRow);
     auto *top = new MeasureSpin(tablePage), *left = new MeasureSpin(tablePage), *bottom = new MeasureSpin(tablePage), *right = new MeasureSpin(tablePage);
     top->setObjectName(QStringLiteral("marginTop"));
     left->setObjectName(QStringLiteral("marginLeft"));
@@ -337,7 +469,8 @@ bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     TableProps now = was;
     now.align = flow::TableData::Align(align->currentData().toInt());
     now.indent = took(indent, was.indent);
-    now.wrapAround = wrapAround->isChecked();
+    now.wrapAround = was.canFloat ? wrapping->currentData().toBool() : was.wrapAround;
+    now.place = place;
     now.widthKind = TableProps::Width(widthKind->currentData().toInt());
     now.width = now.widthKind == TableProps::Width::Points ? took(widthPoints, was.widthKind == now.widthKind ? was.width : widthPoints->value())
                 : now.widthKind == TableProps::Width::Percent ? took(widthPercent, was.widthKind == now.widthKind ? was.width : widthPercent->value()) : 0;
