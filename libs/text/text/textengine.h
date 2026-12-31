@@ -224,6 +224,13 @@ struct LayoutEnv {
     // What a word processor sets a family it doesn't have in (wordLines): the family wordStandInFor chose from the file's font table for each (lower-cased), if
     // that is one it has; any other is set in Calibri.
     QHash<QString, QString> standIns;
+    // Whether the heading and body fonts are missing from this computer, kept with the names and the font generation they were worked out for (resolveCharFormat).
+    struct ThemeMissing {
+        QString headingName, bodyName;
+        int generation = -1;
+        bool heading = false, body = false;
+    };
+    mutable ThemeMissing themeMissing;
     QString aliasOf(const QString &family) const { return familyAliases.isEmpty() ? family : familyAliases.value(family.toLower(), family); }
     QString key() const;
 };
