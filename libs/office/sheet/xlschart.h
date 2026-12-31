@@ -16,6 +16,9 @@ namespace jp::office::sheet {
 constexpr int kMaxXlsChartSeries = 256;
 constexpr int kMaxXlsChartPoints = 10000;
 
+// The most charts read from one workbook, counted as each is found, whether or not it can be read: real workbooks hold a few dozen charts at most. The rest are left out and the open says so.
+constexpr int kMaxXlsCharts = 1000;
+
 struct XlsChartRead {
     office::Chart chart;
     bool read = false;     // the chart has a kind of drawing the model holds and a series to draw
