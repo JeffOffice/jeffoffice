@@ -3218,3 +3218,36 @@ void WriteTests::aHeaderTableThatGrowsTallerPushesTheFirstLineOfTheTextDown()
     const double after = firstLineTop();
     QVERIFY2(after > before + room, qPrintable(QStringLiteral("%1 before, %2 after").arg(before).arg(after)));
 }
+
+
+// A document with a formatted table in its header and one of the same shape and look in its text, saved as .rtf: the header's table comes out as the text's does (the same rows, cells, fills,
+// and lines), or with the same notices.
+void WriteTests::aFormattedHeaderTableIsSavedAsRtfAsATableOfTheTextIs()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    for (QTextDocument *story : {h.story, h.doc->story()}) {
+        QTextCursor c(story);
+        c.setPosition(story == h.story ? 0 : story->toPlainText().indexOf(QLatin1String("a1")));
+        setShading(*h.doc, c, QColor(0x33, 0x99, 0xCC));
+        setBorders(*h.doc, c, BorderSide::All, flow::TableLine{flow::TableLine::Style::Double, 1.5, QColor(0xAA, 0x22, 0x22)});
+    }
+    QString error;
+    QStringList notes;
+    const QByteArray rtf = h.doc->toRtf(&error, &notes);
+    QVERIFY2(!rtf.isEmpty(), qPrintable(error));
+    // (the header's table and the text's table are each in the file, each with its one shaded cell)
+    const int cells = cellsOf(h.story);
+    QCOMPARE(cellsOf(h.doc->story()), cells);
+    const int rows = int(rtf.count("\\trowd"));
+    const int fills = int(rtf.count("\\clcbpat"));
+    QVERIFY2(rows % 2 == 0 && rows >= 4, qPrintable(QStringLiteral("%1 rows in the file; notes: %2").arg(rows).arg(notes.join(QLatin1Char('|')))));
+    QVERIFY2(fills == 2, qPrintable(QStringLiteral("%1 shaded cells (one in each table); notes: %2").arg(fills).arg(notes.join(QLatin1Char('|')))));
+    // and read again, the header still has its table
+    auto back = WriteDoc::fromRtf(rtf, &error);
+    QVERIFY2(back, qPrintable(error));
+    QCOMPARE(cellsOf(back->story()), cells);
+    QTextDocument *again = back->headerFooterStory(0, false, WriteDoc::kDefaultSlot);
+    QVERIFY(again);
+    QCOMPARE(cellsOf(again), cells);
+}
