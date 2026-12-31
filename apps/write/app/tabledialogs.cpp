@@ -150,9 +150,12 @@ bool tablePositioningDialog(QWidget *parent, flow::TableData::Place *place)
         spin->setAccessibleName(accessible);
         spin->setRange(least, kMostTablePlaceDistance);
         spin->setPoints(points);
+        // (What the box shows of a value is rounded to its unit, and reading that back gives a nearby value: the value the table has is kept, unless the person changed what the box shows.)
+        spin->setProperty("shown", spin->text());
         QObject::connect(spin, &QDoubleSpinBox::editingFinished, spin, [spin, least] { spin->setValue(std::clamp(std::round(spin->value() * 20) / 20, least, kMostTablePlaceDistance)); });
         return spin;
     };
+    auto valueOf = [](QDoubleSpinBox *spin, double kept) { return spin->text() == spin->property("shown").toString() ? kept : spin->value(); };
     auto choice = [&](const char *name, const QString &accessible, const QList<std::pair<QString, int>> &items, int current) {
         auto *box = new QComboBox(&dlg);
         box->setObjectName(QLatin1String(name));
@@ -234,9 +237,9 @@ bool tablePositioningDialog(QWidget *parent, flow::TableData::Place *place)
     now.downSpec = vPosition->currentData().toInt() == kDistance ? Spec::None : Spec(vPosition->currentData().toInt());
     now.across = From(hFrom->currentData().toInt());
     now.down = From(vFrom->currentData().toInt());
-    now.x = hDistance->value();
-    now.y = vDistance->value();
-    now.room = QMarginsF(left->value(), top->value(), right->value(), bottom->value());
+    now.x = valueOf(hDistance, place->x);
+    now.y = valueOf(vDistance, place->y);
+    now.room = QMarginsF(valueOf(left, place->room.left()), valueOf(top, place->room.top()), valueOf(right, place->room.right()), valueOf(bottom, place->room.bottom()));
     now.overlap = overlap->isChecked();
     *place = keptTablePlace(now);
     return true;
