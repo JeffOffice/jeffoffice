@@ -46,11 +46,15 @@ office::wml::FrameProps frameOf(const WriteDoc &doc, const QTextBlock &block);
 // told (false where the document has the most objects it can, kMostFlowObjects).
 bool refreshFrameKeys(WriteDoc &doc, QTextBlock first, QTextBlock last, const QHash<int, QTextBlockFormat> *virtualFormats = nullptr, bool onlyCheck = false);
 
-// Sets the frame of the paragraphs the cursor has (those of the selection) to `frame`, each with the same element, so that they are one frame: as one step of Undo, and as a change of
-// the paragraphs' properties when Track Changes is on. Paragraphs in a table, kept as XML, or locked are left as they are. The paragraphs next to them that are in a frame with the same
-// settings become part of it, and a frame that some of its paragraphs were taken from is two. False where nothing changed.
-bool setFrame(WriteDoc &doc, QTextCursor &c, const office::wml::FrameProps &frame);
-// Takes the frame away from the paragraphs the cursor has (their own: one that their style gives stays); the same step and tracking. False where nothing changed.
+// Sets the settings `changes` says (all of them by default) of the frame of each paragraph the cursor has to those of `frame`, in each paragraph's own element (so that what the
+// paragraph's element says besides, its unknown attributes, their order and quotes, stays); a paragraph that has no frame element gets one. Where a paragraph's style gives a frame, only
+// what differs from the style's is written on the paragraph. One step of Undo, and a change of the paragraphs' properties when Track Changes is on. Paragraphs in a table, kept as XML,
+// locked, or not in the body (a header, a footer, a note, a text box, a comment) are left as they are. The paragraphs next to them that are in a frame with the same settings become part of
+// it, and a frame that some of its paragraphs were taken from is two. False where nothing changed (also where the document has the most objects it can); `report` (when given) says what
+// was not kept (a start tag that is not whole is made again from the settings, and the attributes this program does not know are left out).
+bool setFrame(WriteDoc &doc, QTextCursor &c, const office::wml::FrameProps &frame, office::wml::FrameFields changes = office::wml::FrameAllFields, QString *report = nullptr);
+// Takes the frame away from the paragraphs the cursor has (their own: one that their style gives stays, and false is told for a paragraph that only has that); the same step and tracking. False
+// where nothing changed.
 bool removeFrame(WriteDoc &doc, QTextCursor &c);
 
 } // namespace jp::write

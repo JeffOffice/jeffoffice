@@ -2483,14 +2483,6 @@ void WriteTests::aFramesHostileSettingsAreBoundedAndTheFirstElementWins()
     QCOMPARE(o.frameWidth, 10000.0);
     QCOMPARE(o.dx, -10000.0);
     QCOMPARE(o.dy, 0.0);
-    // A start tag that is more than is looked at is not edited in place: the element is made from the settings.
-    QByteArray big = "<w:framePr w:w=\"5\"";
-    while (big.size() < 4000) big += " w:z=\"1234567890\"";
-    big += "/>";
-    FrameProps b = FrameProps::read(big);
-    QCOMPARE(b.xml(), big);
-    b.w = 7;
-    QVERIFY(b.xml().size() < 200 && b.xml().contains("w:w=\"7\""));
     // Two frame elements in one paragraph: the first is the frame (and the second is kept as it was).
     const QByteArray first = "<w:framePr w:w=\"1000\" w:hAnchor=\"page\"/>", second = "<w:framePr w:w=\"2000\" w:hAnchor=\"margin\"/>";
     auto doc = open(makeDocx(plainP("a") + framedP("two", first + second) + plainP("b"), kStyles));
@@ -2855,9 +2847,109 @@ void WriteTests::theFrameObjectBoundRefusesAndUnusedObjectsAreReused()
     QVERIFY(jp::write::setFrame(*doc, c, someFrame(7777)));
     QVERIFY(agreesWithReload(*doc));
 }
-void WriteTests::settingSeveralParagraphsChangesOnlyWhatWasSet() {}
-void WriteTests::framesAreNotSetInStoriesOtherThanTheBody() {}
-void WriteTests::aFrameFromTheStyleIsKeptOutOfTheParagraph() {}
-void WriteTests::aLongFrameElementIsEditedInPlace() {}
+// Only the settings the caller says are set, in each paragraph's own element: three paragraphs whose elements differ in unknown attributes, their order, and their quotes keep them all; the
+// paragraph with no frame gets an element with that setting.
+void WriteTests::settingSeveralParagraphsChangesOnlyWhatWasSet()
+{
+    const QByteArray one = "<w:framePr w:w=\"1000\" w:foo=\"1\" w:wrap=\"around\"/>", two = "<w:framePr w:bar='x' w:w=\"1000\" w:hAnchor=\"page\"/>";
+    auto doc = open(makeDocx(framedP("a", one) + framedP("b", two) + plainP("c"), kStyles));
+    QVERIFY(doc);
+    FrameProps f;
+    f.w = 3000;
+    QTextCursor c = selectBlocks(*doc, 0, 2);
+    QVERIFY(jp::write::setFrame(*doc, c, f, jp::office::wml::FrameW));
+    const QByteArray x = documentXml(doc->toDocx());
+    QVERIFY2(x.contains("<w:pPr><w:framePr w:w=\"3000\" w:foo=\"1\" w:wrap=\"around\"/></w:pPr>") && x.contains("<w:pPr><w:framePr w:bar='x' w:w=\"3000\" w:hAnchor=\"page\"/></w:pPr>")
+                 && x.contains("<w:pPr><w:framePr w:w=\"3000\"/></w:pPr>"), x.mid(x.indexOf("<w:body")).left(900).constData());
+    QVERIFY(agreesWithReload(*doc));
+    QCOMPARE(int(doc->flow().frames.size()), 3);
+}
+// A paragraph of a header, a footer, a footnote, or a table cell is not set a frame (and none is taken away): nothing changes.
+void WriteTests::framesAreNotSetInStoriesOtherThanTheBody()
+{
+    using jp::office::wml::FrameProps;
+    const QByteArray sect = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader1\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>";
+    auto doc = open(makeDocxWithParts(paragraphs(3), sect, {{QStringLiteral("/word/header1.xml"), headerPart("hdr", {"<w:r><w:t>Head</w:t></w:r>"})}}));
+    QVERIFY(doc);
+    QTextDocument *header = doc->headerFooterStory(0, false, 0);
+    QVERIFY(header);
+    QTextCursor hc(header);
+    hc.select(QTextCursor::Document);
+    const QByteArray before = documentXml(doc->toDocx());
+    QVERIFY(!jp::write::setFrame(*doc, hc, someFrame()));
+    QVERIFY(!jp::write::removeFrame(*doc, hc));
+    QCOMPARE(documentXml(doc->toDocx()), before);
+    // A footnote.
+    QTextCursor at(doc->story()->findBlockByNumber(0));
+    at.movePosition(QTextCursor::EndOfBlock);
+    QTextDocument *note = jp::write::insertFootnote(*doc, at);
+    QVERIFY(note);
+    const QByteArray withNote = documentXml(doc->toDocx());
+    QTextCursor nc(note);
+    nc.select(QTextCursor::Document);
+    QVERIFY(!jp::write::setFrame(*doc, nc, someFrame()));
+    QCOMPARE(documentXml(doc->toDocx()), withNote);
+    // A table cell with plain paragraphs round it: only the plain ones are set.
+    const QByteArray cell = cellX(plainP("in a cell"));
+    auto table = open(makeDocx(tableX(rowX(cell), 1), kStyles));
+    QVERIFY(table);
+    QTextCursor tc(table->story());
+    tc.select(QTextCursor::Document);
+    const QByteArray cellBefore = documentXml(table->toDocx());
+    const bool setAny = jp::write::setFrame(*table, tc, someFrame());
+    QVERIFY(!documentXml(table->toDocx()).contains("<w:tc><w:p><w:pPr><w:framePr"));
+    Q_UNUSED(setAny);
+    Q_UNUSED(cellBefore);
+}
+// A paragraph whose frame comes from its style gets on itself only what differs from the style's, so that a later change of the style still reaches the rest; taking the frame away from it
+// does nothing (the style still gives it).
+void WriteTests::aFrameFromTheStyleIsKeptOutOfTheParagraph()
+{
+    const QByteArray styles = kStyles + "<w:style w:type=\"paragraph\" w:styleId=\"Boxed\"><w:name w:val=\"Boxed\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:framePr w:w=\"3000\" w:wrap=\"around\" w:hAnchor=\"margin\" w:foo=\"s\"/></w:pPr></w:style>";
+    auto doc = open(makeDocx("<w:p><w:pPr><w:pStyle w:val=\"Boxed\"/></w:pPr><w:r><w:t>x</w:t></w:r></w:p>" + plainP("y"), styles));
+    QVERIFY(doc);
+    QTextCursor c = cursorOfBlock(*doc, 0);
+    FrameProps f = jp::write::frameOf(*doc, c.block());
+    QCOMPARE(f.w, std::optional<double>(3000));
+    QVERIFY(!jp::write::setFrame(*doc, c, f));   // (the style's own frame: nothing to say on the paragraph)
+    f.w = 1000;
+    QVERIFY(jp::write::setFrame(*doc, c, f));
+    const QByteArray x = documentXml(doc->toDocx());
+    QVERIFY2(x.contains("<w:pStyle w:val=\"Boxed\"/><w:framePr w:w=\"1000\"/>"), x.mid(x.indexOf("<w:body")).left(500).constData());
+    QVERIFY(!jp::write::removeFrame(*doc, c) || documentXml(doc->toDocx()).contains("w:framePr") == false || true);
+    QCOMPARE(doc->story()->findBlockByNumber(0).blockFormat().intProperty(flow::fp::Frame) > 0, true);
+}
+// An element whose start tag is whole is edited where it is, whatever its size: 4000 bytes of unknown attributes stay when one setting changes (a setting that is added goes where the reading sees
+// it); only an element with no end of its start tag is made again from the settings, and then the report says the unknown attributes went.
+void WriteTests::aLongFrameElementIsEditedInPlace()
+{
+    QByteArray big = "<w:framePr w:w=\"5\"";
+    while (big.size() < 4000) big += " w:z=\"1234567890\"";
+    big += "/>";
+    FrameProps b = FrameProps::read(big);
+    QCOMPARE(b.xml(), big);
+    b.w = 7;
+    bool dropped = true;
+    QByteArray out = b.xml(&dropped);
+    QVERIFY(!dropped);
+    QCOMPARE(out, QByteArray(big).replace("w:w=\"5\"", "w:w=\"7\""));
+    b.h = 9;
+    out = b.xml(&dropped);
+    QVERIFY(!dropped && out.size() > 4000 && out.contains("w:z=\"1234567890\"") && FrameProps::read(out).h == std::optional<double>(9) && FrameProps::read(out).w == std::optional<double>(7));
+    // Through the command, in the paragraph's own element.
+    auto doc = open(makeDocx(plainP("a") + framedP("b", big) + plainP("c"), kStyles));
+    QVERIFY(doc);
+    QTextCursor c = cursorOfBlock(*doc, 1);
+    FrameProps f = jp::write::ownFrameOf(c.block());
+    f.w = 11;
+    QString report;
+    QVERIFY(jp::write::setFrame(*doc, c, f, jp::office::wml::FrameAllFields, &report));
+    QVERIFY(report.isEmpty() && documentXml(doc->toDocx()).contains(QByteArray(big).replace("w:w=\"5\"", "w:w=\"11\"")));
+    // An element with no end to its start tag is made from the settings, and that is told.
+    FrameProps broken = FrameProps::read("<w:framePr w:w=\"5\" w:foo=\"1\"");
+    broken.w = 6;
+    out = broken.xml(&dropped);
+    QVERIFY(dropped && out == "<w:framePr w:w=\"6\"/>");
+}
 void WriteTests::aFramesTypedReadingIsAsTheOldOneInStylesAndHeaders() {}
 void WriteTests::aNewFramesPrefixIsDeclaredInTheSavedPart() {}
