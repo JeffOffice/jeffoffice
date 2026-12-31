@@ -1590,6 +1590,8 @@ QByteArray Reader::commentXml(const Odf &o, int annotation, ParaCtx *pc)
         else if (o.is(c, "dc:date")) date = t.text(c);
         else if (o.is(c, "meta:creator-initials")) initials = t.text(c);
     }
+    // (the comment's place in the links is taken with its id, before its body is read: an annotation inside this one takes the next id and place)
+    if (m_commentThreads && m_commentLinks.size() <= size_t(id)) m_commentLinks.resize(size_t(id) + 1);
     const QString oldOwner = m_owner;
     m_owner = QStringLiteral("/word/comments.xml");
     QVector<Block> blocks;
@@ -1601,7 +1603,7 @@ QByteArray Reader::commentXml(const Odf &o, int annotation, ParaCtx *pc)
     const QString name = o.at(annotation, "office:name");
     if (m_commentThreads) {
         // (a conversation's comments name each other by the id of their last paragraph: the paragraph is given one)
-        m_commentLinks.push_back({name.left(odfthread::kMaxNameChars), o.at(annotation, "loext:parent-name"), odfthread::isResolved(o.at(annotation, "loext:resolved"))});
+        m_commentLinks[size_t(id)] = odfthread::Link{name.left(odfthread::kMaxNameChars), o.at(annotation, "loext:parent-name"), odfthread::isResolved(o.at(annotation, "loext:resolved"))};
         qsizetype at = body.lastIndexOf("<w:p>");
         at = std::max(at, body.lastIndexOf("<w:p "));
         if (at >= 0)
