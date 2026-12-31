@@ -776,6 +776,7 @@ QJsonObject MergeSource::toJson() const
     for (bool b : include) inc.append(b);
     QJsonObject o = {{"path", path}, {"fields", QJsonArray::fromStringList(fields)}, {"rows", rs}, {"include", inc}, {"pictureField", pictureField}};
     if (!keyColumn.isEmpty()) o["keyColumn"] = keyColumn;
+    if (!pick.isDefault()) o["sheetPick"] = QJsonObject{{"sheet", pick.sheet}, {"range", pick.range}, {"name", pick.name}, {"headers", pick.firstRowHeaders}};
     if (place.size() == rows.size() && !place.isEmpty()) {
         QJsonArray ps;
         for (int p : place) ps.append(p);
@@ -796,6 +797,13 @@ MergeSource MergeSource::fromJson(const QJsonObject &o)
     for (const auto &b : o["include"].toArray()) m.include << b.toBool();
     m.pictureField = o["pictureField"].toString();
     m.keyColumn = o["keyColumn"].toString();
+    if (o.contains("sheetPick")) {
+        const QJsonObject k = o["sheetPick"].toObject();
+        m.pick.sheet = k["sheet"].toString().left(1000);
+        m.pick.range = k["range"].toString().left(100);
+        m.pick.name = k["name"].toString().left(1000);
+        m.pick.firstRowHeaders = k["headers"].toBool(true);
+    }
     // (a place is kept only where there is one for every row and each is a place a list can have)
     const QJsonArray ps = o["place"].toArray();
     if (ps.size() == m.rows.size()) {

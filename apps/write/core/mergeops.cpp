@@ -280,12 +280,12 @@ void dropBlankRecords(MergeSource &m)
     m.include = include;
 }
 
-bool loadSource(State &state, const QString &fromPath)
+bool loadSource(State &state, const QString &fromPath, QString *error)
 {
     const QString path = fromPath.isEmpty() ? state.sourcePath : fromPath;
     if (path.isEmpty() || !QFile::exists(path)) return false;
     MergeSource m;
-    if (!loadMergeSource(path, &m, nullptr)) return false;
+    if (!loadMergeSource(path, &m, error, kMostMergeFileBytes, &state.pick)) return false;
     dropBlankRecords(m);
     limitRecords(m);
     state.exclusionsNote = (state.exclusionsUnread + QLatin1Char(' ') + applyExclusions(m, state.exclusions).problem).trimmed();
@@ -316,6 +316,9 @@ void WriteDoc::readMailSettings(const QByteArray &settings)
             }
             state->sourcePath = target;
         }
+    // (what of a workbook: the query's `Sheet1$A1:F200`, or `Name`, and HDR=NO in the connection)
+    SheetPick::fromQueryText(found.query, &state->pick);
+    if (found.connectString.contains(QLatin1String("HDR=NO"), Qt::CaseInsensitive)) state->pick.firstRowHeaders = false;
     state->fieldMap = state->fieldMapRead = mail::fieldMapOf(found.odso);
     for (const office::Relationship &r : m_wml.mainRelationships) {
         if (r.type != QLatin1String(mail::kExclusionsRel) || r.external) continue;
@@ -358,9 +361,11 @@ void WriteDoc::writeMailSettings(office::wml::Document *out)
             rels.push_back(r);
             m.dataSourceId = r.id;
         }
-        m.dataType = QStringLiteral("textFile");
-        m.connectString.clear();
-        m.query = QStringLiteral("SELECT * FROM ") + QDir::toNativeSeparators(state.sourcePath);
+        const QString picked = isWorkbookFile(state.sourcePath) ? state.pick.queryText() : QString();
+        const bool headersOff = isWorkbookFile(state.sourcePath) && !state.pick.firstRowHeaders;
+        m.dataType = picked.isEmpty() && !headersOff ? QStringLiteral("textFile") : QStringLiteral("spreadsheet");
+        m.connectString = headersOff ? QStringLiteral("HDR=NO") : QString();
+        m.query = QStringLiteral("SELECT * FROM ") + (picked.isEmpty() ? QDir::toNativeSeparators(state.sourcePath) : picked);
         m.linkToQuery = true;
     } else {
         m.dataSourceId.clear();

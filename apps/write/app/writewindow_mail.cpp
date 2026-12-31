@@ -213,11 +213,18 @@ struct MailUi {
         if (s && !s->sourcePath.isEmpty()) {
             const QString original = s->sourcePath;
             const QString path = listFileFor(original);
-            if (!path.isEmpty() && write::mail::loadSource(*s, path)) {
+            QString why;
+            if (!path.isEmpty() && write::mail::loadSource(*s, path, &why)) {
                 s->sourcePath = original;   // (the link in the file is as it was)
                 sayExclusions(*s);
                 if (s->data.truncated) message(QCoreApplication::translate("jp::WriteMail", "The list was too big to read whole. %1 recipients are in it.").arg(s->data.rows.size()));
                 return true;
+            }
+            if (ask && !path.isEmpty() && !why.isEmpty() && (!s->pick.isDefault())) {
+                // (the file is there, and what the document reads of it is not: a range, a name, a table, or a sheet that is gone)
+                w->notice(QCoreApplication::translate("jp::WriteMail", "Mail Merge"),
+                          QCoreApplication::translate("jp::WriteMail", "%1\nChoose the list again (Mailings > Select Recipients > Use an Existing List).").arg(why));
+                return false;
             }
             if (ask) {
                 w->notice(QCoreApplication::translate("jp::WriteMail", "Mail Merge"),
@@ -329,6 +336,7 @@ struct MailUi {
         write::mail::State &s = make();
         s.settings = office::wml::MailMergeSettings();
         s.sourcePath.clear();
+        s.pick = SheetPick();
         s.data = MergeSource();
         s.loaded = false;
         s.fieldMap.clear();
@@ -386,7 +394,14 @@ struct MailUi {
         const QString filter = contacts ? QCoreApplication::translate("jp::WriteMail", "Contacts (*.vcf *.vcard)") : listFilter();
         const QString path = QFileDialog::getOpenFileName(w, contacts ? QCoreApplication::translate("jp::WriteMail", "Select Contacts") : QCoreApplication::translate("jp::WriteMail", "Select Data Source"), dir, filter);
         if (path.isEmpty()) return false;
-        return takeList(path);
+        // A workbook: what of it is read (the same step in JeffPub). The same workbook again starts with what was chosen before.
+        SheetPick pick;
+        if (!contacts && isWorkbookFile(path)) {
+            const write::mail::State *s = state();
+            if (s && !s->sourcePath.isEmpty() && QFileInfo(s->sourcePath).absoluteFilePath() == QFileInfo(path).absoluteFilePath()) pick = s->pick;
+            if (!chooseWorkbookSource(w, path, &pick)) return false;
+        }
+        return takeList(path, pick);
     }
 
     // What of the recipients left out before no longer fits the list that was read: said once, and not again.
@@ -399,12 +414,12 @@ struct MailUi {
         w->notice(QCoreApplication::translate("jp::WriteMail", "Mail Merge"), note);
     }
 
-    bool takeList(const QString &path)
+    bool takeList(const QString &path, const SheetPick &pick = SheetPick())
     {
         QString error;
         MergeSource m;
         QApplication::setOverrideCursor(Qt::WaitCursor);
-        const bool ok = loadMergeSource(path, &m, &error);
+        const bool ok = loadMergeSource(path, &m, &error, kMostMergeFileBytes, &pick);
         QApplication::restoreOverrideCursor();
         if (!ok) {
             w->notice(QCoreApplication::translate("jp::WriteMail", "Select Data Source"), QCoreApplication::translate("jp::WriteMail", "The list can't be read.\n%1").arg(error), true);
@@ -416,13 +431,14 @@ struct MailUi {
         const bool cut = m.truncated || m.rows.size() > write::mail::kMostRecords;
         write::mail::limitRecords(m);
         // (the recipients left out belong to the list they were chosen in: the same file again has them, another file has none)
-        const bool sameList = !s.sourcePath.isEmpty() && QFileInfo(s.sourcePath).absoluteFilePath() == QFileInfo(path).absoluteFilePath();
+        const bool sameList = !s.sourcePath.isEmpty() && QFileInfo(s.sourcePath).absoluteFilePath() == QFileInfo(path).absoluteFilePath() && s.pick == m.pick;
         if (!sameList) {
             s.exclusions = MergeExclusions();
             s.exclusionsUnread.clear();
         }
         s.exclusionsNote = (s.exclusionsUnread + QLatin1Char(' ') + applyExclusions(m, s.exclusions).problem).trimmed();
         s.data = m;
+        s.pick = m.pick;
         s.sourcePath = QFileInfo(path).absoluteFilePath();
         s.loaded = true;
         touch();
@@ -443,6 +459,7 @@ struct MailUi {
         s.data = m;
         s.exclusions = exclusionsOf(m, s.exclusions.salt);
         s.sourcePath = m.path;
+        s.pick = SheetPick();
         s.loaded = true;
         touch();
         refreshPreview();

@@ -49,6 +49,7 @@ Kind kindOfValue(const QString &value);
 struct State {
     office::wml::MailMergeSettings settings;
     QString sourcePath;                  // the file the list is read from (empty: a typed list that is not saved yet)
+    SheetPick pick;                      // what of a workbook the list is read from (the file's query on a spreadsheet: a sheet, a range, a name, a table; and its HDR=NO)
     MergeSource data;                    // the list, once it is read or made
     bool loaded = false;                 // `data` is the list
     bool changed = false;                // what the file has differs: it is written when the document is saved
@@ -66,7 +67,8 @@ State &stateOf(WriteDoc &doc);
 State *stateIfAny(const WriteDoc &doc);
 
 // Reads the list the document's merge names, from the file; where it is not (it may be on another computer). Returns whether the list is read.
-bool loadSource(State &state, const QString &fromPath);
+// `error` (where given) says why where the file is there and what the merge names of it is not (a range, a name, a sheet).
+bool loadSource(State &state, const QString &fromPath, QString *error = nullptr);
 
 // ---- the fields of the address block and greeting line
 // The parts of a name and an address the formats name: Title, First, Last, Suffix, Company, Street1, Street2, City, State, Postal, Country (and Name, the whole name where the list has it in one column).

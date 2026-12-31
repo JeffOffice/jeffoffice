@@ -209,8 +209,27 @@ struct BusinessInfo {
     static QString label(const QString &key);
 };
 
+// What of a workbook (.xlsx, .xlsm, .xls, .ods, .fods) a merge reads: the whole of a sheet, a block of cells typed as A1:F200, or a named range or a table of the workbook; and whether the first row
+// holds the column names. The default (nothing chosen, first row names) is the first sheet whole, as a list was always read.
+struct SheetPick {
+    QString sheet;                  // the sheet's name; empty: the first sheet
+    QString range;                  // a block of cells of `sheet` as A1:F200; empty: the whole sheet
+    QString name;                   // a named range or table of the workbook (then `sheet` and `range` are not used)
+    bool firstRowHeaders = true;
+    bool isDefault() const { return sheet.isEmpty() && range.isEmpty() && name.isEmpty() && firstRowHeaders; }
+    // As the file keeps it, in the words of a query on a spreadsheet: `Sheet1$A1:F200`, `Sheet1$` for a whole sheet, `Name` for a name or a table (empty for the default and for a pick made of
+    // nothing but the header choice, which the file keeps apart). The header choice is kept apart too (headerText: HDR=NO).
+    QString queryText() const;
+    // What the query names, read back (false where the text is not one of those forms); `firstRowHeaders` is left as it is.
+    static bool fromQueryText(const QString &text, SheetPick *out);
+    // The words a person reads: "Sheet1, A1:F200", "Sheet1", or "Name".
+    QString label() const;
+    bool operator==(const SheetPick &o) const { return sheet == o.sheet && range == o.range && name == o.name && firstRowHeaders == o.firstRowHeaders; }
+};
+
 struct MergeSource {
     QString path;
+    SheetPick pick;             // what of a workbook is read
     QStringList fields;
     QVector<QStringList> rows;
     QVector<bool> include;      // per row

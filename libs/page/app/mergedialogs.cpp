@@ -14,6 +14,8 @@
 
 #include <QBrush>
 #include <algorithm>
+#include <QButtonGroup>
+#include <QCheckBox>
 #include <QCoreApplication>
 #include <QDialog>
 #include <QComboBox>
@@ -26,6 +28,7 @@
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QRegularExpression>
 #include <QSet>
 #include <QTableWidget>
@@ -306,6 +309,113 @@ bool mergeFieldFormatDialog(QWidget *p, Editor *ed)
     v->addWidget(bb);
     if (d.exec() != QDialog::Accepted) return false;
     return ed->setMergeFieldFormat(format());
+}
+
+// ---------------- What to read of a workbook ----------------
+bool chooseWorkbookSource(QWidget *p, const QString &path, SheetPick *pick)
+{
+    WorkbookParts parts;
+    QString why;
+    if (!listWorkbookParts(path, &parts, &why)) return true;
+    QDialog d(p);
+    d.setObjectName(QStringLiteral("workbookSourceDialog"));
+    d.setWindowTitle(QCoreApplication::translate("MergeDialogs", "Select What to Read"));
+    auto *v = new QVBoxLayout(&d);
+    v->addWidget(new QLabel(QCoreApplication::translate("MergeDialogs", "Choose the part of the workbook the list is read from."), &d));
+    auto *form = new QFormLayout();
+    auto *sheet = new QComboBox(&d);
+    sheet->setObjectName(QStringLiteral("workbookSheet"));
+    sheet->addItems(parts.sheets);
+    form->addRow(QCoreApplication::translate("MergeDialogs", "Sheet:"), sheet);
+    v->addLayout(form);
+    auto *whole = new QRadioButton(QCoreApplication::translate("MergeDialogs", "The whole sheet"), &d);
+    whole->setObjectName(QStringLiteral("workbookWhole"));
+    auto *cells = new QRadioButton(QCoreApplication::translate("MergeDialogs", "A range of cells on the sheet:"), &d);
+    cells->setObjectName(QStringLiteral("workbookCells"));
+    auto *range = new QLineEdit(&d);
+    range->setObjectName(QStringLiteral("workbookRange"));
+    range->setPlaceholderText(QCoreApplication::translate("MergeDialogs", "A1:F200"));
+    range->setAccessibleName(QCoreApplication::translate("MergeDialogs", "Range of cells"));
+    auto *named = new QRadioButton(QCoreApplication::translate("MergeDialogs", "A named range:"), &d);
+    named->setObjectName(QStringLiteral("workbookNamed"));
+    auto *names = new QComboBox(&d);
+    names->setObjectName(QStringLiteral("workbookNames"));
+    names->addItems(parts.names);
+    auto *table = new QRadioButton(QCoreApplication::translate("MergeDialogs", "A table:"), &d);
+    table->setObjectName(QStringLiteral("workbookTable"));
+    auto *tables = new QComboBox(&d);
+    tables->setObjectName(QStringLiteral("workbookTables"));
+    tables->addItems(parts.tables);
+    named->setEnabled(!parts.names.isEmpty());
+    names->setEnabled(false);
+    table->setEnabled(!parts.tables.isEmpty());
+    tables->setEnabled(false);
+    range->setEnabled(false);
+    auto *headers = new QCheckBox(QCoreApplication::translate("MergeDialogs", "First row has column headers"), &d);
+    headers->setObjectName(QStringLiteral("workbookHeaders"));
+    headers->setChecked(pick->firstRowHeaders);
+    auto *group = new QButtonGroup(&d);
+    for (QRadioButton *b : {whole, cells, named, table}) group->addButton(b);
+    auto *rangeRow = new QHBoxLayout();
+    rangeRow->addWidget(cells);
+    rangeRow->addWidget(range, 1);
+    auto *nameRow = new QHBoxLayout();
+    nameRow->addWidget(named);
+    nameRow->addWidget(names, 1);
+    auto *tableRow = new QHBoxLayout();
+    tableRow->addWidget(table);
+    tableRow->addWidget(tables, 1);
+    v->addWidget(whole);
+    v->addLayout(rangeRow);
+    v->addLayout(nameRow);
+    v->addLayout(tableRow);
+    v->addWidget(headers);
+    auto sync = [=] {
+        sheet->setEnabled(whole->isChecked() || cells->isChecked());
+        range->setEnabled(cells->isChecked());
+        names->setEnabled(named->isChecked());
+        tables->setEnabled(table->isChecked());
+    };
+    for (QRadioButton *b : {whole, cells, named, table}) QObject::connect(b, &QRadioButton::toggled, &d, [=](bool) { sync(); });
+    // What the box starts with.
+    whole->setChecked(true);
+    if (!pick->name.isEmpty()) {
+        const int t = int(parts.tables.indexOf(QRegularExpression(QRegularExpression::escape(pick->name), QRegularExpression::CaseInsensitiveOption)));
+        const int n = int(parts.names.indexOf(QRegularExpression(QRegularExpression::escape(pick->name), QRegularExpression::CaseInsensitiveOption)));
+        if (t >= 0) { table->setChecked(true); tables->setCurrentIndex(t); }
+        else if (n >= 0) { named->setChecked(true); names->setCurrentIndex(n); }
+    } else {
+        const int s = sheet->findText(pick->sheet, Qt::MatchFixedString);
+        if (s >= 0) sheet->setCurrentIndex(s);
+        if (!pick->range.isEmpty()) {
+            cells->setChecked(true);
+            range->setText(pick->range);
+        }
+    }
+    sync();
+    auto *bb = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
+    QObject::connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    QObject::connect(bb, &QDialogButtonBox::accepted, &d, [&] {
+        if (cells->isChecked() && normalizedRangeText(range->text()).isEmpty()) {
+            jp::plainWarning(&d, d.windowTitle(), QCoreApplication::translate("MergeDialogs", "Type a range like A1:F200."));
+            range->setFocus();
+            return;
+        }
+        d.accept();
+    });
+    v->addWidget(bb);
+    if (d.exec() != QDialog::Accepted) return false;
+    SheetPick chosen;
+    chosen.firstRowHeaders = headers->isChecked();
+    // (the first sheet whole is the default: it is not named, so a list kept that way reads the first sheet whatever it is called later)
+    if (named->isChecked()) chosen.name = names->currentText();
+    else if (table->isChecked()) chosen.name = tables->currentText();
+    else {
+        if (sheet->currentIndex() > 0 || cells->isChecked()) chosen.sheet = sheet->currentText();
+        if (cells->isChecked()) chosen.range = normalizedRangeText(range->text());
+    }
+    *pick = chosen;
+    return true;
 }
 
 } // namespace jp
