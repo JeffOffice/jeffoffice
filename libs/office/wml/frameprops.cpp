@@ -4,6 +4,7 @@
 #include <QStringList>
 #include <algorithm>
 #include <cmath>
+#include "office/xml.h"
 
 namespace jp::office::wml {
 
@@ -170,27 +171,65 @@ QByteArray FrameProps::key() const
     return out;
 }
 
+bool FrameProps::isBlank() const
+{
+    for (const QString &t : textsOf(*this))
+        if (!t.isEmpty()) return false;
+    return true;
+}
+
+FrameProps FrameProps::withFields(const FrameProps &from, FrameFields which, const FrameProps *base) const
+{
+    FrameProps out = *this;
+    const QStringList f = textsOf(from), b = base ? textsOf(*base) : QStringList();
+    auto pick = [&](int i, auto &dst, const auto &src, const auto &unset) {
+        if (!(which >> i & 1u)) return;
+        dst = base && f[i] == b[i] ? unset : src;
+    };
+    pick(0, out.dropCap, from.dropCap, DropCap::Unset);
+    pick(1, out.lines, from.lines, std::optional<int>());
+    pick(2, out.w, from.w, std::optional<double>());
+    pick(3, out.h, from.h, std::optional<double>());
+    pick(4, out.vSpace, from.vSpace, std::optional<double>());
+    pick(5, out.hSpace, from.hSpace, std::optional<double>());
+    pick(6, out.wrap, from.wrap, Wrap::Unset);
+    pick(7, out.hAnchor, from.hAnchor, Anchor::Unset);
+    pick(8, out.vAnchor, from.vAnchor, Anchor::Unset);
+    pick(9, out.x, from.x, std::optional<double>());
+    pick(10, out.xAlign, from.xAlign, XAlign::Unset);
+    pick(11, out.y, from.y, std::optional<double>());
+    pick(12, out.yAlign, from.yAlign, YAlign::Unset);
+    pick(13, out.hRule, from.hRule, Rule::Unset);
+    pick(14, out.anchorLock, from.anchorLock, std::optional<bool>());
+    return out;
+}
+
 bool FrameProps::sameSettingsAs(const FrameProps &o) const { return textsOf(*this) == textsOf(o); }
 
-QByteArray FrameProps::xml() const
+QByteArray FrameProps::xml(bool *droppedUnknown) const
 {
+    if (droppedUnknown) *droppedUnknown = false;
     const QStringList want = textsOf(*this);
     const bool isElement = !raw.isEmpty() && isFrameElement(raw);
     if (isElement && textsOf(read(raw)) == want) return raw;
-    if (!isElement || raw.size() > kMostFrameElementBytes) {
-        // (A new frame, or an element too long to be edited in place: the element is made from the settings.)
+    auto made = [&]() {
         QByteArray out = "<w:framePr";
         for (int i = 0; i < kNameCount; ++i)
             if (!want[i].isEmpty() && !want[i].startsWith(QLatin1Char('\x01'))) out += QByteArray(" w:") + kNames[i] + "=\"" + want[i].toUtf8() + '"';
         return out + "/>";
+    };
+    if (!isElement) return made();   // (a new frame)
+    // The start tag, the whole of it: an element that has none (no end of it) or more attributes than the reader allows an element is made again from the settings.
+    const qsizetype gt = raw.indexOf('>');
+    QString head = gt < 0 ? QString() : QString::fromUtf8(raw.left(gt));
+    if (gt < 0 || int(head.count(QLatin1Char('='))) > kMaxAttributesPerElement) {
+        if (droppedUnknown) *droppedUnknown = true;
+        return made();
     }
+    const QString tail = QString::fromUtf8(raw.mid(gt));
+    // What the reading sees is the start of the element: the attributes that end inside it are the ones edited, and one that is added goes where the reading sees it.
+    const int seen = QString::fromUtf8(raw.left(kMostFrameElementBytes)).size();
     const QStringList had = textsOf(read(raw));
-    int close = -1;
-    QString head = headOf(raw, &close);
-    // An element whose start tag is not all there in what is looked at is left as it is (the settings of a hostile element are not edited).
-    if (close < 0) return raw;
-    const QString tail = head.mid(close);
-    head = head.left(close);
     const QRegularExpressionMatch tag = isFrameExpression().match(head);
     const QString prefix = tag.captured(1);
     struct Edit { int from, to; QString text; };
@@ -205,7 +244,7 @@ QByteArray FrameProps::xml() const
         bool onDouble = false;
         for (auto it = editExpression().globalMatch(head); it.hasNext();) {
             const QRegularExpressionMatch m = it.next();
-            if (m.captured(1) != name) continue;
+            if (m.captured(1) != name || int(m.capturedEnd(0)) > seen) continue;
             if (remove) edits.push_back({int(m.capturedStart(0)), int(m.capturedEnd(0)), QString()});
             const bool isDouble = m.captured(2).startsWith(QLatin1Char('"'));
             if (isDouble || !onDouble) {
@@ -219,10 +258,12 @@ QByteArray FrameProps::xml() const
         else added += QLatin1Char(' ') + prefix + name + QLatin1String("=\"") + want[i] + QLatin1Char('"');
     }
     std::sort(edits.begin(), edits.end(), [](const Edit &a, const Edit &b) { return a.from > b.from; });
+    const bool wholeTagSeen = head.size() < seen;
+    const int nameEnd = int(tag.capturedEnd(0)) - 1;   // (where the first attribute's room begins)
     for (const Edit &e : std::as_const(edits)) head.replace(e.from, e.to - e.from, e.text);
     if (!added.isEmpty()) {
-        int at = head.size();
-        if (head.endsWith(QLatin1Char('/'))) --at;
+        int at = wholeTagSeen ? int(head.size()) : nameEnd;
+        if (wholeTagSeen && head.endsWith(QLatin1Char('/'))) --at;
         head.insert(at, added);
     }
     return (head + tail).toUtf8();

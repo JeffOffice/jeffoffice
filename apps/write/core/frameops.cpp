@@ -6,6 +6,7 @@
 #include "text/textprops.h"
 #include "wml/wml.h"
 
+#include <QCoreApplication>
 #include <QSet>
 #include <QTextDocument>
 #include <algorithm>
@@ -68,6 +69,8 @@ int frameIndex(const QVector<RawChild> &extra)
 
 bool changeFrames(WriteDoc &doc, QTextCursor &c, const std::function<void(QTextBlockFormat &)> &change)
 {
+    // Only the paragraphs of the body are set: a header, a footer, a note, a text box, and a comment are other stories (the words of an endnote are in the body's, and are left as they are).
+    if (c.document() != doc.story() || endnoteSpanAt(c.document(), c.anchor()).valid) return false;
     const NoteScopeGuard scopeGuard(doc, c);
     if (!intoBody(c)) return false;
     const QVector<QTextBlock> blocks = selectedBlocks(c);
@@ -259,12 +262,27 @@ FrameProps frameOf(const WriteDoc &doc, const QTextBlock &block)
     return frameOfParagraph(doc.styleSheet(), styleOfBlock(doc, bf), unpackRaw(storedBytes(bf, prop::RawPPr)), &key, &styles);
 }
 
-bool setFrame(WriteDoc &doc, QTextCursor &c, const FrameProps &frame)
+bool setFrame(WriteDoc &doc, QTextCursor &c, const FrameProps &frame, FrameFields changes, QString *report)
 {
-    const QByteArray element = frame.xml();
-    return changeFrames(doc, c, [&](QTextBlockFormat &bf) {
+    StyleFrames styles;
+    bool dropped = false;
+    const bool done = changeFrames(doc, c, [&](QTextBlockFormat &bf) {
         QVector<RawChild> extra = bf.hasProperty(prop::RawPPr) ? unpackRaw(storedBytes(bf, prop::RawPPr)) : QVector<RawChild>();
         const int at = frameIndex(extra);
+        const FrameProps own = at >= 0 ? FrameProps::read(extra[at].xml) : FrameProps();
+        const QString styleId = styleOfBlock(doc, bf);
+        auto found = styles.find(styleId);
+        if (found == styles.end()) found = styles.insert(styleId, styleFrameOf(doc.styleSheet(), styleId));
+        QByteArray element;
+        if (own.raw.isEmpty() && !found->present && changes == FrameAllFields) {
+            element = frame.xml();   // (a new frame, as it was given)
+        } else {
+            const FrameProps target = own.withFields(frame, changes, found->present ? &found->props : nullptr);
+            if (own.raw.isEmpty() && found->present && target.isBlank()) return;   // (nothing the style does not say already)
+            bool lost = false;
+            element = target.xml(&lost);
+            dropped = dropped || lost;
+        }
         if (at >= 0) {
             extra[at].xml = element;
         } else {
@@ -277,6 +295,8 @@ bool setFrame(WriteDoc &doc, QTextCursor &c, const FrameProps &frame)
         }
         setStored(bf, prop::RawPPr, packRaw(extra));
     });
+    if (dropped && report) *report = QCoreApplication::translate("frame", "The settings of a frame that this program does not know could not be kept in a paragraph.");
+    return done;
 }
 
 bool removeFrame(WriteDoc &doc, QTextCursor &c)

@@ -19,6 +19,14 @@ constexpr int kMostFrameElementBytes = 3000;
 // The most a drop cap's lines can be (as the paragraphs' own drop caps allow).
 constexpr int kMostFrameDropLines = 10;
 
+// The settings of a frame by name, to say which of them a command sets (one bit each, in the order the format lists the attributes).
+enum FrameField : unsigned {
+    FrameDropCap = 1u << 0, FrameLines = 1u << 1, FrameW = 1u << 2, FrameH = 1u << 3, FrameVSpace = 1u << 4, FrameHSpace = 1u << 5, FrameWrap = 1u << 6, FrameHAnchor = 1u << 7,
+    FrameVAnchor = 1u << 8, FrameX = 1u << 9, FrameXAlign = 1u << 10, FrameY = 1u << 11, FrameYAlign = 1u << 12, FrameHRule = 1u << 13, FrameAnchorLock = 1u << 14,
+    FrameAllFields = (1u << 15) - 1
+};
+using FrameFields = unsigned;
+
 struct FrameProps {
     enum class Rule { Unset, Auto, AtLeast, Exact, Other };
     enum class Anchor { Unset, Text, Margin, Page, Other };
@@ -51,8 +59,15 @@ struct FrameProps {
     FrameProps over(const FrameProps &base) const;
     // What it comes to: equal for frames that are one when they are next to one another (the attributes as written, by name).
     QByteArray key() const;
+    // These settings with the ones of `which` taken from `from` (a field `from` has not set is not set here either). With `base` (the frame a style gives), one that is the same as the
+    // base's is not set here: a paragraph says only what its style does not.
+    FrameProps withFields(const FrameProps &from, FrameFields which, const FrameProps *base = nullptr) const;
+    // True when no setting is set.
+    bool isBlank() const;
     // The element: as read where the typed fields are as read, else the element with the changed attributes changed in it and the rest of it as it was.
-    QByteArray xml() const;
+    // An element whose start tag is whole is edited where it is, whatever it holds besides (up to the attributes the reader allows an element); one that is not (or has more) is made from the
+    // settings, and `droppedUnknown` (when given) says that attributes this program does not know went.
+    QByteArray xml(bool *droppedUnknown = nullptr) const;
     // True when the typed fields are those of the element it was read from.
     bool sameSettingsAs(const FrameProps &o) const;
     bool isDropCap() const { return dropCap != DropCap::Unset && dropCap != DropCap::None; }
