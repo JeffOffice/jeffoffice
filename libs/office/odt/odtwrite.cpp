@@ -133,8 +133,9 @@ bool Writer::loadParts(QString *error)
         T st;
         if (st.parse(m_pkg.part(s), nullptr))
             for (int c = st.firstChild(st.root()); c >= 0; c = st.next(c))
-                if (st.localName(c) == "config-item" && !st.attrAny(c, "name").startsWith(QLatin1String("JeffOfficeBookFold")) && !st.attrAny(c, "name").startsWith(QLatin1String("JeffOfficeGrid"))) m_odfItems += "<config:config-item config:name=\"" + esc(st.attrAny(c, "name")) + "\" config:type=\"" + esc(st.attrAny(c, "type")) + "\">" + esc(st.text(c), false) + "</config:config-item>";
+                if (st.localName(c) == "config-item" && !st.attrAny(c, "name").startsWith(QLatin1String("JeffOfficeBookFold")) && !st.attrAny(c, "name").startsWith(QLatin1String("JeffOfficeGrid")) && st.attrAny(c, "name") != QLatin1String("JeffOfficeRulerGuides")) m_odfItems += "<config:config-item config:name=\"" + esc(st.attrAny(c, "name")) + "\" config:type=\"" + esc(st.attrAny(c, "type")) + "\">" + esc(st.text(c), false) + "</config:config-item>";
     }
+    if (const QString s = related("/settings"); !s.isEmpty() && m_pkg.hasPart(s)) m_rulerGuides = wml::settingsRulerGuides(m_pkg.part(s));
     if (const QString s = related("/fontTable"); !s.isEmpty() && m_pkg.hasPart(s)) {
         T ft;
         if (ft.parse(m_pkg.part(s), nullptr))
@@ -1323,6 +1324,8 @@ QByteArray Writer::settingsXml() const
         const int twips = wml::gridTwipsFrom(spacing >= 0 ? m_settings->val(spacing).toLongLong() : vertical >= 0 ? m_settings->val(vertical).toLongLong() : 0);
         if (twips > 0) bookFold += "<config:config-item config:name=\"JeffOfficeGridSpacing\" config:type=\"int\">" + QByteArray::number(twips) + "</config:config-item>";
     }
+    // The ruler guides are one more item of ours: a line of "h:36 v:72" places in points.
+    if (!m_rulerGuides.isEmpty()) bookFold += "<config:config-item config:name=\"JeffOfficeRulerGuides\" config:type=\"string\">" + wml::rulerGuidesText(m_rulerGuides).toUtf8() + "</config:config-item>";
     if (!m_odfItems.isEmpty()) return x + m_odfItems + bookFold + "</config:config-item-set></office:settings></office:document-settings>";
     x += bookFold;
     for (const auto &f : kFlags) x += QByteArray("<config:config-item config:name=\"") + f.name + "\" config:type=\"" + f.type + "\">" + f.value + "</config:config-item>";

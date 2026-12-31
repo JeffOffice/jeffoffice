@@ -189,6 +189,7 @@ private:
     QString m_pageColor;   // the page color (six hex digits), empty for none
     QSet<QString> m_leftKeys;
     QHash<QString, QString> m_systemFaces;              // a face for East Asian or complex script -> its family
+    wml::RulerGuideSet m_rulerGuides;                   // the document's ruler guides, kept as one item of ours in the settings
     QByteArray m_odfItems;                              // the layout settings an .odt had, as config items
     QHash<QString, QPair<QString, QString>> m_fontKinds;   // font name -> the family kind and pitch the .docx font table gives
     QHash<QString, DStyle> m_dstyles;                  // by id

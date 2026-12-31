@@ -174,7 +174,9 @@ QByteArray Reader::layoutSettings() const
         for (int c = tree->firstChild(i); c >= 0 && kept < 400; c = tree->next(c)) {
             if (!o.is(c, "config:config-item")) continue;
             const QString name = o.at(c, "config:name"), type = o.at(c, "config:type");
-            if (skip.match(name).hasMatch() || (type != QLatin1String("boolean") && type != QLatin1String("int") && type != QLatin1String("short") && type != QLatin1String("long"))) continue;
+            // (the one string we keep: the ruler guides, one short line)
+            const bool guides = name == QLatin1String("JeffOfficeRulerGuides") && type == QLatin1String("string") && tree->text(c).size() <= 20000;
+            if (skip.match(name).hasMatch() || (!guides && type != QLatin1String("boolean") && type != QLatin1String("int") && type != QLatin1String("short") && type != QLatin1String("long"))) continue;
             out += "<config:config-item config:name=\"" + esc(name) + "\" config:type=\"" + esc(type) + "\">" + esc(tree->text(c), false) + "</config:config-item>";
             ++kept;
         }
@@ -1071,6 +1073,12 @@ bool Reader::read(const QByteArray &file, QString *error, QStringList *notes)
         const QRegularExpressionMatch config = footnoteConfig.match(QString::fromUtf8(m_stylesXml.left(4 << 20)));
         if (config.hasMatch() && config.captured(0).contains(QLatin1String("text:footnotes-position=\"text\""))) s += "<w:footnotePr><w:pos w:val=\"beneathText\"/></w:footnotePr>";
         s += "</w:settings>";
+        // The ruler guides, kept as an item of ours (the same limits as the settings' own element has).
+        {
+            static const QRegularExpression guides(QStringLiteral("JeffOfficeRulerGuides\" config:type=\"string\">([^<]*)<"));
+            const QRegularExpressionMatch m = guides.match(QString::fromUtf8(items));
+            if (m.hasMatch()) s = wml::settingsWithRulerGuides(s, wml::rulerGuidesFromText(m.captured(1)));
+        }
         m_out.addPart(QStringLiteral("/word/settings.xml"), s, wml + QStringLiteral("settings+xml"));
         m_out.addRelationship(mainName, rel + QStringLiteral("settings"), QStringLiteral("/word/settings.xml"));
     }

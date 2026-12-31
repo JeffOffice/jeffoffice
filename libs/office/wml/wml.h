@@ -551,6 +551,25 @@ QByteArray settingsWithDisplayBackgroundShape(const QByteArray &settings, bool o
 // Whether the settings turn Track Changes on (w:trackRevisions, not turned off by a value), and the settings with it on or off, in the place the schema gives it. An empty part gives a minimal one.
 bool settingsTrackRevisions(const QByteArray &settings);
 QByteArray settingsWithTrackRevisions(const QByteArray &settings, bool on);
+// The ruler guides of a JeffWrite document: thin lines across every page, `h` for the horizontal ones (measured down from the page's top edge) and `v` for the vertical ones (from the left
+// edge), in points. They are kept in the settings part as our own element (jwr:rulerGuides, in kTableDecorativeNamespace, which the root declares ignorable), and in an .odt as one item of ours.
+struct RulerGuideSet {
+    QVector<double> h, v;
+    bool isEmpty() const { return h.isEmpty() && v.isEmpty(); }
+    bool operator==(const RulerGuideSet &o) const { return h == o.h && v == o.v; }
+    bool operator!=(const RulerGuideSet &o) const { return !(*this == o); }
+};
+// The most guides a file is read to have (real documents use a few; the window lets a person make 100), and the farthest a guide lies from the page's edge (the pages' own limit, 63,360 twips).
+constexpr int kMostRulerGuides = 200;
+constexpr double kFarthestRulerGuide = 3168;
+// The guides the settings part has in our own namespace (the first jwr:rulerGuides element): in range, no two at one place, no more than kMostRulerGuides; nothing else is looked at.
+RulerGuideSet settingsRulerGuides(const QByteArray &settings);
+// The settings with the guides as they are: any element of ours of the kind taken out, and, when there are guides, one put at the end of the root with the namespace declared on the root and
+// made ignorable. No guides and none there: the part exactly as it is. An empty part gives a minimal one (or stays empty when there are no guides).
+QByteArray settingsWithRulerGuides(const QByteArray &settings, const RulerGuideSet &guides);
+// The guides as the one line of text an .odt keeps them in ("h:36.5 v:72"), and back (the same limits as the settings').
+QString rulerGuidesText(const RulerGuideSet &guides);
+RulerGuideSet rulerGuidesFromText(const QString &text);
 // The document's protection (w:documentProtection of the settings part): what it allows (`edit`: none, readOnly, comments, trackedChanges, or forms), whether it is being enforced, and the
 // element as it is written (kept as it is when nothing changes, so a password hash from another program survives).
 struct DocumentProtection {

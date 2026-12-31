@@ -919,6 +919,10 @@ public:
     // Whether anything changed since the file was read or saved: a step of the history other than the one it was then at, or something set by hand (setModified).
     bool isModified() const;
     void setModified(bool modified);
+    // The ruler guides (View > Ruler Guides): lines across every page that objects snap to, in points from the page's top-left, kept with the document and shared by its windows. Setting them is not a step of
+    // the history (Undo does not take them back); a change marks the document modified, and the file formats that have a place for them keep them (.docx and .odt).
+    const office::wml::RulerGuideSet &rulerGuides() const { return m_rulerGuides; }
+    void setRulerGuides(const office::wml::RulerGuideSet &guides);
     // The settings of the file the program reads.
     int defaultTabStop() const { return m_wml.defaultTabStop; }
     // The drawing grid's unit in points, when the document has its own (the settings' w:drawingGridHorizontalSpacing, or one set here); 0 when it has none. One step of the history.
@@ -948,6 +952,8 @@ Q_SIGNALS:
     void modifiedChanged();
     // Track Changes was turned on or off, the person who reviews changed, or the way changes are shown did.
     void reviewChanged();
+    // The ruler guides are others (set by a window of this document).
+    void rulerGuidesChanged();
 
 public:
     // An equation as the picture of its layout, set in its line (tp::InlineObject on `format`, a character that holds the equation's atom, in the font and color the format has): nothing
@@ -1271,6 +1277,7 @@ private:
     bool m_syncing = false;
     bool m_trackChanges = false, m_trackAtOpen = false;
     std::optional<office::wml::DocumentProtection> m_protection, m_protectionAtOpen;
+    office::wml::RulerGuideSet m_rulerGuides, m_rulerGuidesAtOpen;
     QString m_reviewer = QStringLiteral("Author"), m_reviewerInitials;
     QStringList m_reviewers;
     QHash<QString, int> m_reviewerPlaces;   // (the place of each, to find one without looking through the list)
@@ -1290,6 +1297,7 @@ private:
     void rebuildSections();
     int hiddenBit() const { return m_showHidden ? tp::kRevisionShowHidden : 0; }
     void writeReviewSettings(office::wml::Document *out);
+    void writeRulerGuides(office::wml::Document *out);   // the guides in the settings part, when they are not the file's
     void writeSourcesPart(office::wml::Document *out);
     void writeNoteSettings(office::wml::Document *out);
     void applyFootnoteSettings();

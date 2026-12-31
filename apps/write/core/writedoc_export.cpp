@@ -588,6 +588,7 @@ bool WriteDoc::exportDocument(office::wml::Document *result, bool template_, boo
     out.lastSectionStated = true;
     writeHeaderParts(&out);
     writeReviewSettings(&out);
+    writeRulerGuides(&out);
     writeSourcesPart(&out);
     writeNoteSettings(&out);
     writeMailSettings(&out);
