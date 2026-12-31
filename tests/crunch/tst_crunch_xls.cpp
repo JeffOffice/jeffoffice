@@ -1356,6 +1356,79 @@ private Q_SLOTS:
         QCOMPARE(sheettest::show(sheet, wb.sharedStrings(), QStringLiteral("B1")), QStringLiteral("i:Sales"));
     }
 
+    // What is saved is what is on the screen: a chart moved is saved in its new place, a chart deleted is not saved, and one left alone is saved where the file had it. The .xls form has no
+    // place for a chart: it leaves them out of the copy and says so, as it does for every kind of drawing it cannot write.
+    void aChartOfAnOldWorkbookEditedOnTheScreenIsSavedAsEdited_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<bool>("asCopy");
+        QTest::newRow("xlsx") << QStringLiteral("edited.xlsx") << false;
+        QTest::newRow("xlsx copy") << QStringLiteral("edited.xlsx") << true;
+        QTest::newRow("ods copy") << QStringLiteral("edited.ods") << true;
+        QTest::newRow("xls copy") << QStringLiteral("edited.xls") << true;
+    }
+    void aChartOfAnOldWorkbookEditedOnTheScreenIsSavedAsEdited()
+    {
+        QFETCH(QString, name);
+        QFETCH(bool, asCopy);
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithChart(0x1017, false, QString(), false, false, 3)));
+        crunch::SheetObjects *objects = o.win.w.objects();
+        QTRY_COMPARE(int(objects->describe(0).size()), 3);
+        std::vector<int> ids;
+        for (const auto &d : objects->describe(0)) ids.push_back(d.id);
+        const jp::office::sheet::DrawingAnchor kept = objects->anchorOf(0, ids[2]);
+        jp::office::sheet::DrawingAnchor place;   // (inside its cells, so that no cell edge is in doubt)
+        place.kind = jp::office::sheet::AnchorKind::TwoCell;
+        place.from.col = 6;
+        place.from.row = 8;
+        place.from.colOff = 100000;
+        place.from.rowOff = 50000;
+        place.to.col = 9;
+        place.to.row = 12;
+        QVERIFY(o.win.w.moveObject(ids[0], place));
+        crunch::ObjectState before = objects->stateOf(0, ids[1]), after = before;
+        after.deleted = true;
+        QVERIFY(o.win.w.session()->deleteObject(0, ids[1], QStringLiteral("Delete Object"), before, after).ok);
+        const QString copy = o.folder.dir.filePath(name);
+        if (asCopy) {
+            QVERIFY(o.win.w.saveAs(copy, true));
+            QTRY_VERIFY_WITH_TIMEOUT(!o.win.w.isSaving(), 60000);
+        } else {
+            o.answer = copy;
+            QSignalSpy saved(&o.win.w, &CrunchWindow::saved);
+            QVERIFY(o.win.w.save());
+            QVERIFY2(savedOk(saved), "the save failed");
+        }
+        QVERIFY(QFile::exists(copy));
+        QFile f(copy);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray bytes = f.readAll();
+        f.close();
+        OldWindow again;
+        QVERIFY(again.open(bytes, QStringLiteral("again") + name.mid(name.lastIndexOf(QLatin1Char('.')))));
+        crunch::SheetObjects *back = again.win.w.objects();
+        QVERIFY(back);
+        if (name.endsWith(QLatin1String(".xls"))) {
+            QCOMPARE(int(back->describe(0).size()), 0);
+            QVERIFY2(o.lossQuestions.join(QLatin1Char('|')).contains(QLatin1String("will not be in the copy: charts")), qPrintable(o.lossQuestions.join(QLatin1Char('|'))));
+            return;
+        }
+        QCOMPARE(int(back->describe(0).size()), 2);
+        // (a place is the cell and how far into it, to within the rounding of the form's own units)
+        const auto near = [](const jp::office::sheet::DrawingAnchor &a, const jp::office::sheet::DrawingAnchor &b) {
+            return a.from.col == b.from.col && a.from.row == b.from.row && a.to.col == b.to.col && a.to.row == b.to.row && std::abs(a.from.colOff - b.from.colOff) < 500 && std::abs(a.from.rowOff - b.from.rowOff) < 500;
+        };
+        bool movedFound = false, keptFound = false;
+        for (const auto &d : back->describe(0)) {
+            const jp::office::sheet::DrawingAnchor a = back->anchorOf(0, d.id);
+            movedFound |= near(a, place);
+            keptFound |= near(a, kept);
+        }
+        QVERIFY2(movedFound, "the chart that was moved is not at its new place");
+        QVERIFY2(keptFound, "the chart that was left alone is not where the file had it");
+    }
+
     // A chart that is a sheet of its own is shown too, and the chart of a sheet that also has a picture is shown beside it.
     void aChartSheetOfAnOldWorkbookIsShown()
     {
