@@ -3,10 +3,12 @@
 #include "wml/xmltree.h"
 
 #include <QCryptographicHash>
+#include <QLocale>
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QXmlStreamReader>
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <tuple>
 
@@ -593,6 +595,199 @@ QByteArray settingsWithTrackRevisions(const QByteArray &settings, bool on)
                                         "attachedSchema", "themeFontLang", "clrSchemeMapping", "doNotIncludeSubdocsInStats", "doNotAutoCompressPictures", "forceUpgrade", "captions", "readModeInkLockDown",
                                         "smartTagType", "schemaLibrary", "shapeDefaults", "doNotEmbedSmartTags", "decimalSymbol", "listSeparator"};
     return settingsWithFlag(settings, "trackRevisions", on, later);
+}
+
+// ---- the ruler guides
+
+namespace {
+constexpr int kGuideTextMost = 20000;   // (a line of guides is far shorter: 200 of them are under 3,000 letters)
+
+QByteArray guideNumber(double v)
+{
+    return QByteArray::number(v, 'g', QLocale::FloatingPointShortest);
+}
+
+void addGuide(RulerGuideSet *g, bool horizontal, double at)
+{
+    if (!std::isfinite(at) || g->h.size() + g->v.size() >= kMostRulerGuides) return;
+    at = std::clamp(at, 0.0, kFarthestRulerGuide);
+    QVector<double> &list = horizontal ? g->h : g->v;
+    if (!list.contains(at)) list.push_back(at);
+}
+
+bool isOurs(const QXmlStreamReader &xml, const char *name)
+{
+    return xml.namespaceUri() == QLatin1String(kTableDecorativeNamespace) && xml.name() == QLatin1String(name);
+}
+
+// Where the root's start tag lies in the bytes: [begin, end), past the declaration and comments, and whether it closes itself.
+bool rootStartTag(const QByteArray &xml, qsizetype *begin, qsizetype *end, bool *selfClosing)
+{
+    qsizetype i = 0;
+    for (;;) {
+        const qsizetype lt = xml.indexOf('<', i);
+        if (lt < 0 || lt + 1 >= xml.size()) return false;
+        if (xml[lt + 1] == '?') { i = xml.indexOf("?>", lt); if (i < 0) return false; i += 2; continue; }
+        if (xml[lt + 1] == '!') { i = xml.indexOf("-->", lt); if (i < 0) return false; i += 3; continue; }
+        *begin = lt;
+        break;
+    }
+    char quote = 0;
+    for (qsizetype k = *begin + 1; k < xml.size(); ++k) {
+        const char c = xml[k];
+        if (quote) {
+            if (c == quote) quote = 0;
+        } else if (c == '"' || c == '\'') {
+            quote = c;
+        } else if (c == '>') {
+            *end = k + 1;
+            *selfClosing = xml[k - 1] == '/';
+            return true;
+        }
+    }
+    return false;
+}
+
+QByteArray escapedValue(const QString &v)
+{
+    return v.toHtmlEscaped().toUtf8().replace("\"", "&quot;");
+}
+} // namespace
+
+RulerGuideSet settingsRulerGuides(const QByteArray &settings)
+{
+    RulerGuideSet out;
+    if (settings.trimmed().isEmpty()) return out;
+    QXmlStreamReader xml(settings);
+    if (!xml.readNextStartElement()) return out;
+    while (xml.readNextStartElement()) {
+        if (!isOurs(xml, "rulerGuides")) {
+            xml.skipCurrentElement();
+            continue;
+        }
+        while (xml.readNextStartElement()) {
+            if (isOurs(xml, "guide")) {
+                const QString dir = xml.attributes().value(QString(), QStringLiteral("dir")).toString();
+                bool ok = false;
+                const double at = xml.attributes().value(QString(), QStringLiteral("at")).toString().toDouble(&ok);
+                if (ok && (dir == QLatin1String("h") || dir == QLatin1String("v"))) addGuide(&out, dir == QLatin1String("h"), at);
+            }
+            xml.skipCurrentElement();
+        }
+        break;   // (the first element of the kind is the one)
+    }
+    return xml.hasError() ? RulerGuideSet() : out;
+}
+
+QByteArray settingsWithRulerGuides(const QByteArray &settings, const RulerGuideSet &guides)
+{
+    static const char kXml[] = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\r\n";
+    static const char kMc[] = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+    static const char kW[] = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    auto element = [&](const QByteArray &p) {
+        QByteArray e = "<" + p + ":rulerGuides>";
+        for (const double y : guides.h) e += "<" + p + ":guide dir=\"h\" at=\"" + guideNumber(y) + "\"/>";
+        for (const double x : guides.v) e += "<" + p + ":guide dir=\"v\" at=\"" + guideNumber(x) + "\"/>";
+        return e + "</" + p + ":rulerGuides>";
+    };
+    if (settings.trimmed().isEmpty()) {
+        if (guides.isEmpty()) return settings;
+        return QByteArray(kXml) + "<w:settings xmlns:w=\"" + kW + "\" xmlns:mc=\"" + kMc + "\" xmlns:jwr=\"" + kTableDecorativeNamespace + "\" mc:Ignorable=\"jwr\">" + element("jwr") + "</w:settings>";
+    }
+    // What the root declares, and which of its children are ours.
+    struct Decl {
+        QString prefix, uri;
+    };
+    QVector<Decl> decls;
+    QVector<QPair<QString, QString>> attrs;   // (the root's attributes but the declarations: qualified name, value)
+    QString rootName, ignorableName;
+    QVector<int> ours;
+    {
+        QXmlStreamReader xml(settings);
+        if (!xml.readNextStartElement()) return settings;
+        rootName = xml.qualifiedName().toString();
+        for (const QXmlStreamNamespaceDeclaration &d : xml.namespaceDeclarations()) decls.push_back({d.prefix().toString(), d.namespaceUri().toString()});
+        for (const QXmlStreamAttribute &a : xml.attributes()) {
+            attrs.push_back({a.qualifiedName().toString(), a.value().toString()});
+            if (a.namespaceUri() == QLatin1String(kMc) && a.name() == QLatin1String("Ignorable")) ignorableName = a.qualifiedName().toString();
+        }
+        for (int i = 0; xml.readNextStartElement(); ++i) {
+            if (isOurs(xml, "rulerGuides")) ours.push_back(i);
+            xml.skipCurrentElement();
+        }
+        if (xml.hasError()) return settings;
+    }
+    if (ours.isEmpty() && guides.isEmpty()) return settings;
+    if (ours.size() == 1 && settingsRulerGuides(settings) == guides) return settings;
+    QByteArray text = settings;
+    if (!ours.isEmpty()) {
+        QVector<SettingsChild> children;
+        qsizetype rootEnd = 0;
+        QByteArray prefix;
+        if (!settingsChildren(text, &children, &rootEnd, &prefix) || children.size() <= ours.last()) return settings;
+        for (int k = int(ours.size()) - 1; k >= 0; --k) text.remove(children[ours[k]].begin, children[ours[k]].end - children[ours[k]].begin);
+    }
+    if (guides.isEmpty()) return text;
+    qsizetype rs = 0, re = 0;
+    bool selfClosing = false;
+    if (!rootStartTag(text, &rs, &re, &selfClosing)) return settings;
+    auto prefixFor = [&](const char *uri, const QStringList &tries) {
+        for (const Decl &d : std::as_const(decls))
+            if (d.uri == QLatin1String(uri) && !d.prefix.isEmpty()) return d.prefix;
+        for (const QString &t : tries) {
+            bool taken = false;
+            for (const Decl &d : std::as_const(decls)) taken = taken || d.prefix == t;
+            if (!taken) return t;
+        }
+        return QString();
+    };
+    const QString own = prefixFor(kTableDecorativeNamespace, {QStringLiteral("jwr"), QStringLiteral("jwg"), QStringLiteral("jwx")});
+    const QString mc = prefixFor(kMc, {QStringLiteral("mc"), QStringLiteral("mce"), QStringLiteral("mcx")});
+    if (own.isEmpty() || mc.isEmpty()) return settings;
+    auto declared = [&](const QString &p, const char *uri) {
+        for (const Decl &d : std::as_const(decls))
+            if (d.prefix == p && d.uri == QLatin1String(uri)) return true;
+        return false;
+    };
+    if (!declared(own, kTableDecorativeNamespace)) decls.push_back({own, QString::fromLatin1(kTableDecorativeNamespace)});
+    if (!declared(mc, kMc)) decls.push_back({mc, QString::fromLatin1(kMc)});
+    bool listed = false;
+    for (auto &a : attrs)
+        if (a.first == ignorableName && !ignorableName.isEmpty()) {
+            const QString now = a.second.simplified();
+            if (!now.split(QLatin1Char(' ')).contains(own)) a.second = now + (now.isEmpty() ? QString() : QStringLiteral(" ")) + own;
+            listed = true;
+        }
+    if (!listed) attrs.push_back({mc + QStringLiteral(":Ignorable"), own});
+    QByteArray tag = "<" + rootName.toUtf8();
+    for (const Decl &d : std::as_const(decls)) tag += (d.prefix.isEmpty() ? QByteArray(" xmlns=\"") : " xmlns:" + d.prefix.toUtf8() + "=\"") + escapedValue(d.uri) + "\"";
+    for (const auto &a : std::as_const(attrs)) tag += " " + a.first.toUtf8() + "=\"" + escapedValue(a.second) + "\"";
+    tag += ">";
+    const QByteArray made = element(own.toUtf8());
+    if (selfClosing) return text.left(rs) + tag + made + "</" + rootName.toUtf8() + ">" + text.mid(re);
+    const qsizetype close = text.lastIndexOf("</" + rootName.toUtf8());
+    if (close < re) return settings;
+    return text.left(rs) + tag + text.mid(re, close - re) + made + text.mid(close);
+}
+
+QString rulerGuidesText(const RulerGuideSet &guides)
+{
+    QStringList parts;
+    for (const double y : guides.h) parts << QStringLiteral("h:") + QString::fromLatin1(guideNumber(y));
+    for (const double x : guides.v) parts << QStringLiteral("v:") + QString::fromLatin1(guideNumber(x));
+    return parts.join(QLatin1Char(' '));
+}
+
+RulerGuideSet rulerGuidesFromText(const QString &text)
+{
+    RulerGuideSet out;
+    for (const QString &t : text.left(kGuideTextMost).split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+        if (t.size() < 3 || t[1] != QLatin1Char(':') || (t[0] != QLatin1Char('h') && t[0] != QLatin1Char('v'))) continue;
+        bool ok = false;
+        const double at = t.mid(2).toDouble(&ok);
+        if (ok) addGuide(&out, t[0] == QLatin1Char('h'), at);
+    }
+    return out;
 }
 
 static const QVector<QByteArray> &afterDocumentProtection()

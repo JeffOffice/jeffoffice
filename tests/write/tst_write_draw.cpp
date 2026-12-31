@@ -3220,6 +3220,90 @@ private Q_SLOTS:
         QVERIFY(!page.view->guideDragging());
     }
 
+    // The guides are the document's, not the window's: a second view of the document has the same ones at once, the document is marked changed, and Undo has nothing new to take back.
+    void theGuidesAreTheDocumentsAndNotAStepOfUndo()
+    {
+        SnapPage page({});
+        WriteDoc *doc = page.win.w.document();
+        doc->setModified(false);
+        const quint64 steps = doc->nextStepSerial();
+        const bool couldUndo = doc->canUndo();
+        PageView second;
+        second.setDocument(doc);
+        QVERIFY(second.pageGuides().h.isEmpty());
+        QVERIFY(pullHorizontalGuide(page, 200));
+        QCOMPARE(doc->rulerGuides().h.size(), 1);
+        QCOMPARE(second.pageGuides().h, doc->rulerGuides().h);
+        QCOMPARE(page.view->pageGuides().h, doc->rulerGuides().h);
+        QVERIFY(doc->isModified());
+        QCOMPARE(doc->nextStepSerial(), steps);
+        QCOMPARE(doc->canUndo(), couldUndo);
+        // set through the document, the first window has them
+        office::wml::RulerGuideSet g;
+        g.v << 90;
+        doc->setRulerGuides(g);
+        QCOMPARE(page.view->pageGuides().v, QVector<double>{90});
+        QVERIFY(page.view->pageGuides().h.isEmpty());
+        doc->setModified(false);
+        doc->setRulerGuides(g);   // (the same: not a change)
+        QVERIFY(!doc->isModified());
+        // taking one up and moving it is a change as well
+        const QPoint on = viewAt(*page.view, 0, page.view->pageGuides().v[0], 300);
+        Drag d;
+        d.run(*page.view, QPoint(on.x(), viewAt(*page.view, 0, 0, 300).y()), QPoint(on.x() + 30, viewAt(*page.view, 0, 0, 300).y()));
+        QVERIFY(doc->isModified());
+        QVERIFY(doc->rulerGuides().v[0] > 90);
+        QCOMPARE(doc->nextStepSerial(), steps);
+        // at rest, nothing asks for a layout again and again
+        int layouts = 0;
+        struct Counter : QObject {
+            int *n;
+            bool eventFilter(QObject *, QEvent *e) override { if (e->type() == QEvent::LayoutRequest) ++*n; return false; }
+        } counter;
+        counter.n = &layouts;
+        page.view->installEventFilter(&counter);
+        page.view->viewport()->installEventFilter(&counter);
+        QTest::qWait(200);   // (what the moves above asked for is done)
+        layouts = 0;
+        QTest::qWait(200);
+        QCOMPARE(layouts, 0);
+    }
+
+    // Hidden (View > Ruler Guides), the guides are not drawn, nothing snaps to them, none is pulled out or taken up; they are still the document's, and shown again they work as before.
+    void hiddenGuidesDoNotSnapAndAreNotPulledOrTaken()
+    {
+        SnapPage page({QRectF(300, 200, 40, 40)});
+        QAction *check = page.win.w.act(QStringLiteral("view.rulerGuides"));
+        QVERIFY(check && check->isCheckable() && check->isChecked());
+        QVERIFY(page.view->showGuides());
+        QVERIFY(pullHorizontalGuide(page, 100));
+        const double guide = page.view->pageGuides().h[0];
+        const int up = qRound((guide - 200) * page.pixels()) + 3;
+        check->trigger();
+        QVERIFY(!check->isChecked());
+        QVERIFY(!page.view->showGuides());
+        QCOMPARE(page.view->guideCount(), 1);
+        QVERIFY(!page.view->snapTargetsForTest(0, {}).ys.contains(guide));
+        page.carry(0, 0, up);
+        QVERIFY(std::abs(page.box(0).top() - guide) > 0.5);
+        QVERIFY(!pullHorizontalGuide(page, 300));
+        QCOMPARE(page.view->guideCount(), 1);
+        sendMouse(*page.view, QEvent::MouseButtonPress, viewAt(*page.view, 0, 100, guide), Qt::LeftButton, Qt::NoModifier);
+        QVERIFY(!page.view->guideDragging());
+        sendMouse(*page.view, QEvent::MouseButtonRelease, viewAt(*page.view, 0, 100, guide), Qt::NoButton, Qt::NoModifier);
+        QVERIFY(!page.view->beginGuideDrag(true));
+        QCOMPARE(page.view->pageGuides().h, QVector<double>{guide});
+        // shown again
+        check->trigger();
+        QVERIFY(page.view->showGuides());
+        QVERIFY(page.view->snapTargetsForTest(0, {}).ys.contains(guide));
+        QVERIFY(setPicturePlace(*page.win.w.document(), 0, 300, 200));
+        page.view->refresh();
+        page.carry(0, 0, up);
+        QVERIFY(std::abs(page.box(0).top() - guide) < 0.01);
+        QCOMPARE(trackPolicyOf(QStringLiteral("view.rulerGuides")), TrackPolicy::Neutral);
+    }
+
     // No more than 100 guides: the next pull makes none.
     void noMoreThanOneHundredGuidesAreMade()
     {

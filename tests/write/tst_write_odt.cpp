@@ -1,6 +1,7 @@
 // Tests of JeffWrite opening and saving OpenDocument text (.odt): the window's File > Open and Save As, and the document's reader and writer. Every file is built here from a few lines of XML.
 
 #include "../isolatesettings.h"
+#include <QSignalSpy>
 #include "../stablesaves.h"
 #include "app/pageview.h"
 #include "app/settings.h"
@@ -862,6 +863,128 @@ private Q_SLOTS:
         auto big = WriteDoc::fromFile(z.finish(), &err);
         QVERIFY2(big, qPrintable(err));
         QCOMPARE(big->gridSpacing(), 720.0);
+    }
+
+    // The ruler guides are the document's: kept in an .odt as one item of ours, and in a .docx as an element of ours the root declares ignorable; they come back equal through both, and
+    // through one into the other. A document with none is saved with nothing of them, and one whose guides were put back to the file's is saved as the file was.
+    void theRulerGuidesSurviveSavingAsOdtAndAsDocxAndOpeningAgain()
+    {
+        QString err;
+        QStringList notes;
+        auto plain = WriteDoc::fromFile(makeOdt(kBody, kAuto), &err);
+        QVERIFY(plain);
+        QVERIFY(plain->rulerGuides().isEmpty());
+        const QByteArray noGuidesOdt = plain->toOdt(&err, &notes);
+        const QByteArray noGuidesDocx = plain->toDocx();
+        QVERIFY(!odtPart(noGuidesOdt, QStringLiteral("settings.xml")).contains("RulerGuides"));
+        QMap<QString, QByteArray> docxParts;
+        QVERIFY(jp::readZip(noGuidesDocx, docxParts));
+        for (auto it = docxParts.cbegin(); it != docxParts.cend(); ++it) QVERIFY2(!it.value().contains("rulerGuides"), qPrintable(it.key()));
+        // (a change is not a step of Undo, marks the document modified, and says so once)
+        QVERIFY(!plain->isModified());
+        const int steps = plain->nextStepSerial();
+        office::wml::RulerGuideSet g;
+        g.h << 36.5 << 200.25;
+        g.v << 72;
+        QSignalSpy spy(plain.get(), &WriteDoc::rulerGuidesChanged);
+        plain->setRulerGuides(g);
+        plain->setRulerGuides(g);
+        QCOMPARE(spy.count(), 1);
+        QVERIFY(plain->isModified());
+        QCOMPARE(plain->nextStepSerial(), steps);
+        const QByteArray odt = plain->toOdt(&err, &notes);
+        QVERIFY2(!odt.isEmpty(), qPrintable(err));
+        QCOMPARE(odtPart(odt, QStringLiteral("settings.xml")).count("JeffOfficeRulerGuides"), 1);
+        QVERIFY(odtPart(odt, QStringLiteral("settings.xml")).contains("config:type=\"string\">h:36.5 h:200.25 v:72<"));
+        for (const QString &n : notes) QVERIFY2(!n.contains(QLatin1String("guide"), Qt::CaseInsensitive), qPrintable(n));
+        auto back = WriteDoc::fromFile(odt, &err);
+        QVERIFY(back);
+        QCOMPARE(back->rulerGuides(), g);
+        QVERIFY(!back->isModified());
+        // a second save is the same one (one item), a changed set replaces it, and none takes it out
+        auto again = WriteDoc::fromFile(back->toOdt(&err, &notes), &err);
+        QVERIFY(again);
+        QCOMPARE(again->rulerGuides(), g);
+        office::wml::RulerGuideSet changed;
+        changed.v << 10;
+        again->setRulerGuides(changed);
+        const QByteArray odt2 = again->toOdt(&err, &notes);
+        QCOMPARE(odtPart(odt2, QStringLiteral("settings.xml")).count("JeffOfficeRulerGuides"), 1);
+        QCOMPARE(WriteDoc::fromFile(odt2, &err)->rulerGuides(), changed);
+        again->setRulerGuides(office::wml::RulerGuideSet());
+        QVERIFY(!odtPart(again->toOdt(&err, &notes), QStringLiteral("settings.xml")).contains("RulerGuides"));
+        // the .docx has an element of ours, ignorable, and reads back; and on to an .odt
+        const QByteArray docx = plain->toDocx();
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(docx, parts));
+        const QByteArray settings = parts.value(QStringLiteral("word/settings.xml"));
+        QVERIFY2(settings.contains("<jwr:rulerGuides>") && settings.contains(" jwr\""), settings.constData());
+        auto fromDocx = WriteDoc::fromDocx(docx, &err);
+        QVERIFY(fromDocx);
+        QCOMPARE(fromDocx->rulerGuides(), g);
+        QCOMPARE(odtPart(fromDocx->toOdt(&err, &notes), QStringLiteral("settings.xml")).count("JeffOfficeRulerGuides"), 1);
+        QCOMPARE(WriteDoc::fromFile(fromDocx->toOdt(&err, &notes), &err)->rulerGuides(), g);
+        // guides made and taken away again: the package is the one of a document that never had any
+        auto plain2 = WriteDoc::fromFile(makeOdt(kBody, kAuto), &err);
+        plain2->setRulerGuides(g);
+        plain2->setRulerGuides(office::wml::RulerGuideSet());
+        QMap<QString, QByteArray> same;
+        QVERIFY(jp::readZip(plain2->toDocx(), same));
+        QCOMPARE(same.keys(), docxParts.keys());
+        for (auto it = same.cbegin(); it != same.cend(); ++it) QVERIFY2(it.value() == docxParts.value(it.key()), qPrintable(it.key()));
+        // plain formats keep none, and say nothing of it
+        QStringList rtfNotes;
+        const QByteArray rtf = plain->toRtf(&err, &rtfNotes);
+        QVERIFY(!rtf.isEmpty() && !rtf.contains("uide"));
+        for (const QString &n : rtfNotes) QVERIFY2(!n.contains(QLatin1String("guide"), Qt::CaseInsensitive), qPrintable(n));
+    }
+
+    // Guides in a file are read within bounds in both formats, and the other data of ours in a .docx's settings is not lost when the guides change.
+    void rulerGuidesOfAHostileFileAreBoundedAndOtherDataOfOursStays()
+    {
+        QString err;
+        QStringList notes;
+        auto plain = WriteDoc::fromFile(makeOdt(kBody, kAuto), &err);
+        office::wml::RulerGuideSet g;
+        g.h << 5;
+        plain->setRulerGuides(g);
+        const QByteArray odt = plain->toOdt(&err, &notes);
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(odt, parts));
+        QByteArray settings = parts.value(QStringLiteral("settings.xml"));
+        QString many = QStringLiteral("h:nan v:-9 h:1e999 h:5 h:5 v:99999 q:7");
+        for (int i = 0; i < 500; ++i) many += QStringLiteral(" h:%1").arg(i + 10);
+        QVERIFY(settings.contains("h:5<"));
+        settings.replace("h:5<", many.toUtf8() + "<");
+        parts[QStringLiteral("settings.xml")] = settings;
+        jp::ZipWriter z;
+        z.add(QStringLiteral("mimetype"), parts.value(QStringLiteral("mimetype")), false);
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it)
+            if (it.key() != QLatin1String("mimetype")) z.add(it.key(), it.value(), true);
+        auto big = WriteDoc::fromFile(z.finish(), &err);
+        QVERIFY2(big, qPrintable(err));
+        const auto read = big->rulerGuides();
+        QCOMPARE(int(read.h.size() + read.v.size()), office::wml::kMostRulerGuides);
+        QCOMPARE(read.v, (QVector<double>{0, office::wml::kFarthestRulerGuide}));
+        QCOMPARE(read.h.first(), 5.0);
+        // a .docx with data of ours the program does not know: it stays through a change of the guides, and the guides are written beside it
+        const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+        const QString type = QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.");
+        const QByteArray ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:jwr=\"http://jeffoffice.com/ns/write/2026\" mc:Ignorable=\"jwr\"";
+        office::PackageWriter w;
+        w.addPart(QStringLiteral("/word/document.xml"), "<w:document " + ns + "><w:body><w:p><w:r><w:t>body words</w:t></w:r></w:p></w:body></w:document>", type + QStringLiteral("document.main+xml"));
+        w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+        w.addPart(QStringLiteral("/word/settings.xml"), "<w:settings " + ns + "><w:zoom w:percent=\"100\"/><jwr:futureThing jwr:size=\"3\"/></w:settings>", type + QStringLiteral("settings+xml"));
+        w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("settings"), QStringLiteral("/word/settings.xml"));
+        auto doc = WriteDoc::fromDocx(w.finish(), &err);
+        QVERIFY2(doc, qPrintable(err));
+        QVERIFY(doc->rulerGuides().isEmpty());
+        doc->setRulerGuides(g);
+        QMap<QString, QByteArray> out;
+        QVERIFY(jp::readZip(doc->toDocx(), out));
+        const QByteArray saved = out.value(QStringLiteral("word/settings.xml"));
+        QVERIFY2(saved.contains("<jwr:futureThing jwr:size=\"3\"/>") && saved.contains("<jwr:rulerGuides>"), saved.constData());
+        QCOMPARE(saved.count("mc:Ignorable=\"jwr\""), 1);
     }
 
     // A grid number past the int range in a .docx is bounded the same in both readers of it: the .docx reader and the .odt writer give 720 points.

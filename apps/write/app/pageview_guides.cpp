@@ -1,4 +1,4 @@
-// The guides the person pulls out of the rulers (Print Layout): lines across every page at a place measured from the page's top-left, kept for the window's document while it is open.
+// The guides the person pulls out of the rulers (Print Layout): lines across every page at a place measured from the page's top-left, kept in the document (WriteDoc::rulerGuides), not a step of Undo.
 // The rulers start a drag (ruler.cpp) and the view carries it on and ends it; a press on a guide in the page takes it up again. The places are the data of RulerGuides (libs/page/core);
 // snapping to them is the alignment engine's, with the guides as more targets (pageview.cpp, snapTargetsOnPage).
 
@@ -33,10 +33,22 @@ int PageView::guidePageAt(const QPoint &at) const
     return best;
 }
 
+const office::wml::RulerGuideSet &PageView::pageGuides() const
+{
+    static const office::wml::RulerGuideSet none;
+    return m_doc ? m_doc->rulerGuides() : none;
+}
+
+const office::wml::RulerGuideSet &PageView::shownGuides() const
+{
+    static const office::wml::RulerGuideSet none;
+    return m_showGuides ? pageGuides() : none;
+}
+
 bool PageView::beginGuideDrag(bool horizontal, int index)
 {
-    if (!m_doc || m_draft || m_web || m_guideDrag.active) return false;
-    const QVector<double> &list = horizontal ? m_guides.h : m_guides.v;
+    if (!m_doc || m_draft || m_web || !m_showGuides || m_guideDrag.active) return false;
+    const QVector<double> &list = horizontal ? pageGuides().h : pageGuides().v;
     if (index >= list.size()) return false;
     if (index < 0 && guideCount() >= kMostGuides) return false;
     m_guideDrag = GuideDrag();
@@ -69,7 +81,9 @@ void PageView::endGuideDrag()
     if (!m_guideDrag.active) return;
     const GuideDrag d = m_guideDrag;
     m_guideDrag = GuideDrag();
-    QVector<double> &list = d.horizontal ? m_guides.h : m_guides.v;
+    if (!m_doc) return;
+    office::wml::RulerGuideSet now = pageGuides();
+    QVector<double> &list = d.horizontal ? now.h : now.v;
     if (d.index >= 0) {
         if (d.index < list.size()) {
             if (d.onRuler) list.removeAt(d.index);
@@ -78,6 +92,7 @@ void PageView::endGuideDrag()
     } else if (!d.onRuler && guideCount() < kMostGuides) {
         RulerGuides::addSeries(&list, d.value, 0, 1, d.value);   // (not where one is already)
     }
+    m_doc->setRulerGuides(now);
     viewport()->update();
 }
 
@@ -90,19 +105,19 @@ void PageView::cancelGuideDrag()
 
 int PageView::guideAt(const QPoint &at, bool *horizontal) const
 {
-    if (m_draft || m_web || (m_guides.h.isEmpty() && m_guides.v.isEmpty())) return -1;
+    if (m_draft || m_web || (shownGuides().h.isEmpty() && shownGuides().v.isEmpty())) return -1;
     const int page = guidePageAt(at);
     if (page < 0) return -1;
     const QRect r = pageRect(page);
     if (!r.adjusted(-kGuideHit, -kGuideHit, kGuideHit, kGuideHit).contains(at)) return -1;
     const double s = scale();
-    for (int i = 0; i < m_guides.h.size(); ++i)
-        if (m_guides.h[i] * s <= r.height() && std::abs(r.top() + m_guides.h[i] * s - at.y()) <= kGuideHit) {
+    for (int i = 0; i < shownGuides().h.size(); ++i)
+        if (shownGuides().h[i] * s <= r.height() && std::abs(r.top() + shownGuides().h[i] * s - at.y()) <= kGuideHit) {
             *horizontal = true;
             return i;
         }
-    for (int i = 0; i < m_guides.v.size(); ++i)
-        if (m_guides.v[i] * s <= r.width() && std::abs(r.left() + m_guides.v[i] * s - at.x()) <= kGuideHit) {
+    for (int i = 0; i < shownGuides().v.size(); ++i)
+        if (shownGuides().v[i] * s <= r.width() && std::abs(r.left() + shownGuides().v[i] * s - at.x()) <= kGuideHit) {
             *horizontal = false;
             return i;
         }
@@ -112,8 +127,8 @@ int PageView::guideAt(const QPoint &at, bool *horizontal) const
 // Every guide on every page that shows, as one line across it (the one being dragged where the pointer has it, and not at all when it is back on its ruler).
 void PageView::paintGuides(QPainter &p)
 {
-    if (m_draft || m_web || (m_guides.h.isEmpty() && m_guides.v.isEmpty() && !m_guideDrag.active)) return;
-    QVector<double> h = m_guides.h, v = m_guides.v;
+    if (m_draft || m_web || (shownGuides().h.isEmpty() && shownGuides().v.isEmpty() && !m_guideDrag.active)) return;
+    QVector<double> h = shownGuides().h, v = shownGuides().v;
     if (m_guideDrag.active) {
         QVector<double> &list = m_guideDrag.horizontal ? h : v;
         if (m_guideDrag.index >= 0 && m_guideDrag.index < list.size()) list.removeAt(m_guideDrag.index);

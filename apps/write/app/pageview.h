@@ -243,11 +243,14 @@ public:
     // Where Edit Points shows the points of the selected shape now, in the window's pixels (empty when it is not on).
     QVector<QPointF> shapePointPositionsForTest() { return pointViewPositions(); }
     // Guides the person pulls out of the rulers (Print Layout): a thin line across every page at a place measured from the page's top-left, `h` for the horizontal lines (from the top), `v` for
-    // the vertical ones (from the left), in points. Objects dragged or sized by the mouse snap to them (Alt keeps a drag free). They belong to this window's document for as long as it is
-    // open: no file format keeps them, they are not printed or exported, and Undo does not take them back.
+    // the vertical ones (from the left), in points. Objects dragged or sized by the mouse snap to them (Alt keeps a drag free). They belong to the document (WriteDoc::rulerGuides: its windows
+    // agree, and a .docx or .odt file keeps them); they are not printed or exported, and Undo does not take them back. The window can hide them (View > Ruler Guides): hidden, none shows,
+    // snaps, or is taken up, and none is pulled out.
     static constexpr int kMostGuides = 100;
-    const RulerGuides &pageGuides() const { return m_guides; }
-    int guideCount() const { return int(m_guides.h.size() + m_guides.v.size()); }
+    const office::wml::RulerGuideSet &pageGuides() const;
+    int guideCount() const { return int(pageGuides().h.size() + pageGuides().v.size()); }
+    bool showGuides() const { return m_showGuides; }
+    void setShowGuides(bool on);
     // A drag of a guide begins (a new one from a ruler, or the existing one at `index` of the list of its direction); false where none can (not the print layout, or the limit is reached).
     bool beginGuideDrag(bool horizontal, int index = -1);
     // The pointer is at this place of the view's window: left of or above the window means the guide is back on its ruler, and is let go of at the release.
@@ -1092,7 +1095,9 @@ private:
     // The guide under a point of the window (the index in the list of its direction), -1 for none.
     int guideAt(const QPoint &at, bool *horizontal) const;
     int guidePageAt(const QPoint &at) const;
-    RulerGuides m_guides;
+    // The guides this window shows (none while they are hidden).
+    const office::wml::RulerGuideSet &shownGuides() const;
+    bool m_showGuides = true;
     struct GuideDrag {
         bool active = false, horizontal = true, onRuler = false, byView = false;
         int index = -1;

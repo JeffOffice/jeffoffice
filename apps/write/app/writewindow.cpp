@@ -726,6 +726,12 @@ void WriteWindow::createViewActions()
     mk("view.marks", tr("Show/Hide ¶"), "pilcrow", QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_8), [this] { m_view->setShowMarks(act("view.marks")->isChecked()); }, true);
     mk("view.ruler", tr("Ruler"), "ruler", QKeySequence(), [this] { m_ruler->setVisible(act("view.ruler")->isChecked()); }, true)->setChecked(true);
     mk("view.verticalRuler", tr("Vertical Ruler"), "ruler", QKeySequence(), [this] { syncVerticalRuler(); }, true);
+    // (Like View Gridlines this is a choice of this window, not saved with the document; the guides themselves are the document's.)
+    mk("view.rulerGuides", tr("Ruler Guides"), "ruler", QKeySequence(), [this] {
+        const bool on = act("view.rulerGuides")->isChecked();
+        m_view->setShowGuides(on);
+        statusBar()->showMessage(on ? tr("Ruler Guides are shown. Drag from a ruler onto the page to make one.") : tr("Ruler Guides are hidden."), 6000);
+    }, true)->setChecked(true);
     mk("zoom.in", tr("Zoom In"), "zoom-in", QKeySequence(), [v] { v->setZoom(std::round(v->zoom() * 10 + 1) / 10); });
     mk("zoom.out", tr("Zoom Out"), "zoom-out", QKeySequence(), [v] { v->setZoom(std::round(v->zoom() * 10 - 1) / 10); });
     for (int pct : {200, 150, 100, 75, 50, 25, 10}) {

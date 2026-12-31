@@ -146,7 +146,6 @@ PageView::~PageView()
 void PageView::setDocument(WriteDoc *doc)
 {
     cancelGuideDrag();
-    m_guides = RulerGuides();   // (the guides are the open document's, for as long as it is open)
     m_more.clear();   // (the ranges are cursors of the story that goes)
     m_multiHold = m_multiStashed = false;
     setSelectObjectsMode(false);
@@ -210,6 +209,7 @@ void PageView::setDocument(WriteDoc *doc)
     connect(m_grammar.get(), &GrammarCheck::changed, viewport(), qOverload<>(&QWidget::update));
     connect(m_grammar.get(), &GrammarCheck::budgetExhausted, this, &PageView::grammarStopped);
     connect(m_connected, &QTextDocument::contentsChange, this, &PageView::documentChanged);
+    connect(doc, &WriteDoc::rulerGuidesChanged, viewport(), qOverload<>(&QWidget::update));
     connect(doc, &WriteDoc::sectionsChanged, this, [this] {
         dropRendered(0);
         if (m_mode != ZoomMode::Percent) applyZoomMode();
@@ -668,6 +668,14 @@ void PageView::setAlwaysMarks(int kinds)
 {
     m_alwaysMarks = kinds & tp::special::All;
     if (m_doc) m_doc->setShowHiddenText((shownMarks() & tp::special::Hidden) != 0);
+    viewport()->update();
+}
+
+void PageView::setShowGuides(bool on)
+{
+    if (m_showGuides == on) return;
+    if (!on) cancelGuideDrag();
+    m_showGuides = on;
     viewport()->update();
 }
 
@@ -2568,8 +2576,8 @@ SnapTargets PageView::snapTargetsOnPage(int page, const QVector<int> &except, co
     const auto r = rendered(page);
     if (!r || !r->page || !m_doc) return t;
     if (!m_draft && !m_web) {
-        t.xs << m_guides.v;
-        t.ys << m_guides.h;
+        t.xs << shownGuides().v;
+        t.ys << shownGuides().h;
     }
     if (!m_snap.snapObjects) return t;
     addPageTargets(t, r->page->size, r->page->doc->setup.margins);
@@ -2600,7 +2608,7 @@ SnapTargets PageView::snapTargetsOnPage(int page, const QVector<int> &except, co
 void PageView::snapDragBox(PictureDrag &d, QRectF *r, bool carried, bool left, bool right, bool top, bool bottom, Qt::KeyboardModifiers modifiers)
 {
     d.lines.clear();
-    if ((!m_snap.snapping() && m_guides.h.isEmpty() && m_guides.v.isEmpty()) || (modifiers & Qt::AltModifier) || !d.floating || m_pictureDragPage < 0 || m_pictureDragPage >= m_rects.size()) return;
+    if ((!m_snap.snapping() && shownGuides().h.isEmpty() && shownGuides().v.isEmpty()) || (modifiers & Qt::AltModifier) || !d.floating || m_pictureDragPage < 0 || m_pictureDragPage >= m_rects.size()) return;
     if (!carried && d.info.rotation != 0) return;   // (the sides of a turned object are not the box's)
     const double s = scale();
     const QRectF pr = m_rects[m_pictureDragPage].translated(-d.scrollAtStart.x(), -d.scrollAtStart.y());

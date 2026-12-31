@@ -25,3 +25,25 @@ Other spreadsheet programs read one annotation to a cell, so a conversation is s
 JeffCrunch restores the conversation only while the annotation's visible words are still exactly the words made from the `jo:comment` elements. If another program changed them, the visible words win: the extension is dropped and the cell has a plain note. JeffCrunch also reads the form other suites write for a conversation, several annotations in one cell naming each other with `loext:parent-name`. At most 500 comments are read for a cell, and 400,000 for a workbook; what is past a limit is read as the words of a plain note.
 
 The person ids and the mentions an `.xlsx` conversation has are not kept in an `.ods` file, and the save says so.
+
+## Ruler guides (JeffWrite)
+
+The ruler guides of a JeffWrite document (thin lines across every page that objects snap to) are kept with the document. They are a working aid: they are not printed, not exported, and not a step of Undo.
+
+### In an `.odt` file
+
+One item of ours in the layout settings (`settings.xml`, the item set `ooo:configuration-settings`), which a program that does not know it leaves alone:
+
+`<config:config-item config:name="JeffOfficeRulerGuides" config:type="string">h:36.5 h:200 v:72</config:config-item>`
+
+Each place is `h:` (a horizontal line, measured down from the page's top edge) or `v:` (a vertical line, measured from the left edge), then points. At most 200 places are read, each kept between 0 and 3,168 points; text that is not a place, a place repeated, and a line past 20,000 letters are dropped. A document with no guides has no item.
+
+### In a `.docx` file
+
+One element of ours at the end of `word/settings.xml`, in the namespace `http://jeffoffice.com/ns/write/2026` (the root declares it and lists its prefix in `mc:Ignorable`, so another program skips it):
+
+`<jwr:rulerGuides><jwr:guide dir="h" at="36.5"/><jwr:guide dir="v" at="72"/></jwr:rulerGuides>`
+
+Names are recognized by their namespace, not by the prefix. Only the first `rulerGuides` element is read, with the same limits as in an `.odt`. A document with no guides has no element, and its settings part is written as it was.
+
+Other formats (`.rtf` and plain text) do not keep them, and the save says nothing of it.

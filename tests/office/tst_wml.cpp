@@ -833,6 +833,104 @@ private Q_SLOTS:
         QVERIFY(sectionPropsXml(t).contains("<w:pgBorders>"));
     }
 
+    // The ruler guides are our own element at the end of the settings, in a namespace the root declares ignorable; they read back equal, and a part with none is left exactly as it is.
+    void rulerGuidesAreKeptInTheSettingsAsAnIgnorableElementOfOurs()
+    {
+        const QByteArray settings = xmlDoc(QByteArray("<w:settings ") + kW + "><w:zoom w:percent=\"100\"/><w:compat/></w:settings>");
+        RulerGuideSet g;
+        g.h << 36.5 << 200.123456789;
+        g.v << 72;
+        const QByteArray with = settingsWithRulerGuides(settings, g);
+        QVERIFY2(with.contains("mc:Ignorable=\"jwr\"") && with.contains("xmlns:jwr=\"http://jeffoffice.com/ns/write/2026\""), with.constData());
+        QVERIFY(with.indexOf("<w:compat/>") < with.indexOf("<jwr:rulerGuides>"));
+        QVERIFY(with.endsWith("</jwr:rulerGuides></w:settings>"));
+        QVERIFY(with.contains("<w:zoom w:percent=\"100\"/><w:compat/>"));
+        QCOMPARE(settingsRulerGuides(with), g);
+        // none: the part as it is, whether or not it is empty
+        QCOMPARE(settingsWithRulerGuides(settings, RulerGuideSet()), settings);
+        QCOMPARE(settingsWithRulerGuides(QByteArray(), RulerGuideSet()), QByteArray());
+        QCOMPARE(settingsRulerGuides(settings), RulerGuideSet());
+        // the same guides again: untouched; other guides: one element, not two; taken away: none
+        QCOMPARE(settingsWithRulerGuides(with, g), with);
+        RulerGuideSet other;
+        other.v << 10;
+        const QByteArray changed = settingsWithRulerGuides(with, other);
+        QCOMPARE(changed.count("<jwr:rulerGuides>"), 1);
+        QCOMPARE(settingsRulerGuides(changed), other);
+        const QByteArray gone = settingsWithRulerGuides(changed, RulerGuideSet());
+        QVERIFY(!gone.contains("rulerGuides"));
+        QCOMPARE(settingsRulerGuides(gone), RulerGuideSet());
+        // a part that is made for them, an empty root, and a root that already has the other namespaces and an ignorable list
+        QCOMPARE(settingsRulerGuides(settingsWithRulerGuides(QByteArray(), g)), g);
+        QCOMPARE(settingsRulerGuides(settingsWithRulerGuides(xmlDoc(QByteArray("<w:settings ") + kW + "/>"), g)), g);
+        const QByteArray listed = xmlDoc(QByteArray("<w:settings ") + kW + " xmlns:m=\"urn:x:m\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" mc:Ignorable=\"m\"><w:zoom w:percent=\"100\"/></w:settings>");
+        const QByteArray both = settingsWithRulerGuides(listed, g);
+        QVERIFY2(both.contains("mc:Ignorable=\"m jwr\""), both.constData());
+        QCOMPARE(settingsRulerGuides(both), g);
+        // data of ours that is not the guides, and elements of the other namespaces, stay as they are
+        const QByteArray unknown = xmlDoc(QByteArray("<w:settings ") + kW + " xmlns:jwr=\"http://jeffoffice.com/ns/write/2026\" xmlns:x=\"urn:x\"><jwr:other jwr:a=\"1\"/><x:keep/></w:settings>");
+        const QByteArray kept = settingsWithRulerGuides(unknown, g);
+        QVERIFY(kept.contains("<jwr:other jwr:a=\"1\"/><x:keep/>"));
+        QVERIFY(settingsWithRulerGuides(kept, RulerGuideSet()).contains("<jwr:other jwr:a=\"1\"/><x:keep/>"));
+        QCOMPARE(settingsRulerGuides(kept), g);
+        // a prefix of ours taken by another namespace: the guides go under another prefix, and still read back
+        const QByteArray taken = xmlDoc(QByteArray("<w:settings ") + kW + " xmlns:jwr=\"urn:not:ours\"><w:zoom w:percent=\"100\"/></w:settings>");
+        const QByteArray moved = settingsWithRulerGuides(taken, g);
+        QVERIFY2(moved.contains("xmlns:jwg=") && moved.contains("mc:Ignorable=\"jwg\""), moved.constData());
+        QCOMPARE(settingsRulerGuides(moved), g);
+    }
+
+    // What a file's guides are read as: the namespace decides (not the prefix), in range, no more than the limit, junk and repeats dropped, unknown attributes ignored.
+    void rulerGuidesReadFromAHostileFileAreBounded()
+    {
+        const QByteArray head = QByteArray("<w:settings ") + kW + " xmlns:a=\"http://jeffoffice.com/ns/write/2026\" xmlns:b=\"urn:other\">";
+        auto read = [&](const QByteArray &body) { return settingsRulerGuides(xmlDoc(head + body + "</w:settings>")); };
+        // another prefix for our namespace reads; our prefix for another namespace does not
+        QCOMPARE(read("<a:rulerGuides><a:guide dir=\"h\" at=\"10\"/></a:rulerGuides>").h, QVector<double>{10});
+        QVERIFY(read("<b:rulerGuides><b:guide dir=\"h\" at=\"10\"/></b:rulerGuides>").isEmpty());
+        QVERIFY(read("<a:rulerGuides><b:guide dir=\"h\" at=\"10\"/></a:rulerGuides>").isEmpty());
+        QVERIFY(read("<a:rulerGuides><a:guide a:dir=\"h\" a:at=\"10\"/></a:rulerGuides>").isEmpty());
+        // junk is dropped, in range is kept, unknown attributes and children are ignored
+        const RulerGuideSet g = read("<a:rulerGuides><a:guide dir=\"h\" at=\"nan\"/><a:guide dir=\"h\" at=\"inf\"/><a:guide dir=\"h\" at=\"1e999\"/><a:guide dir=\"h\" at=\"\"/><a:guide dir=\"x\" at=\"5\"/>"
+                                     "<a:guide at=\"5\"/><a:guide dir=\"h\" at=\"-40\"/><a:guide dir=\"v\" at=\"99999\" color=\"red\"><a:deep><a:guide dir=\"h\" at=\"7\"/></a:deep></a:guide>"
+                                     "<a:guide dir=\"h\" at=\"36\"/><a:guide dir=\"h\" at=\"36\"/><a:guide dir=\"v\" at=\"36\"/><a:other/></a:rulerGuides>");
+        QCOMPARE(g.h, (QVector<double>{0, 36}));
+        QCOMPARE(g.v, (QVector<double>{kFarthestRulerGuide, 36}));
+        // the first element of the kind is the one
+        QCOMPARE(read("<a:rulerGuides><a:guide dir=\"h\" at=\"1\"/></a:rulerGuides><a:rulerGuides><a:guide dir=\"h\" at=\"2\"/></a:rulerGuides>").h, QVector<double>{1});
+        // not too many, in the order the file has them
+        QByteArray many = "<a:rulerGuides>";
+        for (int i = 0; i < 1000; ++i) many += QByteArray("<a:guide dir=\"") + (i % 2 ? "v" : "h") + "\" at=\"" + QByteArray::number(i) + "\"/>";
+        const RulerGuideSet capped = read(many + "</a:rulerGuides>");
+        QCOMPARE(int(capped.h.size() + capped.v.size()), kMostRulerGuides);
+        QCOMPARE(capped.h.first(), 0.0);
+        // a part that is not XML, or is cut short, gives none
+        QVERIFY(settingsRulerGuides("not xml at all").isEmpty());
+        QVERIFY(settingsRulerGuides(head + "<a:rulerGuides><a:guide dir=\"h\" at=\"3\"/>").isEmpty());
+        // and a part that cannot be read is not changed
+        const QByteArray cut = head + "<w:zoom";
+        RulerGuideSet one;
+        one.h << 1;
+        QCOMPARE(settingsWithRulerGuides(cut, one), cut);
+    }
+
+    // The .odt's one line of places keeps the same limits.
+    void rulerGuidesLineOfTextKeepsTheSameLimits()
+    {
+        RulerGuideSet g;
+        g.h << 36.5 << 0.1;
+        g.v << 72 << 1.0 / 3;
+        QCOMPARE(rulerGuidesText(g), QStringLiteral("h:36.5 h:0.1 v:72 v:0.3333333333333333"));
+        QCOMPARE(rulerGuidesFromText(rulerGuidesText(g)), g);
+        QVERIFY(rulerGuidesFromText(QStringLiteral("h:x v: :5 q:3 h:nan v:inf 7 h")).isEmpty());
+        QCOMPARE(rulerGuidesFromText(QStringLiteral("h:-5 v:1e9 h:-5 h:2")).h, (QVector<double>{0, 2}));
+        QCOMPARE(rulerGuidesFromText(QStringLiteral("h:-5 v:1e9")).v, QVector<double>{kFarthestRulerGuide});
+        QString many;
+        for (int i = 0; i < 1000; ++i) many += QStringLiteral("h:%1 ").arg(i);
+        QCOMPARE(int(rulerGuidesFromText(many).h.size()), kMostRulerGuides);
+        QCOMPARE(rulerGuidesFromText(QString(100000, QLatin1Char(' ')) + QStringLiteral("h:5")), RulerGuideSet());
+    }
+
     // evenAndOddHeaders goes in the place the settings' schema gives it, is put right if it is there, and goes out when off.
     void evenAndOddHeadersAreSetInTheSettings()
     {

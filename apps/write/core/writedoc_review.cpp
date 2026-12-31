@@ -258,6 +258,22 @@ void WriteDoc::setFieldCodes(bool all, const QSet<int> &ids)
     Q_EMIT sectionsChanged();
 }
 
+void WriteDoc::setRulerGuides(const office::wml::RulerGuideSet &guides)
+{
+    if (guides == m_rulerGuides) return;
+    m_rulerGuides = guides;
+    setModified(true);
+    Q_EMIT rulerGuidesChanged();
+}
+
+// The ruler guides are written when they are not the file's (a file read with none, and none now, is written as it was).
+void WriteDoc::writeRulerGuides(office::wml::Document *out)
+{
+    if (m_rulerGuides == m_rulerGuidesAtOpen) return;
+    KeptPart *settings = settingsPartFor(out);
+    settings->data = office::wml::settingsWithRulerGuides(settings->data, m_rulerGuides);
+}
+
 // Track Changes is a setting of the document: written when it differs from the file's.
 void WriteDoc::writeReviewSettings(office::wml::Document *out)
 {
