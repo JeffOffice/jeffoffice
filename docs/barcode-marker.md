@@ -68,12 +68,3 @@ The picture is the frame's `draw:image` (a PNG), and the settings are an attribu
 | Documents | `apps/write/core/pictureops.cpp` (`insertBarcode`, `changeBarcode`), `libs/office/wml/wmldrawing.cpp` (reading the marker) |
 | Open document files | `apps/deck/io/odpexport_shape.cpp`, `odpimport_shape.cpp`; `libs/office/odt/odtwritebody.cpp`, `odtbody.cpp` |
 | The workbook's object | `apps/crunch/core/barcodeclip.cpp` |
-
-## Comment conversations in `.odt` and `.ods`
-
-The standard has no place for a reply to a comment or for a resolved comment. JeffWrite and JeffCrunch write the two attributes other office suites write on `office:annotation`, in the `loext` namespace (`urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0`), and read them back:
-
-- `loext:parent-name` holds the `office:name` of the comment this one replies to.
-- `loext:resolved="true"` marks a resolved comment.
-
-A comment that is replied to has an `office:name`. A parent name that matches no comment, the comment's own name, or a loop of replies is ignored, and the comment becomes a top comment. A file with no replies and nothing resolved is written with neither attribute. In `.odt` each comment is its own annotation in the text. In `.ods` a cell with a conversation holds one annotation for each comment, the first with the box and the shown state. All of it is in `libs/office/office/odfthread.h`, used by both readers and writers. We add no attribute of our own for this.
