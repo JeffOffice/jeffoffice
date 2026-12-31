@@ -685,7 +685,8 @@ int PageView::barcodeFieldAtPoint(const QPoint &viewportPos)
 bool PageView::pictureOnPage(int position, QRectF *onPage)
 {
     int page = 0;
-    return m_doc && !m_hf.active && !m_note.active && floatingPictureRect(position, onPage, &page);
+    if (m_doc && m_hf.active) return sideFloatingRect(position, onPage);   // (the place of a shape of a header or footer on the page)
+    return m_doc && !m_note.active && floatingPictureRect(position, onPage, &page);
 }
 
 bool PageView::pictureRectUncached(int position, QRectF *rect)
