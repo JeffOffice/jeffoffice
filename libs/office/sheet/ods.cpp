@@ -82,6 +82,9 @@ QString odsDateText(const QString &text)
     return s;
 }
 
+// The cells all the spilling formulas of a sheet may fill when a file marks them (real files have blocks of tens of cells; the engine marks one array of up to this many).
+constexpr qint64 kMaxSpillCells = 1000000;
+
 const char kMimeSpreadsheet[] = "application/vnd.oasis.opendocument.spreadsheet";
 
 QString attr(const QXmlStreamAttributes &a, QLatin1String ns, QLatin1String name) { return a.value(ns, name).toString(); }
@@ -2322,6 +2325,10 @@ private:
             p.rowSpan = quint32(std::max<qint64>(1, std::min<qint64>(rs, kMaxRows)));
         }
         const QString formula = attr(a, NS_TABLE, QLatin1String("formula"));
+        // (our own attribute holds the model's text of a formula the standard cannot say; a cell another program edited has table:formula too, and that one is read. If the value was changed by
+        // another program while jo:formula stayed, we cannot tell: the formula is worked out again from its own text, so the value shown is the formula's.)
+        const QString ownFormula = formula.isEmpty() ? attrJo(a, QLatin1String("formula")) : QString();
+        const bool hasFormulaAttr = !formula.isEmpty() || !ownFormula.isEmpty();
         const QString valueType = attr(a, NS_OFFICE, QLatin1String("value-type"));
         const QString calcType = attr(a, NS_CALCEXT, QLatin1String("value-type"));
         // the text of the cell, and its runs
@@ -2484,25 +2491,38 @@ private:
             p.type = CellType::InlineString;
             p.text = hasAttr(a, NS_OFFICE, QLatin1String("string-value")) ? attr(a, NS_OFFICE, QLatin1String("string-value")) : text;
             if (p.text.size() > m_limits.stringChars) return fail(QCoreApplication::translate("jp::office::sheet::Ods", "A text in this file is longer than any real file's."));
-            if (p.text.isEmpty() && formula.isEmpty()) p.type = CellType::Empty;
-            else if (!formula.isEmpty()) p.type = CellType::FormulaString;
+            if (p.text.isEmpty() && !hasFormulaAttr) p.type = CellType::Empty;
+            else if (hasFormulaAttr) p.type = CellType::FormulaString;
             // (the runs of formatting inside the text, if it is the text of the cell)
             if (!hasAttr(a, NS_OFFICE, QLatin1String("string-value"))) p.spans = spans;
         }
         if (p.text.size() > m_limits.stringChars) return fail(QCoreApplication::translate("jp::office::sheet::Ods", "A text in this file is longer than any real file's."));
         // ---- the formula
-        if (!formula.isEmpty()) {
+        if (hasFormulaAttr) {
             bool good = false;
             const std::function<int(const QString &)> links = [this](const QString &address) { return m_m.linkNumber(address); };
-            const QString converted = odfFormulaToText(formula, &good, &m_m.renames, &links);
+            const QString converted = formula.isEmpty() ? (ownFormula.size() <= m_limits.formulaChars ? ownFormulaToText(ownFormula, &good, &m_m.renames) : QString()) : odfFormulaToText(formula, &good, &m_m.renames, &links);
             if (good && qint64(converted.size()) <= m_limits.formulaChars) {
                 p.hasFormula = true;
                 p.formula = converted;
                 if (p.type == CellType::InlineString) p.type = CellType::FormulaString;
                 if (p.type == CellType::Empty && valueType == QLatin1String("string")) p.type = CellType::FormulaString;
-                p.matrixCols = quint32(std::max<qint64>(0, attr(a, NS_TABLE, QLatin1String("number-matrix-columns-spanned")).toLongLong()));
-                p.matrixRows = quint32(std::max<qint64>(0, attr(a, NS_TABLE, QLatin1String("number-matrix-rows-spanned")).toLongLong()));
-                p.spill = p.matrixCols > 0 && p.matrixRows > 0 && attrJo(a, QLatin1String("spill")) == QLatin1String("true");
+                // (the block of an array: the standard's attributes, or ours beside jo:formula, which the standard's form has no place for)
+                const bool own = formula.isEmpty();
+                p.matrixCols = quint32(std::max<qint64>(0, attr(a, own ? NS_JO : NS_TABLE, QLatin1String(own ? "matrix-columns" : "number-matrix-columns-spanned")).toLongLong()));
+                p.matrixRows = quint32(std::max<qint64>(0, attr(a, own ? NS_JO : NS_TABLE, QLatin1String(own ? "matrix-rows" : "number-matrix-rows-spanned")).toLongLong()));
+                if (attrJo(a, QLatin1String("spill")) == QLatin1String("true")) {
+                    // (a spill whose block is one cell has no array attributes of the standard)
+                    if (p.matrixCols == 0 || p.matrixRows == 0) p.matrixCols = p.matrixRows = 1;
+                    // (the blocks of all the marked spills of a sheet are held to what the engine marks for one: past that the formula is a fixed array, and the sheet says so)
+                    const qint64 area = qint64(p.matrixCols) * qint64(p.matrixRows);
+                    if (m_spillCells + area <= kMaxSpillCells) {
+                        m_spillCells += area;
+                        p.spill = true;
+                    } else {
+                        m_spillsOver = true;
+                    }
+                }
             } else {
                 p.formulaFailed = true;
                 ++m_s.stats.unreadFormulas;
@@ -2919,6 +2939,7 @@ private:
             }
         }
         if (m_threadsOver) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "Only the first %1 comments of a conversation on a cell are kept.").arg(jp::systemLocale().toString(qint64(kMaxThreadComments)));
+        if (m_spillsOver) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "Formulas that fill a block past the first %1 cells of a sheet are kept as fixed arrays.").arg(jp::systemLocale().toString(kMaxSpillCells));
         if (m_notesOver) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "Only the first %1 notes on a sheet are kept.").arg(jp::systemLocale().toString(qint64(kMaxNotes)));
         const int cut = int(qMin(m_notesCut, qint64(1000000000)));
         if (cut > 0) m_s.notKept << QCoreApplication::translate("jp::office::sheet::Ods", "%n note(s) cut to %1 characters", nullptr, cut).arg(jp::systemLocale().toString(qint64(kMaxOdsNoteChars)));
@@ -3125,7 +3146,8 @@ private:
     int m_depth = 0;
     quint32 m_nextCol = 0;
     qint64 m_nextRow = 0;
-    qint64 m_cells = 0, m_held = 0;
+    qint64 m_cells = 0, m_held = 0, m_spillCells = 0;
+    bool m_spillsOver = false;
     std::vector<ColRun> m_colRuns;
     std::vector<RowRun> m_rowRuns;
     QVector<quint32> m_colXf;
