@@ -2711,7 +2711,8 @@ TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
     p.margins = data.margins;
     p.wrapAround = data.place.has_value();
     if (data.place) p.place = keptTablePlace(*data.place);
-    p.canFloat = tableFloatsAt(doc, c.document(), c.block(), v->depth);
+    p.placedByFrames = data.place.has_value() && !m.floating;
+    p.canFloat = tableFloatsAt(doc, c.document(), c.block(), v->depth) && !p.placedByFrames;
     p.spacing = data.spacing;
     p.altTitle = textOfElement(x.open, "tblCaption");
     p.altText = textOfElement(x.open, "tblDescription");

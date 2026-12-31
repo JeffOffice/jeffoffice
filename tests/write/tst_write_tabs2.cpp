@@ -3272,6 +3272,45 @@ private Q_SLOTS:
         QCOMPARE(placeNotice, alignNotice);
     }
 
+    // A table placed by its paragraphs' frame settings shows as Around, but Text wrapping and Positioning are not offered for it, and OK in Table Properties leaves its bytes alone.
+    void aTablePlacedByItsParagraphsFramesCannotBeChangedHere()
+    {
+        const QByteArray table = "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:p><w:pPr>"
+                                 "<w:framePr w:wrap=\"notBeside\" w:vAnchor=\"text\" w:hAnchor=\"margin\" w:x=\"1440\" w:y=\"200\" w:hSpace=\"180\"/></w:pPr><w:r><w:t>a1</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+        QString err;
+        auto doc = WriteDoc::fromDocx(makeDocx(table, QByteArray()), &err);
+        QVERIFY(doc);
+        QTextCursor c(doc->story());
+        c.setPosition(doc->story()->toPlainText().indexOf(QLatin1String("a1")) + 1);
+        const TableProps props = tablePropsAt(*doc, c);
+        QVERIFY(props.wrapAround && props.placedByFrames && !props.canFloat);
+        const QByteArray before = documentPartOf(*doc);
+        bool seen = false, enabled = true;
+        QString tipWrap, tipButton;
+        QTimer::singleShot(0, [&] {
+            auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!dlg) return;
+            auto *wrapping = dlg->findChild<QComboBox *>(QStringLiteral("textWrapping"));
+            auto *button = dlg->findChild<QPushButton *>(QStringLiteral("positioningButton"));
+            if (wrapping && button) {
+                seen = true;
+                enabled = wrapping->isEnabled() || button->isEnabled();
+                tipWrap = wrapping->toolTip();
+                tipButton = button->toolTip();
+            }
+            dlg->accept();
+        });
+        tablePropertiesDialog(nullptr, doc.get(), &c);
+        QVERIFY(seen);
+        QVERIFY(!enabled);
+        const QString why = QStringLiteral("This table is placed by its paragraphs' frame settings, which cannot be changed here.");
+        QCOMPARE(tipWrap, why);
+        QCOMPARE(tipButton, why);
+        QVERIFY(!doc->canUndo());
+        QCOMPARE(documentPartOf(*doc), before);
+        QVERIFY(!documentPartOf(*doc).contains("tblpPr"));
+    }
+
     // A table that has text going round it is saved in .odt and .rtf in the text, and the save says so; a table in the text, or none, says nothing.
     void savingATableWithTextAroundItAsOdtOrRtfSaysItIsLeftOut()
     {
