@@ -554,6 +554,12 @@ public:
     // An online picture with its title (its alt text) and, when `credit` is not empty, its credit line under it: one step.
     bool insertOnlinePictureBytes(const QByteArray &bytes, const QString &title, const QString &credit);
     bool insertPictureImage(const QImage &image, PictureWrap wrap = PictureWrap::Inline);
+    // Replace with ^c: what Paste (keep source formatting) would put in, read from the clipboard once (the picture kept once, the page parsed once). None when the clipboard holds only plain words.
+    struct ReplaceFill;
+    std::shared_ptr<ReplaceFill> clipboardFillForReplace();
+    // Puts it in place of the selection of `at` (a cursor in the text, a header, a footer, or a note), as Paste does, with Track Changes as it is; false, with nothing changed, where this place can't take it.
+    bool fillWithClipboard(ReplaceFill &fill, QTextCursor &at);
+    static bool fillIsOnlyAPicture(const ReplaceFill &fill);
     // A shape of the gallery, or a text box of a design, at the cursor; it is selected when it is in.
     bool insertShapeObject(const QString &preset);
     // Insert > Shapes: the next drag on the page draws this shape (a click puts in one of its usual size); Escape puts the tool down.
@@ -1176,6 +1182,7 @@ private:
     const QString &textOf(const PasteSource &from) const;
     // What puts the source in, by the order: this program's own copy, spreadsheet cells as their words, RTF, HTML, the words; empty when there is nothing usable.
     std::function<void()> putOf(const PasteSource &from);
+    std::function<void(QTextCursor &)> putAtOf(const PasteSource &from, bool tableHere, bool inTableHere);   // (the same, for the cursor it is given)
     bool pasteIsAMove(const PasteSource &src) const;
     bool pasteSource(const PasteSource &from);   // (the one path of a paste and a drop)
     PasteSource sourceOfDrop(const QMimeData *mime) const;

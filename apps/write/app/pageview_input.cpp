@@ -584,44 +584,103 @@ PageView::PasteSource PageView::sourceOfDrop(const QMimeData *mime) const
 // What a paste puts in, by the order: this program's own copy, then spreadsheet cells as their words (Paste Options and Paste Special make a table of them), then RTF, then HTML, then the words.
 std::function<void()> PageView::putOf(const PasteSource &src)
 {
+    const std::function<void(QTextCursor &)> at = putAtOf(src, tableMayBeMadeHere(), inTable(m_cursor.block()));
+    if (!at) return {};
+    return [this, at] { at(m_cursor); };
+}
+
+// (`tableHere`: a table can be made at the place; `inTableHere`: the place is in a table of the document.)
+std::function<void(QTextCursor &)> PageView::putAtOf(const PasteSource &src, bool tableHere, bool inTableHere)
+{
     const QMimeData *mime = src.mime.get();
     PageView *self = this;
-    if (src.ours()) return [self, &src] { pasteClip(*self->m_doc, self->m_cursor, src.clip); };
+    if (src.ours()) return [self, clip = src.clip](QTextCursor &c) { pasteClip(*self->m_doc, c, clip); };
     // A page with a table in it is a table in the document (with the look the page gave it), except where a table can't be made (in a table of the document, a header, a footer, or a note), where its cells are the words, a row to a paragraph with tabs between the cells.
-    if (tableRouteFor(src, tableMayBeMadeHere())) {
+    if (tableRouteFor(src, tableHere)) {
         const Clip clip = *tableClipOf(src);
-        return [self, clip] { pasteClip(*self->m_doc, self->m_cursor, clip); };
+        return [self, clip](QTextCursor &c) { pasteClip(*self->m_doc, c, clip); };
     }
     // (Where no table can be made and the page has none of its words as text, its cells are rows of words, tabs between the cells.)
-    if (!mime->hasText() && !tableMayBeMadeHere() && !inTable(m_cursor.block()))
+    if (!mime->hasText() && !tableHere && !inTableHere)
         if (const auto &cells = cellsOf(src)) {
             QString text;
             for (const QStringList &row : cells->rows) text += row.join(QLatin1Char('\t')) + QLatin1Char('\n');
             text.chop(1);
-            return [self, text] { pasteText(*self->m_doc, self->m_cursor, text); };
+            return [self, text](QTextCursor &c) { pasteText(*self->m_doc, c, text); };
         }
     // (A page with a table in it and an RTF of its own beside it is formatted text of a word processor: its RTF comes first, as it did before tables of a page were read; a spreadsheet's cells are not)
     if (!htmlOf(src).isEmpty() && (!src.fetched->rawHtml.isEmpty() || src.fetched->tableTooLarge) && !clipIsFromSpreadsheet(mime))
         if (const auto &rtf = rtfOf(src)) {
             const Clip clip = *rtf;
-            return [self, clip] { pasteClip(*self->m_doc, self->m_cursor, clip); };
+            return [self, clip](QTextCursor &c) { pasteClip(*self->m_doc, c, clip); };
         }
     const bool cells = mime->hasText() && office::wml::mayBeClipTable(htmlOf(src), textOf(src));
     if (!cells) {
         if (const auto &rtf = rtfOf(src)) {
             const Clip clip = *rtf;
-            return [self, clip] { pasteClip(*self->m_doc, self->m_cursor, clip); };
+            return [self, clip](QTextCursor &c) { pasteClip(*self->m_doc, c, clip); };
         }
         if (!htmlOf(src).isEmpty()) {
             const QTextDocumentFragment fragment = QTextDocumentFragment::fromHtml(htmlOf(src));
-            return [self, fragment] { pasteFragment(*self->m_doc, self->m_cursor, fragment); };
+            return [self, fragment](QTextCursor &c) { pasteFragment(*self->m_doc, c, fragment); };
         }
     }
     if (mime->hasText() || htmlRefusedOf(src)) {
         const QString text = textOf(src);
-        return [self, text] { pasteText(*self->m_doc, self->m_cursor, text); };
+        return [self, text](QTextCursor &c) { pasteText(*self->m_doc, c, text); };
     }
     return {};
+}
+
+// What Replace puts in for ^c: the clipboard read once, as a paste reads it. A picture alone is kept as PNG once; the rest is made into what puts it in (one for a place where a table can be made, one for the others), each made when first asked for.
+struct PageView::ReplaceFill {
+    PasteSource src;
+    std::function<void(QTextCursor &)> put[2];
+    bool made[2] = {false, false};
+    write::PreparedImage picture;
+    bool onlyAPicture = false;
+};
+
+std::shared_ptr<PageView::ReplaceFill> PageView::clipboardFillForReplace()
+{
+    if (!m_doc) return nullptr;
+    auto fill = std::make_shared<ReplaceFill>();
+    fill->src = clipboardSource();
+    const QMimeData *mime = fill->src.mime.get();
+    if (!mime) return nullptr;
+    const bool ours = fill->src.ours();
+    if (!ours && mime->hasImage() && !mime->hasText() && !mime->hasHtml() && !hasRtfFormat(mime)) {
+        const QImage image = jp::pictureFromMimeWithinLimits(mime);
+        if (image.isNull() || write::prepareImage(image, &fill->picture) != write::PictureResult::Ok) return nullptr;
+        fill->onlyAPicture = true;
+        return fill;
+    }
+    // (Only plain words: Replace puts them in as it always did, in the look of the match.)
+    return ours || hasRtfFormat(mime) || mime->hasHtml() ? fill : nullptr;
+}
+
+bool PageView::fillIsOnlyAPicture(const ReplaceFill &fill) { return fill.onlyAPicture; }
+
+bool PageView::fillWithClipboard(ReplaceFill &fill, QTextCursor &at)
+{
+    if (!m_doc || at.isNull()) return false;
+    QTextDocument *story = at.document();
+    if (story != m_doc->story() && !m_doc->isSideStory(story)) return false;   // (a text box's words are put in as words)
+    const int chars = story->characterCount(), place = at.position(), selected = at.selectionEnd() - at.selectionStart();   // (an edit block that is open does not count its steps yet: the text and the cursor tell)
+    m_doc->pictureNotice.clear();
+    if (fill.onlyAPicture) {
+        const PictureWrapDefault layout = pictureWrapDefault();
+        return write::insertPreparedImage(*m_doc, at, fill.picture, PictureWrap::Inline, layout.wrap != PictureWrap::Inline ? &layout : nullptr) == write::PictureResult::Ok;
+    }
+    const bool tableHere = story == m_doc->story() && !inEndnoteWords(at) && !inTable(at.block());
+    const int which = tableHere ? 1 : 0;
+    if (!fill.made[which]) {
+        fill.made[which] = true;
+        fill.put[which] = putAtOf(fill.src, tableHere, !tableHere && story == m_doc->story() && inTable(at.block()));
+    }
+    if (!fill.put[which]) return false;
+    fill.put[which](at);
+    return story->characterCount() != chars || at.position() != place || at.selectionEnd() - at.selectionStart() != selected;   // (a place that took none of it, a content control that is held, say, is as it was)
 }
 
 // Whether this paste is of the whole paragraphs that were just cut in this document, put at the start of a paragraph of it with changes tracked: the one copy on the clipboard, and no selection to replace.

@@ -6,6 +6,7 @@
 // they are), and the search is made by the code of libs/page that JeffDeck's pane uses (app/findreplace.h), given JeffWrite's one story.
 
 #include "app/findreplace.h"
+#include "app/pageview.h"
 #include "core/findops.h"
 
 #include <QPair>
@@ -240,6 +241,8 @@ private:
     QToolButton *m_special = nullptr, *m_replaceSpecial = nullptr, *m_formatButton = nullptr;
     QString m_clipText;   // the clipboard's text, read once as a Replace starts, for ^c
     bool m_clipOn = false;
+    std::shared_ptr<write::PageView::ReplaceFill> m_fill;   // what Paste would put in for ^c, read once with the words: set only when Replace with is just ^c and the clipboard holds more than plain words
+    bool m_fillOnly = false;
     QLabel *m_formatLabel = nullptr;
     write::FormatFilter m_format;
     struct Side {

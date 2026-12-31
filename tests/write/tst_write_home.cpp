@@ -6194,6 +6194,121 @@ private Q_SLOTS:
         QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("cat dog cat\nsee (Smith, John) John Smith"));
     }
 
+    // Replace with just ^c puts in what Paste would: formatted words keep their look, a picture is a picture.
+    static void putFormattedClipboard()
+    {
+        auto *mime = new QMimeData;
+        mime->setText(QStringLiteral("BOLD"));
+        mime->setHtml(QStringLiteral("<b style=\"font-size:20pt\">BOLD</b>"));
+        QApplication::clipboard()->setMimeData(mime);
+    }
+
+    static WriteFindPane *openReplacePane(WriteWindow &w, const QByteArray &body)
+    {
+        w.setNotifier([](const QString &, const QString &) {});
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(open(makeDocx(body)), QString());
+        w.act(QStringLiteral("edit.replace"))->trigger();
+        WriteFindPane *pane = w.findPane();
+        pane->findBox()->setText(QStringLiteral("cat"));
+        pane->replaceBox()->setText(QStringLiteral("^c"));
+        return pane;
+    }
+
+    void replaceWithTheClipboardsFormattedWordsKeepsTheirLook()
+    {
+        const ClipboardKeeper keeper;
+        WriteWindow w;
+        WriteFindPane *pane = openReplacePane(w, para(run("cat dog cat")));
+        putFormattedClipboard();
+        QTRY_COMPARE(pane->matchCount(), 2);
+        pane->replaceAll();
+        QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("BOLD dog BOLD"));
+        QTextCursor at(w.document()->story());
+        at.setPosition(1);
+        QVERIFY(at.charFormat().fontWeight() >= QFont::DemiBold);
+        QVERIFY(at.charFormat().fontPointSize() >= 20);
+        at.setPosition(6);   // (the word between is as it was)
+        QVERIFY(at.charFormat().fontWeight() < QFont::DemiBold);
+        // One match at a time, too.
+        QVERIFY(w.document()->undo());
+        QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("cat dog cat"));
+        QTRY_COMPARE(pane->matchCount(), 2);
+        QTextCursor start(w.document()->story());
+        w.view()->setCursor(start);
+        QVERIFY(pane->findNext());
+        pane->replaceOne();
+        QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("BOLD dog cat"));
+        at.setPosition(1);
+        QVERIFY(at.charFormat().fontWeight() >= QFont::DemiBold);
+        QVERIFY(w.view()->cursor().selectedText() == QStringLiteral("cat"));
+    }
+
+    void replaceWithAPictureOnTheClipboardPutsInThePicture()
+    {
+        const ClipboardKeeper keeper;
+        WriteWindow w;
+        WriteFindPane *pane = openReplacePane(w, para(run("cat dog cat")));
+        auto *mime = new QMimeData;
+        QImage image(12, 10, QImage::Format_ARGB32);
+        image.fill(Qt::red);
+        mime->setImageData(image);
+        QApplication::clipboard()->setMimeData(mime);
+        QTRY_COMPARE(pane->matchCount(), 2);
+        pane->replaceAll();
+        QTextDocument *story = w.document()->story();
+        int pictures = 0;
+        for (int i = 0; i < story->characterCount() - 1; ++i) pictures += isPictureAt(story, i);
+        QCOMPARE(pictures, 2);
+        QVERIFY2(!story->toPlainText().contains(QStringLiteral("cat")), qPrintable(story->toPlainText()));
+        QVERIFY(w.document()->undo());
+        QCOMPARE(story->toPlainText(), QStringLiteral("cat dog cat"));
+    }
+
+    void replaceAllWithTheClipboardsLookIsOneStepAndTracksChanges()
+    {
+        const ClipboardKeeper keeper;
+        WriteWindow w;
+        WriteFindPane *pane = openReplacePane(w, para(run("cat dog cat")) + para(run("a cat")));
+        putFormattedClipboard();
+        QTRY_COMPARE(pane->matchCount(), 3);
+        w.document()->setTrackChanges(true);
+        pane->replaceAll();
+        const QByteArray out = part(w.document()->toDocx(), QStringLiteral("/word/document.xml"));
+        QVERIFY(out.contains("<w:del "));
+        QVERIFY(out.contains("<w:ins "));
+        QVERIFY(out.contains("BOLD"));
+        QVERIFY2(out.contains("w:val=\"40\""), "the clipboard's 20 point size was not kept");
+        QVERIFY(w.document()->undo());   // (all three are one step)
+        const QByteArray back = part(w.document()->toDocx(), QStringLiteral("/word/document.xml"));
+        QVERIFY(!back.contains("BOLD"));
+        QVERIFY(!back.contains("<w:ins "));
+    }
+
+    void replaceWithPlainWordsOnTheClipboardIsAsItWas()
+    {
+        const ClipboardKeeper keeper;
+        WriteWindow w;
+        WriteFindPane *pane = openReplacePane(w, para(run("cat", "<w:b/>") + run(" dog")));
+        ClipboardKeeper::put(QStringLiteral("hen"));
+        QTRY_COMPARE(pane->matchCount(), 1);
+        pane->replaceAll();
+        QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("hen dog"));
+        QTextCursor at(w.document()->story());
+        at.setPosition(1);
+        QVERIFY(at.charFormat().fontWeight() >= QFont::DemiBold);   // (the look of the match, as before)
+        // Mixed with other words, the formatted clipboard's words take the look of the match.
+        putFormattedClipboard();
+        pane->findBox()->setText(QStringLiteral("hen"));
+        pane->replaceBox()->setText(QStringLiteral("[^c]"));
+        QTRY_COMPARE(pane->matchCount(), 1);
+        pane->replaceAll();
+        QCOMPARE(w.document()->story()->toPlainText(), QStringLiteral("[BOLD] dog"));
+        at.setPosition(3);
+        QVERIFY(at.charFormat().fontPointSize() < 20);
+    }
+
     void replaceWithAnEmptyClipboardIsRefusedAndChangesNothing()
     {
         const ClipboardKeeper keeper;

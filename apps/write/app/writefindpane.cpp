@@ -1179,11 +1179,16 @@ FindWords WriteFindPane::wordsOf(StoryWords *text)
     write::WriteDoc *doc = m_win->document();
     // (The text, a header, a footer, a footnote, and the words of a text box being changed are all recorded.)
     const bool recorded = doc && doc->trackChanges() && (story == doc->story() || doc->isSideStory(story) || write::isTrackedStory(story));
-    const auto putOne = [doc, text, story, recorded](QTextCursor &match, const QString &with) {
+    // For Replace with just ^c: what Paste would put in. Where a place takes none of it (a picture where there is no room for one), the words are put in as always; a picture alone has none, so the match stays.
+    const auto fillAt = [this](QTextCursor &c) { return m_fillOnly && m_fill && m_win->view()->fillWithClipboard(*m_fill, c); };
+    const auto pictureOnly = [this] { return m_fillOnly && m_fill && write::PageView::fillIsOnlyAPicture(*m_fill); };
+    const auto putOne = [doc, text, story, recorded, fillAt, pictureOnly](QTextCursor &match, const QString &with) {
         if (!match.hasSelection()) {   // (a match of no characters: the new words go in at its place)
-            if (with.isEmpty()) return;
+            if (with.isEmpty() && !pictureOnly()) return;
             QTextCursor at(story);
             at.setPosition(text->toStory(match.selectionStart()));
+            if (fillAt(at)) return;
+            if (with.isEmpty()) return;
             const QTextCharFormat here = at.charFormat();
             at.beginEditBlock();
             if (recorded) write::insertText(*doc, at, with);
@@ -1208,6 +1213,10 @@ FindWords WriteFindPane::wordsOf(StoryWords *text)
         }
         edit.setPosition(pieces.first().first);
         edit.setPosition(pieces.first().second, QTextCursor::KeepAnchor);
+        if (fillAt(edit) || pictureOnly()) {
+            edit.endEditBlock();
+            return;
+        }
         if (!record) edit.insertText(with, look);
         else if (with.isEmpty()) write::removeSelection(*doc, edit);
         else write::insertText(*doc, edit, with);
@@ -1892,8 +1901,19 @@ bool WriteFindPane::readClipboardForReplace()
 {
     m_clipOn = false;
     m_clipText.clear();
+    m_fill.reset();
+    m_fillOnly = false;
     if (!write::hasClipboardCode(m_replace->text())) return true;
+    // (Replace with just ^c puts in what Paste would: the clipboard's own look, or its picture. With other words beside the code, the code stays the clipboard's words in the look of the match.)
+    if (m_replace->text() == QLatin1String("^c") && m_win->view()) {
+        m_fill = m_win->view()->clipboardFillForReplace();
+        m_fillOnly = bool(m_fill);
+    }
     m_clipText = QApplication::clipboard()->text();
+    if (m_fillOnly && m_clipText.isEmpty() && write::PageView::fillIsOnlyAPicture(*m_fill)) {
+        m_clipOn = true;
+        return true;
+    }
     if (m_clipText.isEmpty()) {
         m_status->setText(tr("The clipboard has no text to put in place of ^c. Copy some text, then try again."));
         m_keepNotice = true;
@@ -1971,10 +1991,12 @@ void WriteFindPane::replaceOne()
         const QString with = m_regex->isChecked() ? write::expandRegexReplacement(m_replace->text(), regexGroupsOf(match, text), clipPtr())
                              : m_wild->isChecked() ? write::expandReplacement(m_replace->text(), groupsOf(match, text), clipPtr()) : write::expandClipboardOnly(m_replace->text(), clipPtr());
         const bool wasEmpty = !match.hasSelection();
+        QTextCursor tail(story);   // (moves on to the end of what is put in, whatever it is)
+        tail.setPosition(match.hasSelection() ? text->pieces(match.selectionStart(), match.selectionEnd()).last().second : at);
         wordsOf(text).put(match, with);
         // The caret is after the new words, where the next search down goes on from; for a search up, before them (the words put in may hold what is searched for).
         QTextCursor after(story);
-        after.setPosition(Direction(m_direction->currentData().toInt()) == Direction::Up ? at : at + int(with.size()));
+        after.setPosition(Direction(m_direction->currentData().toInt()) == Direction::Up ? at : m_fillOnly ? std::max(at, tail.position()) : at + int(with.size()));
         m_win->view()->setCursor(after);
         if (wasEmpty) m_emptyAt = {story, after.position(), story->revision()};   // (the next search does not find the same place again)
     }

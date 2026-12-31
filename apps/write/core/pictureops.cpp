@@ -1145,6 +1145,20 @@ PictureResult insertPictureImage(WriteDoc &doc, QTextCursor &c, const QImage &im
     return insertPrepared(doc, c, p, QString(), wrap, QString(), layout);
 }
 
+PictureResult prepareImage(const QImage &image, PreparedImage *out)
+{
+    auto p = std::make_shared<Prepared>();
+    if (const PictureResult r = encodeImage(image, p.get()); r != PictureResult::Ok) return r;
+    out->data = std::move(p);
+    return PictureResult::Ok;
+}
+
+PictureResult insertPreparedImage(WriteDoc &doc, QTextCursor &c, const PreparedImage &image, PictureWrap wrap, const PictureWrapDefault *layout)
+{
+    if (!image.data) return PictureResult::Unreadable;
+    return insertPrepared(doc, c, *static_cast<const Prepared *>(image.data.get()), QString(), wrap, QString(), layout);
+}
+
 namespace {
 
 // The two pictures of a barcode, as the other programs show it (a PNG, with the SVG linked beside it), added to the document's media: false when the document can't hold them.
