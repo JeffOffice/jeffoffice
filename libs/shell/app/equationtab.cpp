@@ -714,7 +714,9 @@ void addOwnEquationsToMenu(QMenu *menu, QAction *save, const std::function<void(
         const QVector<OwnEquation> own = ownEquations();
         heading->setVisible(!own.isEmpty());
         for (const OwnEquation &eq : own) {
-            auto *a = new QAction(menuText(menu->fontMetrics().elidedText(eq.name, Qt::ElideRight, blockGalleryNameWidth())), menu);
+            QString shown = menu->fontMetrics().elidedText(eq.name, Qt::ElideRight, blockGalleryNameWidth());
+            shown.replace(QLatin1Char('&'), QLatin1String("&&"));   // (a name shows as typed: its "&" is no shortcut mark)
+            auto *a = new QAction(menuText(shown), menu);
             a->setProperty("ownEquationId", eq.id);
             a->setProperty("ownEquationName", eq.name);
             a->setToolTip(plainToolTip(eq.name));

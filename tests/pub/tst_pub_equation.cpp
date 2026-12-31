@@ -1782,7 +1782,7 @@ private Q_SLOTS:
         QCOMPARE(menu.actions().size() > 0 ? ownAction(menu, 0)->text() : QString(), QStringLiteral("A&&B"));   // (Qt reads "&&" as one "&")
         QCOMPARE(jp::withoutMnemonic(ownAction(menu, 0)->text()), QStringLiteral("A&B"));
         // The long name is cut short with an ellipsis, to the width the other gallery menus use.
-        const QString shown = jp::fromMenuText(ownAction(menu, 1)->text());
+        const QString shown = jp::fromMenuText(ownAction(menu, 1)->text());   // (the astral name has no "&")
         QVERIFY(shown.endsWith(QChar(0x2026)));
         QVERIFY(menu.fontMetrics().horizontalAdvance(shown) <= jp::blockGalleryNameWidth());
         QCOMPARE(ownAction(menu, 1)->property("ownEquationName").toString(), own[1].name);
