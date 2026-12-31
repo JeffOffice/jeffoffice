@@ -202,6 +202,7 @@ bool editRecipientList(QWidget *p, MergeSource &m, bool typeNew)
     if (!dlg.exec()) return false;
     MergeSource out;
     out.path = m.path;
+    out.pick = m.pick;
     out.pictureField = m.pictureField;
     out.keyColumn = keyBox->currentIndex() > 0 ? keyBox->currentText() : QString();
     for (int c = 1; c < table->columnCount(); ++c) out.fields << table->horizontalHeaderItem(c)->text();
@@ -405,6 +406,7 @@ bool chooseWorkbookSource(QWidget *p, const QString &path, SheetPick *pick)
     });
     v->addWidget(bb);
     if (d.exec() != QDialog::Accepted) return false;
+    if (cells->isChecked() && normalizedRangeText(range->text()).isEmpty()) return false;
     SheetPick chosen;
     chosen.firstRowHeaders = headers->isChecked();
     // (the first sheet whole is the default: it is not named, so a list kept that way reads the first sheet whatever it is called later)

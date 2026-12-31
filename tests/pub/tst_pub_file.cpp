@@ -1449,6 +1449,57 @@ void PubFileTests::aRecipientLeftOutInASortedBoxIsLeftOutAgainByItsPlaceInTheLis
     QCOMPARE(again.include, (QVector<bool>{true, true, true, false}));
 }
 
+void PubFileTests::aRangeOfAWorkbookAsTheListIsKeptThroughTheBoxAndTheFile()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    // A flat spreadsheet: a title in A1, and in A2:B4 a list (Name, City; Ann, Bo, Cy).
+    auto text = [](const char *t) { return QByteArray("<table:table-cell office:value-type=\"string\"><text:p>") + t + "</text:p></table:table-cell>"; };
+    auto line = [&](const char *a, const char *b) { return QByteArray("<table:table-row>") + text(a) + text(b) + "</table:table-row>"; };
+    const QByteArray fods = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><office:document xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" "
+                            "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" office:version=\"1.2\" office:mimetype=\"application/vnd.oasis.opendocument.spreadsheet\"><office:body><office:spreadsheet>"
+                            "<table:table table:name=\"Sheet1\">" + line("Junk", "") + line("Name", "City") + line("Ann", "Oslo") + line("Bo", "Rome") + line("Cy", "Lima") + "</table:table></office:spreadsheet></office:body></office:document>";
+    const QString path = dir.filePath(QStringLiteral("book.fods"));
+    QFile f(path);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.write(fods);
+    f.close();
+    jp::SheetPick pick;
+    pick.sheet = QStringLiteral("Sheet1");
+    pick.range = QStringLiteral("A2:B5");
+    jp::MainWindow w;
+    auto doc = jp::Document::blank(QSizeF(612, 792));
+    QString err;
+    QVERIFY2(jp::loadMergeSource(path, &doc->merge, &err, jp::kMostMergeFileBytes, &pick), qPrintable(err));
+    QCOMPARE(doc->merge.fields, (QStringList{"Name", "City"}));
+    QCOMPARE(doc->merge.rows.size(), 3);
+    w.editor()->setDocument(std::move(doc));
+    // The list box (sort, filter, and Validate Addresses work on the records as on any list) hands the list back with what was read of the workbook.
+    w.act(QStringLiteral("mm.editList"))->setEnabled(true);
+    bool shown = false;
+    withDialog([&] { w.act(QStringLiteral("mm.editList"))->trigger(); }, QStringLiteral("mergeRecipientsDialog"), [&](QDialog *d) {
+        shown = true;
+        auto *table = d->findChild<QTableWidget *>();
+        QVERIFY(table);
+        QCOMPARE(table->rowCount(), 3);
+        table->sortByColumn(1, Qt::DescendingOrder);
+        d->findChild<QLineEdit *>()->setText(QStringLiteral("lima"));
+        int visible = 0;
+        for (int r = 0; r < table->rowCount(); ++r) visible += !table->isRowHidden(r);
+        QCOMPARE(visible, 1);
+    });
+    QVERIFY(shown);
+    const jp::Document &now = *w.editor()->doc();
+    QCOMPARE(now.merge.pick, pick);
+    // In the file, and back: the same pick, and a list of the default pick leaves nothing of it in the file.
+    auto back = jp::publicationFromBytes(jp::publicationBytes(now, QImage()), &err);
+    QVERIFY2(back, qPrintable(err));
+    QCOMPARE(back->merge.pick, pick);
+    QCOMPARE(back->merge.rows, now.merge.rows);
+    QVERIFY(!jp::MergeSource().toJson().contains(QStringLiteral("sheetPick")));
+    QVERIFY(now.merge.toJson().contains(QStringLiteral("sheetPick")));
+}
+
 void PubFileTests::saveEachAsAFileMakesOnePublicationForEachRecipientThroughTheWindow()
 {
     QTemporaryDir dir;

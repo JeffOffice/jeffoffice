@@ -29,7 +29,10 @@
 #include "core/refops.h"
 #include "core/writedoc.h"
 #include "office/package.h"
+#include "app/mergedialogs.h"
+#include "io/zip.h"
 #include "render/pdfpage.h"
+#include "sheet/cellref.h"
 #include "wml/wml.h"
 
 #include <QCheckBox>
@@ -43,6 +46,7 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPointer>
+#include <QRadioButton>
 #include <QTableWidget>
 #include <QTimer>
 #include <QDir>
@@ -200,6 +204,81 @@ QByteArray makeXlsx(const QByteArray &rows)
               QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"));
     w.addRelationship(QStringLiteral("/xl/workbook.xml"), kRel + QStringLiteral("worksheet"), QStringLiteral("/xl/worksheets/sheet1.xml"));
     return w.finish();
+}
+
+
+// ---- workbooks with more than a first sheet (what a merge may pick of one)
+QByteArray inl(const QByteArray &ref, const QByteArray &text) { return "<c r=\"" + ref + "\" t=\"inlineStr\"><is><t>" + text + "</t></is></c>"; }
+QByteArray num(const QByteArray &ref, int n) { return "<c r=\"" + ref + "\"><v>" + QByteArray::number(n) + "</v></c>"; }
+QByteArray rowOf(int n, const QByteArray &cells) { return "<row r=\"" + QByteArray::number(n) + "\">" + cells + "</row>"; }
+
+// Sheet1: a title in A1, and in B3:D6 a list (Name, City, Qty; Ann, Bo, and Cy), with an empty text far off at Z60 and at F4. "Other" holds a second list. Names: List (B3:D6), and the hostile
+// ones. Table: Contacts (B3:D5: the header, Ann, and Bo). `mergeCells` and `extraRows` go into Sheet1.
+QByteArray makeBook(const QByteArray &mergeCells = QByteArray(), const QByteArray &extraRows = QByteArray())
+{
+    const QByteArray ns = "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
+    office::PackageWriter w;
+    w.addPart(QStringLiteral("/xl/workbook.xml"),
+              "<?xml version=\"1.0\"?><workbook " + ns + "><sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/><sheet name=\"Other\" sheetId=\"2\" r:id=\"rId2\"/></sheets><definedNames>"
+              "<definedName name=\"List\">Sheet1!$B$3:$D$6</definedName>"
+              "<definedName name=\"Elsewhere\">[1]Sheet1!$A$1:$B$2</definedName>"
+              "<definedName name=\"NoSheet\">Nowhere!$A$1:$B$2</definedName>"
+              "<definedName name=\"Huge\">Sheet1!$A$1:$XFD$1048576</definedName>"
+              "<definedName name=\"Beyond\">Sheet1!$A$1:$A$2000000</definedName>"
+              "<definedName name=\"Calc\">Sheet1!$B$3+1</definedName>"
+              "<definedName name=\"Several\">(Sheet1!$B$3:$B$4,Sheet1!$D$3:$D$4)</definedName>"
+              "<definedName name=\"WholeColumn\">Sheet1!$B:$B</definedName></definedNames></workbook>",
+              QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"));
+    w.addRelationship(QStringLiteral("/"), kRel + QStringLiteral("officeDocument"), QStringLiteral("/xl/workbook.xml"));
+    const QByteArray rows = rowOf(1, inl("A1", "Junk")) + rowOf(3, inl("B3", "Name") + inl("C3", "City") + inl("D3", "Qty")) +
+                            rowOf(4, inl("B4", "Ann") + inl("C4", "Oslo") + num("D4", 5) + inl("F4", "")) + rowOf(5, inl("B5", "Bo") + inl("C5", "Rome") + num("D5", 12)) +
+                            rowOf(6, inl("B6", "Cy") + inl("C6", "Lima") + num("D6", 7)) + extraRows + rowOf(60, inl("Z60", ""));
+    w.addPart(QStringLiteral("/xl/worksheets/sheet1.xml"),
+              "<?xml version=\"1.0\"?><worksheet " + ns + "><sheetData>" + rows + "</sheetData>" + mergeCells + "<tableParts count=\"1\"><tablePart r:id=\"rId1\"/></tableParts></worksheet>",
+              QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"));
+    w.addRelationship(QStringLiteral("/xl/workbook.xml"), kRel + QStringLiteral("worksheet"), QStringLiteral("/xl/worksheets/sheet1.xml"));
+    w.addPart(QStringLiteral("/xl/worksheets/sheet2.xml"), "<?xml version=\"1.0\"?><worksheet " + ns + "><sheetData>" + rowOf(1, inl("A1", "Name")) + rowOf(2, inl("A2", "Zed")) + "</sheetData></worksheet>",
+              QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"));
+    w.addRelationship(QStringLiteral("/xl/workbook.xml"), kRel + QStringLiteral("worksheet"), QStringLiteral("/xl/worksheets/sheet2.xml"));
+    w.addPart(QStringLiteral("/xl/tables/table1.xml"),
+              "<?xml version=\"1.0\"?><table " + ns + " id=\"1\" name=\"Contacts\" displayName=\"Contacts\" ref=\"B3:D5\"><tableColumns count=\"3\"><tableColumn id=\"1\" name=\"Name\"/>"
+              "<tableColumn id=\"2\" name=\"City\"/><tableColumn id=\"3\" name=\"Qty\"/></tableColumns></table>",
+              QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"));
+    w.addRelationshipWithId(QStringLiteral("/xl/worksheets/sheet1.xml"), QStringLiteral("rId1"), kRel + QStringLiteral("table"), QStringLiteral("/xl/tables/table1.xml"), false);
+    return w.finish();
+}
+
+// The same list as an .ods: a title in A1, the list in B3:D6 (Name, City, Qty; Ann, Bo, Cy), and the name List.
+QByteArray makeOds()
+{
+    auto text = [](const QByteArray &t) { return "<table:table-cell office:value-type=\"string\"><text:p>" + t + "</text:p></table:table-cell>"; };
+    auto number = [](int n) { return "<table:table-cell office:value-type=\"float\" office:value=\"" + QByteArray::number(n) + "\"><text:p>" + QByteArray::number(n) + "</text:p></table:table-cell>"; };
+    const QByteArray none = "<table:table-cell/>";
+    auto line = [&](const QByteArray &a, const QByteArray &b, const QByteArray &c) { return "<table:table-row>" + none + a + b + c + "</table:table-row>"; };
+    const QByteArray content =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><office:document-content xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" "
+        "xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" office:version=\"1.2\"><office:body><office:spreadsheet><table:table table:name=\"Sheet1\">"
+        "<table:table-row>" + text("Junk") + "</table:table-row><table:table-row>" + none + "</table:table-row>" +
+        line(text("Name"), text("City"), text("Qty")) + line(text("Ann"), text("Oslo"), number(5)) + line(text("Bo"), text("Rome"), number(12)) + line(text("Cy"), text("Lima"), number(7)) +
+        "</table:table><table:named-expressions><table:named-range table:name=\"List\" table:base-cell-address=\"$Sheet1.$B$3\" table:cell-range-address=\"$Sheet1.$B$3:.$D$6\"/></table:named-expressions>"
+        "</office:spreadsheet></office:body></office:document-content>";
+    jp::ZipWriter z;
+    z.add(QStringLiteral("mimetype"), QByteArray("application/vnd.oasis.opendocument.spreadsheet"));
+    z.add(QStringLiteral("content.xml"), content);
+    z.add(QStringLiteral("META-INF/manifest.xml"), QByteArray("<?xml version=\"1.0\"?><manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.2\">"
+                                                           "<manifest:file-entry manifest:full-path=\"/\" manifest:media-type=\"application/vnd.oasis.opendocument.spreadsheet\"/>"
+                                                           "<manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/></manifest:manifest>"));
+    return z.finish();
+}
+
+SheetPick pickOf(const QString &sheet, const QString &range, const QString &name = QString(), bool headers = true)
+{
+    SheetPick p;
+    p.sheet = sheet;
+    p.range = range;
+    p.name = name;
+    p.firstRowHeaders = headers;
+    return p;
 }
 
 // The data of every barcode picture of the text, in order.
@@ -3328,6 +3407,367 @@ private Q_SLOTS:
         QCOMPARE(back->fieldMap.value(QStringLiteral("Last")), QStringLiteral("Efternavn"));
         QVERIFY(back->settings.odso.contains("<w:udl w:val=\"x\"/>"));
     }
+    // ---- a part of a workbook as the list (issue 231)
+    static void listIs(const MergeSource &m, const QStringList &fields, const QVector<QStringList> &rows)
+    {
+        QCOMPARE(m.fields, fields);
+        QCOMPARE(m.rows, rows);
+    }
+
+    void aRangeOfAnXlsxIsReadAsRecordsWithItsFirstRowAsTheHeaders()
+    {
+        QTemporaryDir dir;
+        const QString path = writeFile(dir, "book.xlsx", makeBook());
+        MergeSource m;
+        QString error;
+        const SheetPick typed = pickOf(QStringLiteral("Sheet1"), QStringLiteral("B3:D6"));
+        QVERIFY2(loadMergeSource(path, &m, &error, kMostMergeFileBytes, &typed), qPrintable(error));
+        listIs(m, {"Name", "City", "Qty"}, {{"Ann", "Oslo", "5"}, {"Bo", "Rome", "12"}, {"Cy", "Lima", "7"}});
+        QCOMPARE(m.pick, typed);
+        QVERIFY(!m.truncated);
+        // The corners in the other order, with dollar signs and small letters, are the same block (and kept the same way).
+        MergeSource same;
+        const SheetPick loose = pickOf(QStringLiteral("Sheet1"), QStringLiteral(" $d$6:$b$3 "));
+        QVERIFY2(loadMergeSource(path, &same, &error, kMostMergeFileBytes, &loose), qPrintable(error));
+        QCOMPARE(same.rows, m.rows);
+        QCOMPARE(same.pick.range, QStringLiteral("B3:D6"));
+        // A smaller block: the header is its first row.
+        MergeSource part;
+        const SheetPick two = pickOf(QStringLiteral("Sheet1"), QStringLiteral("C4:D5"));
+        QVERIFY2(loadMergeSource(path, &part, &error, kMostMergeFileBytes, &two), qPrintable(error));
+        listIs(part, {"Oslo", "5"}, {{"Rome", "12"}});
+        // Another sheet whole; and no pick at all is the first sheet whole, as before (the header is its first row: the title).
+        MergeSource other, first;
+        const SheetPick otherSheet = pickOf(QStringLiteral("Other"), QString());
+        QVERIFY2(loadMergeSource(path, &other, &error, kMostMergeFileBytes, &otherSheet), qPrintable(error));
+        listIs(other, {"Name"}, {{"Zed"}});
+        QVERIFY2(loadMergeSource(path, &first, &error), qPrintable(error));
+        QCOMPARE(first.fields, QStringList{"Junk"});
+        QVERIFY(first.pick.isDefault());
+    }
+
+    void aRangeOfAnOdsAndANamedRangeAreRead()
+    {
+        QTemporaryDir dir;
+        const QString ods = writeFile(dir, "book.ods", makeOds());
+        const QString xlsx = writeFile(dir, "book.xlsx", makeBook());
+        QString error;
+        for (const QString &path : {ods, xlsx}) {
+            MergeSource byRange, byName;
+            const SheetPick range = pickOf(QStringLiteral("Sheet1"), QStringLiteral("B3:D6")), name = pickOf(QString(), QString(), QStringLiteral("list"));
+            QVERIFY2(loadMergeSource(path, &byRange, &error, kMostMergeFileBytes, &range), qPrintable(path + ": " + error));
+            listIs(byRange, {"Name", "City", "Qty"}, {{"Ann", "Oslo", "5"}, {"Bo", "Rome", "12"}, {"Cy", "Lima", "7"}});
+            QVERIFY2(loadMergeSource(path, &byName, &error, kMostMergeFileBytes, &name), qPrintable(path + ": " + error));   // (a name is found whatever the case)
+            QCOMPARE(byName.rows, byRange.rows);
+            QCOMPARE(byName.fields, byRange.fields);
+        }
+        WorkbookParts parts;
+        QVERIFY2(listWorkbookParts(xlsx, &parts, &error), qPrintable(error));
+        QCOMPARE(parts.sheets, (QStringList{"Sheet1", "Other"}));
+        QVERIFY(parts.names.contains(QStringLiteral("List")));
+        QVERIFY(!parts.names.contains(QStringLiteral("Elsewhere")));   // (not a block of one sheet of this workbook: not offered)
+        QVERIFY(!parts.names.contains(QStringLiteral("Several")));
+        QVERIFY(!parts.names.contains(QStringLiteral("Beyond")));
+        QCOMPARE(parts.tables, QStringList{"Contacts"});
+        WorkbookParts odsParts;
+        QVERIFY2(listWorkbookParts(ods, &odsParts, &error), qPrintable(error));
+        QVERIFY(odsParts.names.contains(QStringLiteral("List")));
+    }
+
+    void aTableOfAWorkbookIsReadWithItsColumnNames()
+    {
+        QTemporaryDir dir;
+        const QString path = writeFile(dir, "book.xlsx", makeBook());
+        MergeSource m;
+        QString error;
+        const SheetPick table = pickOf(QString(), QString(), QStringLiteral("Contacts"));
+        QVERIFY2(loadMergeSource(path, &m, &error, kMostMergeFileBytes, &table), qPrintable(error));
+        listIs(m, {"Name", "City", "Qty"}, {{"Ann", "Oslo", "5"}, {"Bo", "Rome", "12"}});   // (the table is the header, Ann, and Bo: not Cy, who is below it)
+    }
+
+    void withTheFirstRowNotTheHeadersTheColumnsAreCalledByPlace()
+    {
+        QTemporaryDir dir;
+        const QString path = writeFile(dir, "book.xlsx", makeBook());
+        MergeSource m;
+        QString error;
+        const SheetPick off = pickOf(QStringLiteral("Sheet1"), QStringLiteral("B3:D6"), QString(), false);
+        QVERIFY2(loadMergeSource(path, &m, &error, kMostMergeFileBytes, &off), qPrintable(error));
+        listIs(m, {"Column 1", "Column 2", "Column 3"}, {{"Name", "City", "Qty"}, {"Ann", "Oslo", "5"}, {"Bo", "Rome", "12"}, {"Cy", "Lima", "7"}});
+        QVERIFY(!m.pick.firstRowHeaders);
+    }
+
+    void emptyRowsAndColumnsAtTheEndOfARangeAreLeftOff()
+    {
+        QTemporaryDir dir;
+        const QString path = writeFile(dir, "book.xlsx", makeBook());
+        QString error;
+        // (the sheet holds an empty text at F4 and at Z60: past the list, and a block that takes them in is still the list)
+        for (const bool headers : {true, false}) {
+            MergeSource m;
+            const SheetPick wide = pickOf(QStringLiteral("Sheet1"), QStringLiteral("B3:Z80"), QString(), headers);
+            QVERIFY2(loadMergeSource(path, &m, &error, kMostMergeFileBytes, &wide), qPrintable(error));
+            QCOMPARE(m.rows.size(), headers ? 3 : 4);
+            QCOMPARE(m.fields.size(), 3);
+            for (const QStringList &r : m.rows) QCOMPARE(r.size(), 3);
+        }
+    }
+
+    void aMergedCellGivesItsValueToItsFirstCellOnly()
+    {
+        QTemporaryDir dir;
+        // Cy's row has "Lima" in C6 and a stale "ghost" in D6, with C6:D6 merged: D6 is the merge's, and holds nothing.
+        const QByteArray merged = "<mergeCells count=\"1\"><mergeCell ref=\"C6:D6\"/></mergeCells>";
+        const QString path = writeFile(dir, "book.xlsx", makeBook(merged));
+        MergeSource m;
+        QString error;
+        const SheetPick range = pickOf(QStringLiteral("Sheet1"), QStringLiteral("B3:D6"));
+        QVERIFY2(loadMergeSource(path, &m, &error, kMostMergeFileBytes, &range), qPrintable(error));
+        QCOMPARE(m.value(2, "City"), QStringLiteral("Lima"));
+        QCOMPARE(m.value(2, "Qty"), QString());
+    }
+
+    void aRangeThatIsNotThereOrNotARangeIsRefusedInWords()
+    {
+        QTemporaryDir dir;
+        const QString path = writeFile(dir, "book.xlsx", makeBook());
+        QString error;
+        auto refused = [&](const SheetPick &p) {
+            MergeSource m;
+            error.clear();
+            const bool ok = loadMergeSource(path, &m, &error, kMostMergeFileBytes, &p);
+            return !ok && !error.isEmpty();
+        };
+        // Nonsense, a corner missing, a column alone, and a place past the grid: the words say what to type.
+        for (const char *typed : {"hello", "A1:", ":B2", "A:A", "A1:B2:C3", "A0:B2", "A1:XFE5", "A1:A1048577", "A1,B2", "'A1:B2", "A1:B2 extra"}) {
+            QVERIFY2(refused(pickOf(QStringLiteral("Sheet1"), QString::fromLatin1(typed))), typed);
+            QCOMPARE(error, QStringLiteral("Type a range like A1:F200."));
+        }
+        QVERIFY(!refused(pickOf(QStringLiteral("Sheet1"), QString::fromLatin1("A1:B2"))));
+        // A sheet or a name that is not in the workbook, a name that is not one block of one sheet (another workbook, a sheet that is not there, a formula, several blocks, a whole column, a place past
+        // the grid), and a block with nothing in it: each is refused and says which.
+        QVERIFY(refused(pickOf(QStringLiteral("Gone"), QStringLiteral("A1:B2"))));
+        QVERIFY2(error.contains(QStringLiteral("Gone")), qPrintable(error));
+        QVERIFY(refused(pickOf(QString(), QString(), QStringLiteral("Missing"))));
+        QVERIFY2(error.contains(QStringLiteral("Missing")), qPrintable(error));
+        for (const char *name : {"Elsewhere", "NoSheet", "Calc", "Several", "WholeColumn", "Beyond"}) {
+            QVERIFY2(refused(pickOf(QString(), QString(), QString::fromLatin1(name))), name);
+            QVERIFY2(error.contains(QString::fromLatin1(name)), qPrintable(error));
+        }
+        QVERIFY(refused(pickOf(QStringLiteral("Sheet1"), QStringLiteral("H10:J12"))));
+        QVERIFY2(error.contains(QStringLiteral("H10:J12")), qPrintable(error));
+        // (a typed range of text nobody typed: a long one is refused before it is looked at)
+        QVERIFY(refused(pickOf(QStringLiteral("Sheet1"), QStringLiteral("A1:B2") + QString(100000, QLatin1Char('9')))));
+    }
+
+    void aRangeAsBigAsTheGridIsReadInTheCellsTheSheetHolds()
+    {
+        QTemporaryDir dir;
+        // Cells far to the right (past the most columns of a list) and far down: a name for the whole grid reads the cells there are, bounded, and says it left some out.
+        const QString far = QString::fromLatin1(jp::office::sheet::columnName(1499).toLatin1());
+        const QString path = writeFile(dir, "book.xlsx", makeBook(QByteArray(), rowOf(200, inl(far.toLatin1() + "200", "far"))));
+        QString error;
+        MergeSource huge;
+        const SheetPick name = pickOf(QString(), QString(), QStringLiteral("Huge"));
+        QElapsedTimer t;
+        t.start();
+        QVERIFY2(loadMergeSource(path, &huge, &error, kMostMergeFileBytes, &name), qPrintable(error));
+        QVERIFY(huge.truncated);
+        QVERIFY(huge.fields.size() <= kMostMergeColumns);
+        QVERIFY(t.elapsed() < 20000);
+        // The same as a typed range.
+        MergeSource typed;
+        const SheetPick all = pickOf(QStringLiteral("Sheet1"), QStringLiteral("A1:XFD1048576"));
+        QVERIFY2(loadMergeSource(path, &typed, &error, kMostMergeFileBytes, &all), qPrintable(error));
+        QVERIFY(typed.truncated);
+        // A block that stops before the far cell is not cut.
+        MergeSource near;
+        const SheetPick list = pickOf(QStringLiteral("Sheet1"), QStringLiteral("B3:D6"));
+        QVERIFY2(loadMergeSource(path, &near, &error, kMostMergeFileBytes, &list), qPrintable(error));
+        QVERIFY(!near.truncated);
+    }
+
+    void thePickIsKeptAsTheQueryOfASpreadsheetAndReadBack()
+    {
+        for (const SheetPick &p : {pickOf(QStringLiteral("Sheet1"), QStringLiteral("A1:F200")), pickOf(QStringLiteral("My `odd` sheet"), QString()), pickOf(QString(), QString(), QStringLiteral("List"))}) {
+            SheetPick back;
+            QVERIFY2(SheetPick::fromQueryText(QStringLiteral("SELECT * FROM ") + p.queryText(), &back), qPrintable(p.queryText()));
+            QCOMPARE(back, p);
+        }
+        QCOMPARE(pickOf(QStringLiteral("Sheet1"), QStringLiteral("A1:F200")).queryText(), QStringLiteral("`Sheet1$A1:F200`"));
+        QCOMPARE(pickOf(QStringLiteral("Sheet1"), QString()).queryText(), QStringLiteral("`Sheet1$`"));
+        QVERIFY(SheetPick().queryText().isEmpty());
+        // What a file may say that is not a pick: a path, text with a lone backtick, a range that is not one.
+        SheetPick none;
+        for (const char *text : {"SELECT * FROM C:\\data\\list.xlsx", "`", "``", "`a`b`", "`Sheet1$nonsense`", ""}) QVERIFY2(!SheetPick::fromQueryText(QString::fromLatin1(text), &none), text);
+    }
+
+    void thePickIsSavedWithTheLetterAndFoundAgainWhenItIsOpened()
+    {
+        QTemporaryDir dir;
+        const QString book = writeFile(dir, "book.xlsx", makeBook());
+        auto doc = open(makeDocx(para(field("MERGEFIELD Name", "x"))));
+        QVERIFY(doc);
+        mail::State &state = mail::stateOf(*doc);
+        state.settings.type = mail::kindValue(mail::Kind::Letters);
+        state.sourcePath = book;
+        state.pick = pickOf(QStringLiteral("Sheet1"), QStringLiteral("B3:D6"), QString(), false);
+        state.changed = true;
+        const QByteArray saved = doc->toDocx();
+        const QByteArray settings = partOf(saved, QStringLiteral("/word/settings.xml"));
+        QVERIFY2(settings.contains("`Sheet1$B3:D6`"), settings.constData());   // (the query: where a spreadsheet's range is kept)
+        QVERIFY(settings.contains("HDR=NO"));
+        QVERIFY(settings.contains("w:val=\"spreadsheet\""));
+        auto again = open(saved);
+        QVERIFY(again);
+        mail::State *back = mail::stateIfAny(*again);
+        QVERIFY(back);
+        QCOMPARE(back->pick, state.pick);
+        QVERIFY(mail::loadSource(*back, back->sourcePath));
+        listIs(back->data, {"Column 1", "Column 2", "Column 3"}, {{"Name", "City", "Qty"}, {"Ann", "Oslo", "5"}, {"Bo", "Rome", "12"}, {"Cy", "Lima", "7"}});
+        // A letter whose pick is the default is written as it always was (a text file's words), and the pick of a name is kept too.
+        mail::State &plain = mail::stateOf(*again);
+        plain.pick = SheetPick();
+        plain.changed = true;
+        QVERIFY(partOf(again->toDocx(), QStringLiteral("/word/settings.xml")).contains("w:val=\"textFile\""));
+        plain.pick = pickOf(QString(), QString(), QStringLiteral("List"));
+        auto named = open(again->toDocx());
+        QVERIFY(named);
+        QCOMPARE(mail::stateIfAny(*named)->pick, plain.pick);
+    }
+
+    void aRangeThatIsGoneWhenTheLetterIsOpenedSaysSoAndNamesIt()
+    {
+        QTemporaryDir dir;
+        const QString book = writeFile(dir, "book.xlsx", makeBook());
+        auto doc = open(makeDocx(para(field("MERGEFIELD Name", "x"))));
+        QVERIFY(doc);
+        mail::State &state = mail::stateOf(*doc);
+        state.settings.type = mail::kindValue(mail::Kind::Letters);
+        state.sourcePath = book;
+        state.pick = pickOf(QString(), QString(), QStringLiteral("Deleted Name"));
+        state.changed = true;
+        auto again = open(doc->toDocx());
+        QVERIFY(again);
+        WriteWindow w;
+        QStringList said;
+        w.setNotifier([&](const QString &, const QString &text) { said << text; });
+        w.setDocument(std::move(again), dir.filePath(QStringLiteral("letter.docx")));
+        w.show();
+        w.act(QStringLiteral("mail.preview"))->setEnabled(true);
+        w.act(QStringLiteral("mail.preview"))->trigger();
+        QTRY_VERIFY(!said.isEmpty());
+        QVERIFY2(said.join('\n').contains(QStringLiteral("Deleted Name")), qPrintable(said.join('\n')));
+        QVERIFY(!mail::stateIfAny(*w.document())->loaded);
+        // The sheet gone is the same: a range on a sheet that was renamed.
+        said.clear();
+        mail::State &s2 = mail::stateOf(*w.document());
+        s2.pick = pickOf(QStringLiteral("Renamed"), QStringLiteral("B3:D6"));
+        w.act(QStringLiteral("mail.preview"))->trigger();
+        QTRY_VERIFY(!said.isEmpty());
+        QVERIFY2(said.join('\n').contains(QStringLiteral("Renamed")), qPrintable(said.join('\n')));
+        // And with the range back it is read.
+        said.clear();
+        s2.pick = pickOf(QStringLiteral("Sheet1"), QStringLiteral("B3:D6"));
+        w.act(QStringLiteral("mail.preview"))->trigger();
+        QTRY_VERIFY(mail::stateIfAny(*w.document())->loaded);
+        QCOMPARE(mail::stateIfAny(*w.document())->data.rows.size(), 3);
+        QVERIFY(said.isEmpty());
+    }
+
+    void aRecipientListOfARangeCanBeFilteredSortedAndItsAddressesChecked()
+    {
+        QTemporaryDir dir;
+        // A list of addresses in a block: the list box works on the records, whatever file they were read from.
+        const QByteArray rows = rowOf(3, inl("B3", "Name") + inl("C3", "Address Line 1") + inl("D3", "ZIP Code")) + rowOf(4, inl("B4", "Ann") + inl("C4", "1 Oak St") + inl("D4", "22201")) +
+                                rowOf(5, inl("B5", "Bo") + inl("C5", "") + inl("D5", "22202")) + rowOf(6, inl("B6", "Cy") + inl("C6", "3 Elm St") + inl("D6", "22203"));
+        QByteArray book = makeXlsx(rows);
+        const QString path = writeFile(dir, "book.xlsx", book);
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        mail::State &state = mail::stateOf(*w.document());
+        state.settings.type = mail::kindValue(mail::Kind::Letters);
+        state.pick = pickOf(QString(), QStringLiteral("B3:D6"));
+        // (a workbook with only Sheet1: the first sheet is the one a range with no sheet named is on)
+        QVERIFY(mail::loadSource(state, path));
+        QCOMPARE(state.data.rows.size(), 3);
+        state.loaded = true;
+        w.act(QStringLiteral("mail.editList"))->setEnabled(true);
+        Answerer answer;
+        bool shown = false;
+        withDialog([&] { w.act(QStringLiteral("mail.editList"))->trigger(); }, QStringLiteral("mergeRecipientsDialog"), [&](QDialog *d) {
+            shown = true;
+            auto *table = d->findChild<QTableWidget *>();
+            QVERIFY(table);
+            QCOMPARE(table->rowCount(), 3);
+            table->sortByColumn(1, Qt::DescendingOrder);
+            QCOMPARE(table->item(0, 1)->text(), QStringLiteral("Cy"));
+            d->findChild<QLineEdit *>()->setText(QStringLiteral("elm"));
+            int visible = 0;
+            for (int r = 0; r < table->rowCount(); ++r) visible += !table->isRowHidden(r);
+            QCOMPARE(visible, 1);
+            d->findChild<QLineEdit *>()->setText(QString());
+            for (QPushButton *b : d->findChildren<QPushButton *>())
+                if (b->text() == QLatin1String("Validate Addresses")) b->click();
+            // (Bo has no address: the entry is marked)
+            bool marked = false;
+            for (int r = 0; r < table->rowCount(); ++r)
+                if (table->item(r, 1)->text() == QLatin1String("Bo")) marked = table->item(r, 1)->background().style() != Qt::NoBrush;
+            QVERIFY(marked);
+        });
+        QVERIFY(shown);
+    }
+
+    void theStepThatChoosesWhatToReadOfAWorkbookShowsTheParts()
+    {
+        QTemporaryDir dir;
+        const QString path = writeFile(dir, "book.xlsx", makeBook());
+        QWidget parent;
+        auto choose = [&](SheetPick start, const std::function<void(QDialog *)> &fill, SheetPick *chosen, bool accept = true) {
+            *chosen = start;
+            bool result = false;
+            withDialog([&] { result = chooseWorkbookSource(&parent, path, chosen); }, QStringLiteral("workbookSourceDialog"), fill, accept);
+            return result;
+        };
+        SheetPick got;
+        // As it opens: the first sheet whole, first row has headers; the sheets, names, and tables of the workbook are in the boxes.
+        QVERIFY(choose(SheetPick(), [&](QDialog *d) {
+            QCOMPARE(d->findChild<QComboBox *>(QStringLiteral("workbookSheet"))->count(), 2);
+            QCOMPARE(d->findChild<QComboBox *>(QStringLiteral("workbookTables"))->itemText(0), QStringLiteral("Contacts"));
+            QVERIFY(d->findChild<QComboBox *>(QStringLiteral("workbookNames"))->findText(QStringLiteral("List")) >= 0);
+            QVERIFY(d->findChild<QRadioButton *>(QStringLiteral("workbookWhole"))->isChecked());
+            QVERIFY(d->findChild<QCheckBox *>(QStringLiteral("workbookHeaders"))->isChecked());
+            QCOMPARE(d->findChild<QCheckBox *>(QStringLiteral("workbookHeaders"))->text(), QStringLiteral("First row has column headers"));
+        }, &got));
+        QVERIFY(got.isDefault());
+        // A typed range, with the headers off.
+        QVERIFY(choose(SheetPick(), [&](QDialog *d) {
+            d->findChild<QRadioButton *>(QStringLiteral("workbookCells"))->setChecked(true);
+            d->findChild<QLineEdit *>(QStringLiteral("workbookRange"))->setText(QStringLiteral("d6:b3"));
+            d->findChild<QCheckBox *>(QStringLiteral("workbookHeaders"))->setChecked(false);
+        }, &got));
+        QCOMPARE(got, pickOf(QStringLiteral("Sheet1"), QStringLiteral("B3:D6"), QString(), false));
+        // The second sheet whole; a named range; a table.
+        QVERIFY(choose(SheetPick(), [&](QDialog *d) { d->findChild<QComboBox *>(QStringLiteral("workbookSheet"))->setCurrentIndex(1); }, &got));
+        QCOMPARE(got, pickOf(QStringLiteral("Other"), QString()));
+        QVERIFY(choose(SheetPick(), [&](QDialog *d) { d->findChild<QRadioButton *>(QStringLiteral("workbookNamed"))->setChecked(true); d->findChild<QComboBox *>(QStringLiteral("workbookNames"))->setCurrentText(QStringLiteral("List")); }, &got));
+        QCOMPARE(got, pickOf(QString(), QString(), QStringLiteral("List")));
+        QVERIFY(choose(SheetPick(), [&](QDialog *d) { d->findChild<QRadioButton *>(QStringLiteral("workbookTable"))->setChecked(true); }, &got));
+        QCOMPARE(got, pickOf(QString(), QString(), QStringLiteral("Contacts")));
+        // It starts with what was chosen before, and Cancel keeps nothing.
+        QVERIFY(choose(pickOf(QStringLiteral("Sheet1"), QStringLiteral("C4:D5")), [&](QDialog *d) {
+            QVERIFY(d->findChild<QRadioButton *>(QStringLiteral("workbookCells"))->isChecked());
+            QCOMPARE(d->findChild<QLineEdit *>(QStringLiteral("workbookRange"))->text(), QStringLiteral("C4:D5"));
+        }, &got));
+        SheetPick untouched = pickOf(QStringLiteral("Sheet1"), QStringLiteral("C4:D5"));
+        QVERIFY(!choose(untouched, [&](QDialog *) {}, &got, false));
+        // A range that is not one is not taken (the box says what to type when OK is pressed; accepted from outside, it is refused).
+        QVERIFY(!choose(SheetPick(), [&](QDialog *d) {
+            d->findChild<QRadioButton *>(QStringLiteral("workbookCells"))->setChecked(true);
+            d->findChild<QLineEdit *>(QStringLiteral("workbookRange"))->setText(QStringLiteral("nonsense"));
+        }, &got));
+    }
+
 };
 
 QTEST_MAIN(MailTests)

@@ -110,6 +110,7 @@ private Q_SLOTS:
     void aMergeOfOneRecordMakesThePagesOfThatRecordOnly();
     void aPubFileCopyListsTheMailMergeListAsNotKept();
     void aRecipientLeftOutInASortedBoxIsLeftOutAgainByItsPlaceInTheList();
+    void aRangeOfAWorkbookAsTheListIsKeptThroughTheBoxAndTheFile();
     void saveEachAsAFileMakesOnePublicationForEachRecipientThroughTheWindow();
     void aPublicationMadeByAMergeHoldsNothingOfTheListItCameFrom();
     void aTargetNameThatIsAFolderOrALinkToOneChangesNothingOutsideTheFolderAndIsSaidInWords();
