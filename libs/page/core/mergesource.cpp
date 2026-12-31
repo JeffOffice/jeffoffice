@@ -250,7 +250,8 @@ bool listWorkbookParts(const QString &path, WorkbookParts *out, QString *error)
     for (const sh::DefinedName &n : info.definedNames) {
         QString sheet;
         sh::CellRange cells;
-        if (out->names.size() < kMostListed && usableName(n) && splitSheetRef(n.ref, &sheet, &cells) && !out->names.contains(n.name, Qt::CaseInsensitive)) out->names << n.name;
+        if (out->names.size() < kMostListed && usableName(n) && splitSheetRef(n.ref, &sheet, &cells) && out->sheets.contains(sheet, Qt::CaseInsensitive) && !out->names.contains(n.name, Qt::CaseInsensitive))
+            out->names << n.name;
     }
     for (const sh::Table &t : book.tables())
         if (out->tables.size() < kMostListed && !t.name.isEmpty() && !out->tables.contains(t.name, Qt::CaseInsensitive)) out->tables << t.name;
@@ -398,6 +399,10 @@ bool readSpreadsheetRows(const QString &path, QVector<QStringList> *rows, QStrin
     }
     // (rows with nothing in them at the end are not rows of the list)
     while (!rows->isEmpty() && rows->last().isEmpty()) rows->removeLast();
+    if (rows->isEmpty() && picked && !whole) {
+        if (error) *error = QCoreApplication::translate("Import", "There are no cells in %1.").arg(named);
+        return false;
+    }
     return true;
 }
 
