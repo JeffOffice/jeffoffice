@@ -461,13 +461,15 @@ private:
             if (l.leaderLine.set) raw(QByteArray("<c:leaderLines xmlns:c=\"") + kCNs + "\" xmlns:a=\"" + kANs + "\">" + leaderProps(l.leaderLine) + "</c:leaderLines>");
         }
         // (a plot that is not a pie has the leader lines in the extension, after "value from cells")
-        const bool leaders = !pie && (l.leaderLines >= 0 || l.leaderLine.set);
+        // (a look the file gave is in the extension kept, as it wrote it: written once, from there)
+        const bool lookKept = l.ext.contains("leaderLines");
+        const bool leaders = !pie && (l.leaderLines >= 0 || (l.leaderLine.set && !lookKept));
         if (l.cells || leaders) {
             // "value from cells" and the leader lines go first in the extensions the labels have
             QByteArray inner;
             if (l.cells) inner += "<c15:showDataLabelsRange val=\"1\"/>";
             if (leaders && l.leaderLines >= 0) inner += QByteArray("<c15:showLeaderLines val=\"") + (l.leaderLines ? "1" : "0") + "\"/>";
-            if (leaders && l.leaderLine.set) inner += "<c15:leaderLines xmlns:a=\"" + QByteArray(kANs) + "\">" + leaderProps(l.leaderLine) + "</c15:leaderLines>";
+            if (leaders && l.leaderLine.set && !lookKept) inner += "<c15:leaderLines xmlns:a=\"" + QByteArray(kANs) + "\">" + leaderProps(l.leaderLine) + "</c15:leaderLines>";
             const QByteArray flagExt = QByteArray("<c:ext xmlns:c=\"") + kCNs + "\" uri=\"{CE6537A1-D6FC-4f65-9D91-7224C49458BB}\" xmlns:c15=\"" + kC15Ns + "\">" + inner + "</c:ext>";
             const int open = int(l.ext.indexOf('>'));
             if (l.ext.isEmpty() || open < 0) raw(QByteArray("<c:extLst xmlns:c=\"") + kCNs + "\">" + flagExt + "</c:extLst>");
