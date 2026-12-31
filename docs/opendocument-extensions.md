@@ -20,7 +20,7 @@ A comment that is replied to has an `office:name`. A parent name that matches no
 Other spreadsheet programs read one annotation to a cell, so a conversation is still **one** annotation on its cell, holding the words of every comment (each as "Author: words", a blank line between comments), with the box, the size, the place, and the shown state a note has. Two things are added for the programs that know them:
 
 - `loext:resolved="true"` on the annotation when the whole conversation is resolved (its first comment is).
-- After the words, one `jo:thread` element with a `jo:comment` for each comment, in order. A `jo:comment` has `jo:id`, and, when they apply, `jo:parent` (the `jo:id` of the comment replied to), `jo:author`, `jo:date`, and `jo:resolved="true"`; its content is the comment's words.
+- After the words, one `jo:thread` element (marked `office:process-content="false"`, so a program that does not know it shows none of its words a second time) with a `jo:comment` for each comment, in order. A `jo:comment` has `jo:id`, and, when they apply, `jo:parent` (the `jo:id` of the comment replied to), `jo:author`, `jo:date`, and `jo:resolved="true"`; its content is the comment's words.
 
 JeffCrunch restores the conversation only while the annotation's visible words are still exactly the words made from the `jo:comment` elements. If another program changed them, the visible words win: the extension is dropped and the cell has a plain note. JeffCrunch also reads the form other suites write for a conversation, several annotations in one cell naming each other with `loext:parent-name`. At most 500 comments are read for a cell, and 400,000 for a workbook; what is past a limit is read as the words of a plain note.
 

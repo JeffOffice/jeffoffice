@@ -2086,7 +2086,7 @@ private:
         if (!note.date.isEmpty()) x += QStringLiteral("<dc:date>") + esc(note.date) + QStringLiteral("</dc:date>");
         x += textParagraphs(note.text);
         if (conversation) {
-            x += QStringLiteral("<jo:thread>");
+            x += QStringLiteral("<jo:thread office:process-content=\"false\">");
             for (const ThreadComment &c : *note.thread) {
                 x += QStringLiteral("<jo:comment jo:id=\"") + esc(c.id) + QLatin1Char('"');
                 if (!c.parentId.isEmpty()) x += QStringLiteral(" jo:parent=\"") + esc(c.parentId) + QLatin1Char('"');
