@@ -2676,6 +2676,12 @@ bool sameTablePlace(const flow::TableData::Place &a, const flow::TableData::Plac
            a.room == b.room && a.overlap == b.overlap;
 }
 
+bool tableFloatsAt(WriteDoc &doc, const QTextDocument *story, const QTextBlock &block, int depth)
+{
+    // (The layout sets at a place only the tables of the body text of the page: not those of a header, a footer, a note, a text box, or a cell.)
+    return depth == 0 && story == doc.story() && !doc.endnoteIdOf(block);
+}
+
 bool TableProps::operator==(const TableProps &o) const
 {
     return align == o.align && indent == o.indent && widthKind == o.widthKind && width == o.width && fixedLayout == o.fixedLayout && margins == o.margins && spacing == o.spacing &&
@@ -2705,7 +2711,7 @@ TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
     p.margins = data.margins;
     p.wrapAround = data.place.has_value();
     if (data.place) p.place = keptTablePlace(*data.place);
-    p.canFloat = v->depth == 0 && !doc.isHeaderFooterStory(c.document());
+    p.canFloat = tableFloatsAt(doc, c.document(), c.block(), v->depth);
     p.spacing = data.spacing;
     p.altTitle = textOfElement(x.open, "tblCaption");
     p.altText = textOfElement(x.open, "tblDescription");

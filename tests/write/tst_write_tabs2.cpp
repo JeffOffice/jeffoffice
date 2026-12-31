@@ -3122,6 +3122,28 @@ private Q_SLOTS:
         }
     }
 
+    // The layout sets at a place only the tables of the body text: a header, a footer, a footnote, a text box, and a table inside a table are not offered it.
+    void aTableIsOfferedTextAroundOnlyWhereTheLayoutSetsIt()
+    {
+        QTextCursor c;
+        auto doc = positioningDoc(&c);
+        QVERIFY(doc);
+        QVERIFY(tableFloatsAt(*doc, doc->story(), c.block(), 0));
+        QVERIFY2(!tableFloatsAt(*doc, doc->story(), c.block(), 1), "a table in a table");
+        QVERIFY(doc->createHeaderFooter(0, true, WriteDoc::kDefaultSlot));
+        QTextDocument *footer = doc->headerFooterStory(0, true, WriteDoc::kDefaultSlot);
+        QVERIFY(footer);
+        QVERIFY2(!tableFloatsAt(*doc, footer, QTextCursor(footer).block(), 0), "a footer");
+        const int note = doc->makeFootnote();
+        QVERIFY(note > 0);
+        QTextDocument *noteStory = doc->editableFootnote(note);
+        QVERIFY(noteStory);
+        QVERIFY2(!tableFloatsAt(*doc, noteStory, QTextCursor(noteStory).block(), 0), "a footnote");
+        const std::unique_ptr<QTextDocument> box = doc->boxEditStory("<w:txbxContent xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:p><w:r><w:t>in a box</w:t></w:r></w:p></w:txbxContent>");
+        QVERIFY(box);
+        QVERIFY2(!tableFloatsAt(*doc, box.get(), QTextCursor(box.get()).block(), 0), "a text box");
+    }
+
     // ---------------------------------------------------------------- Paper sizes
     void envelopeSizesAreOnTheSizeMenuAndInPageSetup()
     {

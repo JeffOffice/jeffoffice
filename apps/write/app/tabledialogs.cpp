@@ -309,7 +309,7 @@ bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     fixedLayout->setChecked(was.fixedLayout);
     tf->addRow(QString(), fixedLayout);
     // Text wrapping: none (the table is in the text) or around (it is set at a place, with the text going round it; Positioning says where). A table the layout cannot set at a place
-    // (one in a header, a footer, or another table) keeps the text as it is, and says why.
+    // (one in a header, a footer, a note, a text box, or another table) keeps the text as it is, and says why.
     auto *wrapping = new QComboBox(tablePage);
     wrapping->setObjectName(QStringLiteral("textWrapping"));
     wrapping->setAccessibleName(QCoreApplication::translate("ScreenReader", "Text wrapping"));
@@ -323,7 +323,7 @@ bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     auto showPositioning = [=] { positioning->setEnabled(was.canFloat && wrapping->currentData().toBool()); };
     showPositioning();
     if (!was.canFloat) {
-        const QString why = tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Text cannot go around a table in a header, a footer, or another table. Select a table in the text of the page to set this."));
+        const QString why = tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Text cannot go around a table in a header, a footer, a footnote, an endnote, a text box, or another table. Select a table in the text of the page to set this."));
         wrapping->setEnabled(false);
         wrapping->setToolTip(why);
         positioning->setToolTip(why);
