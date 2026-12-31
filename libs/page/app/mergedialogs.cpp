@@ -326,7 +326,13 @@ bool chooseWorkbookSource(QWidget *p, const QString &path, SheetPick *pick)
 {
     WorkbookParts parts;
     QString why;
-    if (!listWorkbookParts(path, &parts, &why)) return true;
+    if (!listWorkbookParts(path, &parts, &why)) {
+        // (a workbook the reader still has a way to read, whole, goes on with the default: there is nothing to choose in it; any other is refused with the reader's own words)
+        QVector<QStringList> rows;
+        if (pick->sheet.isEmpty() && pick->range.isEmpty() && pick->name.isEmpty() && readSpreadsheetRows(path, &rows, &why)) return true;
+        jp::plainWarning(p, QCoreApplication::translate("MergeDialogs", "Select What to Read"), why);
+        return false;
+    }
     QDialog d(p);
     d.setObjectName(QStringLiteral("workbookSourceDialog"));
     d.setWindowTitle(QCoreApplication::translate("MergeDialogs", "Select What to Read"));
