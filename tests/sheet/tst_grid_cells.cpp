@@ -1076,6 +1076,9 @@ private Q_SLOTS:
         QCOMPARE(displayFormula(QStringLiteral("_xlfn.XLOOKUP(A1,B:B,C:C)")), QStringLiteral("XLOOKUP(A1,B:B,C:C)"));
         QCOMPARE(displayFormula(QStringLiteral("SUM(_xlfn.STDEV.S(A1:A9),1)+_xlfn.IFS(A1>1,2)")), QStringLiteral("SUM(STDEV.S(A1:A9),1)+IFS(A1>1,2)"));
         QCOMPARE(displayFormula(QStringLiteral("_xlws.SORT(A1:A9)+_xludf.mine(1)+_xlpm.x")), QStringLiteral("SORT(A1:A9)+mine(1)+x"));
+        // a function the engine has not, kept with the prefix its file gave it, shows by its own name
+        QCOMPARE(displayFormula(QStringLiteral("ORG.OPENOFFICE.EASTERSUNDAY(A1)+COM.MICROSOFT.FOO.BAR(2)")), QStringLiteral("EASTERSUNDAY(A1)+FOO.BAR(2)"));
+        QCOMPARE(displayFormula(QStringLiteral("COM.ACME.FOO(A1)+\"ORG.OPENOFFICE.X(\"&myCOM.MICROSOFT.Y(1)")), QStringLiteral("COM.ACME.FOO(A1)+\"ORG.OPENOFFICE.X(\"&myCOM.MICROSOFT.Y(1)"));
         // not in a text, in the name of a sheet, or in a longer name
         QCOMPARE(displayFormula(QStringLiteral("\"_xlfn.text\"&A1&\"\"\"_xlfn.X\"")), QStringLiteral("\"_xlfn.text\"&A1&\"\"\"_xlfn.X\""));
         QCOMPARE(displayFormula(QStringLiteral("'_xlfn.sheet'!A1+my_xlfn.x")), QStringLiteral("'_xlfn.sheet'!A1+my_xlfn.x"));

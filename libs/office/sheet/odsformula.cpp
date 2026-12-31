@@ -462,6 +462,11 @@ QString odfFormulaToText(const QString &formula, bool *ok, const QHash<QString, 
     if (m.hasMatch()) {
         const QString ns = m.captured(1).toLower();
         f = f.mid(int(m.capturedLength()));
+        if (ns == QLatin1String("msoxl")) {
+            // the other format's own form: as the model keeps it
+            if (ok) *ok = !f.isEmpty();
+            return f;
+        }
         if (ns != QLatin1String("of") && ns != QLatin1String("oooc")) return fail();
     } else if (f.startsWith(QLatin1Char('='))) {
         f = f.mid(1);
