@@ -403,6 +403,14 @@ void MainWindow::createActions()
         else act(QStringLiteral("zoom.out"))->trigger();
     });
     mk("ins.equation", tr("Equation…"), "square-pi", QKeySequence(QStringLiteral("Alt+=")), [this] { insertEquationDialog(); });
+    mk("equation.saveToGallery", tr("Save Selection to Equation Gallery…"), "package-plus", QKeySequence(), [this] {
+        const auto *eq = dynamic_cast<const EquationItem *>(m_ed->single());
+        if (!eq || eq->markup.isEmpty()) {
+            statusBar()->showMessage(tr("Select an equation first."), 6000);
+            return;
+        }
+        if (jp::saveOwnEquation(this, eq->markup)) statusBar()->showMessage(tr("Saved to the equation gallery."), 5000);
+    });
     for (int i = 0; i < office::wml::equationGallery().size(); ++i)
         mk(QStringLiteral("ins.equationDesign%1").arg(i), office::wml::equationGallery().at(i).name, "square-pi", QKeySequence(), [this, i] {
             if (jp::insertEquation(m_ed, office::wml::equationGallery().at(i).linear).isEmpty()) statusBar()->showMessage(tr("An equation can't be put here."), 6000);

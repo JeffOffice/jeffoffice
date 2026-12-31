@@ -367,4 +367,167 @@ void showEquationTabChoices(const std::function<QAction *(const QString &id)> &a
         if (QAction *a = act(QString::fromLatin1(c.id))) a->setChecked(c.on);
 }
 
+// ---------------------------------------------------------------- the person's own equations
+
+const QString kEquationsGallery = QStringLiteral("equations");
+
+namespace {
+const QString kOwnEquationFormat = QStringLiteral("omml");
+
+// Markup that may be kept: not past the size limit, an m:oMath element, and one that reads as an equation with something in it.
+bool keepableMarkup(const QByteArray &markup)
+{
+    if (markup.isEmpty() || markup.size() > kMostOwnEquationBytes || !markup.startsWith("<m:oMath")) return false;
+    return !office::wml::equationLine(markup).isEmpty();
+}
+} // namespace
+
+QVector<OwnEquation> ownEquations()
+{
+    QVector<OwnEquation> out;
+    BlockLibrary &lib = BlockLibrary::shared();
+    if (!lib.loaded()) lib.load();
+    for (const BlockInfo &info : lib.list(kEquationsGallery)) {
+        if (out.size() >= kMostOwnEquations) break;
+        if (info.format != kOwnEquationFormat || info.size > kMostOwnEquationBytes) continue;
+        const QByteArray bytes = lib.data(info.id);
+        if (!keepableMarkup(bytes)) continue;
+        out.push_back({info.id, info.name.left(kMostOwnEquationNameChars), bytes});
+    }
+    return out;
+}
+
+OwnEquationSave saveOwnEquationAs(const QByteArray &markup, const QString &name, bool replace, QString *error)
+{
+    auto fail = [&](OwnEquationSave why, const QString &text) {
+        if (error) *error = text;
+        return why;
+    };
+    if (markup.size() > kMostOwnEquationBytes) return fail(OwnEquationSave::TooLarge, QCoreApplication::translate("EquationTab", "This equation is too large to keep in the gallery. Make it shorter, then save it again."));
+    if (!keepableMarkup(markup)) return fail(OwnEquationSave::NotAnEquation, QCoreApplication::translate("EquationTab", "This equation can't be saved to the gallery."));
+    BlockInfo info;
+    info.name = BlockLibrary::cleanName(name).left(kMostOwnEquationNameChars).trimmed();
+    if (info.name.isEmpty()) return fail(OwnEquationSave::Failed, QCoreApplication::translate("EquationTab", "An equation needs a name."));
+    info.gallery = kEquationsGallery;
+    info.format = kOwnEquationFormat;
+    BlockLibrary &lib = BlockLibrary::shared();
+    lib.load();
+    const auto same = lib.findByName(kEquationsGallery, info.name);
+    if (same && !replace) return fail(OwnEquationSave::NameTaken, QCoreApplication::translate("EquationTab", "An equation with this name is already in your gallery."));
+    if (!same && ownEquations().size() >= kMostOwnEquations)
+        return fail(OwnEquationSave::Full, QCoreApplication::translate("EquationTab", "Your gallery holds as many equations as it can. Remove one to save this one."));
+    BlockEntry entry;
+    entry.info = info;
+    entry.data = markup;
+    QString why;
+    if (!lib.add(entry, nullptr, &why, replace)) return fail(OwnEquationSave::Failed, why);
+    return OwnEquationSave::Saved;
+}
+
+bool saveOwnEquation(QWidget *parent, const QByteArray &markup)
+{
+    const QString title = QCoreApplication::translate("EquationTab", "Save to Equation Gallery");
+    QString name = QCoreApplication::translate("EquationTab", "My Equation");
+    for (;;) {
+        QDialog dlg(parent);
+        dlg.setObjectName(QStringLiteral("saveEquationBox"));
+        dlg.setWindowTitle(title);
+        auto *form = new QFormLayout(&dlg);
+        auto *edit = new QLineEdit(name, &dlg);
+        edit->setObjectName(QStringLiteral("equationName"));
+        edit->setMaxLength(kMostOwnEquationNameChars);
+        edit->setAccessibleName(QCoreApplication::translate("EquationTab", "Name"));
+        edit->selectAll();
+        form->addRow(QCoreApplication::translate("EquationTab", "Name"), edit);
+        auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+        buttons->button(QDialogButtonBox::Ok)->setText(QCoreApplication::translate("EquationTab", "Save"));
+        form->addRow(buttons);
+        QObject::connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+        QObject::connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+        auto check = [&] { buttons->button(QDialogButtonBox::Ok)->setEnabled(!BlockLibrary::cleanName(edit->text()).isEmpty()); };
+        QObject::connect(edit, &QLineEdit::textChanged, &dlg, check);
+        check();
+        if (dlg.exec() != QDialog::Accepted) return false;
+        name = BlockLibrary::cleanName(edit->text());
+        QString why;
+        OwnEquationSave result = saveOwnEquationAs(markup, name, false, &why);
+        if (result == OwnEquationSave::NameTaken) {
+            if (plainQuestion(parent, title, QCoreApplication::translate("EquationTab", "An equation named \"%1\" is already in your gallery. Choose Yes to replace it with this one, or No to give this one another name.").arg(name)) != QMessageBox::Yes) continue;
+            result = saveOwnEquationAs(markup, name, true, &why);
+        }
+        if (result == OwnEquationSave::Saved) return true;
+        plainWarning(parent, title, why);
+        return false;
+    }
+}
+
+bool removeOwnEquation(const QString &id)
+{
+    BlockLibrary &lib = BlockLibrary::shared();
+    lib.load();
+    const auto info = lib.find(id);
+    if (!info || info->gallery != kEquationsGallery) return false;
+    return lib.remove({id}, nullptr);
+}
+
+namespace {
+
+// The right-click menu of a person's own equation in a gallery menu: Remove from Equation Gallery.
+class OwnEquationMenuFilter : public QObject {
+public:
+    explicit OwnEquationMenuFilter(QMenu *menu) : QObject(menu), m_menu(menu) {}
+    bool eventFilter(QObject *, QEvent *e) override
+    {
+        if ((e->type() != QEvent::MouseButtonPress && e->type() != QEvent::MouseButtonRelease) || static_cast<QMouseEvent *>(e)->button() != Qt::RightButton) return false;
+        auto *m = static_cast<QMouseEvent *>(e);
+        QAction *hit = m_menu->actionAt(m->position().toPoint());
+        const QString id = hit ? hit->property("ownEquationId").toString() : QString();
+        if (id.isEmpty()) return false;
+        if (e->type() == QEvent::MouseButtonRelease) {
+            QMenu context(m_menu);
+            context.setObjectName(QStringLiteral("ownEquationContext"));
+            QAction *remove = context.addAction(QCoreApplication::translate("EquationTab", "Remove from Equation Gallery"));
+            if (context.exec(m->globalPosition().toPoint()) == remove) {
+                removeOwnEquation(id);
+                m_menu->close();
+            }
+        }
+        return true;
+    }
+
+private:
+    QMenu *m_menu;
+};
+
+} // namespace
+
+void addOwnEquationsToMenu(QMenu *menu, QAction *save, const std::function<void(const OwnEquation &)> &insert)
+{
+    QAction *heading = menu->addSection(QCoreApplication::translate("EquationTab", "Your Equations"));
+    heading->setObjectName(QStringLiteral("ownEquationsHeading"));
+    QAction *tail = menu->addSeparator();
+    if (save) menu->addAction(save);
+    menu->installEventFilter(new OwnEquationMenuFilter(menu));
+    // (made again each time the menu opens, so one saved or removed since is seen)
+    auto fill = [menu, heading, tail, insert] {
+        const QList<QAction *> all = menu->actions();
+        for (QAction *a : all)
+            if (!a->property("ownEquationId").toString().isEmpty()) {
+                menu->removeAction(a);
+                a->deleteLater();
+            }
+        const QVector<OwnEquation> own = ownEquations();
+        heading->setVisible(!own.isEmpty());
+        for (const OwnEquation &eq : own) {
+            auto *a = new QAction(eq.name, menu);
+            a->setProperty("ownEquationId", eq.id);
+            a->setObjectName(QStringLiteral("ownEquation"));
+            QObject::connect(a, &QAction::triggered, menu, [insert, eq] { if (insert) insert(eq); });
+            menu->insertAction(tail, a);
+        }
+    };
+    fill();
+    QObject::connect(menu, &QMenu::aboutToShow, menu, fill);
+}
+
 } // namespace jp

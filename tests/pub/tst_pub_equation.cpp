@@ -48,6 +48,14 @@
 class PubEquationTests : public QObject {
     Q_OBJECT
 
+    // Each test keeps the library in a folder of its own, never the person's.
+    struct OwnGalleryFolder {
+        QTemporaryDir dir;
+        OwnGalleryFolder() { jp::BlockLibrary::setSharedPath(dir.filePath(QStringLiteral("own.jblocks"))); }
+        ~OwnGalleryFolder() { jp::BlockLibrary::setSharedPath(QString()); }
+        QString file() const { return dir.filePath(QStringLiteral("own.jblocks")); }
+    };
+
     // The line a symbol reads as: itself, or (for a letter of the mathematical alphanumeric block) the letter it is a style of.
     static QString lineOfSymbol(const QString &symbol)
     {
@@ -1508,6 +1516,195 @@ private Q_SLOTS:
             }
     }
 
+
+    // ---------------------------------------------------------------- a person's own equations (the shared gallery of every program)
+    // An equation is saved under a name, listed (as its own math markup), put in by another program's gallery menu, and removed: the list and the menu follow.
+    void anOwnEquationIsSavedListedInsertedAndRemoved()
+    {
+        OwnGalleryFolder folder;
+        QVERIFY(folder.dir.isValid());
+        QVERIFY(jp::ownEquations().isEmpty());
+        const QByteArray markup = jp::office::wml::equationMarkup(QStringLiteral("x^2+y^2=z^2"));
+        QVERIFY(markup.startsWith("<m:oMath"));
+        QMenu menu;   // (what any program's gallery menu is)
+        menu.addAction(QStringLiteral("Built-In"));
+        QByteArray inserted;
+        jp::addOwnEquationsToMenu(&menu, nullptr, [&](const jp::OwnEquation &eq) { inserted = eq.markup; });
+        auto ownActions = [&] {
+            QList<QAction *> found;
+            for (QAction *a : menu.actions())
+                if (!a->property("ownEquationId").toString().isEmpty()) found << a;
+            return found;
+        };
+        auto heading = [&]() -> QAction * {
+            for (QAction *a : menu.actions())
+                if (a->objectName() == QLatin1String("ownEquationsHeading")) return a;
+            return nullptr;
+        };
+        QVERIFY(heading());
+        QVERIFY(!heading()->isVisible());   // (no heading until there is an equation of one's own)
+        QCOMPARE(jp::saveOwnEquationAs(markup, QStringLiteral("Pythagoras")), jp::OwnEquationSave::Saved);
+        const QVector<jp::OwnEquation> own = jp::ownEquations();
+        QCOMPARE(own.size(), 1);
+        QCOMPARE(own[0].name, QStringLiteral("Pythagoras"));
+        QCOMPARE(own[0].markup, markup);
+        QCOMPARE(jp::BlockLibrary::shared().data(own[0].id), markup);   // (kept as the equation's own markup, in the library every program shares)
+        Q_EMIT menu.aboutToShow();
+        QVERIFY(heading()->isVisible());
+        QCOMPARE(ownActions().size(), 1);
+        QCOMPARE(ownActions()[0]->text(), QStringLiteral("Pythagoras"));
+        ownActions()[0]->trigger();
+        QCOMPARE(inserted, markup);
+        QVERIFY(jp::removeOwnEquation(own[0].id));
+        QVERIFY(!jp::removeOwnEquation(own[0].id));
+        QVERIFY(jp::ownEquations().isEmpty());
+        Q_EMIT menu.aboutToShow();
+        QVERIFY(ownActions().isEmpty());
+        QVERIFY(!heading()->isVisible());
+        QCOMPARE(jp::office::wml::equationGallery().size(), 12);   // (the built-in list is as it was)
+    }
+
+    // The right-click menu of an own equation removes it.
+    void theRightClickMenuOfAnOwnEquationRemovesIt()
+    {
+        OwnGalleryFolder folder;
+        QVERIFY(folder.dir.isValid());
+        QCOMPARE(jp::saveOwnEquationAs(jp::office::wml::equationMarkup(QStringLiteral("a/b")), QStringLiteral("Ratio")), jp::OwnEquationSave::Saved);
+        QMenu menu;
+        jp::addOwnEquationsToMenu(&menu, nullptr, nullptr);
+        menu.show();
+        QAction *own = nullptr;
+        for (QAction *a : menu.actions())
+            if (!a->property("ownEquationId").toString().isEmpty()) own = a;
+        QVERIFY(own);
+        const QPoint at = menu.actionGeometry(own).center();
+        QTimer answer;
+        answer.setSingleShot(true);
+        QObject::connect(&answer, &QTimer::timeout, [&] {
+            QMenu *context = nullptr;
+            for (QWidget *top : QApplication::topLevelWidgets())
+                if (top->objectName() == QLatin1String("ownEquationContext") && top->isVisible()) context = qobject_cast<QMenu *>(top);
+            if (!context) return answer.start(20);
+            QVERIFY(context->actions().size() == 1);
+            QTest::mouseClick(context, Qt::LeftButton, Qt::NoModifier, context->actionGeometry(context->actions().first()).center());
+        });
+        answer.start(0);
+        QMouseEvent press(QEvent::MouseButtonPress, QPointF(at), menu.mapToGlobal(QPointF(at)), Qt::RightButton, Qt::RightButton, Qt::NoModifier);
+        QMouseEvent release(QEvent::MouseButtonRelease, QPointF(at), menu.mapToGlobal(QPointF(at)), Qt::RightButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(&menu, &press);
+        QApplication::sendEvent(&menu, &release);
+        QTRY_VERIFY(jp::ownEquations().isEmpty());
+    }
+
+    // A name already used (in any case) is refused until it is to be replaced; a name is cut to its limit; an equation too large, nothing to keep, or one too many is refused with words.
+    void savingOwnEquationsHasNamesAndLimits()
+    {
+        OwnGalleryFolder folder;
+        QVERIFY(folder.dir.isValid());
+        const QByteArray one = jp::office::wml::equationMarkup(QStringLiteral("a+b")), two = jp::office::wml::equationMarkup(QStringLiteral("a-b"));
+        QCOMPARE(jp::saveOwnEquationAs(one, QStringLiteral("Sum")), jp::OwnEquationSave::Saved);
+        QString why;
+        QCOMPARE(jp::saveOwnEquationAs(two, QStringLiteral("SUM"), false, &why), jp::OwnEquationSave::NameTaken);
+        QVERIFY(why.contains(QStringLiteral("already")));
+        QCOMPARE(jp::ownEquations().first().markup, one);
+        QCOMPARE(jp::saveOwnEquationAs(two, QStringLiteral("SUM"), true), jp::OwnEquationSave::Saved);
+        QCOMPARE(jp::ownEquations().size(), 1);
+        QCOMPARE(jp::ownEquations().first().markup, two);
+        // (the name is cut to its limit)
+        QCOMPARE(jp::saveOwnEquationAs(one, QString(300, QLatin1Char('n'))), jp::OwnEquationSave::Saved);
+        for (const jp::OwnEquation &eq : jp::ownEquations()) QVERIFY(eq.name.size() <= jp::kMostOwnEquationNameChars);
+        QVERIFY(jp::ownEquations().last().name.size() == jp::kMostOwnEquationNameChars);
+        // (an equation past the size limit, and text that is no equation)
+        QCOMPARE(jp::saveOwnEquationAs(one + QByteArray(jp::kMostOwnEquationBytes, ' '), QStringLiteral("Big"), false, &why), jp::OwnEquationSave::TooLarge);
+        QVERIFY(why.contains(QStringLiteral("too large")));
+        QCOMPARE(jp::saveOwnEquationAs(QByteArray("<x/>"), QStringLiteral("Not"), false), jp::OwnEquationSave::NotAnEquation);
+        QCOMPARE(jp::ownEquations().size(), 2);
+    }
+
+    // The list holds at most kMostOwnEquations, and one past it is refused; entries another version or a damaged file left (no markup, too large, another format) are left out of the list.
+    void theOwnListHasALimitAndLeavesOutWhatIsNoEquation()
+    {
+        OwnGalleryFolder folder;
+        QVERIFY(folder.dir.isValid());
+        const QByteArray markup = jp::office::wml::equationMarkup(QStringLiteral("a+b"));
+        jp::BlockLibrary &lib = jp::BlockLibrary::shared();
+        lib.load();
+        auto put = [&](const QString &name, const QByteArray &data, const QString &format) {
+            jp::BlockEntry e;
+            e.info.name = name;
+            e.info.gallery = jp::kEquationsGallery;
+            e.info.format = format;
+            e.data = data;
+            QString err;
+            QVERIFY2(lib.add(e, nullptr, &err), qPrintable(err));
+        };
+        put(QStringLiteral("garbage"), QByteArray("not markup"), QStringLiteral("omml"));
+        put(QStringLiteral("huge"), markup + QByteArray(jp::kMostOwnEquationBytes, ' '), QStringLiteral("omml"));
+        put(QStringLiteral("other"), markup, QStringLiteral("docx"));
+        QVERIFY(jp::ownEquations().isEmpty());
+        for (int i = 0; i < jp::kMostOwnEquations + 1; ++i) put(QStringLiteral("e%1").arg(i), markup, QStringLiteral("omml"));
+        QCOMPARE(jp::ownEquations().size(), jp::kMostOwnEquations);
+        QString why;
+        QCOMPARE(jp::saveOwnEquationAs(markup, QStringLiteral("one more"), false, &why), jp::OwnEquationSave::Full);
+        QVERIFY(!why.isEmpty());
+    }
+
+    // A damaged library file shows no equation of one's own, never stops the built-in list or the menu, and a save after it works.
+    void aDamagedOwnStoreIsSkippedAndTheBuiltInListStillShows()
+    {
+        OwnGalleryFolder folder;
+        QVERIFY(folder.dir.isValid());
+        QFile f(folder.file());
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(QByteArray("PK\x03\x04 this is not a library").repeated(20));
+        f.close();
+        jp::BlockLibrary::setSharedPath(folder.file());   // (read again)
+        QVERIFY(jp::ownEquations().isEmpty());
+        QCOMPARE(jp::office::wml::equationGallery().size(), 12);
+        QMenu menu;
+        jp::addOwnEquationsToMenu(&menu, nullptr, nullptr);
+        Q_EMIT menu.aboutToShow();
+        for (QAction *a : menu.actions()) QVERIFY(a->property("ownEquationId").toString().isEmpty());
+        QCOMPARE(jp::saveOwnEquationAs(jp::office::wml::equationMarkup(QStringLiteral("a+b")), QStringLiteral("After")), jp::OwnEquationSave::Saved);
+        QCOMPARE(jp::ownEquations().size(), 1);
+    }
+
+    // Save Selection to Equation Gallery in JeffPub: the equation selected is saved under the name the person gives, a taken name asks whether to replace it, and the list shows it.
+    void saveSelectionToTheEquationGalleryAsksForANameAndAsksBeforeReplacing()
+    {
+        OwnGalleryFolder folder;
+        QVERIFY(folder.dir.isValid());
+        jp::MainWindow w;
+        jp::Editor *ed = w.editor();
+        const QString id = jp::insertEquation(ed, QStringLiteral("a/b"));
+        QVERIFY(!id.isEmpty());
+        ed->select(id);
+        QAction *save = w.act(QStringLiteral("equation.saveToGallery"));
+        QVERIFY(save);
+        QTRY_VERIFY(save->isEnabled());
+        QCOMPARE(save->text(), QStringLiteral("Save Selection to Equation Gallery…"));
+        withDialog([&] { save->trigger(); }, QStringLiteral("saveEquationBox"), [&](QDialog *d) { d->findChild<QLineEdit *>(QStringLiteral("equationName"))->setText(QStringLiteral("Ratio")); });
+        QCOMPARE(jp::ownEquations().size(), 1);
+        QCOMPARE(jp::ownEquations().first().name, QStringLiteral("Ratio"));
+        QCOMPARE(jp::ownEquations().first().markup, static_cast<jp::EquationItem *>(ed->doc()->item(id))->markup);
+        // The same name again: the person is asked, in words that say what happened and what to do, and Yes replaces.
+        QString asked;
+        QTimer answer;
+        answer.setSingleShot(true);
+        QObject::connect(&answer, &QTimer::timeout, [&] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                asked = box->text();
+                box->button(QMessageBox::Yes)->click();
+            } else {
+                answer.start(20);
+            }
+        });
+        answer.start(0);
+        withDialog([&] { save->trigger(); }, QStringLiteral("saveEquationBox"), [&](QDialog *d) { d->findChild<QLineEdit *>(QStringLiteral("equationName"))->setText(QStringLiteral("ratio")); });
+        QTRY_VERIFY(!asked.isEmpty());
+        QVERIFY(asked.contains(QStringLiteral("already in your gallery")) && asked.contains(QStringLiteral("replace")));
+        QCOMPARE(jp::ownEquations().size(), 1);
+    }
 
     // A symbol is one character, and reads as just that in every format.
     void everySymbolOfTheTabIsOneCharacterInEveryFormat()

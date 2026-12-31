@@ -842,6 +842,15 @@ void WriteWindow::createPictureAdjustActions()
     createChartActions();
     mk("insert.equation", tr("Equation…"), "square-pi", QKeySequence(QStringLiteral("Alt+=")), [this] { insertEquationDialog(); });
     createEquationTabActions();
+    mk("equation.saveToGallery", tr("Save Selection to Equation Gallery…"), "package-plus", QKeySequence(), [this] {
+        const int at = selectedEquation();
+        if (at < 0) {
+            statusBar()->showMessage(tr("Select an equation first."), 6000);
+            return;
+        }
+        if (jp::saveOwnEquation(this, write::equationMarkupAt(*m_doc, at))) statusBar()->showMessage(tr("Saved to the equation gallery."), 5000);
+        m_view->setFocus(Qt::OtherFocusReason);
+    });
     for (int i = 0; i < write::equationGallery().size(); ++i)
         mk(QStringLiteral("insert.equation.design.%1").arg(i), write::equationGallery().at(i).name, "square-pi", QKeySequence(), [this, i] {
             if (!m_doc || refuseIfReadOnly()) return;
@@ -1229,6 +1238,13 @@ void WriteWindow::shapeRibbonParts(RibbonParts &parts)
     parts.menus[QStringLiteral("equationGallery")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
         for (int i = 0; i < write::equationGallery().size(); ++i) m->addAction(act(QStringLiteral("insert.equation.design.%1").arg(i)));
+        jp::addOwnEquationsToMenu(m, act("equation.saveToGallery"), [this](const jp::OwnEquation &eq) {
+            if (!m_doc || refuseIfReadOnly()) return;
+            QTextCursor c = m_view->cursor();
+            if (write::insertEquationMarkup(*m_doc, c, eq.markup)) m_view->showCursor(c);
+            else statusBar()->showMessage(tr("An equation can't be put here."), 6000);
+            m_view->setFocus(Qt::OtherFocusReason);
+        });
         return m;
     };
     addEquationTabMenus(parts, [this](const QString &id) { return act(id); }, [this](const QString &pick) { equationDialog(pick); });
@@ -1450,6 +1466,7 @@ void WriteWindow::refreshShapeUi()
     refreshChartUi();
     m_ribbon->setContextVisible(QStringLiteral("Shape Tools"), shape, false);
     m_ribbon->setContextVisible(QString::fromLatin1(kEquationContext), selectedEquation() >= 0, false);
+    act("equation.saveToGallery")->setEnabled(selectedEquation() >= 0);
     showEquationTabChoices([this](const QString &id) { return m_actions.value(id); }, equationLinearSetting(), equationSyntaxSetting());
     // (A group is one object: its parts take no fill, line, or words through it; it moves, sizes, orders, and is taken apart.)
     const bool group = info.valid && write::isGroupAt(*m_doc, bodyAt);

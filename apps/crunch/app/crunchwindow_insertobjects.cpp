@@ -119,6 +119,15 @@ void CrunchWindow::createInsertObjectActions()
     m_opsActions << QStringLiteral("insert.textBox.draw");
     m_opsActions << QStringLiteral("insert.textBox");
     mk("insert.equation", tr("Equation…"), "square-pi", QKeySequence(), [this] { insertEquationDialog(); });
+    mk("equation.saveToGallery", tr("Save Selection to Equation Gallery…"), "package-plus", QKeySequence(), [this] {
+        QByteArray markup;
+        const int id = pickedObject();
+        if (!m_session || !m_objects || id < 0 || !m_objects->equationOf(m_sheet, id, nullptr, &markup)) {
+            notice(tr("Save to Equation Gallery"), tr("Select an equation first."));
+            return;
+        }
+        if (jp::saveOwnEquation(this, markup)) setStatus(tr("Saved to the equation gallery."));
+    });
     m_opsActions << QStringLiteral("insert.equation");
     createEquationTabActions();
     for (int i = 0; i < office::wml::equationGallery().size(); ++i) {

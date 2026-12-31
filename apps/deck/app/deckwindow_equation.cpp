@@ -156,6 +156,22 @@ bool convertKeptEquation(DeckWindow &w, QString id, const QByteArray &markup, co
 void DeckWindow::createEquationActions()
 {
     mk("insert.equation", tr("Equation…"), "square-pi", QKeySequence(QStringLiteral("Alt+=")), [this] { insertEquationDialog(); });
+    mk("equation.saveToGallery", tr("Save Selection to Equation Gallery…"), "package-plus", QKeySequence(), [this] {
+        QByteArray markup;
+        if (Item *one = m_ed->single()) {
+            if (one->type() == ItemType::Equation) markup = static_cast<EquationItem *>(one)->markup;
+            else {
+                QString line;
+                QColor color;
+                mathOfKeptPair(keptEquation(*m_ed->doc(), one->id, nullptr), &markup, &line, &color);
+            }
+        }
+        if (markup.isEmpty()) {
+            statusBar()->showMessage(tr("Select an equation first."), 6000);
+            return;
+        }
+        if (saveOwnEquation(this, markup)) statusBar()->showMessage(tr("Saved to the equation gallery."), 5000);
+    });
     for (int i = 0; i < office::wml::equationGallery().size(); ++i)
         mk(QStringLiteral("insert.equationDesign%1").arg(i), office::wml::equationGallery().at(i).name, "square-pi", QKeySequence(), [this, i] { insertEquation(office::wml::equationGallery().at(i).linear); });
     // The Equation tab (equationtab.h): shown while an equation is selected. Its buttons open the equation's dialog with the structure or symbol put in; Professional and Linear change
@@ -168,6 +184,7 @@ void DeckWindow::createEquationActions()
         if (!m_ribbon) return;
         Item *one = selectedEquation();
         m_ribbon->setContextVisible(QString::fromLatin1(kEquationContext), one != nullptr);
+        if (QAction *save = m_actions.value(QStringLiteral("equation.saveToGallery"))) save->setEnabled(one != nullptr);
         const auto *eq = one && one->type() == ItemType::Equation ? static_cast<const EquationItem *>(one) : nullptr;
         showEquationTabChoices([this](const QString &id) { return m_actions.value(id); }, eq ? eq->linearForm : equationLinearSetting(), equationSyntaxSetting());
     };
@@ -214,6 +231,7 @@ void DeckWindow::addEquationParts(RibbonParts &parts)
     parts.menus[QStringLiteral("equationGallery")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
         for (int i = 0; i < office::wml::equationGallery().size(); ++i) m->addAction(act(QStringLiteral("insert.equationDesign%1").arg(i)));
+        addOwnEquationsToMenu(m, act("equation.saveToGallery"), [this](const OwnEquation &eq) { insertEquationMarkup(eq.markup); });
         return m;
     };
 }
@@ -312,6 +330,12 @@ bool DeckWindow::insertEquation(const QString &linear)
 {
     const QSizeF ps = m_ed->doc()->pageSize();
     return placeEquation(*this, makeEquation(linear, QPointF(ps.width() / 2, ps.height() / 2), kSlideLetters));
+}
+
+bool DeckWindow::insertEquationMarkup(const QByteArray &markup)
+{
+    const QSizeF ps = m_ed->doc()->pageSize();
+    return placeEquation(*this, makeEquationFromMarkup(markup, office::wml::equationLinear(markup), equationLinearSetting(), QPointF(ps.width() / 2, ps.height() / 2), kSlideLetters));
 }
 
 bool DeckWindow::editEquation(QString id)
