@@ -5434,8 +5434,9 @@ CopiedTables copyTables(const WriteDoc &doc, const QTextCursor &selection, bool 
     return out;
 }
 
-QHash<int, int> makeCopiedTables(WriteDoc &doc, const QVector<CopiedTable> &tables, bool tracked)
+QHash<int, int> makeCopiedTables(WriteDoc &doc, const QVector<CopiedTable> &tables, bool tracked, QTextDocument *story)
 {
+    const TableStoryScope inStory(doc, story ? story : doc.story());
     QHash<int, int> keys;
     for (const CopiedTable &t : tables) {
         XTable x;
@@ -5465,9 +5466,9 @@ QHash<int, int> makeCopiedTables(WriteDoc &doc, const QVector<CopiedTable> &tabl
     return keys;
 }
 
-void dropBracketParagraphs(WriteDoc &doc, int from, int to, bool head, bool tail)
+void dropBracketParagraphs(WriteDoc &doc, QTextDocument *story, int from, int to, bool head, bool tail)
 {
-    QTextDocument *d = doc.story();
+    QTextDocument *d = story ? story : doc.story();
     QTextCursor end(d);
     end.setPosition(std::min(to, d->characterCount() - 1));
     const QTextBlock a = d->findBlock(std::min(from, d->characterCount() - 1));

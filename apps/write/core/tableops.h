@@ -111,14 +111,14 @@ void setCopyLimitsForTest(int tables, qint64 cells);
 qint64 copyTableIndexBuildsForTest();
 // The id of the table style a table's start names ("" for none).
 QString tableStyleIdOf(const QByteArray &open);
-// Makes the records of copied tables in this document (its table styles must be here already): the key of each cell that now holds the paragraphs of the cell of that key in the copy.
+// Makes the records of copied tables in this document (the story given, the text's when none, is the one they are made for) (its table styles must be here already): the key of each cell that now holds the paragraphs of the cell of that key in the copy.
 // `tracked`: each row made is a tracked insertion of the reviewer's.
-QHash<int, int> makeCopiedTables(WriteDoc &doc, const QVector<CopiedTable> &tables, bool tracked = false);
+QHash<int, int> makeCopiedTables(WriteDoc &doc, const QVector<CopiedTable> &tables, bool tracked = false, QTextDocument *story = nullptr);
 // The paragraphs from `first` to `last` take the keys `keys` says (a key it has no entry for: no cell).
 void giveCellKeys(QTextBlock first, QTextBlock last, const QHash<int, int> &keys);
 // The empty paragraphs a copy that began or ended in a table came to leave beside it (where it was pasted at the start of a paragraph, or at the end of one) go: `head` before the table, `tail` after it
 // (not the last paragraph of the story, nor one that is followed by another table).
-void dropBracketParagraphs(WriteDoc &doc, int from, int to, bool head, bool tail);
+void dropBracketParagraphs(WriteDoc &doc, QTextDocument *story, int from, int to, bool head, bool tail);
 // The records made while it lives go with the step of the edit that uses them, as a table command's do.
 class TableRecordScope {
 public:
