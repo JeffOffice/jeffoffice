@@ -2324,3 +2324,46 @@ void FlowTests::aFloatingTableThatCannotGoBelowTheEarlierOneGoesToTheNextPage()
         if (t->floating) ++floating;
     QCOMPARE(floating, 1);
 }
+
+
+// Two tables that may not overlap, both set from the same paragraph and too low for the page for the later one to go below the earlier: the later one stays below the earlier one
+// (it is never put back onto it), and runs to the foot of the page as a table too tall for it does.
+void FlowTests::aNeverOverlapTableOfTheSameParagraphIsKeptBelowItsBlocker()
+{
+    auto lay = [](double y0, double laterY, double rowHeight, double firstHeight = 60) {
+        auto fd = std::make_unique<FlowDocument>();
+        fd->env.wordLines = true;
+        fillStory(fd->story(), 6, 17, {}, 3, 6);
+        auto put = [&](double y, int rows, double height) {
+            TestTable spec;
+            spec.rows = rows;
+            spec.cols = 2;
+            spec.columnWidth = 60;
+            spec.setRow = [=](int, RowData &r) { r.height = height; r.exact = true; };
+            spec.setTable = [=](TableData &t) { TableData::Place p; p.across = TableData::Place::From::Margin; p.down = TableData::Place::From::Margin; p.y = y; p.overlap = false; t.place = p; };
+            addTableAfter(*fd, 0, spec);
+        };
+        put(laterY, 1, rowHeight);   // (the later in the story is put first: both follow paragraph 0)
+        put(y0, 1, firstHeight);
+        QVector<QRectF> rects;
+        Paginator pg(fd.get());
+        for (int i = 0; i < pg.pageCount(); ++i)
+            if (const auto page = pg.materialize(i))
+                for (const auto &t : page->tables)
+                    if (t->floating) rects << t->rect();
+        std::sort(rects.begin(), rects.end(), [](const QRectF &a, const QRectF &b) { return a.top() < b.top(); });
+        return std::make_pair(std::move(fd), rects);
+    };
+    // Room for the first only: the later one, 60 high, is set a little below it near the foot.
+    const QRectF body = lay(0, 0, 60).first->section(0).content();
+    const double y0 = body.height() - 90;
+    auto low = lay(y0, y0 + 10, 60);
+    QCOMPARE(low.second.size(), 2);
+    QVERIFY2(low.second[1].top() >= low.second[0].bottom() - 0.01, qPrintable(audit::rectText(low.second[0]) + QLatin1Char(' ') + audit::rectText(low.second[1])));
+    QVERIFY(low.second[1].top() >= body.top());
+    // A later table that is as tall as most of the text area, so that it does not fit below the earlier one: below it, not above the top of the text area.
+    auto tall = lay(10, 10, body.height() * 0.8, body.height() * 0.4);
+    QCOMPARE(tall.second.size(), 2);
+    QVERIFY2(tall.second[1].top() >= tall.second[0].bottom() - 0.01, qPrintable(audit::rectText(tall.second[0]) + QLatin1Char(' ') + audit::rectText(tall.second[1])));
+    QVERIFY(tall.second[1].top() >= body.top());
+}
