@@ -2094,3 +2094,165 @@ void FlowTests::spaceBetweenCellsIsAboveAndBelowEachRow()
     QVERIFY(plain > 10);
     QVERIFY2(std::abs(spaced - plain - 6) < 0.01, qPrintable(QStringLiteral("a row is %1 high with space between the cells, %2 without").arg(spaced).arg(plain)));
 }
+
+
+namespace {
+
+// Two tables set from the margin and the page at the same place (the later one a little lower), the earlier after paragraph 0 and the later after paragraph 2 of the story; the
+// tables on the page, the highest first.
+struct TwoTables {
+    std::unique_ptr<FlowDocument> fd;
+    QVector<QRectF> rects;
+};
+
+TwoTables laidOutTwoTables(bool earlierMayOverlap, bool laterMayOverlap, double laterY, double y0 = 120, int paragraphs = 6)
+{
+    TwoTables out;
+    out.fd = std::make_unique<FlowDocument>();
+    out.fd->env.wordLines = true;
+    fillStory(out.fd->story(), paragraphs, 17, {}, 3, 6);
+    auto put = [&](int after, double y, bool overlap) {
+        TestTable spec;
+        spec.rows = 2;
+        spec.cols = 2;
+        spec.columnWidth = 60;
+        spec.setTable = [=](TableData &t) {
+            TableData::Place p;
+            p.across = TableData::Place::From::Margin;
+            p.down = TableData::Place::From::Margin;
+            p.y = y;
+            p.overlap = overlap;
+            t.place = p;
+        };
+        addTableAfter(*out.fd, after, spec);
+    };
+    put(2, laterY, laterMayOverlap);   // (the later in the text first: the blocks before it keep their numbers)
+    put(0, y0, earlierMayOverlap);
+    Paginator pg(out.fd.get());
+    const auto page = pg.materialize(0);
+    if (page)
+        for (const auto &t : page->tables)
+            if (t->floating) out.rects << t->rect();
+    std::sort(out.rects.begin(), out.rects.end(), [](const QRectF &a, const QRectF &b) { return a.top() < b.top(); });
+    return out;
+}
+
+}   // namespace
+
+
+// Two tables set at a place that would overlap, one of which says it may not be over another: the later is moved down, to just below the earlier.
+void FlowTests::aFloatingTableThatMayNotOverlapIsMovedBelowTheEarlierOne()
+{
+    for (const auto &may : {std::pair<bool, bool>{true, false}, {false, true}, {false, false}}) {
+        const TwoTables two = laidOutTwoTables(may.first, may.second, 130);
+        QCOMPARE(two.rects.size(), 2);
+        QVERIFY2(!two.rects[0].intersects(two.rects[1]), qPrintable(audit::rectText(two.rects[0]) + QLatin1Char(' ') + audit::rectText(two.rects[1])));
+        QVERIFY2(std::abs(two.rects[1].top() - two.rects[0].bottom()) < 0.01, qPrintable(audit::rectText(two.rects[1])));
+        QVERIFY(std::abs(two.rects[0].left() - two.rects[1].left()) < 0.01);   // (only down)
+    }
+}
+
+
+// Both say they may overlap: they are where they ask, as they were.
+void FlowTests::floatingTablesThatMayOverlapStayWhereTheyAreAsked()
+{
+    const TwoTables two = laidOutTwoTables(true, true, 130);
+    QCOMPARE(two.rects.size(), 2);
+    QVERIFY(two.rects[0].intersects(two.rects[1]));
+    const QRectF margin = QRectF(0, 0, 0, 0);
+    Q_UNUSED(margin)
+    QVERIFY2(std::abs((two.rects[1].top() - two.rects[0].top()) - 10) < 0.01, qPrintable(audit::rectText(two.rects[1])));
+    // (Two that do not overlap are left where they are, whatever they say.)
+    const TwoTables apart = laidOutTwoTables(false, false, 400);
+    QCOMPARE(apart.rects.size(), 2);
+    QVERIFY(std::abs((apart.rects[1].top() - apart.rects[0].top()) - 280) < 0.01);
+}
+
+
+// A page with one table set at a place, or with none, is laid out as it was: the overlap setting changes none of its lines or rectangles.
+void FlowTests::aLoneFloatingTableAndNoTablesAreLaidOutAsTheyWere()
+{
+    auto lay = [](bool table, bool overlap) {
+        auto fd = std::make_unique<FlowDocument>();
+        fd->env.wordLines = true;
+        fillStory(fd->story(), 30, 29, {}, 6, 20);
+        if (table) {
+            TestTable spec;
+            spec.rows = 2;
+            spec.cols = 2;
+            spec.columnWidth = 90;
+            spec.setTable = [=](TableData &t) { TableData::Place p; p.across = TableData::Place::From::Margin; p.acrossSpec = TableData::Place::Spec::End; p.y = 20; p.room = QMarginsF(8, 0, 8, 0); p.overlap = overlap; t.place = p; };
+            addTableAfter(*fd, 2, spec);
+        }
+        Paginator pg(fd.get());
+        QStringList out;
+        for (int i = 0; i < pg.pageCount(); ++i) {
+            out << QStringLiteral("page %1").arg(i);
+            for (const auto &l : pg.lines(i)) out << QStringLiteral("%1 %2 %3 %4").arg(l.block).arg(l.line).arg(l.rect.top(), 0, 'f', 3).arg(l.rect.left(), 0, 'f', 3);
+            if (const auto page = pg.materialize(i))
+                for (const auto &t : page->tables) out << audit::rectText(t->rect());
+        }
+        return out;
+    };
+    const QStringList none = lay(false, true), withOne = lay(true, true);
+    QVERIFY(none.size() > 30 && withOne.size() > 30 && none != withOne);
+    QCOMPARE(lay(true, false), withOne);   // (one table: the setting changes nothing)
+    QCOMPARE(lay(false, false), none);
+}
+
+
+// A page that has hundreds of tables set at a place, none allowed to overlap another, is laid out in a bounded number of looks: the page's walls are at most kMostWrapped, and each is
+// looked at against those before it only.
+void FlowTests::floatingTablesThatMayNotOverlapAreLookedAtWithinTheLimit()
+{
+    auto fd = std::make_unique<FlowDocument>();
+    fd->env.wordLines = true;
+    constexpr int kParagraphs = 90;
+    fillStory(fd->story(), kParagraphs, 17, {}, 3, 6);
+    for (int i = kParagraphs - 2; i >= 0; --i) {   // (one after each paragraph, the last first: the blocks before keep their numbers)
+        TestTable spec;
+        spec.rows = 1;
+        spec.cols = 1;
+        spec.columnWidth = 40;
+        spec.setTable = [=](TableData &t) { TableData::Place p; p.across = TableData::Place::From::Margin; p.down = TableData::Place::From::Margin; p.y = 50; p.overlap = false; t.place = p; };
+        addTableAfter(*fd, i, spec);
+    }
+    Paginator pg(fd.get());
+    QVERIFY(pg.pageCount() >= 2);
+    const auto page = pg.materialize(0);
+    QVERIFY(page);
+    // (The page's walls are the first kMostWrapped by their anchors: those are set one below another, and no more of them than that. The rest, which the text does not go round, are
+    // drawn where they ask.)
+    QVector<QRectF> stacked;
+    double asked = 1e9;
+    for (const auto &t : page->tables)
+        if (t->floating) asked = std::min(asked, t->rect().top());
+    for (const auto &t : page->tables)
+        if (t->floating && t->rect().top() > asked + 0.01) stacked << t->rect();
+    QVERIFY(!stacked.isEmpty());
+    QVERIFY2(stacked.size() < kMostWrapped, qPrintable(QString::number(stacked.size())));
+    for (int i = 0; i < stacked.size(); ++i)
+        for (int j = i + 1; j < stacked.size(); ++j) QVERIFY(!stacked[i].intersects(stacked[j]));
+}
+
+
+// A table that cannot go below the earlier one on the page goes to the next page, as one that is too low for the page does.
+void FlowTests::aFloatingTableThatCannotGoBelowTheEarlierOneGoesToTheNextPage()
+{
+    // (The earlier is set so that the room under it is half its own height: the later, one point lower, would have to be below the foot.)
+    const double h = laidOutTwoTables(true, true, 300, 100).rects[0].height();
+    const QRectF body = laidOutTwoTables(true, true, 300, 100).fd->section(0).content();
+    QVERIFY(h > 5);
+    const double y0 = body.bottom() - body.top() - h * 1.5;
+    TwoTables two = laidOutTwoTables(false, false, y0 + 1, y0);
+    QCOMPARE(two.rects.size(), 1);
+    QVERIFY(two.rects[0].bottom() <= body.bottom() + 0.01);
+    Paginator pg(two.fd.get());
+    QVERIFY(pg.pageCount() >= 2);
+    const auto next = pg.materialize(1);
+    QVERIFY(next);
+    int floating = 0;
+    for (const auto &t : next->tables)
+        if (t->floating) ++floating;
+    QCOMPARE(floating, 1);
+}
