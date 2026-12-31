@@ -4014,10 +4014,10 @@ private Q_SLOTS:
             if (isDrawnObjectAt(backStory, i)) shape = i;
         QVERIFY(shape >= 0);
         QVERIFY(back->partMediaData(back->partOfPictureAt(backStory, shape), QString::fromLatin1(rid)).startsWith("\x89PNG"));
-        // a .docx gives the shape its picture back; a .odt keeps the shape and, as for a shape in the text, has no place for the picture
+        // a .docx and a .odt both give the shape its picture back
         const QVector<PictureInfo> saved = headerShapeAfterSaving(*p.doc());
         QVERIFY(saved[0].valid && saved[0].pictureFill);
-        QVERIFY(saved[1].valid && !saved[1].pictureFill);
+        QVERIFY(saved[1].valid && saved[1].pictureFill);
         QVERIFY(p.doc()->undo());
         QVERIFY(!pictureAt(*p.doc(), p.story, p.at).pictureFill);
         QVERIFY(p.doc()->redo());
