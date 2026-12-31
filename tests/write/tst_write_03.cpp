@@ -1,6 +1,8 @@
 #include "core/datafolder.h"
 #include "tst_write.h"
 #include "core/commentops.h"
+#include <QClipboard>
+#include <QGuiApplication>
 
 
 // English gets "1 word" and "652 words" from the suite's own plural file, not the "(s)" of the source text.
@@ -3100,4 +3102,62 @@ void WriteTests::aTableOfAHeaderTwoSectionsShareIsFittedOnceToTheFirstSectionsWi
     QVERIFY(h.headerParts() != before);
     QVERIFY(h.doc->undo());
     QCOMPARE(h.headerParts(), before);
+}
+
+
+// The commands about tables that are not on the two table tabs (the pastes, the conversion, the ready-made tables, the table grid, and Sort) with the caret in a table of a header.
+void WriteTests::theTableCommandsOutsideTheTableTabsAreOffOrChangeOnlyTheHeadersTable()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    h.caretIn(true);
+    QTRY_VERIFY(h.w.act("table.border.all")->isEnabled());
+    QStringList ids;
+    for (const QString &id : h.w.actionIds())
+        if (id.startsWith(QLatin1String("edit.pasteTable")) || id == QLatin1String("insert.convertTextToTable") || id.startsWith(QLatin1String("insert.ready.")) || id == QLatin1String("insert.table") ||
+            id == QLatin1String("para.sort"))
+            ids << id;
+    for (const char *id : {"edit.pasteTable", "insert.convertTextToTable", "insert.table", "para.sort"}) QVERIFY2(ids.contains(QLatin1String(id)), id);
+    QVERIFY(ids.size() >= 12);
+    // (cells on the clipboard, so that the pastes are as they are for a person who copied a table)
+    QGuiApplication::clipboard()->setText(QStringLiteral("x\ty\nz\tw"));
+    QTRY_VERIFY(h.w.act("edit.pasteTable")->isEnabled());
+    const QByteArray bodyBefore = h.bodyPart();
+    auto *grid = h.w.findChild<TableGrid *>();
+    QVERIFY(grid);
+    int proven = 0;
+    for (const QString &id : ids) {
+        QAction *a = h.w.act(id);
+        QVERIFY(a);
+        h.caretIn(true);
+        h.w.view()->refresh();
+        const QByteArray head = h.headerParts();
+        h.doc->tableNotice.clear();
+        if (!a->isEnabled()) {
+            QVERIFY2(a->toolTip().contains(QLatin1String(kHfReason)), qPrintable(id + " is off without a reason: " + a->toolTip()));
+            continue;
+        }
+        if (id == QLatin1String("insert.ready.save")) continue;   // (it keeps the selection in the gallery under a name the person types: it changes no table)
+        if (id == QLatin1String("para.sort")) {
+            write::SortOptions options;
+            options.keys.push_back(write::SortKey());
+            QCOMPARE(h.w.sortSelection(options), 0);
+            QVERIFY2(h.doc->tableNotice == QCoreApplication::translate("jp::write::Tables", kHfReason), qPrintable(h.doc->tableNotice));
+        } else if (id == QLatin1String("insert.table")) {
+            QVERIFY(grid->isEnabled());
+            Q_EMIT grid->picked(1, 2);
+        } else {
+            a->trigger();
+        }
+        QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(id + " changed the text"));
+        QVERIFY(h.w.view()->inHeaderFooter());
+        QCOMPARE(h.w.view()->cursor().document(), h.story);
+        if (h.headerParts() != head) {   // (a change of the header's table: one step that Undo takes back)
+            QVERIFY2(h.doc->undo(), qPrintable(id));
+            QVERIFY2(h.headerParts() == head, qPrintable(id + " is not one step to undo"));
+            QVERIFY(h.bodyPart() == bodyBefore);
+        }
+        ++proven;
+    }
+    QVERIFY(proven >= 8);
 }

@@ -576,7 +576,7 @@ void WriteWindow::refreshHeaderFooterTableUi(bool inHeaderFooterTable)
 {
     const QString notAvailable = tr("Not available for a table in a header or footer.");
     for (auto it = m_actions.constBegin(); it != m_actions.constEnd(); ++it) {
-        if (!it.key().startsWith(QLatin1String("table."))) continue;
+        if (!it.key().startsWith(QLatin1String("table.")) && it.key() != QLatin1String("insert.convertTextToTable")) continue;
         QAction *a = it.value();
         if (inHeaderFooterTable && !tableCommandWorksInHeaderFooter(it.key())) {
             a->setEnabled(false);

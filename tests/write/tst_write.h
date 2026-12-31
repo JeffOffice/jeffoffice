@@ -1085,6 +1085,7 @@ private Q_SLOTS:
     void movingTheCaretAboutAHeaderTableLeavesNoNotice();
     void aCaretInANoteOrABoxChangesNoTableOfTheText();
     void aSelectionFromAHeaderTableIntoTheHeadersOtherTextChangesNoTextOfTheBody();
+    void theTableCommandsOutsideTheTableTabsAreOffOrChangeOnlyTheHeadersTable();
     void aTableOfAHeaderTwoSectionsShareIsFittedOnceToTheFirstSectionsWidth();
     void aTableCopiedFromTheTextPastesIntoAHeaderAndLeavesTheTextAlone();
     void theEmptyParagraphBesideAPastedTableGoesFromTheHeaderNotTheText();
