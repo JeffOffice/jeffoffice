@@ -6388,7 +6388,7 @@
         },
         {
          "status": "partly",
-         "text": "9e2766fd7897eee198d697975ce1674d1b3a1218696cd8041059995784066c60"
+         "text": "30dcaf97c92784dcafba8a85c31f30debcb7e4a90ba1d13546eeea1c7bb2c21a"
         },
         {
          "hide_soon": true,
@@ -6669,7 +6669,7 @@
         },
         {
          "status": "partly",
-         "text": "923670c4695633168b9551a2722792dc0e00c3a10a474fc97cd169ba0b72d17f"
+         "text": "db2888bd80d3b3bf7825a9cbdb7b9c477843d7dd16a152f4e7f0a8617e37bc68"
         },
         {
          "hide_soon": true,
@@ -11833,6 +11833,18 @@
     "en": "Local function names for the dotted statistics and engineering functions, error values in cells, and formulas in conditional formats, data validation, and chart series",
     "es": "Nombres locales de las funciones estadísticas con punto y de ingeniería, valores de error en celdas y fórmulas en formatos condicionales, validación de datos y series de gráficos",
     "fr": "Noms locaux des fonctions statistiques à point et d’ingénierie, valeurs d’erreur dans les cellules et formules dans les mises en forme conditionnelles, la validation des données et les séries de graphiques"
+   }
+  },
+  "30dcaf97c92784dcafba8a85c31f30debcb7e4a90ba1d13546eeea1c7bb2c21a": {
+   "drop": false,
+   "en": "Choose how pasted content is handled: continue, restart, or merge a list; paste spreadsheet cells as a table in the destination’s style or the source’s style, as a nested table, as new rows or columns, over existing cells, or as a picture. Set the default paste behavior in the advanced options.",
+   "es": "Elija cómo se trata el contenido pegado: continuar, reiniciar o combinar una lista; pegar celdas de una hoja de cálculo como tabla con el estilo del destino o del origen, como tabla anidada, como filas o columnas nuevas, sobre celdas existentes o como imagen. Defina el comportamiento de pegado predeterminado en las opciones avanzadas.",
+   "fr": "Choisissez le traitement du contenu collé : poursuivre, redémarrer ou fusionner une liste ; coller des cellules de tableur sous forme de tableau dans le style de la destination ou de la source, de tableau imbriqué, de nouvelles lignes ou colonnes, par-dessus des cellules existantes ou d’image. Définissez le collage par défaut dans les options avancées.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
    }
   },
   "30fade438ba0afa0df011492c5945886e8166bf19a17ee7d563e1a5da4dc3433": {
@@ -19143,18 +19155,6 @@
     "fr": ""
    }
   },
-  "923670c4695633168b9551a2722792dc0e00c3a10a474fc97cd169ba0b72d17f": {
-   "drop": false,
-   "en": "Insert one of 75 shapes in groups such as lines, arrows, rectangles, basic shapes, block arrows, flowchart, stars and banners, and callouts; draw it by dragging, type text inside it, set its fill, outline, effects, and size, glue connectors to it, and edit its points.",
-   "es": "Inserte una de 75 formas en grupos como líneas, flechas, rectángulos, formas básicas, flechas de bloque, diagrama de flujo, estrellas y cintas, y llamadas; dibújela arrastrando, escriba texto dentro, defina su relleno, contorno, efectos y tamaño, pegue conectores y edite sus puntos.",
-   "fr": "Insérez l’une des 75 formes de groupes tels que lignes, flèches, rectangles, formes de base, flèches pleines, organigramme, étoiles et bannières, et bulles ; dessinez-la en faisant glisser, saisissez du texte à l’intérieur, définissez son remplissage, son contour, ses effets et sa taille, collez-y des connecteurs et modifiez ses points.",
-   "soon": {
-    "drop": false,
-    "en": "Shapes in headers and footers: move, turn, and place on the page",
-    "es": "Formas en encabezados y pies de página: mover, girar y colocar en la página",
-    "fr": "Formes dans les en-têtes et pieds de page : déplacer, faire pivoter et placer sur la page"
-   }
-  },
   "92367c8efdc20f31b0169bd19c270dda7a27ee0af00dc19d75ef0f03d43f83e3": {
    "drop": false,
    "en": "Saving a `.pptx` holds the text of each slide to what the file reader accepts. An object whose text would pass a limit is left out, and the save lists the affected slides in a notice.",
@@ -20161,18 +20161,6 @@
     "en": "",
     "es": "",
     "fr": ""
-   }
-  },
-  "9e2766fd7897eee198d697975ce1674d1b3a1218696cd8041059995784066c60": {
-   "drop": false,
-   "en": "Paste list items next to a list with Continue List, New List, or Merge List. Paste spreadsheet cells as a table, and with the caret in a table choose Nest Table, Merge Table, Insert as New Rows, Insert as New Columns, or Overwrite Cells. Each is one undo step. A pasted table has at most 500 rows, 63 columns, and 4,000 characters per cell, and what is cut is said. Set Default Paste is in Options > Advanced.",
-   "es": "Pegue elementos de lista junto a una lista con Continuar lista, Nueva lista o Combinar lista. Pegue celdas de una hoja de cálculo como tabla, y con el cursor en una tabla elija Anidar tabla, Combinar tabla, Insertar como filas nuevas, Insertar como columnas nuevas o Sobrescribir celdas. Cada una es un paso de deshacer. Una tabla pegada tiene como máximo 500 filas, 63 columnas y 4000 caracteres por celda, y se indica lo que se recorta. Establecer pegado predeterminado está en Opciones > Avanzadas.",
-   "fr": "Collez des éléments de liste à côté d’une liste avec Continuer la liste, Nouvelle liste ou Fusionner la liste. Collez des cellules d’un tableur comme tableau, et avec le curseur dans un tableau choisissez Imbriquer le tableau, Fusionner le tableau, Insérer comme nouvelles lignes, Insérer comme nouvelles colonnes ou Écraser les cellules. Chacune est une étape d’annulation. Un tableau collé comporte au maximum 500 lignes, 63 colonnes et 4 000 caractères par cellule, et ce qui est coupé est signalé. Définir le collage par défaut se trouve dans Options > Avancées.",
-   "soon": {
-    "drop": false,
-    "en": "Pasting cells in the source’s table style or as a picture",
-    "es": "Pegado de celdas con el estilo de tabla de origen o como imagen",
-    "fr": "Collage de cellules avec le style de tableau source ou sous forme d’image"
    }
   },
   "9e724864bd2f427dea28fd27875f143a01fc51d8d115ab2c31174111b56c4c1a": {
@@ -24428,6 +24416,18 @@
    "en": "Choose which screen shows the slides and which holds Presenter View, and swap them during the show.",
    "es": "Elija qué pantalla muestra las diapositivas y cuál contiene la vista del presentador, e intercámbielas durante la presentación.",
    "fr": "Choisissez quel écran affiche les diapositives et lequel contient le mode Présentateur, et échangez-les pendant le diaporama.",
+   "soon": {
+    "drop": true,
+    "en": "",
+    "es": "",
+    "fr": ""
+   }
+  },
+  "db2888bd80d3b3bf7825a9cbdb7b9c477843d7dd16a152f4e7f0a8617e37bc68": {
+   "drop": false,
+   "en": "Insert lines, rectangles, basic shapes, block arrows, equation shapes, flowchart shapes, stars and banners, and callouts by clicking or dragging on the page. Type text inside a shape, join shapes with connectors, and reshape outlines with edit points.",
+   "es": "Inserte líneas, rectángulos, formas básicas, flechas de bloque, formas de ecuación, formas de diagrama de flujo, estrellas y cintas, y llamadas haciendo clic o arrastrando en la página. Escriba texto dentro de una forma, una las formas con conectores y modifique los contornos con puntos de edición.",
+   "fr": "Insérez des lignes, des rectangles, des formes de base, des flèches pleines, des formes d’équation, des formes d’organigramme, des étoiles et bannières, et des bulles en cliquant ou en faisant glisser sur la page. Saisissez du texte dans une forme, reliez les formes avec des connecteurs et remodelez les contours avec des points de modification.",
    "soon": {
     "drop": true,
     "en": "",
