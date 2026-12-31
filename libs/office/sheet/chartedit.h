@@ -179,6 +179,11 @@ bool chartTextPartApplies(const Chart &chart, ChartTextPart part);
 ChartFont textLookOf(const Chart &chart, ChartTextPart part);
 // Gives the element the look: for the data labels every series that has labels; true when the chart changed. Nothing for an element the chart does not have.
 bool setTextLook(Chart *chart, ChartTextPart part, const ChartFont &look);
+// Whether the element is drawn bold or italic now, by the same rule the drawing uses (its own look, else the chart's text, else what the element is drawn with: the title and the axis titles bold).
+// What the element is drawn with when nothing says: bold for the title and the axis titles.
+bool textPartDefaultBold(ChartTextPart part);
+bool textPartDrawnBold(const Chart &chart, ChartTextPart part);
+bool textPartDrawnItalic(const Chart &chart, ChartTextPart part);
 
 // ---- kinds
 // What each series is drawn as, in the order of the chart's series (the plots' in turn).

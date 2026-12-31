@@ -16117,6 +16117,16 @@ private Q_SLOTS:
         WriteSide a;
         WriteTextRows::eachElementsTextLookIsSetOnItsOwn(a);
     }
+    void chartTextBoldAndItalicShowWhatTheChartDrawsInWrite()
+    {
+        WriteSide a;
+        WriteTextRows::theBoxesShowWhatTheChartDraws(a);
+    }
+    void oneClickOnBoldChangesItAndAnUntouchedVisitChangesNothingInWrite()
+    {
+        WriteSide a;
+        WriteTextRows::oneClickChangesBoldAndAVisitThatTouchesNothingChangesNothing(a);
+    }
     void anAxisElementsTextLookSetAloneIsAppliedInWrite()
     {
         WriteSide a;

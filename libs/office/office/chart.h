@@ -377,6 +377,12 @@ QColor chartStyleSeriesColor(const Chart &chart, int k, int total);
 // menus offer.
 bool chartAllowsDataTable(const Chart &chart);
 
+// Whether text with the look `own` is drawn bold or italic: what the look says, else what the chart's own text says, else (bold only) `partDefault`, which is what the part is drawn with when
+// nothing says (kChartTitleDefaultBold for the chart title and the axis titles, off for the rest). The drawing and the Format Chart Text window both ask here.
+constexpr bool kChartTitleDefaultBold = true;
+bool chartTextBold(const Chart &chart, const ChartFont &own, bool partDefault);
+bool chartTextItalic(const Chart &chart, const ChartFont &own);
+
 // The largest a chart is drawn on a side, in points: the longest side a
 // slide has (56 inches). A frame that asks for more is drawn this large.
 constexpr double kChartMaxSide = 4032;

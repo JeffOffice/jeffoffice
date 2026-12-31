@@ -1961,6 +1961,16 @@ private Q_SLOTS:
         DeckSide a;
         DeckTextRows::eachElementsTextLookIsSetOnItsOwn(a);
     }
+    void chartTextBoldAndItalicShowWhatTheChartDrawsInDeck()
+    {
+        DeckSide a;
+        DeckTextRows::theBoxesShowWhatTheChartDraws(a);
+    }
+    void oneClickOnBoldChangesItAndAnUntouchedVisitChangesNothingInDeck()
+    {
+        DeckSide a;
+        DeckTextRows::oneClickChangesBoldAndAVisitThatTouchesNothingChangesNothing(a);
+    }
     void anAxisElementsTextLookSetAloneIsAppliedInDeck()
     {
         DeckSide a;

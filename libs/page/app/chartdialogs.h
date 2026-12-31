@@ -12,6 +12,7 @@
 
 #include <QDialog>
 #include <QImage>
+#include <QSet>
 #include <QSize>
 
 #include <functional>
@@ -207,7 +208,7 @@ public:
     void choosePart(int index);
     void setFamily(const QString &family);   // empty: the chart's own font
     void setSize(double points);             // 0: the chart's size
-    void setBold(int state);                 // -1 as the chart, 0 off, 1 on
+    void setBold(int state);                 // -1 as the chart has it (the box shows what is drawn), 0 off, 1 on
     void setItalic(int state);
     void setColor(const QColor &color);      // invalid: the chart's color
     jp::office::ChartFont look() const;
@@ -223,7 +224,8 @@ private:
     void pickColor();
     jp::office::Chart m_chart;
     QVector<int> m_parts;
-    QVector<jp::office::ChartFont> m_looks;
+    QVector<jp::office::ChartFont> m_looks, m_first;   // the looks as set so far, and as the chart had them
+    QSet<int> m_boldSet, m_italicSet;                  // the elements (by place) whose Bold or Italic the person has changed
     int m_index = -1;
     QComboBox *m_choice = nullptr, *m_family = nullptr;
     QDoubleSpinBox *m_size = nullptr;
