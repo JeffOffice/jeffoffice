@@ -146,6 +146,7 @@ PageView::~PageView()
 void PageView::setDocument(WriteDoc *doc)
 {
     cancelGuideDrag();
+    m_showGuides = true;   // (hiding them is for the document that was open; the next one shows its guides)
     m_more.clear();   // (the ranges are cursors of the story that goes)
     m_multiHold = m_multiStashed = false;
     setSelectObjectsMode(false);
@@ -209,7 +210,11 @@ void PageView::setDocument(WriteDoc *doc)
     connect(m_grammar.get(), &GrammarCheck::changed, viewport(), qOverload<>(&QWidget::update));
     connect(m_grammar.get(), &GrammarCheck::budgetExhausted, this, &PageView::grammarStopped);
     connect(m_connected, &QTextDocument::contentsChange, this, &PageView::documentChanged);
-    connect(doc, &WriteDoc::rulerGuidesChanged, viewport(), qOverload<>(&QWidget::update));
+    // (A change of another window's ends a drag here: its index is the old list's. The receiver is this view, so the disconnect above from the document that goes covers it.)
+    connect(doc, &WriteDoc::rulerGuidesChanged, this, [this] {
+        cancelGuideDrag();
+        viewport()->update();
+    });
     connect(doc, &WriteDoc::sectionsChanged, this, [this] {
         dropRendered(0);
         if (m_mode != ZoomMode::Percent) applyZoomMode();

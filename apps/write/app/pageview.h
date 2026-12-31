@@ -72,7 +72,11 @@ public:
     // The local document files (.docx, .doc, .rtf...) a drag holds, at most 20.
     static QStringList documentFilesIn(const QMimeData *mime);
     // A document opened read-only: the keys that move the caret work, and nothing is typed, dropped, or dragged.
-    void setReadOnly(bool on) { m_readOnly = on; }
+    void setReadOnly(bool on)
+    {
+        m_readOnly = on;
+        if (on) cancelGuideDrag();   // (the guides stay as the document has them; none is pulled while it is held)
+    }
     bool readOnly() const { return m_readOnly; }
     // A counted block on every change of the text while a search that reads a copy of it is under way: it is not the read-only state, which it never touches. Typing, pasting, dropping, an input method,
     // Undo, Redo, and the commands of the window all stop at editsBlocked().

@@ -47,7 +47,7 @@ const office::wml::RulerGuideSet &PageView::shownGuides() const
 
 bool PageView::beginGuideDrag(bool horizontal, int index)
 {
-    if (!m_doc || m_draft || m_web || !m_showGuides || m_guideDrag.active) return false;
+    if (!m_doc || m_draft || m_web || !m_showGuides || m_readOnly || m_guideDrag.active) return false;
     const QVector<double> &list = horizontal ? pageGuides().h : pageGuides().v;
     if (index >= list.size()) return false;
     if (index < 0 && guideCount() >= kMostGuides) return false;
@@ -81,7 +81,7 @@ void PageView::endGuideDrag()
     if (!m_guideDrag.active) return;
     const GuideDrag d = m_guideDrag;
     m_guideDrag = GuideDrag();
-    if (!m_doc) return;
+    if (!m_doc || m_readOnly) return;
     office::wml::RulerGuideSet now = pageGuides();
     QVector<double> &list = d.horizontal ? now.h : now.v;
     if (d.index >= 0) {
