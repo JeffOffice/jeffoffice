@@ -493,7 +493,7 @@ void WriteWindow::addPictureContextMenu(QMenu &menu)
             m_view->setFocus(Qt::OtherFocusReason);
         });
     }
-    // What the menu of an object has in every program: Cut, Copy, Paste, the order, and Size and Position. (There is no window or pane for the look of an object, so Format is left out.)
+    // What the menu of an object has in every program: Cut, Copy, Paste, the order, Size and Position, and Format (Format Shape, or Format Picture for a picture).
     jp::ObjectMenuActions entries;
     entries.cut = act("edit.cut");
     entries.copy = act("edit.copy");
@@ -508,6 +508,8 @@ void WriteWindow::addPictureContextMenu(QMenu &menu)
         entries.changeTitle = tr("Change Picture");
     }
     entries.sizePosition = act("picture.sizePosition");
+    refreshFormatPane();
+    if (act("object.format")->isEnabled()) entries.format = act("object.format");
     jp::completeObjectMenu(&menu, entries);
 }
 

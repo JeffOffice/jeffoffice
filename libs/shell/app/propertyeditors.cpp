@@ -1177,6 +1177,13 @@ void FillEditor::setFills(const QVector<Fill> &fills)
     showFills();
 }
 
+void FillEditor::setBasicOnly(bool on)
+{
+    m_basic = on;
+    for (int i = 2; i < 5; ++i) m_radios[i]->setVisible(!on);
+    showFills();
+}
+
 void FillEditor::showFills()
 {
     setEnabled(!m_fills.isEmpty());
@@ -1185,6 +1192,7 @@ void FillEditor::showFills()
     auto typeOf = [](const Fill &f) { return f.isNone() ? 0 : f.type == Fill::Texture ? 3 : f.type == Fill::Pattern ? 4 : int(f.type); };
     int type = -1;
     if (!m_fills.isEmpty() && allSame(m_fills, typeOf)) type = typeOf(m_fills.first());
+    if (m_basic && type > 1) type = -1;
     checkOnly(m_group, type);
     m_pages->setVisible(type >= 0);
     if (type >= 0) m_pages->setCurrentIndex(type);
@@ -1368,6 +1376,7 @@ LineEditor::LineEditor(QWidget *parent) : QWidget(parent)
     af->addRow(tr("Begin arrow size"), m_beginSize);
     af->addRow(tr("End arrow type"), m_endType);
     af->addRow(tr("End arrow size"), m_endSize);
+    m_arrowForm = af;
     form->addRow(m_arrows);
     v->addWidget(m_details);
 
@@ -1434,6 +1443,21 @@ void LineEditor::setScheme(const ColorScheme &s)
 
 void LineEditor::setArrowsShown(bool shown) { m_arrows->setVisible(shown); }
 
+void LineEditor::setBasicOnly(bool on)
+{
+    m_basic = on;
+    m_radios[2]->setVisible(!on);
+    if (on) {
+        // (An arrowhead is None or Triangle, the first two kinds; the sizes are not offered.)
+        for (QComboBox *box : {m_beginType, m_endType}) {
+            QSignalBlocker block(box);
+            while (box->count() > 2) box->removeItem(box->count() - 1);
+        }
+    }
+    for (QComboBox *box : {m_beginSize, m_endSize}) m_arrowForm->setRowVisible(box, !on);
+    showStrokes();
+}
+
 void LineEditor::setStrokes(const QVector<Stroke> &strokes)
 {
     m_strokes = strokes;
@@ -1471,9 +1495,10 @@ void LineEditor::showStrokes()
         choose(m_dash, [](const Stroke &s) { return int(s.dash); });
         choose(m_cap, [](const Stroke &s) { return s.cap == Qt::RoundCap ? 1 : s.cap == Qt::SquareCap ? 2 : 0; });
         choose(m_join, [](const Stroke &s) { return s.join == Qt::RoundJoin ? 0 : s.join == Qt::BevelJoin ? 1 : 2; });
-        choose(m_beginType, [](const Stroke &s) { return int(s.startArrow); });
+        const bool basic = m_basic;
+        choose(m_beginType, [basic](const Stroke &s) { return basic ? int(s.startArrow != Arrow::None) : int(s.startArrow); });
         choose(m_beginSize, [](const Stroke &s) { return std::clamp(s.startSize, 0, 2); });
-        choose(m_endType, [](const Stroke &s) { return int(s.endArrow); });
+        choose(m_endType, [basic](const Stroke &s) { return basic ? int(s.endArrow != Arrow::None) : int(s.endArrow); });
         choose(m_endSize, [](const Stroke &s) { return std::clamp(s.endSize, 0, 2); });
     }
     m_loading = false;

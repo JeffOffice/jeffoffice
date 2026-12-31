@@ -396,6 +396,8 @@ void WriteWindow::createShapeActions()
             m_view->setFocus(Qt::OtherFocusReason);
         }, true);
     }
+    // Format Shape and Format Picture (the object's menu, and the Format pane behind them).
+    mk("object.format", tr("Format Shape…"), "paint-bucket", QKeySequence(), [this] { showFormatPane(true); });
 }
 
 namespace {
@@ -1586,6 +1588,7 @@ void WriteWindow::refreshShapeUi()
             m_shapeFields[i + 1]->setPoints(info.width);
         }
     m_updatingFields = false;
+    refreshFormatPane();
 }
 
 void WriteWindow::editShapeText()
