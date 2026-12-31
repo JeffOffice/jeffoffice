@@ -815,6 +815,14 @@ private Q_SLOTS:
         QCOMPARE(back.value(2), (Link{0, false}));
     }
 
+    void theSaveNoticeNoLongerNamesRepliesOrResolvedComments()
+    {
+        QStringList notes;
+        QVERIFY(!odtOfHeld(threadHeld(true), &notes).isEmpty());
+        const QString all = notes.join(QLatin1Char('|'));
+        QVERIFY2(!all.contains(QLatin1String("repl")) && !all.contains(QLatin1String("resolved")), qPrintable(all));
+    }
+
     void aDocumentWithNoRepliesAndNothingResolvedIsWrittenAsBefore()
     {
         DocxHeld none = threadHeld(false), flat = threadHeld(false);
