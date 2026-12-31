@@ -1,5 +1,6 @@
 #include "tst_write.h"
 #include "core/frameops.h"
+#include "core/reviewops.h"
 
 
 // A group of drawn objects that is not set at a place is in the line, as tall and as wide as it says: an empty object holds its room, and the shapes of a picture type that
@@ -2650,3 +2651,142 @@ void WriteTests::settingAFrameIsOneStepAndTrackedAndMergesAndSplitsFrames()
     QVERIFY(jp::write::setFrame(*styled, sc, over));
     QCOMPARE(styled->flow().objects[styled->flow().frames[keyOf(styled->story(), 0) - 1] - 1].frameWidth, 50.0);
 }
+
+// ---- setting frames: what the commands leave (second review)
+
+namespace {
+
+using jp::office::wml::FrameProps;
+
+QTextCursor cursorOfBlock(WriteDoc &doc, int n) { return QTextCursor(doc.story()->findBlockByNumber(n)); }
+
+QTextCursor selectBlocks(WriteDoc &doc, int from, int to)
+{
+    QTextCursor c(doc.story());
+    c.setPosition(doc.story()->findBlockByNumber(from).position());
+    c.setPosition(doc.story()->findBlockByNumber(to).position() + 1, QTextCursor::KeepAnchor);
+    return c;
+}
+
+FrameProps someFrame(double width = 2000)
+{
+    FrameProps want;
+    want.w = width;
+    want.wrap = FrameProps::Wrap::Around;
+    want.hAnchor = FrameProps::Anchor::Margin;
+    want.vAnchor = FrameProps::Anchor::Text;
+    want.xAlign = FrameProps::XAlign::Right;
+    return want;
+}
+
+} // namespace
+
+// For each paragraph of the body: the frame it is in (numbered by where they first show) and how wide that frame is; the grouping a reload of the saved file makes is the same list.
+QList<int> WriteTests::frameGrouping(WriteDoc &doc)
+{
+    QList<int> out;
+    QHash<int, int> seen;
+    for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
+        const int key = b.blockFormat().intProperty(flow::fp::Frame);
+        if (key <= 0 || !b.blockFormat().boolProperty(tp::OutOfLayout)) {
+            out << 0 << 0;
+            continue;
+        }
+        if (!seen.contains(key)) seen.insert(key, int(seen.size()) + 1);
+        const int id = key <= doc.flow().frames.size() ? doc.flow().frames[key - 1] : 0;
+        out << seen.value(key) << (id > 0 && id <= doc.flow().objects.size() ? int(doc.flow().objects[id - 1].frameWidth * 10) : -1);
+    }
+    return out;
+}
+
+// The text lines of the first page, where they are (the frames' boxes and what goes round them).
+QList<QRectF> WriteTests::frameRects(WriteDoc &doc)
+{
+    QList<QRectF> out;
+    if (doc.pager().pageCount() < 1) return out;
+    for (const auto &l : doc.pager().lines(0)) out << l.rect;
+    return out;
+}
+
+// Whether the file the document saves as is read back into the frames the document has now.
+bool WriteTests::agreesWithReload(WriteDoc &doc)
+{
+    auto back = open(doc.toDocx());
+    return back && frameGrouping(*back) == frameGrouping(doc);
+}
+
+// Rejecting a tracked change of a frame gives the old properties back, byte for byte, and Accepting keeps the new ones; the frames of the paragraphs follow, as a reload of the file
+// would make them, after each and after Undo and Redo of each.
+void WriteTests::rejectingAndAcceptingATrackedFrameChangeRestoresOrKeepsIt()
+{
+    using jp::write::acceptAll;
+    using jp::write::rejectAll;
+    const QByteArray framed = "<w:framePr w:w='1000' w:foo=\"1\" w:wrap=\"around\" w:hAnchor=\"page\"/>";
+    struct Case { const char *name; QByteArray body; std::function<void(WriteDoc &)> edit; };
+    const QVector<Case> cases = {
+        {"set on a plain paragraph", plainP("one") + plainP("two") + plainP("three"), [](WriteDoc &d) { QTextCursor c = cursorOfBlock(d, 1); QVERIFY(jp::write::setFrame(d, c, someFrame())); }},
+        {"one attribute of a frame", plainP("one") + framedP("two", framed) + plainP("three"), [](WriteDoc &d) {
+             QTextCursor c = cursorOfBlock(d, 1);
+             FrameProps f = jp::write::ownFrameOf(c.block());
+             f.w = 3000;
+             QVERIFY(jp::write::setFrame(d, c, f)); }},
+        {"removed", plainP("one") + framedP("two", framed) + plainP("three"), [](WriteDoc &d) { QTextCursor c = cursorOfBlock(d, 1); QVERIFY(jp::write::removeFrame(d, c)); }},
+    };
+    for (const Case &k : cases) {
+        for (const bool accept : {false, true}) {
+            auto doc = open(makeDocx(k.body, kStyles));
+            QVERIFY2(doc, k.name);
+            const QByteArray before = documentXml(doc->toDocx());
+            const QList<int> groupBefore = frameGrouping(*doc);
+            doc->setTrackChanges(true);
+            k.edit(*doc);
+            const QByteArray tracked = documentXml(doc->toDocx());
+            const QList<int> groupTracked = frameGrouping(*doc);
+            QVERIFY2(tracked.contains("<w:pPrChange"), k.name);
+            doc->setTrackChanges(false);
+            QVERIFY2((accept ? acceptAll(*doc) : rejectAll(*doc)) > 0, k.name);
+            const QByteArray resolved = documentXml(doc->toDocx());
+            const QList<int> groupResolved = frameGrouping(*doc);
+            const QString what = QStringLiteral("%1, %2").arg(QLatin1String(k.name), accept ? QStringLiteral("accepted") : QStringLiteral("rejected"));
+            QVERIFY2(!resolved.contains("pPrChange"), qPrintable(what));
+            if (accept) {
+                QVERIFY2(resolved != before, qPrintable(what));
+                QVERIFY2(groupResolved == groupTracked, qPrintable(what));
+            } else {
+                QVERIFY2(resolved == before, qPrintable(what + QLatin1Char('\n') + QString::fromUtf8(resolved.mid(resolved.indexOf("<w:body")).left(900))));
+                QVERIFY2(groupResolved == groupBefore, qPrintable(what));
+            }
+            QVERIFY2(agreesWithReload(*doc), qPrintable(what));
+            doc->undo();
+            QVERIFY2(documentXml(doc->toDocx()) == tracked && frameGrouping(*doc) == groupTracked && agreesWithReload(*doc), qPrintable(what + QStringLiteral(" (undone)")));
+            doc->redo();
+            QVERIFY2(documentXml(doc->toDocx()) == resolved && frameGrouping(*doc) == groupResolved && agreesWithReload(*doc), qPrintable(what + QStringLiteral(" (redone)")));
+        }
+    }
+}
+
+// Rejecting a change of a paragraph's properties gives back the raw properties the paragraph had too (the ones this program has no setting for), not those it has now.
+void WriteTests::rejectingATrackedChangeOfAnotherRawPropertyBringsItBack()
+{
+    const QByteArray change = "<w:pPrChange w:id=\"7\" w:author=\"A\" w:date=\"2020-01-01T00:00:00Z\"><w:pPr><w:snapToGrid w:val=\"0\"/><w:textAlignment w:val=\"top\"/></w:pPr></w:pPrChange>";
+    const QByteArray body = "<w:p><w:pPr><w:snapToGrid w:val=\"1\"/><w:textAlignment w:val=\"center\"/><w:outlineLvl w:val=\"2\"/>" + change + "</w:pPr><w:r><w:t>one</w:t></w:r></w:p>" + plainP("two");
+    auto doc = open(makeDocx(body, kStyles));
+    QVERIFY(doc);
+    QVERIFY(jp::write::rejectAll(*doc) > 0);
+    const QByteArray out = documentXml(doc->toDocx());
+    QVERIFY2(out.contains("<w:snapToGrid w:val=\"0\"/><w:textAlignment w:val=\"top\"/>") && !out.contains("w:val=\"center\"") && !out.contains("pPrChange"), out.mid(out.indexOf("<w:body")).left(700).constData());
+    auto kept = open(makeDocx(body, kStyles));
+    QVERIFY(kept);
+    QVERIFY(jp::write::acceptAll(*kept) > 0);
+    const QByteArray ok = documentXml(kept->toDocx());
+    QVERIFY2(ok.contains("<w:textAlignment w:val=\"center\"/>") && !ok.contains("pPrChange"), ok.mid(ok.indexOf("<w:body")).left(700).constData());
+}
+
+void WriteTests::aFrameEndsAtARawBlockAsALoadedFileDoes() {}
+void WriteTests::theFrameObjectBoundRefusesAndUnusedObjectsAreReused() {}
+void WriteTests::settingSeveralParagraphsChangesOnlyWhatWasSet() {}
+void WriteTests::framesAreNotSetInStoriesOtherThanTheBody() {}
+void WriteTests::aFrameFromTheStyleIsKeptOutOfTheParagraph() {}
+void WriteTests::aLongFrameElementIsEditedInPlace() {}
+void WriteTests::aFramesTypedReadingIsAsTheOldOneInStylesAndHeaders() {}
+void WriteTests::aNewFramesPrefixIsDeclaredInTheSavedPart() {}

@@ -56,6 +56,36 @@ QString styleOfBlock(const WriteDoc &doc, const QTextBlockFormat &bf)
     return bf.stringProperty(tp::StyleName).isEmpty() ? doc.defaultParagraphStyle() : bf.stringProperty(tp::StyleName);
 }
 
+int frameIndex(const QVector<RawChild> &extra)
+{
+    for (int i = 0; i < extra.size(); ++i)
+        if (extra[i].xml.contains("framePr") && FrameProps::isFrameElement(extra[i].xml)) return i;
+    return -1;
+}
+
+bool changeFrames(WriteDoc &doc, QTextCursor &c, const std::function<void(QTextBlockFormat &)> &change)
+{
+    const NoteScopeGuard scopeGuard(doc, c);
+    if (!intoBody(c)) return false;
+    const QVector<QTextBlock> blocks = selectedBlocks(c);
+    if (blocks.isEmpty()) return false;
+    QVector<QTextBlockFormat> was;
+    for (const QTextBlock &b : blocks) was.push_back(b.blockFormat());
+    c.beginEditBlock();
+    changeBlockFormat(doc, c, [&](QTextBlockFormat &bf) {
+        if (bf.hasProperty(prop::RawBlock) || bf.intProperty(flow::fp::Cell) != 0) return;
+        change(bf);
+    });
+    bool changed = false;
+    for (int i = 0; i < blocks.size(); ++i)
+        if (blocks[i].blockFormat() != was[i]) changed = true;
+    if (changed) refreshFrameKeys(doc, blocks.first(), blocks.last());
+    c.endEditBlock();
+    return changed;
+}
+
+} // namespace
+
 // The frame keys of the paragraphs from `first` to `last` (and of those framed paragraphs that go on from them), made again from the settings the paragraphs have now: next paragraphs with the
 // same settings are one frame (the key of the first is kept where its object is as the settings ask, else a new object is made), and a paragraph that is in none has none.
 void refreshFrameKeys(WriteDoc &doc, QTextBlock first, QTextBlock last)
@@ -109,36 +139,6 @@ void refreshFrameKeys(WriteDoc &doc, QTextBlock first, QTextBlock last)
         i = e + 1;
     }
 }
-
-int frameIndex(const QVector<RawChild> &extra)
-{
-    for (int i = 0; i < extra.size(); ++i)
-        if (extra[i].xml.contains("framePr") && FrameProps::isFrameElement(extra[i].xml)) return i;
-    return -1;
-}
-
-bool changeFrames(WriteDoc &doc, QTextCursor &c, const std::function<void(QTextBlockFormat &)> &change)
-{
-    const NoteScopeGuard scopeGuard(doc, c);
-    if (!intoBody(c)) return false;
-    const QVector<QTextBlock> blocks = selectedBlocks(c);
-    if (blocks.isEmpty()) return false;
-    QVector<QTextBlockFormat> was;
-    for (const QTextBlock &b : blocks) was.push_back(b.blockFormat());
-    c.beginEditBlock();
-    changeBlockFormat(doc, c, [&](QTextBlockFormat &bf) {
-        if (bf.hasProperty(prop::RawBlock) || bf.intProperty(flow::fp::Cell) != 0) return;
-        change(bf);
-    });
-    bool changed = false;
-    for (int i = 0; i < blocks.size(); ++i)
-        if (blocks[i].blockFormat() != was[i]) changed = true;
-    if (changed) refreshFrameKeys(doc, blocks.first(), blocks.last());
-    c.endEditBlock();
-    return changed;
-}
-
-} // namespace
 
 std::atomic<qint64> &frameExpressionRuns() { return s_runs; }
 

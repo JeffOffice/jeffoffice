@@ -40,6 +40,10 @@ flow::FloatingObject frameObjectOf(const office::wml::FrameProps &frame);
 office::wml::FrameProps ownFrameOf(const QTextBlock &block);
 office::wml::FrameProps frameOf(const WriteDoc &doc, const QTextBlock &block);
 
+// Makes the frame keys of the paragraphs from `first` to `last` (and of the framed paragraphs that go on from them) again from the settings the paragraphs have now: next paragraphs
+// with the same settings are one frame, and a paragraph that is in none has none. For the commands that change paragraph properties of the body (a rejected or accepted change too).
+void refreshFrameKeys(WriteDoc &doc, QTextBlock first, QTextBlock last);
+
 // Sets the frame of the paragraphs the cursor has (those of the selection) to `frame`, each with the same element, so that they are one frame: as one step of Undo, and as a change of
 // the paragraphs' properties when Track Changes is on. Paragraphs in a table, kept as XML, or locked are left as they are. The paragraphs next to them that are in a frame with the same
 // settings become part of it, and a frame that some of its paragraphs were taken from is two. False where nothing changed.
