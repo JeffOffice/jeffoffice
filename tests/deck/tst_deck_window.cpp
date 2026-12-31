@@ -317,6 +317,47 @@ private Q_SLOTS:
         QCOMPARE(familyOf(layoutStory), QStringLiteral("Zephyr Test"));
     }
 
+    // Replace in Document (the missing-fonts bar) for a missing font that is the theme's own: one step of Undo, the theme's entry changes, and the bar no longer lists it.
+    void replacingAMissingThemeFontChangesTheThemeInOneStep()
+    {
+        const QString missing = QStringLiteral("Zzyzx Theme Replace Test"), other = QStringLiteral("Carlito");
+        QVERIFY(!QFontDatabase::hasFamily(missing));
+        DeckWindow w;
+        w.show();
+        Document &d = *w.editor()->doc();
+        deck::FontSet scheme = deck::fontSetOf(d);
+        scheme.heading = missing;
+        deck::applyFonts(d, scheme);
+        QCOMPARE(deck::fontSetOf(d).heading, missing);
+        auto frame = std::make_shared<TextItem>();
+        frame->id = QStringLiteral("f1");
+        frame->rect = QRectF(40, 40, 400, 60);
+        frame->storyId = d.createStory(QStringLiteral("words"));
+        {
+            QTextCursor c(d.storyDoc(frame->storyId));
+            c.select(QTextCursor::Document);
+            QTextCharFormat f;
+            f.setProperty(tp::ThemeFont, QStringLiteral("major"));
+            c.mergeCharFormat(f);
+        }
+        d.pages[0]->items.push_back(frame);
+        const jp::MissingFontsHost host = w.missingFontsHost();
+        const auto listed = [&] {
+            QStringList names;
+            for (const jp::MissingFont &m : jp::missingFonts(host.usage())) names << m.family;
+            return names;
+        };
+        QVERIFY(listed().contains(missing));
+        const int steps = w.editor()->undoStack()->count();
+        QVERIFY(host.replace(missing, other) >= 1);
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        QCOMPARE(deck::fontSetOf(*w.editor()->doc()).heading, other);
+        QVERIFY(!listed().contains(missing));
+        w.editor()->undo();
+        QCOMPARE(deck::fontSetOf(*w.editor()->doc()).heading, missing);
+        QVERIFY(listed().contains(missing));
+    }
+
     // The slide thumbnails: a row for each slide, the current row following
     // the editor and the editor following Up and Down; the current slide
     // outlined in the accent without a fill over it; a hidden slide marked.

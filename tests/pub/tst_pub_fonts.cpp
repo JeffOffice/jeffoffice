@@ -1374,6 +1374,43 @@ private Q_SLOTS:
         QCOMPARE(jp::resolveCharFormat(themed, env).fontFamilies().toStringList(), QStringList{QStringLiteral("Carlito")});
     }
 
+    // Replace in Document for a missing font that is the theme's own: one step of Undo, the theme's entry changes, and the bar no longer lists it.
+    void replacingAMissingThemeFontChangesTheThemeInOneStep()
+    {
+        const QString missing = QStringLiteral("Zzyzx Theme Replace Test"), other = QStringLiteral("Carlito");
+        QVERIFY(!QFontDatabase::hasFamily(missing));
+        jp::MainWindow w;
+        w.show();
+        jp::Editor *ed = w.editor();
+        ed->doc()->fonts.heading = missing;
+        ed->change(QStringLiteral("Add"), [&] {
+            auto t = std::make_shared<jp::TextItem>();
+            t->rect = QRectF(72, 72, 400, 60);
+            t->storyId = ed->doc()->createStory(QStringLiteral("Heading words"));
+            ed->doc()->pages[0]->items.push_back(t);
+            QTextCursor c(ed->doc()->storyDoc(t->storyId));
+            c.select(QTextCursor::Document);
+            QTextCharFormat f;
+            f.setProperty(jp::tp::ThemeFont, QStringLiteral("major"));
+            c.mergeCharFormat(f);
+        });
+        const jp::MissingFontsHost host = w.missingFontsHost();
+        const auto listed = [&] {
+            QStringList names;
+            for (const jp::MissingFont &m : jp::missingFonts(host.usage())) names << m.family;
+            return names;
+        };
+        QVERIFY(listed().contains(missing));
+        const int steps = ed->undoStack()->count();
+        QVERIFY(host.replace(missing, other) >= 1);
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        QCOMPARE(ed->doc()->fonts.heading, other);
+        QVERIFY(!listed().contains(missing));
+        ed->undo();
+        QCOMPARE(ed->doc()->fonts.heading, missing);
+        QVERIFY(listed().contains(missing));
+    }
+
     // The choice for Helvetica and for the case of a name is made when asked, not when the table is first built, and a family is looked at again when fonts change;
     // the person's own choice in the missing-fonts dialog comes first.
     void standInChoicesAreMadeWhenAsked()
