@@ -855,7 +855,7 @@ void MainWindow::ribbonMenuParts(RibbonParts &parts)
         auto *m = new QMenu(owner);
         for (int i = 0; i < office::wml::equationGallery().size(); ++i) m->addAction(act(QStringLiteral("ins.equationDesign%1").arg(i)));
         jp::addOwnEquationsToMenu(m, act("equation.saveToGallery"), [this](const jp::OwnEquation &eq) {
-            if (jp::insertEquationMarkup(m_ed, eq.markup, office::wml::equationLinear(eq.markup), equationLinearSetting()).isEmpty()) statusBar()->showMessage(tr("An equation can't be put here."), 6000);
+            if (jp::insertEquationMarkup(m_ed, eq.markup, jp::exactEquationLinear(eq.markup), !jp::exactEquationLinear(eq.markup).isEmpty() && equationLinearSetting()).isEmpty()) statusBar()->showMessage(tr("An equation can't be put here."), 6000);
         });
         m->addSeparator();
         m->addAction(act("ins.equation"));
