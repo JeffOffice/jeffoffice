@@ -205,7 +205,7 @@ QByteArray readAll(const QString &path)
 
 } // namespace
 
-// A named picture of the common styles: its name, its address, and the bytes of the part at the address (none when empty).
+// A named picture of the common styles: its name, its address, and the bytes of the part at the address (none when empty). A file with no name is a part of the package that no fill image names (a decoy).
 struct FillFile {
     QString name, href;
     QByteArray bytes;
@@ -268,16 +268,24 @@ private Q_SLOTS:
 
     // ---- a shape filled with a picture
 
-    // An .odt with one shape in its text whose style fills it with the picture named `name`, and the named pictures `fills` (each the name, its address, and the bytes of the part at the address, none when empty).
-    static QByteArray odtWithFilledShape(const QString &name, const QVector<FillFile> &fills)
+    // An .odt with `count` shapes in its text (a preset "shape", a text "box", or a freeform "path") whose style fills each with the picture named `name`, `styleExtra` more properties of that style, and the named
+    // pictures `fills` (each the name, its address, and the bytes of the part at the address, none when empty; no name: the part only).
+    static QByteArray odtWithFilledShape(const QString &name, const QVector<FillFile> &fills, const char *kind = "shape", int count = 1, const QByteArray &styleExtra = QByteArray())
     {
         QByteArray common;
         for (const FillFile &f : fills)
-            common += "<draw:fill-image draw:name=\"" + f.name.toUtf8() + "\" xlink:href=\"" + f.href.toUtf8() + "\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>";
-        const QByteArray body = "<text:p>Hello<draw:custom-shape draw:style-name=\"gr1\" text:anchor-type=\"paragraph\" svg:x=\"0in\" svg:y=\"0in\" svg:width=\"1in\" svg:height=\"1in\">"
-                                "<draw:enhanced-geometry svg:viewBox=\"0 0 21600 21600\" draw:type=\"ooxml-rect\"/></draw:custom-shape></text:p>";
+            if (!f.name.isEmpty())
+                common += "<draw:fill-image draw:name=\"" + f.name.toUtf8() + "\" xlink:href=\"" + f.href.toUtf8() + "\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/>";
+        const QByteArray size = " text:anchor-type=\"paragraph\" svg:x=\"0in\" svg:y=\"0in\" svg:width=\"1in\" svg:height=\"1in\"";
+        QByteArray one;
+        if (QByteArray(kind) == "box") one = "<draw:frame draw:style-name=\"gr1\"" + size + "><draw:text-box><text:p>Box words</text:p></draw:text-box></draw:frame>";
+        else if (QByteArray(kind) == "path") one = "<draw:path draw:style-name=\"gr1\"" + size + " svg:viewBox=\"0 0 100 100\" svg:d=\"M 0 0 L 100 0 L 50 100 Z\"/>";
+        else one = "<draw:custom-shape draw:style-name=\"gr1\"" + size + "><draw:enhanced-geometry svg:viewBox=\"0 0 21600 21600\" draw:type=\"ooxml-rect\"/></draw:custom-shape>";
+        QByteArray body = "<text:p>Hello";
+        for (int i = 0; i < count; ++i) body += one;
+        body += "</text:p>";
         const QByteArray style = "<style:style style:name=\"gr1\" style:family=\"graphic\"><style:graphic-properties draw:fill=\"bitmap\" draw:fill-image-name=\"" + name.toUtf8() +
-                                 "\" style:repeat=\"stretch\" draw:stroke=\"none\"/></style:style>";
+                                 "\" style:repeat=\"stretch\" draw:stroke=\"none\"" + styleExtra + "/></style:style>";
         QMap<QString, QByteArray> parts;
         if (!jp::readZip(makeOdt(body, style, common), parts)) return {};
         jp::ZipWriter z;
@@ -289,21 +297,26 @@ private Q_SLOTS:
         return z.finish();
     }
 
-    // Whether the shape of such a file comes back as a shape that has a picture fill (and that the file opens, with the shape in it either way).
-    static bool filledShapeOf(const QByteArray &odt, QStringList *notes = nullptr)
+    // Whether the (first) drawn object of such a file comes back with a picture fill (and that the file opens, with the object in it either way).
+    static bool filledShapeOf(const QByteArray &odt, QStringList *notes = nullptr, QByteArray *docxBody = nullptr)
     {
         QString err;
         auto doc = WriteDoc::fromFile(odt, &err, notes);
         if (!doc) return false;
+        if (docxBody) {
+            QMap<QString, QByteArray> parts;
+            jp::readZip(doc->toDocx(), parts);
+            *docxBody = parts.value(QStringLiteral("word/document.xml"));
+        }
         for (int at = 0; at < 6; ++at)
-            if (const PictureInfo info = pictureAt(*doc, doc->story(), at); info.valid && info.kind == DrawnKind::Shape) return info.pictureFill;
+            if (const PictureInfo info = pictureAt(*doc, doc->story(), at); info.valid && (info.kind == DrawnKind::Shape || info.kind == DrawnKind::TextBox)) return info.pictureFill;
         return false;
     }
 
-    static QByteArray smallPng()
+    static QByteArray smallPng(Qt::GlobalColor color = Qt::red, int side = 8)
     {
-        QImage image(8, 8, QImage::Format_RGB32);
-        image.fill(Qt::red);
+        QImage image(side, side, QImage::Format_RGB32);
+        image.fill(color);
         QByteArray bytes;
         QBuffer buffer(&bytes);
         buffer.open(QIODevice::WriteOnly);
@@ -311,11 +324,17 @@ private Q_SLOTS:
         return bytes;
     }
 
+    // A bitmap fill is read as the picture fill of a preset shape, of a text box (which keeps its words), and of a freeform path.
     void aBitmapFillOfAShapeIsReadAsItsPictureFill()
     {
-        QStringList notes;
-        QVERIFY(filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), {{QStringLiteral("B1"), QStringLiteral("Pictures/a.png"), smallPng()}}), &notes));
-        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char(';'))));
+        for (const char *kind : {"shape", "box", "path"}) {
+            QStringList notes;
+            QVERIFY2(filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), {{QStringLiteral("B1"), QStringLiteral("Pictures/a.png"), smallPng()}}, kind), &notes), kind);
+            QVERIFY2(notes.isEmpty(), qPrintable(QLatin1String(kind) + QLatin1Char(' ') + notes.join(QLatin1Char(';'))));
+        }
+        QByteArray body;
+        QVERIFY(filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), {{QStringLiteral("B1"), QStringLiteral("Pictures/a.png"), smallPng()}}, "box"), nullptr, &body));
+        QVERIFY(body.contains("Box words") && body.contains("<a:blipFill"));
     }
 
     void aBitmapFillThatNamesNoPictureLeavesTheShapeWithoutOne()
@@ -326,14 +345,20 @@ private Q_SLOTS:
         const QByteArray unnamed = odtWithFilledShape(QStringLiteral("Nothing"), {{QStringLiteral("B1"), QStringLiteral("Pictures/a.png"), png}});
         QVERIFY(!unnamed.isEmpty());
         QVERIFY(!filledShapeOf(unnamed, &notes));
-        QVERIFY2(notes.join(QLatin1Char(';')).contains(QLatin1String("pictures that fill shapes")), qPrintable(notes.join(QLatin1Char(';'))));
+        QVERIFY2(notes.join(QLatin1Char(';')).contains(QLatin1String("pictures that fill shapes and can't be read")), qPrintable(notes.join(QLatin1Char(';'))));
         QString err;
         QVERIFY(WriteDoc::fromFile(unnamed, &err));
-        // The name is there and its part is not; the address leaves the file; the part is not a picture of a kind that is read.
+        // The name is there and its part is not; the address leaves the file (and a part that a naive reader would reach is in the package, a decoy: nothing outside the file can be read, as the
+        // reader looks parts up in the package by name, an address with ".." or a scheme is refused before any lookup, and a link is never fetched); the part is not a picture of a kind that is read.
+        const QVector<FillFile> decoys = {{QString(), QStringLiteral("outside.png"), png}, {QString(), QStringLiteral("/outside.png"), png}, {QString(), QStringLiteral("example.com/a.png"), png}, {QString(), QStringLiteral("Pictures/"), png}};
         for (const QString &href : {QStringLiteral("Pictures/missing.png"), QStringLiteral("http://example.com/a.png"), QStringLiteral("../outside.png"), QStringLiteral("")}) {
-            const QByteArray file = odtWithFilledShape(QStringLiteral("B1"), {{QStringLiteral("B1"), href, QByteArray()}});
+            QVector<FillFile> fills = decoys;
+            fills.push_back({QStringLiteral("B1"), href, QByteArray()});
+            const QByteArray file = odtWithFilledShape(QStringLiteral("B1"), fills);
             QVERIFY(!file.isEmpty());
-            QVERIFY2(!filledShapeOf(file), qPrintable(href));
+            QStringList told;
+            QVERIFY2(!filledShapeOf(file, &told), qPrintable(href));
+            QVERIFY2(told.join(QLatin1Char(';')).contains(QLatin1String("pictures that fill shapes and can't be read")), qPrintable(href + QLatin1Char(' ') + told.join(QLatin1Char(';'))));
             QVERIFY2(WriteDoc::fromFile(file, &err), qPrintable(href));
         }
         QVERIFY(!filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), {{QStringLiteral("B1"), QStringLiteral("Pictures/a.xyz"), QByteArray("this is not a picture at all")}})));
@@ -349,6 +374,103 @@ private Q_SLOTS:
         QVERIFY(!filledShapeOf(file));
         big.truncate(smallPng().size());
         QVERIFY(filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), {{QStringLiteral("B1"), QStringLiteral("Pictures/big.png"), big}})));
+    }
+
+    // A repeat is a tile, a stretch is not; an opacity is an alpha modifier on the picture.
+    void aBitmapFillKeepsItsRepeatAndItsOpacity()
+    {
+        const QVector<FillFile> fills = {{QStringLiteral("B1"), QStringLiteral("Pictures/a.png"), smallPng()}};
+        QByteArray body;
+        QVERIFY(filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), fills), nullptr, &body));
+        QVERIFY(body.contains("<a:stretch>") && !body.contains("<a:tile") && !body.contains("alphaModFix"));
+        QByteArray repeated = odtWithFilledShape(QStringLiteral("B1"), fills);
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(repeated, parts));
+        QByteArray content = parts.value(QStringLiteral("content.xml"));
+        content.replace("style:repeat=\"stretch\"", "style:repeat=\"repeat\"");
+        parts.insert(QStringLiteral("content.xml"), content);
+        jp::ZipWriter z;
+        z.add(QStringLiteral("mimetype"), parts.value(QStringLiteral("mimetype")), false);
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it)
+            if (it.key() != QLatin1String("mimetype")) z.add(it.key(), it.value(), true);
+        QByteArray tiledBody;
+        QVERIFY(filledShapeOf(z.finish(), nullptr, &tiledBody));
+        QVERIFY(tiledBody.contains("<a:tile") && !tiledBody.contains("<a:stretch>"));
+        QByteArray solid;
+        QVERIFY(filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), fills, "shape", 1, " draw:opacity=\"40%\""), nullptr, &solid));
+        QVERIFY2(solid.contains("<a:alphaModFix amt=\"40000\"/>"), solid.constData());
+        QByteArray full;
+        QVERIFY(filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), fills, "shape", 1, " draw:opacity=\"100%\""), nullptr, &full));
+        QVERIFY(!full.contains("alphaModFix"));
+    }
+
+    // Two fill images with one name: the first one in the file is the one used (the later one is ignored).
+    void twoFillImagesWithOneNameUseTheFirst()
+    {
+        const QByteArray red = smallPng(Qt::red, 8), blue = smallPng(Qt::blue, 12);
+        QVERIFY(red != blue);
+        const QByteArray file = odtWithFilledShape(QStringLiteral("B1"), {{QStringLiteral("B1"), QStringLiteral("Pictures/red.png"), red}, {QStringLiteral("B1"), QStringLiteral("Pictures/blue.png"), blue}});
+        QString err;
+        auto doc = WriteDoc::fromFile(file, &err);
+        QVERIFY2(doc, qPrintable(err));
+        QMap<QString, QByteArray> parts;
+        QVERIFY(jp::readZip(doc->toDocx(), parts));
+        int pictures = 0;
+        bool firstOne = false;
+        for (auto it = parts.cbegin(); it != parts.cend(); ++it)
+            if (it.key().startsWith(QLatin1String("word/media/"))) {
+                ++pictures;
+                firstOne = it.value() == red;
+            }
+        QCOMPARE(pictures, 1);
+        QVERIFY(firstOne);
+    }
+
+    // A tile size or a starting point from another program is not kept (the person is told); the repeat is.
+    void aBitmapFillWithATileSizeIsToldAndKeptAsATile()
+    {
+        const QVector<FillFile> fills = {{QStringLiteral("B1"), QStringLiteral("Pictures/a.png"), smallPng()}};
+        for (const char *extra : {" draw:fill-image-width=\"0.5in\"", " draw:fill-image-height=\"0.5in\"", " draw:fill-image-ref-point=\"top-left\""}) {
+            QStringList notes;
+            QByteArray body;
+            QVERIFY2(filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), fills, "shape", 1, extra), &notes, &body), extra);
+            QVERIFY2(notes.join(QLatin1Char(';')).contains(QLatin1String("the tile size and starting point of pictures that fill shapes (the picture is kept, tiled or stretched, without them)")), extra);
+        }
+        QStringList none;
+        QVERIFY(filledShapeOf(odtWithFilledShape(QStringLiteral("B1"), fills), &none));
+        QVERIFY(none.isEmpty());
+    }
+
+    // A picture named by many shapes is looked up once, a picture that can't be taken in too (counted by the lookups, not timed).
+    void aFillPictureNamedByManyShapesIsLookedUpOnce()
+    {
+        using jp::office::odt::Reader;
+        for (const bool readable : {true, false}) {
+            const QVector<FillFile> fills = {{QStringLiteral("B1"), QStringLiteral("Pictures/a.png"), readable ? smallPng() : QByteArray("this is not a picture at all")}};
+            const QByteArray file = odtWithFilledShape(QStringLiteral("B1"), fills, "shape", 60);
+            QVERIFY(!file.isEmpty());
+            const qint64 before = Reader::fillImagesLoadedForTest();
+            QString err;
+            QVERIFY2(WriteDoc::fromFile(file, &err), qPrintable(err));
+            QCOMPARE(Reader::fillImagesLoadedForTest() - before, qint64(1));
+        }
+    }
+
+    // The fill images read are bounded by the number of pictures a document may have; the shapes that name one past it are kept without it, and the person is told.
+    void fillImagesPastTheLimitAreLeftOut()
+    {
+        const int most = jp::office::odt::kMaxMadeParts;
+        auto fileNaming = [&](int which, int total) {
+            QVector<FillFile> fills;
+            fills.reserve(total);
+            for (int i = 1; i <= total; ++i) fills.push_back({QStringLiteral("B%1").arg(i), QStringLiteral("Pictures/a.png"), i == 1 ? smallPng() : QByteArray()});
+            return odtWithFilledShape(QStringLiteral("B%1").arg(which), fills);
+        };
+        QStringList within, past;
+        QVERIFY(filledShapeOf(fileNaming(most, most), &within));
+        QVERIFY2(!within.join(QLatin1Char(';')).contains(QLatin1String("a document may have")), qPrintable(within.join(QLatin1Char(';'))));
+        QVERIFY(!filledShapeOf(fileNaming(most + 1, most + 1), &past));
+        QVERIFY2(past.join(QLatin1Char(';')).contains(QStringLiteral("pictures that fill shapes past the %1 a document may have").arg(most)), qPrintable(past.join(QLatin1Char(';'))));
     }
 
     void anOdtOpensWithItsTextAndLooks()

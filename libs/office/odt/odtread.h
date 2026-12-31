@@ -95,6 +95,8 @@ public:
     QByteArray docx() const { return m_docx; }
     // The paragraph and run looks worked out from their properties so far in this process (to test that a look is made once for each style, not for each paragraph).
     static qint64 looksMadeForTest();
+    // The fill pictures looked up in a file's parts so far in this process (to test that a picture named by many shapes is looked up once).
+    static qint64 fillImagesLoadedForTest();
 
 private:
     // ---- the parts and what the styles say
@@ -252,6 +254,8 @@ private:
     QHash<QString, QString> m_listStyleIds;           // a named list style -> the id of its numbering style, once the styles are written
     // package builder state
     PackageWriter m_out;
+    QHash<QString, QString> m_fillImageRel;                 // a fill image's name -> its relationship Id, or empty when it can't be taken in
+    bool m_fillImagesPast = false;                          // the notice of fill images past the most was given
     QHash<QString, QPair<const Odf *, int>> m_fillImages;   // the named fill images of the styles: the document and the node of each
     QHash<QString, QString> m_imageRel;               // the picture's path in the package -> its relationship Id
     QHash<QString, QString> m_linkRel;                // address -> relationship Id

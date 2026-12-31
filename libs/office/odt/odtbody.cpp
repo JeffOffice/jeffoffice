@@ -19,9 +19,15 @@
 #include <QRegularExpression>
 #include <QFileInfo>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 
 namespace jp::office::odt {
+
+namespace {
+std::atomic<qint64> g_fillImagesLoaded{0};
+}
+qint64 Reader::fillImagesLoadedForTest() { return g_fillImagesLoaded.load(); }
 
 namespace {
 
@@ -409,16 +415,25 @@ QString Reader::imageRelationship(const Odf &o, int image, bool *linked)
 QByteArray Reader::pictureFillXml(const Props &graphicProps)
 {
     auto g = [&](const char *k) { return graphicProps.value(QStringLiteral("gr:") + QLatin1String(k)); };
-    const auto named = m_fillImages.constFind(g("draw:fill-image-name"));
-    if (named == m_fillImages.constEnd()) {
-        left(QCoreApplication::translate("odt", "pictures that fill shapes and can't be read (the shapes are kept without them)"));
-        return QByteArray();
+    // (Each named picture is worked out once, a failure too: a picture that is large or can't be read costs the same however many shapes name it.)
+    const QString fillName = g("draw:fill-image-name");
+    QString rid;
+    const auto known = m_fillImageRel.constFind(fillName);
+    if (known != m_fillImageRel.constEnd()) rid = known.value();
+    else {
+        const auto named = m_fillImages.constFind(fillName);
+        if (named != m_fillImages.constEnd()) {
+            ++g_fillImagesLoaded;
+            rid = imageRelationship(*named->first, named->second);
+        }
+        m_fillImageRel.insert(fillName, rid);
     }
-    const QString rid = imageRelationship(*named->first, named->second);
     if (rid.isEmpty()) {
         left(QCoreApplication::translate("odt", "pictures that fill shapes and can't be read (the shapes are kept without them)"));
         return QByteArray();
     }
+    if (!g("draw:fill-image-width").isEmpty() || !g("draw:fill-image-height").isEmpty() || !g("draw:fill-image-ref-point").isEmpty() || !g("draw:fill-image-ref-point-x").isEmpty() || !g("draw:fill-image-ref-point-y").isEmpty())
+        left(QCoreApplication::translate("odt", "the tile size and starting point of pictures that fill shapes (the picture is kept, tiled or stretched, without them)"));
     QByteArray alpha;
     bool ok = false;
     const QString opacity = g("draw:opacity").trimmed();

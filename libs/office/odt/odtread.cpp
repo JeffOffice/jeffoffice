@@ -554,7 +554,14 @@ void Reader::collectStyles(const Odf &o, int root, bool automaticOnly)
             else if (o.is(c, "style:page-layout")) collectPageLayout(o, c);
             else if (o.is(c, "style:master-page")) collectMasterPage(o, c);
             else if (common && o.is(c, "text:linenumbering-configuration")) collectLineNumbers(o, c);
-            else if (common && o.is(c, "draw:fill-image") && !o.at(c, "draw:name").isEmpty() && !m_fillImages.contains(o.at(c, "draw:name"))) m_fillImages.insert(o.at(c, "draw:name"), {&o, c});
+            else if (common && o.is(c, "draw:fill-image") && !o.at(c, "draw:name").isEmpty() && !m_fillImages.contains(o.at(c, "draw:name"))) {
+                // (The first of a name is the one used. Real files hold a few; the picture count a document may have is the most, and the rest are left out.)
+                if (m_fillImages.size() < kMaxMadeParts) m_fillImages.insert(o.at(c, "draw:name"), {&o, c});
+                else if (!m_fillImagesPast) {
+                    m_fillImagesPast = true;
+                    left(QCoreApplication::translate("odt", "pictures that fill shapes past the %1 a document may have").arg(kMaxMadeParts));
+                }
+            }
         }
     }
 }
