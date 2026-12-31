@@ -3849,6 +3849,76 @@ private Q_SLOTS:
         for (int i = 0; i < p.doc()->story()->characterCount(); ++i) QVERIFY(!isDrawnObjectAt(p.doc()->story(), i));
     }
 
+    // Answers the window of Size and Position once it is up: `fill` sets what the test sets, then the window is accepted.
+    static void answerPositionWindow(const std::function<void(QDialog *)> &fill)
+    {
+        auto tries = std::make_shared<int>(0);
+        auto *timer = new QTimer(qApp);
+        timer->setInterval(20);
+        QObject::connect(timer, &QTimer::timeout, timer, [timer, tries, fill] {
+            auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (d && d->objectName() == QLatin1String("sizePositionDialog")) {
+                fill(d);
+                timer->deleteLater();
+                timer->stop();
+                d->accept();
+            } else if (++*tries > 250) {
+                timer->deleteLater();
+                timer->stop();
+            }
+        });
+        timer->start();
+    }
+
+    void sizeAndPositionOpensForAShapeInAHeaderWithItsOwnValuesAndOkMovesItInOneStep()
+    {
+        HeaderShapePage p;
+        p.win.w.ribbon()->buildAllTabs();
+        p.view->selectSidePicture(p.at);
+        p.win.w.refreshNow();
+        QAction *open = p.win.w.act(QStringLiteral("picture.sizePosition"));
+        QVERIFY(open->isEnabled());
+        // a shape in the text, set somewhere else, must not be what the window shows
+        QString shown;
+        const quint64 serial = p.doc()->lastStepSerial();
+        const int steps = int(p.doc()->undoNames(1000).size());
+        answerPositionWindow([&](QDialog *d) {
+            auto *hOffset = d->findChild<QDoubleSpinBox *>(QStringLiteral("hOffset"));
+            auto *vOffset = d->findChild<QDoubleSpinBox *>(QStringLiteral("vOffset"));
+            QVERIFY(hOffset && vOffset);
+            shown = QStringLiteral("%1,%2").arg(hOffset->value()).arg(vOffset->value());
+            hOffset->setValue(350);
+            vOffset->setValue(60);
+        });
+        open->trigger();
+        QCOMPARE(shown, QStringLiteral("300,20"));
+        QVERIFY(p.doc()->lastStepSerial() != serial);
+        QCOMPARE(int(p.doc()->undoNames(1000).size()), steps + 1);
+        QVERIFY(std::abs(p.box().left() - 350) < 0.5 && std::abs(p.box().top() - 60) < 0.5);
+        QVERIFY(p.view->inHeaderFooter());
+        QCOMPARE(p.view->selectedSidePicture(), p.at);
+        QVERIFY(std::abs(p.onPage(0).left() - 350) < 0.5 && std::abs(p.onPage(1).left() - 350) < 0.5);
+        for (int i = 0; i < p.doc()->story()->characterCount(); ++i) QVERIFY(!isDrawnObjectAt(p.doc()->story(), i));
+        for (const PictureInfo &kept : headerShapeAfterSaving(*p.doc())) QVERIFY2(kept.valid && std::abs(kept.left - 350) < 0.5 && std::abs(kept.top - 60) < 0.5, qPrintable(QString::number(kept.left)));
+        QVERIFY(p.doc()->undo());
+        QVERIFY(std::abs(p.box().left() - 300) < 0.5 && std::abs(p.box().top() - 20) < 0.5);
+        QVERIFY(p.doc()->redo());
+        QVERIFY(std::abs(p.box().left() - 350) < 0.5);
+        // the same measured from something else with its number left alone: the shape stays where it is
+        QVERIFY(p.doc()->undo());
+        p.win.w.refreshNow();
+        const double wasOnPage = p.onPage(0).left();
+        answerPositionWindow([&](QDialog *d) {
+            auto *from = d->findChild<QComboBox *>(QStringLiteral("hFrom"));
+            QVERIFY(from && from->findData(QStringLiteral("margin")) >= 0);
+            from->setCurrentIndex(from->findData(QStringLiteral("margin")));
+        });
+        open->trigger();
+        QVERIFY2(std::abs(p.onPage(0).left() - wasOnPage) < 0.5 && std::abs(p.onPage(1).left() - wasOnPage) < 0.5, qPrintable(QString::number(p.onPage(0).left())));
+        QVERIFY(p.view->inHeaderFooter());
+        QCOMPARE(p.view->selectedSidePicture(), p.at);
+    }
+
     void aShapeInAHeaderIsTurnedByItsTurnHandleInOneStep()
     {
         HeaderShapePage p;
