@@ -3234,7 +3234,11 @@
             {"small": {"id": "ribbon.equationSymbols.operators", "text": "Operators", "icon": "plus"}, "keytip": "GO", "menu": "@equationSymbols.operators"},
             {"small": {"id": "ribbon.equationSymbols.relations", "text": "Relations", "icon": "equal-approximately"}, "keytip": "GR", "menu": "@equationSymbols.relations"},
             {"small": {"id": "ribbon.equationSymbols.arrows", "text": "Arrows", "icon": "arrow-left-right"}, "keytip": "GA", "menu": "@equationSymbols.arrows"},
-            {"small": {"id": "ribbon.equationSymbols.others", "text": "Sets and Logic", "icon": "infinity"}, "keytip": "GL", "menu": "@equationSymbols.others"}
+            {"small": {"id": "ribbon.equationSymbols.others", "text": "Sets and Logic", "icon": "infinity"}, "keytip": "GL", "menu": "@equationSymbols.others"},
+            {"small": {"id": "ribbon.equationSymbols.letterlike", "text": "Letter-Like Symbols", "icon": "case-sensitive"}, "keytip": "GT", "menu": "@equationSymbols.letterlike"},
+            {"small": {"id": "ribbon.equationSymbols.negated", "text": "Negated Relations", "icon": "equal-not"}, "keytip": "GN", "menu": "@equationSymbols.negated"},
+            {"small": {"id": "ribbon.equationSymbols.scripts", "text": "Scripts", "icon": "a-large-small"}, "keytip": "GC", "menu": "@equationSymbols.scripts"},
+            {"small": {"id": "ribbon.equationSymbols.geometry", "text": "Geometry", "icon": "triangle"}, "keytip": "GE", "menu": "@equationSymbols.geometry"}
           ]
         },
         {

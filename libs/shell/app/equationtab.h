@@ -5,6 +5,7 @@
 // ribbon.json; the programs show it while an equation is selected (the context kEquationContext). The dialog (equationdialog.h) has the same structures in a strip of its own.
 
 #include <QAction>
+#include <QByteArray>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -39,12 +40,14 @@ struct EquationCategory {
 // The eleven structures, in the order of the tab.
 const QVector<EquationCategory> &equationCategories();
 
-// The symbols of the symbol menus, by group.
+// The symbols of the symbol menus (nine groups), by group: no symbol is in two.
 struct EquationSymbolGroup {
     QString id, name;
     QString symbols;   // each a single character, in the order shown
 };
 const QVector<EquationSymbolGroup> &equationSymbolGroups();
+// The name a symbol's button shows as its tooltip and gives a screen reader (empty for the symbols of the first five groups, whose buttons show the symbol itself).
+QString equationSymbolName(const QString &symbol);
 
 // What a pick puts in: `pick` is "structure:<category>.<variant>", "symbol:<character>", or "text" (words that are not math, in quotes or \text), written in `syntax`, with the
 // marks of a place to fill; empty for a pick that is none.

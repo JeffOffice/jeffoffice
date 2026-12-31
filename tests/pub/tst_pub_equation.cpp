@@ -8,6 +8,7 @@
 #include "app/help.h"
 #include "app/i18n.h"
 #include "app/settings.h"
+#include "core/fonts.h"
 #include "app/equationedit.h"
 #include "app/equationdialog.h"
 #include "app/equationtab.h"
@@ -16,6 +17,8 @@
 #include "render/renderer.h"
 #include "io/pubimport.h"
 #include "io/zip.h"
+#include "io/blocklibrary.h"
+#include "wml/wmlmath.h"
 #include "wml/wmlmathedit.h"
 #include "wml/wmlmathast.h"
 #include "wml/wmlmathpath.h"
@@ -27,6 +30,13 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QLabel>
+#include <QMenu>
+#include <QTimer>
+#include <QMouseEvent>
+#include <QMessageBox>
+#include <QRawFont>
+#include <QRegularExpression>
+#include <QSet>
 #include <QLineEdit>
 #include <QToolButton>
 #include <QPushButton>
@@ -37,6 +47,15 @@
 
 class PubEquationTests : public QObject {
     Q_OBJECT
+
+    // The line a symbol reads as: itself, or (for a letter of the mathematical alphanumeric block) the letter it is a style of.
+    static QString lineOfSymbol(const QString &symbol)
+    {
+        jp::office::wml::StyledLetter sl;
+        const QList<uint> ucs = symbol.toUcs4();
+        if (ucs.size() == 1 && jp::office::wml::styledLetter(ucs[0], &sl)) return QString::fromUcs4(reinterpret_cast<const char32_t *>(&sl.base), 1);
+        return symbol;
+    }
 
     static QVector<jp::EquationItem *> equationsOn(jp::Editor *ed)
     {
@@ -66,11 +85,11 @@ private Q_SLOTS:
         QCOMPARE(insert->shortcut().toString(QKeySequence::NativeText), QKeySequence(QStringLiteral("Alt+=")).toString(QKeySequence::NativeText));
     }
 
-    // The Equation tab's symbol groups are the shared table's five, in its order, each once; and the box has the same structures in a row of buttons as the tab has (both from
+    // The Equation tab's symbol groups are the shared table's nine, in its order, each once; and the box has the same structures in a row of buttons as the tab has (both from
     // jp::equationCategories()). JeffWrite's twin of this test reads its own tab against the same table, so the two programs offer the same groups from the same code.
     void theTabAndTheBoxOfferTheSharedGroupsAndStructures()
     {
-        QCOMPARE(jp::equationSymbolGroups().size(), 5);
+        QCOMPARE(jp::equationSymbolGroups().size(), 9);
         QCOMPARE(jp::equationCategories().size(), 11);
         jp::MainWindow w;
         const QString tab = w.ribbon()->describe();
@@ -84,7 +103,7 @@ private Q_SLOTS:
         const QString symbolGroup = equationTab.mid(symbols, structures - symbols), structureGroup = equationTab.mid(structures);
         int last = -1;
         for (const jp::EquationSymbolGroup &g : jp::equationSymbolGroups()) {
-            QCOMPARE(symbolGroup.count(g.name), 1);
+            QCOMPARE(symbolGroup.count(QRegularExpression(QStringLiteral("(?<!Negated )") + QRegularExpression::escape(g.name))), 1);   // ("Relations" is part of "Negated Relations")
             QVERIFY2(symbolGroup.indexOf(g.name) > last, qPrintable(g.name));
             last = symbolGroup.indexOf(g.name);
         }
@@ -1421,6 +1440,75 @@ private Q_SLOTS:
         QVERIFY2(mismatches.isEmpty(), qPrintable(mismatches));
     }
 
+
+    // The nine symbol menus hold no symbol twice, and the four added (letter-like, negated relations, scripts, geometry) are there in order after the five.
+    void noSymbolIsInTwoMenusAndTheFourNewMenusFollowTheFive()
+    {
+        QStringList ids;
+        QSet<QString> seen;
+        for (const jp::EquationSymbolGroup &g : jp::equationSymbolGroups()) {
+            ids << g.id;
+            QVERIFY2(!g.symbols.isEmpty(), qPrintable(g.id));
+            const QVector<uint> chars = g.symbols.toUcs4();
+            for (const uint cp : chars) {
+                const QString one = QString::fromUcs4(reinterpret_cast<const char32_t *>(&cp), 1);
+                QVERIFY2(!seen.contains(one), qPrintable(g.id + QStringLiteral(": ") + one));
+                seen.insert(one);
+            }
+        }
+        QCOMPARE(ids.mid(5), (QStringList{QStringLiteral("letterlike"), QStringLiteral("negated"), QStringLiteral("scripts"), QStringLiteral("geometry")}));
+    }
+
+    // Each button of each new menu puts its symbol in the line at the caret, in place of what is selected; each has a name for its tooltip and for a screen reader.
+    void everySymbolOfTheFourNewMenusIsInsertedAtTheCursorAndNamed()
+    {
+        QWidget owner;
+        int tried = 0;
+        for (const jp::EquationSymbolGroup &g : jp::equationSymbolGroups().mid(5)) {
+            QString picked;
+            QMenu *menu = jp::equationSymbolMenu(&owner, g, [&](const QString &pick) { picked = pick; });
+            const auto buttons = menu->findChildren<QToolButton *>(QStringLiteral("equationSymbol"));
+            QCOMPARE(buttons.size(), g.symbols.toUcs4().size());
+            for (QToolButton *b : buttons) {
+                picked.clear();
+                b->click();
+                QVERIFY2(picked.startsWith(QStringLiteral("symbol:")), qPrintable(g.id));
+                const QString symbol = picked.mid(7);
+                QCOMPARE(symbol, b->text());
+                QVERIFY2(!b->accessibleName().isEmpty() && b->accessibleName() != symbol, qPrintable(g.id + QStringLiteral(" ") + symbol));
+                QCOMPARE(b->toolTip().contains(b->accessibleName()), true);
+                QLineEdit line;
+                line.setText(QStringLiteral("ab"));
+                line.setCursorPosition(1);
+                QVERIFY(jp::insertIntoEquationLine(&line, jp::equationPickText(picked, jp::EquationSyntax::Line)));
+                QCOMPARE(line.text(), QStringLiteral("a") + symbol + QStringLiteral("b"));
+                QCOMPARE(line.cursorPosition(), 1 + symbol.size());
+                QCOMPARE(jp::office::wml::equationLine(jp::office::wml::equationMarkup(line.text())), QStringLiteral("a") + lineOfSymbol(symbol) + QStringLiteral("b"));
+                QVERIFY2(jp::office::wml::equationMarkup(line.text()).contains(symbol.toUtf8()), qPrintable(symbol));
+                ++tried;
+            }
+            delete menu;
+        }
+        QVERIFY(tried > 100);
+    }
+
+    // Every symbol of the four new menus is in a font that ships with the programs (Caladea or DejaVu Sans), so none is drawn as a box.
+    void everySymbolOfTheFourNewMenusIsInABundledFont()
+    {
+        QVector<QRawFont> fonts;
+        for (const QString &dir : jp::bundledFontDirs())
+            for (const QString &name : {QStringLiteral("Caladea-Regular.ttf"), QStringLiteral("DejaVuSans.ttf")})
+                if (QFileInfo::exists(QDir(dir).filePath(name))) fonts << QRawFont(QDir(dir).filePath(name), 20);
+        QVERIFY(!fonts.isEmpty());
+        for (const jp::EquationSymbolGroup &g : jp::equationSymbolGroups().mid(5))
+            for (const uint cp : g.symbols.toUcs4()) {
+                bool found = false;
+                for (const QRawFont &f : fonts) found = found || (f.isValid() && f.supportsCharacter(cp));
+                QVERIFY2(found, qPrintable(g.id + QStringLiteral(" U+") + QString::number(cp, 16)));
+            }
+    }
+
+
     // A symbol is one character, and reads as just that in every format.
     void everySymbolOfTheTabIsOneCharacterInEveryFormat()
     {
@@ -1435,7 +1523,9 @@ private Q_SLOTS:
                     const QString put = jp::equationPickText(QStringLiteral("symbol:") + symbol, syntax);
                     QCOMPARE(put, symbol);
                     QVERIFY2(markupIn(put, syntax).size() > 0, qPrintable(symbol));
-                    QCOMPARE(jp::office::wml::equationLine(markupIn(put, syntax)), symbol);
+                    // (A letter of the mathematical alphanumeric block is kept in the markup as it is, and its line is the letter it is a style of.)
+                    QCOMPARE(jp::office::wml::equationLine(markupIn(put, syntax)), lineOfSymbol(symbol));
+                    QVERIFY2(markupIn(put, syntax).contains(symbol.toUtf8()), qPrintable(symbol));
                 }
             }
         QVERIFY(count > 60);
