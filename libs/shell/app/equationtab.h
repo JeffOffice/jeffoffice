@@ -88,4 +88,27 @@ void showEquationTabChoices(const std::function<QAction *(const QString &id)> &a
 // A menu of the symbols of one group (a grid of buttons would not be one menu entry each: a symbol is one entry), whose picks are `pick("symbol:<character>")`. Used by the tab and the dialog.
 QMenu *equationSymbolMenu(QWidget *owner, const EquationSymbolGroup &group, const std::function<void(const QString &pick)> &pick);
 
+// A person's own equations, kept in the library of saved blocks every program of the suite shares (libs/base/io/blocklibrary.h), in the gallery kEquationsGallery: each is the equation's
+// own math markup (an m:oMath element) as the files keep it. The list is read within limits, and an entry that breaks one (or is no equation) is left out of it; a damaged library
+// file shows none of them, and never stops the built-in equations from showing.
+constexpr int kMostOwnEquations = 200;            // a person keeps a dozen or two
+constexpr int kMostOwnEquationBytes = 64 * 1024;  // the markup of a real equation is a few thousand bytes
+constexpr int kMostOwnEquationNameChars = 80;
+extern const QString kEquationsGallery;
+struct OwnEquation {
+    QString id, name;
+    QByteArray markup;
+};
+// The person's own equations, oldest first, at most kMostOwnEquations.
+QVector<OwnEquation> ownEquations();
+enum class OwnEquationSave { Saved, NameTaken, TooLarge, Full, NotAnEquation, Failed };
+// Keeps `markup` under `name` (cut to kMostOwnEquationNameChars); a name already used (without regard to case) is refused unless `replace`. `error` (if given) tells why a save failed.
+OwnEquationSave saveOwnEquationAs(const QByteArray &markup, const QString &name, bool replace = false, QString *error = nullptr);
+// The command that saves an equation: asks for a name in a small box, and asks whether to replace an equation of that name. False when nothing was saved (the person has been told why, or canceled).
+bool saveOwnEquation(QWidget *parent, const QByteArray &markup);
+bool removeOwnEquation(const QString &id);
+// Adds to the end of an equation gallery's `menu` the heading "Your Equations" with the person's own equations under it (made again each time the menu opens; each is handed to `insert` when
+// picked, and has Remove from Equation Gallery on its right-click menu), then `save` (the program's Save Selection to Equation Gallery command, if given).
+void addOwnEquationsToMenu(QMenu *menu, QAction *save, const std::function<void(const OwnEquation &)> &insert);
+
 } // namespace jp

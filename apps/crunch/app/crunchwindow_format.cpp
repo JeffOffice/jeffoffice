@@ -1075,6 +1075,7 @@ void CrunchWindow::formatRibbonParts(RibbonParts &parts)
     parts.menus[QStringLiteral("equationGallery")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
         for (int i = 0; i < office::wml::equationGallery().size(); ++i) m->addAction(act(QStringLiteral("insert.equationDesign%1").arg(i)));
+        jp::addOwnEquationsToMenu(m, act("equation.saveToGallery"), [this](const jp::OwnEquation &eq) { insertEquationMarkup(eq.markup); });
         return m;
     };
     addEquationTabMenus(parts, [this](const QString &id) { return act(id); }, [this](const QString &pick) { equationDialog(pick); });

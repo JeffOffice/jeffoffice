@@ -854,6 +854,9 @@ void MainWindow::ribbonMenuParts(RibbonParts &parts)
     parts.menus[QStringLiteral("equationMenu")] = [this](QWidget *owner) {
         auto *m = new QMenu(owner);
         for (int i = 0; i < office::wml::equationGallery().size(); ++i) m->addAction(act(QStringLiteral("ins.equationDesign%1").arg(i)));
+        jp::addOwnEquationsToMenu(m, act("equation.saveToGallery"), [this](const jp::OwnEquation &eq) {
+            if (jp::insertEquationMarkup(m_ed, eq.markup, office::wml::equationLinear(eq.markup), equationLinearSetting()).isEmpty()) statusBar()->showMessage(tr("An equation can't be put here."), 6000);
+        });
         m->addSeparator();
         m->addAction(act("ins.equation"));
         return m;
@@ -1134,6 +1137,7 @@ void MainWindow::updateContextTabs()
     {
         const auto *eq = it && it->type() == ItemType::Equation && kind == "equation" ? static_cast<const EquationItem *>(it) : nullptr;
         m_ribbon->setContextVisible(QString::fromLatin1(kEquationContext), eq != nullptr);
+        act("equation.saveToGallery")->setEnabled(eq != nullptr);
         showEquationTabChoices([this](const QString &id) { return act(id); }, eq ? eq->linearForm : equationLinearSetting(), equationSyntaxSetting());
     }
     m_ribbon->setContextVisible(QStringLiteral("Master Page"), !m_ed->masterView().isEmpty(), true);   // first, as the other program shows it

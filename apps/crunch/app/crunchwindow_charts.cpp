@@ -1001,6 +1001,7 @@ void CrunchWindow::updateChartState()
             m_ribbon->setContextVisible(QStringLiteral("Picture Format"), picture);
             const bool equation = picked && !picture && m_objects->equationOf(m_sheet, id, nullptr, nullptr);
             m_ribbon->setContextVisible(QString::fromLatin1(kEquationContext), equation);
+            if (QAction *save = m_actions.value(QStringLiteral("equation.saveToGallery"))) save->setEnabled(equation);
             showEquationTabChoices([this](const QString &name) { return m_actions.value(name); }, equationLinearSetting(), equationSyntaxSetting());
             // (the shapes tab also stays for a group, and for several objects picked together: it has Group and Align)
             const std::vector<int> several = pickedObjects();
