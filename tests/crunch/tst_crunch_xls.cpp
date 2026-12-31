@@ -301,7 +301,7 @@ QByteArray oldBook(bool codes = false, bool userFunction = false)
 
 
 // An old workbook with one chart under its cells: two series, and one group of the kind given (0x103F is a surface, 0x1017 columns); `threeD` adds the record that gives the group depth, which the model has no place for.
-QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartSheetName = QString(), bool framed = false, bool staleFormat = false, int copies = 1)
+QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartSheetName = QString(), bool framed = false, bool staleFormat = false, int copies = 1, bool seriesLook = false)
 {
     using xlstest::rec;
     using xlstest::W;
@@ -316,7 +316,11 @@ QByteArray oldBookWithChart(int groupKind, bool threeD, const QString &chartShee
     const auto ref = [&](int id, int r1, int c1, int r2, int c2) { return ai(id, 2, xlstest::tArea3d(0, r1, c1, r2, c2, false, false)); };
     const auto series = [&](int col) {
         return rec(0x1003, W().u16(1).u16(1).u16(3).u16(3).u16(0).u16(0)) + begin() + ref(0, 0, col, 0, col) + ref(1, 1, col, 3, col) + ref(2, 1, 0, 3, 0) + ai(3, 1, QByteArray())
-               + rec(0x1045, W().u16(0)) + (staleFormat && col == 1 ? rec(0x1006, W().u16(0xFFFF).u16(0).u16(0).u16(0)) : QByteArray()) + end()
+               + rec(0x1045, W().u16(0))
+               + (seriesLook ? rec(0x1006, W().u16(0xFFFF).u16(0).u16(0).u16(0)) + begin() + rec(0x1007, W().u32(col == 1 ? 0x0000FF : 0xFF0000).u16(1).u16(1).u16(0).u16(0x12))
+                                     + rec(0x100A, W().u32(col == 1 ? 0x0000FF : 0xFF0000).u32(0).u16(1).u16(0).u16(0).u16(0)) + end()
+                             : QByteArray())
+               + (staleFormat && col == 1 ? rec(0x1006, W().u16(0xFFFF).u16(0).u16(0).u16(0)) : QByteArray()) + end()
                + (staleFormat && col == 1 ? rec(0x1007, W().u32(0).u16(0).u16(0).u16(0).u16(0)) + rec(0x100A, W().u32(0).u32(0).u16(1).u16(0).u16(0).u16(0)) + rec(0x1009, QByteArray(20, '\0')) : QByteArray());
     };
     const QByteArray kind = groupKind == 0x1017 ? rec(0x1017, W().u16(0).u16(150).u16(0)) : rec(groupKind, W().u16(0).u16(0));
@@ -1313,6 +1317,70 @@ private Q_SLOTS:
         QCOMPARE(chart.border.color, QColor(0, 255, 0));
         QVERIFY(chart.border.width > 0);
         QVERIFY(!chart.plotFill.isValid());
+    }
+
+    // The built-in form of the real-file test below: a chart whose area has a set fill and a border of a set color and weight, and whose series have fills of their own, built in the test.
+    // (the old form's reader takes a series' fill, and a series' line color for a line chart; it does not read a series' border width or dash, so those are not asserted)
+    void aBuiltInChartHasItsFillAndBorderLikeTheRealOne()
+    {
+        OldWindow o;
+        QVERIFY(o.open(oldBookWithChart(0x1017, false, QString(), true, false, 1, true)));
+        crunch::SheetObjects *objects = o.win.w.objects();
+        QVERIFY(objects);
+        QTRY_COMPARE(int(objects->describe(0).size()), 1);
+        const jp::office::Chart c = objects->chartNow(0, objects->describe(0)[0].id);
+        QVERIFY(!c.plots.isEmpty());
+        QVERIFY(c.background.isValid() && c.border.set);   // (what the real-file test asserts of every chart)
+        QCOMPARE(c.background, QColor(0, 255, 0));
+        QVERIFY(!c.border.none);
+        QCOMPARE(c.border.color, QColor(0, 255, 0));
+        QVERIFY(c.border.width > 0);
+        QCOMPARE(int(c.plots[0].series.size()), 2);
+        const auto &sr = c.plots[0].series;
+        QVERIFY(sr[0].colorFromFile && sr[1].colorFromFile);
+        QCOMPARE(sr[0].color, QColor(255, 0, 0));
+        QCOMPARE(sr[1].color, QColor(0, 0, 255));
+        QVERIFY(!sr[0].noFill);
+    }
+
+    // A chart that never ends, one that opens another inside it without an end, and a chart's start before the sheet's own start: the file opens, the cells are read, and no more than the limit of charts is made.
+    void aChartThatNeverEndsOrNestsWithoutAnEndOpensBounded()
+    {
+        using xlstest::rec;
+        using xlstest::W;
+        const QByteArray bof = rec(0x0809, W().u16(0x0600).u16(0x0020).u16(1).u16(2).u32(0).u32(6));
+        QString why;
+        // (starts with no end, under the depth limit: the file opens, the cells are read, and nothing is made of them)
+        QByteArray cells = xlstest::dimensions(1, 1) + xlstest::number(0, 0, 7);
+        for (int i = 0; i < 30; ++i) cells += bof;
+        xlstest::Book b;
+        b.sheet(QStringLiteral("S"), cells);
+        OldWindow o;
+        QVERIFY(o.open(b.file()));
+        jp::office::sheet::Workbook wb;
+        QVERIFY2(wb.openFile(o.path, &why), qPrintable(why));
+        QVERIFY(wb.importedChartCount(0) <= jp::office::sheet::kMaxXlsCharts);
+        // (starts nested past the depth limit: the file is refused with a clear word, not read without end)
+        QByteArray deep = xlstest::dimensions(1, 1) + xlstest::number(0, 0, 7);
+        for (int i = 0; i < 100; ++i) deep += bof;
+        xlstest::Book d;
+        d.sheet(QStringLiteral("S"), deep);
+        const QString deepPath = o.folder.write(QStringLiteral("deep.xls"), d.file());
+        jp::office::sheet::Workbook wbDeep;
+        QVERIFY(!wbDeep.openFile(deepPath, &why));
+        QVERIFY2(why.contains(QLatin1String("nested")), qPrintable(why));
+        // (a chart's start where no sheet has begun: before the sheet's own start, in the front of the file)
+        xlstest::Book c;
+        c.after(bof + rec(0x000A));
+        c.sheet(QStringLiteral("S"), xlstest::dimensions(1, 1) + xlstest::number(0, 0, 7));
+        OldWindow o2;
+        QVERIFY(o2.open(c.file()));
+        jp::office::sheet::Workbook wb2;
+        QVERIFY2(wb2.openFile(o2.path, &why), qPrintable(why));
+        QCOMPARE(wb2.importedChartCount(0), 0);
+        jp::office::sheet::Sheet sheet;
+        QVERIFY(wb2.readSheet(0, &sheet));
+        QCOMPARE(sheettest::show(sheet, wb2.sharedStrings(), QStringLiteral("A1")), QStringLiteral("n:7"));
     }
 
     // A look of a series that comes after the series ended (a data format whose block was never opened leaves the reader thinking it is inside one) is not put on a series that is not there.
