@@ -2566,7 +2566,7 @@ bool pasteClip(WriteDoc &doc, QTextCursor &c, const Clip &clip)
     // The tables of the copy are made here first (outside a table, in the text): their styles, then their cells' records, which the pasted paragraphs are given.
     std::optional<TableRecordScope> records;
     QHash<int, int> tableKeys;
-    if (!clip.tables.isEmpty() && (c.document() == doc.story() || doc.isHeaderFooterStory(c.document())) && !inEndnoteWords(c) && !cellKeyOf(c.document()->findBlock(c.selectionStart()))) {
+    if (!clip.tables.isEmpty() && c.document() == doc.story() && !inEndnoteWords(c) && !cellKeyOf(c.document()->findBlock(c.selectionStart()))) {
         records.emplace(doc);
         QStringList used;
         for (const CopiedTable &t : clip.tables)
