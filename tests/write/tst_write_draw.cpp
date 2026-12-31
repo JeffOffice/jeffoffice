@@ -1531,9 +1531,9 @@ struct HeaderShapePage {
     PageView *view = nullptr;
     QTextDocument *story = nullptr;
     int at = -1;
-    HeaderShapePage()
+    explicit HeaderShapePage(const QByteArray &preset = "rect")
     {
-        const QByteArray header = "<w:p><w:r><w:t>Header words</w:t></w:r>" + anchoredGraphic(7, kShapeUri, plainShape(80, 40, "rect"), 300, 20, 80, 40) + "</w:p>";
+        const QByteArray header = "<w:p><w:r><w:t>Header words</w:t></w:r>" + anchoredGraphic(7, kShapeUri, plainShape(80, 40, preset), 300, 20, 80, 40) + "</w:p>";
         const QByteArray sect = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader1\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr>";
         const QByteArray body = "<w:p><w:r><w:t>one</w:t></w:r></w:p><w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>two</w:t></w:r></w:p>";
         win.w.setDocument(open(docxWithStylesAndHeader(body, sect, "", header)), QString());
@@ -3917,6 +3917,45 @@ private Q_SLOTS:
         QVERIFY2(std::abs(p.onPage(0).left() - wasOnPage) < 0.5 && std::abs(p.onPage(1).left() - wasOnPage) < 0.5, qPrintable(QString::number(p.onPage(0).left())));
         QVERIFY(p.view->inHeaderFooter());
         QCOMPARE(p.view->selectedSidePicture(), p.at);
+    }
+
+    void theYellowHandleOfAShapeInAHeaderIsDraggedInOneStepAndKept()
+    {
+        HeaderShapePage p("rightArrow");
+        p.view->selectSidePicture(p.at);
+        const QVector<ShapeHandle> before = shapeAdjustHandles(*p.doc(), p.at);
+        QVERIFY(!before.isEmpty());
+        QRectF r;
+        QVERIFY(p.view->sidePictureRect(p.at, &r));
+        const double px = p.pixels();
+        const QPoint from = QPointF(r.left() + before[0].at.x() * px, r.top() + before[0].at.y() * px).toPoint();
+        QCOMPARE(p.view->pictureHandleAt(from), PageView::PictureHandle::Adjust);
+        const quint64 serial = p.doc()->lastStepSerial();
+        const int steps = int(p.doc()->undoNames(1000).size());
+        Drag d;
+        d.run(*p.view, from, from + QPoint(0, qRound(6 * px)));   // (the first handle of an arrow is its shaft's thickness: it moves up and down)
+        QVERIFY(p.doc()->lastStepSerial() != serial);
+        QCOMPARE(int(p.doc()->undoNames(1000).size()), steps + 1);
+        QCOMPARE(p.doc()->undoNames(1).value(0), QStringLiteral("Adjust Shape"));
+        const QVector<ShapeHandle> now = shapeAdjustHandles(*p.doc(), p.at);
+        QVERIFY(now.size() == before.size());
+        QVERIFY2(std::abs((now[0].at.y() - before[0].at.y()) - 6) < 1.5 && std::abs(now[0].at.x() - before[0].at.x()) < 0.5, qPrintable(QStringLiteral("%1 -> %2").arg(before[0].at.y()).arg(now[0].at.y())));
+        QVERIFY(p.view->inHeaderFooter());
+        QCOMPARE(p.view->selectedSidePicture(), p.at);
+        // the box did not change, and nothing went to the text
+        QVERIFY(std::abs(p.box().width() - 80) < 0.01 && std::abs(p.box().left() - 300) < 0.01);
+        for (int i = 0; i < p.doc()->story()->characterCount(); ++i) QVERIFY(!isDrawnObjectAt(p.doc()->story(), i));
+        // kept in the header part of a .docx
+        office::Package pkg;
+        QVERIFY(pkg.read(p.doc()->toDocx()));
+        QByteArray header;
+        for (const QString &name : pkg.partNames())
+            if (name.toLower().contains(QLatin1String("header"))) header += pkg.part(name);
+        QVERIFY2(header.contains("<a:gd name=\"adj"), header.left(1500).constData());
+        QVERIFY(p.doc()->undo());
+        QVERIFY(std::abs(shapeAdjustHandles(*p.doc(), p.at)[0].at.y() - before[0].at.y()) < 0.01);
+        QVERIFY(p.doc()->redo());
+        QVERIFY(std::abs(shapeAdjustHandles(*p.doc(), p.at)[0].at.y() - now[0].at.y()) < 0.01);
     }
 
     void aShapeInAHeaderIsTurnedByItsTurnHandleInOneStep()
