@@ -109,6 +109,16 @@ CopiedTables copyTables(const WriteDoc &doc, const QTextCursor &selection, bool 
 void setCopyLimitsForTest(int tables, qint64 cells);
 // For tests of cost: how many times a copy made the places of the document's tables, since the program began.
 qint64 copyTableIndexBuildsForTest();
+// While it lives the commands work in `story`, as they do while the changes of a header's table are being resolved.
+class TableStoryOpenForTest {
+public:
+    TableStoryOpenForTest(WriteDoc &doc, QTextDocument *story);
+    ~TableStoryOpenForTest();
+    TableStoryOpenForTest(const TableStoryOpenForTest &) = delete;
+    TableStoryOpenForTest &operator=(const TableStoryOpenForTest &) = delete;
+private:
+    QTextDocument *m_was;
+};
 // The id of the table style a table's start names ("" for none).
 QString tableStyleIdOf(const QByteArray &open);
 // Makes the records of copied tables in this document (the story given, the text's when none, is the one they are made for) (its table styles must be here already): the key of each cell that now holds the paragraphs of the cell of that key in the copy.
