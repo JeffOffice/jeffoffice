@@ -193,6 +193,12 @@ struct Sty {
     QString chart, graphic, text, data;
 };
 
+// The fill kinds a data table or a bar can have in a file that this reader keeps only as a color (none or solid): a gradient, a hatch, or a picture.
+bool isOtherFill(const QString &fill)
+{
+    return !fill.isEmpty() && fill != QLatin1String("none") && fill != QLatin1String("solid");
+}
+
 class Writer {
 public:
     Writer(const Chart &chart, qint64 w, qint64 h, QStringList *notes) : m_c(chart), m_w(w), m_h(h), m_notes(notes) {}
@@ -375,6 +381,7 @@ private:
                 if (s.labels.cells) note(QCoreApplication::translate("Sheet", "labels read from cells in charts"));
             }
         }
+        if (m_c.dataTable.present && m_c.dataTable.kept.any()) note(QCoreApplication::translate("Sheet", "gradient and pattern fills of charts (they are written as one color)"));
         if (!m_c.pivotName.isEmpty()) note(QCoreApplication::translate("Sheet", "the pivot table a chart follows (the chart keeps its numbers)"));
         if (m_c.plots.size() > 1) {
             bool same = true;
@@ -981,9 +988,11 @@ public:
                 // (a name in the project's own namespace is kept without its prefix by the reader of the XML, so the drop lines are "drop-lines")
                 const NodePtr gain = child(plotArea, "chart:stock-gain-marker"), loss = child(plotArea, "chart:stock-loss-marker"), range = child(plotArea, "chart:stock-range-line"), drop = child(plotArea, "drop-lines");
                 const auto styleOf = [this](const NodePtr &n) { return props(n->attrs.value(QStringLiteral("chart:style-name"))); };
-                const auto fillOfProps = [](const Props &pr, QColor *out) {
+                const auto fillOfProps = [this](const Props &pr, QColor *out) {
+                    const QString kind = pr.value(QStringLiteral("graphic:draw:fill"));
                     QColor color;
-                    if (pr.value(QStringLiteral("graphic:draw:fill")) == QLatin1String("solid") && colorOf(pr.value(QStringLiteral("graphic:draw:fill-color")), &color)) *out = color;
+                    if (kind == QLatin1String("solid") && colorOf(pr.value(QStringLiteral("graphic:draw:fill-color")), &color)) *out = color;
+                    else if (isOtherFill(kind)) note(QCoreApplication::translate("Sheet", "gradient and pattern fills of charts (they are written as one color)"));
                 };
                 if (range) {
                     target->hiLowLines = true;
@@ -1027,6 +1036,7 @@ public:
             QColor fill;
             if (tp.value(QStringLiteral("graphic:draw:fill")) == QLatin1String("none")) t.noFill = true;
             else if (tp.value(QStringLiteral("graphic:draw:fill")) == QLatin1String("solid") && colorOf(tp.value(QStringLiteral("graphic:draw:fill-color")), &fill)) t.fill = fill;
+            else if (isOtherFill(tp.value(QStringLiteral("graphic:draw:fill")))) note(QCoreApplication::translate("Sheet", "gradient and pattern fills of charts (they are written as one color)"));
             t.font = fontOf(tp);
         }
         c.plots = plots;

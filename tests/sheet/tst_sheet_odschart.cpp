@@ -1541,6 +1541,35 @@ private Q_SLOTS:
                                                          "<style:style style:name=\"p1\" style:family=\"chart\"/>"));
         QVERIFY(off.dataTable.present && !off.dataTable.horzBorder && !off.dataTable.vertBorder && !off.dataTable.outline && !off.dataTable.keys);
     }
+
+    // A gradient, pattern, or picture fill of a data table or of the bars is not kept (a solid color is); the loss is told, and a solid fill says nothing.
+    void aFillTheDataTableOrTheBarsCannotKeepIsTold()
+    {
+        const QString styles = QStringLiteral("<style:style style:name=\"up\" style:family=\"chart\"><style:graphic-properties draw:fill=\"gradient\" draw:fill-gradient-name=\"G1\"/></style:style>"
+                                              "<style:style style:name=\"dn\" style:family=\"chart\"><style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"#ff0000\"/></style:style>"
+                                              "<style:style style:name=\"dt\" style:family=\"chart\"><style:graphic-properties draw:fill=\"hatch\"/></style:style>"
+                                              "<style:style style:name=\"ts\" style:family=\"chart\"><style:graphic-properties draw:fill=\"solid\" draw:fill-color=\"#00ff00\"/></style:style>"
+                                              "<style:style style:name=\"p1\" style:family=\"chart\"/>");
+        const QString fills = QStringLiteral("gradient and pattern fills of charts");
+        QStringList notes;
+        readOfOtherForm(QStringLiteral("<chart:stock-gain-marker chart:style-name=\"up\"/><chart:stock-loss-marker chart:style-name=\"dn\"/>"), QString(), styles, QString(), &notes);
+        QVERIFY2(notes.join(QLatin1Char('|')).contains(fills), qPrintable(notes.join(QLatin1Char('|'))));
+        notes.clear();
+        readOfOtherForm(QString(), QStringLiteral("<loext:data-table chart:style-name=\"dt\"/>"), styles, QString(), &notes);
+        QVERIFY2(notes.join(QLatin1Char('|')).contains(fills), qPrintable(notes.join(QLatin1Char('|'))));
+        notes.clear();
+        readOfOtherForm(QStringLiteral("<chart:stock-gain-marker chart:style-name=\"dn\"/>"), QStringLiteral("<loext:data-table chart:style-name=\"ts\"/>"), styles, QString(), &notes);
+        QVERIFY2(notes.isEmpty(), qPrintable(notes.join(QLatin1Char('|'))));
+        // a data table of a chart that keeps a gradient of its own is told on the save
+        Chart c = modelOf(chartPart(QStringLiteral("lineChart"), twoSeries(), QStringLiteral("Kept")));
+        c.dataTable.present = true;
+        notes.clear();
+        jp::office::sheet::odschart::chartToOdf(c, 4000000, 3000000, &notes);
+        QVERIFY(notes.isEmpty());
+        c.dataTable.kept.fill = "<a:gradFill/>";
+        jp::office::sheet::odschart::chartToOdf(c, 4000000, 3000000, &notes);
+        QVERIFY2(notes.join(QLatin1Char('|')).contains(fills), qPrintable(notes.join(QLatin1Char('|'))));
+    }
 };
 
 JP_TEST_CLASS(SheetOdsChartTests)
