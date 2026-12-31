@@ -950,7 +950,7 @@ bool PageView::beginSidePictureDrag(QMouseEvent *e)
     m_pictureDrag.scrollAtStart = QPoint(horizontalScrollBar()->value(), verticalScrollBar()->value());
     m_pictureDrag.start = m_pictureDrag.now = r;
     m_pictureDrag.info = pictureAt(*m_doc, m_hf.story, side);
-    m_pictureDrag.floating = handle == PictureHandle::Body && m_pictureDrag.info.floating;
+    m_pictureDrag.floating = m_pictureDrag.info.floating;
     m_pictureDragPage = m_pictureDrag.floating ? sidePage() : -1;
     return true;
 }
@@ -1126,7 +1126,15 @@ void PageView::endPictureDrag(const QPoint &pos, Qt::KeyboardModifiers modifiers
             changeSelectedPicture([&](WriteDoc &doc, int position) { return setPicturePlace(doc, position, (d.now.left() - pr.left()) / s, (d.now.top() - pr.top()) / s); });
             return;
         }
-        changeSelectedPicture([&](WriteDoc &doc, int position) { return setPictureSize(doc, position, d.now.width() / s, d.now.height() / s); });
+        // (A side that moves moves the place of a floating one too, as in the text.)
+        std::optional<QPointF> place;
+        const bool movesLeft = d.handle == PictureHandle::Left || d.handle == PictureHandle::TopLeft || d.handle == PictureHandle::BottomLeft;
+        const bool movesTop = d.handle == PictureHandle::Top || d.handle == PictureHandle::TopLeft || d.handle == PictureHandle::TopRight;
+        if (d.floating && (movesLeft || movesTop) && m_pictureDragPage >= 0 && m_pictureDragPage < m_rects.size()) {
+            const QRectF pr = m_rects[m_pictureDragPage].translated(-d.scrollAtStart.x(), -d.scrollAtStart.y());
+            place = QPointF((d.now.left() - pr.left()) / s, (d.now.top() - pr.top()) / s);
+        }
+        changeSelectedPicture([&](WriteDoc &doc, int position) { return setPictureBox(doc, position, d.now.width() / s, d.now.height() / s, place); });
         return;
     }
     m_doc->pictureNotice.clear();
