@@ -342,7 +342,7 @@ bool chooseWorkbookSource(QWidget *p, const QString &path, SheetPick *pick)
     auto *sheet = new QComboBox(&d);
     sheet->setObjectName(QStringLiteral("workbookSheet"));
     sheet->addItems(parts.sheets);
-    form->addRow(QCoreApplication::translate("MergeDialogs", "Sheet:"), sheet);
+    form->addRow(QCoreApplication::translate("MergeDialogs", "Sheet"), sheet);
     v->addLayout(form);
     auto *whole = new QRadioButton(QCoreApplication::translate("MergeDialogs", "The whole sheet"), &d);
     whole->setObjectName(QStringLiteral("workbookWhole"));
