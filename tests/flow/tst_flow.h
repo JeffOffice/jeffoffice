@@ -1727,6 +1727,11 @@ private Q_SLOTS:
     void theStoryOfAPageWithTablesIsLaidOutWhereThePaginatorPutItsLines();
     void aNoteBesideATableIsSeatedAtTheFootOfItsPage();
     void aParagraphBelowAFloatingTableKeepsItsSpaceBefore();
+    void aFloatingTableThatMayNotOverlapIsMovedBelowTheEarlierOne();
+    void floatingTablesThatMayOverlapStayWhereTheyAreAsked();
+    void aLoneFloatingTableAndNoTablesAreLaidOutAsTheyWere();
+    void floatingTablesThatMayNotOverlapAreLookedAtWithinTheLimit();
+    void aFloatingTableThatCannotGoBelowTheEarlierOneGoesToTheNextPage();
     void anObjectSetFromAParagraphIsSetAboveTheSpaceBeforeIt();
     void anObjectSetFromAParagraphAtTheTopOfAPageIsSetFromItsFirstLine();
     void anObjectInTheRestOfAParagraphIsSetFromItsFirstLineOnThePage();

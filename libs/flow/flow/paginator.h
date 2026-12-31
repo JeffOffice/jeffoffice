@@ -32,7 +32,7 @@ namespace jp::flow {
 constexpr int kMostObjects = 500;
 // The most objects the text of one page goes round (the first, in the order of their anchors: the rest are drawn, and the text goes through them). Each is a place
 // that every line of the column it reaches into has to be kept out of.
-constexpr int kMostWrapped = 24;
+constexpr int kMostWrapped = 24;   // (also the most tables a table set at a place is looked at against for overlap: a page's walls, so at most 24 x 24 looks a page)
 // The most rows a table has that is set at a place (a longer one is in the text).
 constexpr int kMostFloatingRows = 60;
 // The most paragraphs a frame has: one of more is paragraphs in the text, laid out as any are, and is no frame.

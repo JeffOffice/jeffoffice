@@ -2075,6 +2075,9 @@ QVector<Paginator::Wrapped> Paginator::wrappersOf(const Run &run, int index, con
         }
     };
     int made = 0;
+    // The tables set at a place so far on this page, with whether each may be over another: a later one that would be over an earlier, when either says it may not, is moved down.
+    struct SetTable { QRectF rect; bool overlap; int paragraph; };
+    QVector<SetTable> setTables;
     for (const Anchor &anchored : anchors)
         for (int id = anchored.object; (anchored.frame || (id > 0 && id <= m_doc->objects.size())) && id > 0 && made < kMostObjects; id = objectAt(anchored, id).next, ++made) {
             const FloatingObject &o = objectAt(anchored, id);
@@ -2095,6 +2098,26 @@ QVector<Paginator::Wrapped> Paginator::wrappersOf(const Run &run, int index, con
                 ItemPtr turned = o.item->clone();
                 turned->rect = r;
                 r = turned->bounds();
+            }
+            if (a.table >= 0) {
+                // (Each move puts the table below one more of the earlier ones for good, so the passes are at most as many as they are: kMostWrapped.)
+                int blockedBy = -1;
+                for (int pass = 0; pass <= setTables.size(); ++pass) {
+                    bool moved = false;
+                    for (const SetTable &s : std::as_const(setTables)) {
+                        if ((s.overlap && o.overlap) || !r.intersects(s.rect)) continue;
+                        r.moveTop(s.rect.bottom());
+                        blockedBy = s.paragraph;
+                        moved = true;
+                    }
+                    if (!moved) break;
+                }
+                if (blockedBy >= 0 && r.bottom() > body.bottom() + 0.01) {
+                    // (It cannot be below the earlier table on this page: it goes to the next page with its paragraph, if that is not the earlier table's own; else it stays on the page.)
+                    if (moveBefore && a.paragraph >= 0 && a.paragraph != blockedBy && (*moveBefore < 0 || a.paragraph < *moveBefore)) *moveBefore = a.paragraph;
+                    else r.moveBottom(std::min(r.bottom(), body.bottom()));
+                }
+                if (setTables.size() < kMostWrapped) setTables.push_back({r, o.overlap, a.paragraph});
             }
             // A table that leaves no room beside it: the paragraph it is set from goes below it, and has its space before there.
             double below = 0;

@@ -1028,6 +1028,7 @@ std::shared_ptr<const FloatingObject> Paginator::tableObject(int span, double co
     o.dx = p.x;
     o.dy = p.y;
     o.gap = p.room;
+    o.overlap = p.overlap;
     o.wrap = FloatingObject::Wrap::Square;
     return m_tableObjects.emplace(cacheKey, std::make_shared<const FloatingObject>(std::move(o))).first->second;
 }

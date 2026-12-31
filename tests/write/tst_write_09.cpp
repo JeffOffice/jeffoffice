@@ -2127,6 +2127,7 @@ void WriteTests::aTableSetAtAPlaceHasItsPlace()
     QCOMPARE(p.room.right(), 10.0);
     QCOMPARE(p.room.top(), 2.0);
     QCOMPARE(p.room.bottom(), 3.0);
+    QVERIFY(!p.overlap);   // (tblOverlap never)
     const QByteArray saved = doc->toDocx();
     QVERIFY2(rt::strictProblems(saved).isEmpty(), qPrintable(rt::strictProblems(saved).join(QLatin1Char('\n'))));
     QVERIFY(documentXml(saved).contains("w:tblpPr"));

@@ -84,6 +84,7 @@ struct FloatingObject {
     Wrap wrap = Wrap::None;
     Side side = Side::Both;
     QMarginsF gap;                          // the room the text round it leaves
+    bool overlap = true;                    // a table set at a place: it may be over another such table (false: the later of two that would overlap is moved down below the earlier)
     QPolygonF outline;                      // a Tight wrap's outline (core/wrapoutline.h): shares of its frame; empty for the frame itself
     int next = 0;                           // the one after it at the same anchor (counted from 1), or none
     // A frame: the paragraphs of the story that have its key (fp::Frame) are its text. `item` is a TextItem and `story` is not given: the paginator makes both from the paragraphs,
