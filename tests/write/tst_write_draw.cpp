@@ -80,6 +80,7 @@
 #include "app/writefindpane.h"
 #include "core/fonts.h"
 #include "core/fontops.h"
+#include "app/missingfonts.h"
 #include "core/items.h"
 #include "core/pictureops.h"
 #include "core/wrapfit.h"
@@ -2005,6 +2006,66 @@ private Q_SLOTS:
         QVERIFY(!partOf(doc->toDocx(), QStringLiteral("/word/theme/theme1.xml")).contains("Theme Two"));
         QVERIFY(doc->redo());
         QCOMPARE(doc->theme()->minorLatin, QStringLiteral("Theme Two"));
+    }
+
+    // A document whose theme names a heading font this computer lacks and a body font it has, with one Heading 1 paragraph and one Normal paragraph.
+    static std::unique_ptr<WriteDoc> missingHeadingFontDoc(const QString &heading, const QString &body)
+    {
+        const QByteArray styles = "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/>"
+                                  "<w:rPr><w:rFonts w:asciiTheme=\"minorHAnsi\" w:hAnsiTheme=\"minorHAnsi\"/></w:rPr></w:style>"
+                                  "<w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name w:val=\"heading 1\"/><w:basedOn w:val=\"Normal\"/>"
+                                  "<w:rPr><w:rFonts w:asciiTheme=\"majorHAnsi\" w:hAnsiTheme=\"majorHAnsi\"/></w:rPr></w:style>";
+        const QByteArray text = "<w:p><w:pPr><w:pStyle w:val=\"Heading1\"/></w:pPr><w:r><w:t>Title</w:t></w:r></w:p><w:p><w:r><w:t>Words</w:t></w:r></w:p>";
+        office::Theme t = office::defaultTheme();
+        t.majorLatin = heading;
+        t.minorLatin = body;
+        t.xml = office::writeTheme(t);
+        return open(themedDocx(text, kThemedSect, styles, "<w:p><w:r><w:t>h</w:t></w:r></w:p>", t));
+    }
+    static QStringList missingFamiliesOf(WriteDoc &doc)
+    {
+        FontUsage u;
+        const FontUsage::ThemeFonts theme{doc.flow().env.fonts.heading, doc.flow().env.fonts.body};
+        u.addDocument(doc.story(), QStringLiteral("Text"), {}, theme);
+        QStringList out;
+        for (const MissingFont &m : missingFonts(u)) out << m.family;
+        return out;
+    }
+
+    void aMissingThemeHeadingFontIsCountedWhenHeadingTextFollowsIt()
+    {
+        const QString gone = QStringLiteral("Zzyzx Gothic Display");
+        QVERIFY(!QFontDatabase::hasFamily(gone));
+        auto doc = missingHeadingFontDoc(gone, QStringLiteral("Carlito"));
+        QVERIFY(doc);
+        QCOMPARE(missingFamiliesOf(*doc), QStringList{gone});
+        // a heading font no text follows is not reported
+        auto plain = WriteDoc::blank();
+        QTextCursor c(plain->story());
+        insertText(*plain, c, QStringLiteral("only words"));
+        QVERIFY(replaceFont(*plain, QStringLiteral("+Heading"), gone) > 0);
+        QVERIFY(!missingFamiliesOf(*plain).contains(gone));
+    }
+
+    void replaceInDocumentChangesAMissingThemeFontAsOneStepThatUndoes()
+    {
+        const QString gone = QStringLiteral("Zzyzx Gothic Display");
+        auto doc = missingHeadingFontDoc(gone, QStringLiteral("Carlito"));
+        QVERIFY(doc);
+        QVERIFY(replaceMissingFont(*doc, gone, QStringLiteral("Carlito")) > 0);
+        QCOMPARE(doc->theme()->majorLatin, QStringLiteral("Carlito"));
+        QCOMPARE(doc->theme()->minorLatin, QStringLiteral("Carlito"));
+        QVERIFY(missingFamiliesOf(*doc).isEmpty());
+        QVERIFY(partOf(doc->toDocx(), QStringLiteral("/word/theme/theme1.xml")).contains("Carlito"));
+        QVERIFY(doc->undo());
+        QCOMPARE(doc->theme()->majorLatin, gone);   // (one Undo takes the whole change back)
+        QCOMPARE(missingFamiliesOf(*doc), QStringList{gone});
+        QVERIFY(doc->redo());
+        QCOMPARE(doc->theme()->majorLatin, QStringLiteral("Carlito"));
+        // a font the theme does not name is changed as before, and the theme stays
+        auto other = missingHeadingFontDoc(gone, QStringLiteral("Carlito"));
+        replaceMissingFont(*other, QStringLiteral("Not In The Theme"), QStringLiteral("Carlito"));
+        QCOMPARE(other->theme()->majorLatin, gone);
     }
 
     // ---------------------------------------------------------------- themes

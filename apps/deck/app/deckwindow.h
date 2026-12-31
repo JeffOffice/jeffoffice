@@ -397,6 +397,7 @@ public:
     void showFindPane(bool replace = false);
     // Replace Fonts: the box that swaps one font the presentation uses for another everywhere (slides, notes, masters, and layouts); one step of Undo.
     void replaceFonts();
+    static int replaceThemeFont(Document &d, const QString &key, const QString &to);
     // Opens a presentation file (.pptx, .potx, .ppsx, .ppt, .pps, .pot, .odp, .otp) in this window if it
     // holds a new presentation nobody has touched, else in a window of its
     // own. False, with the reason shown, if the file can't be read.

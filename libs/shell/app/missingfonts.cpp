@@ -3,6 +3,7 @@
 #include "app/plaintext.h"
 #include "app/settings.h"
 #include "core/fonts.h"
+#include "text/textprops.h"
 
 #include <QAbstractItemView>
 #include <QComboBox>
@@ -41,7 +42,7 @@ void FontUsage::add(const QString &family, const QString &place)
 
 bool fontIsInstalled(const QString &family) { return QFontDatabase::hasFamily(family); }
 
-void FontUsage::addDocument(const QTextDocument *doc, const QString &place, const std::function<QString(const QTextBlock &)> &placeOf)
+void FontUsage::addDocument(const QTextDocument *doc, const QString &place, const std::function<QString(const QTextBlock &)> &placeOf, const ThemeFonts &theme)
 {
     if (!doc) return;
     QHash<QString, bool> installed;
@@ -50,7 +51,8 @@ void FontUsage::addDocument(const QTextDocument *doc, const QString &place, cons
         if (it == installed.end()) it = installed.insert(f, fontIsInstalled(f));
         return it.value();
     };
-    // A format that names fonts: counted by its first, unless one of them is on this computer. False when it names none.
+    // A format that names fonts: counted by its first, unless one of them is on this computer. False when it names none (a run that follows the theme's font is counted there, and is
+    // not "none" when the theme names that font).
     auto consider = [&](const QTextCharFormat &cf, const QString &where) {
         const QStringList fams = cf.fontFamilies().toStringList();
         if (fams.isEmpty()) return false;
@@ -63,11 +65,18 @@ void FontUsage::addDocument(const QTextDocument *doc, const QString &place, cons
     QString unnamedPlace = place;
     for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
         const QString where = placeOf ? placeOf(b) : place;
-        for (auto f = b.begin(); !f.atEnd(); ++f)
-            if (!consider(f.fragment().charFormat(), where)) {
-                unnamed = true;
-                unnamedPlace = where;
+        for (auto f = b.begin(); !f.atEnd(); ++f) {
+            const QTextCharFormat cf = f.fragment().charFormat();
+            if (consider(cf, where)) continue;
+            const QString follows = cf.stringProperty(tp::ThemeFont);
+            const QString &scheme = follows == QLatin1String("major") ? theme.heading : follows == QLatin1String("minor") ? theme.body : QString();
+            if (!scheme.isEmpty()) {
+                if (!here(scheme)) add(scheme, where);
+                continue;
             }
+            unnamed = true;
+            unnamedPlace = where;
+        }
         consider(b.charFormat(), where);   // (a paragraph's mark, and the mark of a list item, are drawn in this)
     }
     // The cells of the tables: a cell has a font of its own too.

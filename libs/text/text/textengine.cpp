@@ -1554,6 +1554,12 @@ QTextCharFormat resolveCharFormat(const QTextCharFormat &original, const LayoutE
     // (Not a symbol font this machine lacks, whose pictures the run's own family draws, by that font's widths below: fontconfig stands a symbol-encoded face in
     // for the name Symbol, which leaves a bullet and a diamond blank.)
     if (env.wordLines && f.hasProperty(tp::DisplayFamily) && !picturesInRunsFamily(f.stringProperty(tp::DisplayFamily))) f.setFontFamilies({f.stringProperty(tp::DisplayFamily)});
+    // A run in the theme's font is drawn in the heading or body font. When this computer lacks that font, the run goes the way a run that names it does (its stand-in, its widths,
+    // its weight); one that has the font is left as it was.
+    if (!f.hasProperty(QTextFormat::FontFamilies)) {
+        const QString &themed = f.stringProperty(tp::ThemeFont) == QLatin1String("major") ? env.fonts.heading : env.fonts.body;
+        if (!themed.isEmpty() && !hasFamilyCached(themed)) f.setFontFamilies({themed});
+    }
     // A word processor sets a family that isn't on its machine in Calibri (its stand-in): the names it knows, the ones this machine has, and those the
     // document carries a font of are not such.
     if (env.wordLines && f.hasProperty(QTextFormat::FontFamilies)) {

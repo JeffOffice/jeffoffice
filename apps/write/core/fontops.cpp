@@ -334,4 +334,18 @@ int replaceFont(WriteDoc &doc, const QString &from, const QString &to)
     return n;
 }
 
+int replaceMissingFont(WriteDoc &doc, const QString &from, const QString &to)
+{
+    const WriteDoc::StepGroup together(doc);
+    int n = replaceFont(doc, from, to);
+    if (const office::Theme *theme = doc.theme()) {
+        const bool major = !theme->majorLatin.isEmpty() && theme->majorLatin.compare(from, Qt::CaseInsensitive) == 0;
+        const bool minor = !theme->minorLatin.isEmpty() && theme->minorLatin.compare(from, Qt::CaseInsensitive) == 0;
+        // (Each is read before the swap: the first changes the theme the second looks at.)
+        if (major) n += replaceFont(doc, QStringLiteral("+Heading"), to);
+        if (minor) n += replaceFont(doc, QStringLiteral("+Body"), to);
+    }
+    return n;
+}
+
 } // namespace jp::write

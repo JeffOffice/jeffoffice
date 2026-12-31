@@ -1342,6 +1342,38 @@ private Q_SLOTS:
         QVERIFY(!QFont::substitutes(madeToo).join(QLatin1Char(',')).toLower().contains(QLatin1String("carlito")));
     }
 
+    // Text that follows the theme's heading or body font, when this computer lacks that font, is drawn in the same stand-in a run that names the font gets: the layout resolves the
+    // same family for both (and a font the computer has is left alone).
+    void aThemeFontThatIsMissingGetsTheStandInANamedOneGets()
+    {
+        const jp::AppInfo saved = jp::appInfo();
+        const auto restore = qScopeGuard([&] { jp::setAppInfo(saved); });
+        jp::AppInfo info = saved;
+        info.unknownFontStandIn = QStringLiteral("Carlito");
+        jp::setAppInfo(info);
+        // (Each family is asked for once, as the first thing: a family's stand-in is set up the first time a run asks for it, so the theme's run and the named run use families of their own.)
+        const QStringList themeNames{QStringLiteral("Zzyzx Theme Heading Test"), QStringLiteral("Zzyzx Theme Body Test")}, namedNames{QStringLiteral("Zzyzx Named Heading Test"), QStringLiteral("Zzyzx Named Body Test")};
+        for (const QString &n : themeNames + namedNames) QVERIFY(!QFontDatabase::hasFamily(n));
+        jp::LayoutEnv env;
+        env.fonts.heading = themeNames.at(0);
+        env.fonts.body = themeNames.at(1);
+        for (int which = 0; which < 2; ++which) {
+            QTextCharFormat themed, named;
+            themed.setProperty(jp::tp::ThemeFont, which == 0 ? QStringLiteral("major") : QStringLiteral("minor"));
+            named.setFontFamilies(QStringList{namedNames.at(which)});
+            const QTextCharFormat inTheme = jp::resolveCharFormat(themed, env);
+            QCOMPARE(inTheme.fontFamilies().toStringList(), QStringList{themeNames.at(which)});
+            QCOMPARE(QFontInfo(inTheme.font()).family(), QStringLiteral("Carlito"));   // (the stand-in the app asked for)
+            const QTextCharFormat byName = jp::resolveCharFormat(named, env);
+            QCOMPARE(QFontInfo(byName.font()).family(), QFontInfo(inTheme.font()).family());
+        }
+        // a theme font this computer has is drawn as it is
+        env.fonts.heading = QStringLiteral("Carlito");
+        QTextCharFormat themed;
+        themed.setProperty(jp::tp::ThemeFont, QStringLiteral("major"));
+        QCOMPARE(jp::resolveCharFormat(themed, env).fontFamilies().toStringList(), QStringList{QStringLiteral("Carlito")});
+    }
+
     // The choice for Helvetica and for the case of a name is made when asked, not when the table is first built, and a family is looked at again when fonts change;
     // the person's own choice in the missing-fonts dialog comes first.
     void standInChoicesAreMadeWhenAsked()

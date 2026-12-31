@@ -298,7 +298,7 @@ jp::MissingFontsHost DeckWindow::missingFontsHost()
             if (!story.master.isEmpty()) return tr("Master %1").arg(story.master);
             return story.notes ? tr("Notes of slide %1").arg(story.page + 1) : tr("Slide %1").arg(story.page + 1);
         },
-        [this] { return refuseIfReadOnly(); });
+        [this] { return refuseIfReadOnly(); }, &DeckWindow::replaceThemeFont);
 }
 
 } // namespace jp

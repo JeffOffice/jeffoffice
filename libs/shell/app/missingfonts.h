@@ -25,7 +25,11 @@ public:
     void add(const QString &family, const QString &place);
     // The families of the text of `doc` (the document's own font for text that names none), all in the place `place`, or the place `placeOf` gives for the paragraph. Text with a list of
     // families that has one this computer has is not counted (that one is drawn); the fonts of paragraph marks, list marks, and table cells are looked at too.
-    void addDocument(const QTextDocument *doc, const QString &place, const std::function<QString(const QTextBlock &)> &placeOf = {});
+    // Text that follows the theme's font (tp::ThemeFont) is counted in the theme's heading font or its body font when `theme` gives it (counted only when some text takes it).
+    struct ThemeFonts {
+        QString heading, body;
+    };
+    void addDocument(const QTextDocument *doc, const QString &place, const std::function<QString(const QTextBlock &)> &placeOf = {}, const ThemeFonts &theme = {});
     // The most names kept (a hostile file may name thousands of fonts).
     static constexpr int kMostFamilies = 100000;
     QStringList families() const { return m_order; }
