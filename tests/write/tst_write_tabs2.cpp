@@ -3122,6 +3122,51 @@ private Q_SLOTS:
         }
     }
 
+    static QByteArray documentPartOf(WriteDoc &doc)
+    {
+        office::Package pkg;
+        pkg.read(doc.toDocx());
+        return pkg.part(QStringLiteral("/word/document.xml"));
+    }
+
+    // Opening Positioning or Table Properties and pressing OK with nothing touched leaves the table as the file had it: odd distances a unit cannot show, an anchor the file does not say.
+    void positioningAndOkWithNothingTouchedChangesNothing()
+    {
+        const Unit oldUnit = Settings::get().unit();
+        Settings::get().setUnit(Unit::Inch);
+        QTextCursor c;
+        auto doc = positioningDoc(&c, "<w:tblpPr w:leftFromText=\"333\" w:tblpX=\"1203\" w:tblpY=\"77\"/><w:tblOverlap w:val=\"never\"/>");
+        QVERIFY(doc);
+        QVERIFY(tablePropsAt(*doc, c).wrapAround);
+        const QByteArray before = documentPartOf(*doc);
+        QVERIFY(before.contains("w:tblpX=\"1203\""));
+        // (Each box is gone through as a person's tabbing through them does it: the text is read back as the unit shows it, to the 3 places the box has.)
+        QVERIFY(positionTable(doc.get(), &c, [](QDialog *d) {
+            for (auto *spin : d->findChildren<QDoubleSpinBox *>()) {
+                spin->interpretText();
+                QMetaObject::invokeMethod(spin, "editingFinished", Qt::DirectConnection);
+            }
+        }));
+        QVERIFY(!doc->canUndo());
+        QCOMPARE(documentPartOf(*doc), before);
+        // (Table Properties alone.)
+        bool seen = false;
+        QTimer::singleShot(0, [&seen] {
+            if (auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+                seen = true;
+                dlg->accept();
+            }
+        });
+        tablePropertiesDialog(nullptr, doc.get(), &c);
+        QVERIFY(seen);
+        QVERIFY(!doc->canUndo());
+        QCOMPARE(documentPartOf(*doc), before);
+        // (A distance that is typed is kept, though.)
+        QVERIFY(positionTable(doc.get(), &c, [](QDialog *d) { typeDistance(d, "horizontalDistance", 40); }));
+        QVERIFY(documentPartOf(*doc).contains("w:tblpX=\"800\""));
+        Settings::get().setUnit(oldUnit);
+    }
+
     // The layout sets at a place only the tables of the body text: a header, a footer, a footnote, a text box, and a table inside a table are not offered it.
     void aTableIsOfferedTextAroundOnlyWhereTheLayoutSetsIt()
     {
