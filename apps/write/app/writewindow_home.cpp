@@ -83,7 +83,7 @@ void WriteWindow::createHomeActions()
             for (const char *id : {"edit.pasteListContinue", "edit.pasteListNew", "edit.pasteListMerge"}) choices.push_back({Kind::Keep, act(QString::fromLatin1(id))->text(), QString::fromLatin1(id)});
         }
         if (m_view->clipboardHasCells()) {
-            for (const char *id : {"edit.pasteTable", "edit.pasteTableNest", "edit.pasteTableMerge", "edit.pasteTableRows", "edit.pasteTableColumns", "edit.pasteTableOverwrite"})
+            for (const char *id : {"edit.pasteTable", "edit.pasteTableNest", "edit.pasteTableMerge", "edit.pasteTableRows", "edit.pasteTableColumns", "edit.pasteTableOverwrite", "edit.pasteTablePicture"})
                 if (act(QString::fromLatin1(id))->isEnabled()) choices.push_back({Kind::Keep, styledTable && QLatin1String(id) == QLatin1String("edit.pasteTable") ? tr("Match Destination Table Style") : act(QString::fromLatin1(id))->text(), QString::fromLatin1(id)});
         }
         if (act("edit.pasteObject")->isEnabled()) choices.push_back({Kind::Keep, act("edit.pasteObject")->text(), QStringLiteral("edit.pasteObject")});
@@ -130,6 +130,12 @@ void WriteWindow::createHomeActions()
         m_view->setFocus(Qt::OtherFocusReason);
     });
     mk("edit.pasteTableOverwrite", tr("Overwrite Cells"), "table", QKeySequence(), [pasteCells] { pasteCells(write::TablePaste::Overwrite); });
+    mk("edit.pasteTablePicture", tr("Picture of the Cells"), "image", QKeySequence(), [this] {
+        if (!m_doc || refuseIfReadOnly() || m_view->refusePasteAtRanges()) return;
+        if (!m_view->canPasteCellsAsPicture()) return;
+        m_view->pasteCellsAsPicture();
+        m_view->setFocus(Qt::OtherFocusReason);
+    });
     auto syncPaste = [this] {
         if (!m_view) return;
         act("edit.pasteMerge")->setEnabled(bool(m_doc) && m_view->canPaste(Kind::Merge));
@@ -138,7 +144,7 @@ void WriteWindow::createHomeActions()
         act("edit.pasteSpecial")->setEnabled(bool(m_doc));
         const bool cells = bool(m_doc) && m_view->clipboardMayHaveCells();
         for (const char *id : {"edit.pasteListContinue", "edit.pasteListNew", "edit.pasteListMerge"}) act(QString::fromLatin1(id))->setEnabled(bool(m_doc) && m_view->canPaste(Kind::Keep));
-        for (const char *id : {"edit.pasteTable", "edit.pasteTableNest", "edit.pasteTableMerge", "edit.pasteTableRows", "edit.pasteTableColumns", "edit.pasteTableOverwrite"}) act(QString::fromLatin1(id))->setEnabled(cells);
+        for (const char *id : {"edit.pasteTable", "edit.pasteTableNest", "edit.pasteTableMerge", "edit.pasteTableRows", "edit.pasteTableColumns", "edit.pasteTableOverwrite", "edit.pasteTablePicture"}) act(QString::fromLatin1(id))->setEnabled(cells);
     };
     connect(QApplication::clipboard(), &QClipboard::dataChanged, this, syncPaste);
     syncPaste();

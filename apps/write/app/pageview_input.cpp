@@ -12,6 +12,7 @@
 #include "core/autoops.h"
 #include "core/proofops.h"
 #include "core/contentcontrolops.h"
+#include "core/cellspicture.h"
 #include "core/editops.h"
 #include "core/fieldops.h"
 #include "core/formfieldops.h"
@@ -762,6 +763,16 @@ void PageView::paste()
         caretMoved();
         return;
     }
+    // Picture of the Cells: the picture the copy carries beside the cells when it has one, else the cells drawn; it goes in as any picture does (one step, tracked when changes are).
+    if (m_choice.picture) {
+        const auto &cells = cellsOf(src);
+        if (!cells || src.ours()) return;
+        QImage image;
+        if (mime->hasImage()) image = jp::pictureFromMimeWithinLimits(mime);
+        if (image.isNull()) image = cellsPicture(htmlOf(src), *cells);   // (drawn smaller, whole, when it would pass kMostCellsPicturePixels)
+        insertPictureImage(image);
+        return;
+    }
     // A picture on the clipboard (a screenshot, say) goes in as a picture.
     if (!src.ours() && mime->hasImage() && !mime->hasText() && !mime->hasHtml() && !hasRtfFormat(mime)) {
         const QImage image = jp::pictureFromMimeWithinLimits(mime);
@@ -836,6 +847,18 @@ bool PageView::canPasteCellsAs(TablePaste how) const
 void PageView::pasteCellsAs(TablePaste how)
 {
     m_choice.table = int(how);
+    paste();
+    m_choice = PasteChoice();
+}
+
+bool PageView::canPasteCellsAsPicture() const
+{
+    return m_doc && !m_shapeEditor && !editsBlockedAtSelection() && clipboardHasCells();
+}
+
+void PageView::pasteCellsAsPicture()
+{
+    m_choice.picture = true;
     paste();
     m_choice = PasteChoice();
 }
@@ -1018,6 +1041,12 @@ bool PageView::changeLastPasteCells(TablePaste how)
     return redoLastPaste([this, how] { pasteCellsAs(how); });
 }
 
+bool PageView::changeLastPasteCellsPicture()
+{
+    if (!pasteOptionsAvailable() || !m_lastPaste.offersCells || !m_lastPaste.source || !cellsOf(*m_lastPaste.source)) return false;
+    return redoLastPaste([this] { pasteCellsAsPicture(); });
+}
+
 bool PageView::changeLastPasteColumns()
 {
     if (!pasteOptionsAvailable() || !m_lastPaste.offersCells || !m_lastPaste.source) return false;
@@ -1043,6 +1072,7 @@ QVector<jp::PasteChoice> PageView::pasteOfferChoices()
         if (cells) add(QT_TRANSLATE_NOOP("jp::write::PageView", "Match Destination Table Style"), "pasteCells", int(TablePaste::NewTable), [this] { changeLastPasteCells(TablePaste::NewTable); });
         add(QT_TRANSLATE_NOOP("jp::write::PageView", "Merge Formatting"), "pasteOption", int(PasteKind::Merge), [this] { changeLastPaste(PasteKind::Merge); });
         add(QT_TRANSLATE_NOOP("jp::write::PageView", "Keep Text Only"), "pasteOption", int(PasteKind::TextOnly), [this] { changeLastPaste(PasteKind::TextOnly); });
+        if (cells) add(QT_TRANSLATE_NOOP("jp::write::PageView", "Picture of the Cells"), "pasteCellsPicture", 0, [this] { changeLastPasteCellsPicture(); });
         return out;
     }
     if (!m_lastPaste.cells) {
@@ -1069,6 +1099,7 @@ QVector<jp::PasteChoice> PageView::pasteOfferChoices()
         } else {
             add(QT_TRANSLATE_NOOP("jp::write::PageView", "Table"), "pasteCells", int(TablePaste::NewTable), [this] { changeLastPasteCells(TablePaste::NewTable); }, true);
         }
+        add(QT_TRANSLATE_NOOP("jp::write::PageView", "Picture of the Cells"), "pasteCellsPicture", 0, [this] { changeLastPasteCellsPicture(); });
     }
     return out;
 }

@@ -32,6 +32,7 @@
                 "edit.pasteTableRows",
                 "edit.pasteTableColumns",
                 "edit.pasteTableOverwrite",
+                "edit.pasteTablePicture",
                 "-",
                 "edit.pasteObject",
                 "edit.pasteSpecial"

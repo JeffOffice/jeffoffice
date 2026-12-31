@@ -4,6 +4,8 @@
 #include "../cmdsearchcheck.h"
 #include "../clipboardpanechecks.h"
 #include "core/trackpolicy.h"
+#include "core/cellspicture.h"
+#include "core/pictureops.h"
 #include "core/syslocale.h"
 #include "core/workthread.h"
 #include "../isolatesettings.h"
@@ -303,6 +305,18 @@ struct ClipboardKeeper {
     ~ClipboardKeeper() { QApplication::clipboard()->setMimeData(kept); }
     static void put(const QString &text) { QApplication::clipboard()->setText(text); }
 };
+
+// Puts the clipboard back as it was when the test ends (the test's own copies are not left for the next one).
+struct ClipboardRestore {
+    QMimeData *held = new QMimeData;
+    ClipboardRestore()
+    {
+        if (const QMimeData *now = QApplication::clipboard()->mimeData())
+            for (const QString &format : now->formats()) held->setData(format, now->data(format));
+    }
+    ~ClipboardRestore() { QApplication::clipboard()->setMimeData(held); }
+};
+
 
 class HomeTests : public QObject {
     Q_OBJECT
@@ -4081,13 +4095,13 @@ private Q_SLOTS:
         QVERIFY(putCopy("crunch-copy", "styled-range"));
         pasteInWindow(w);
         QVERIFY(w.view()->pasteOptionsAvailable());
-        QCOMPARE(optionsOf(w), (QStringList{QStringLiteral("Keep Source Formatting"), QStringLiteral("Match Destination Table Style"), QStringLiteral("Merge Formatting"), QStringLiteral("Keep Text Only")}));
+        QCOMPARE(optionsOf(w), (QStringList{QStringLiteral("Keep Source Formatting"), QStringLiteral("Match Destination Table Style"), QStringLiteral("Merge Formatting"), QStringLiteral("Keep Text Only"), QStringLiteral("Picture of the Cells")}));
         // Match Destination Table Style: the cells' words in the table the document's own style gives
         chooseInOptions(w, QStringLiteral("Match Destination Table Style"));
         QCOMPARE(cellTexts(w).size(), 9);
         QVERIFY(!savedBody(w).contains("w:fill=\"13773A\""));
         QVERIFY(!savedBody(w).contains("<w:sz w:val=\"28\"/>"));
-        QCOMPARE(optionsOf(w), (QStringList{QStringLiteral("Keep Source Formatting"), QStringLiteral("Match Destination Table Style"), QStringLiteral("Merge Formatting"), QStringLiteral("Keep Text Only")}));
+        QCOMPARE(optionsOf(w), (QStringList{QStringLiteral("Keep Source Formatting"), QStringLiteral("Match Destination Table Style"), QStringLiteral("Merge Formatting"), QStringLiteral("Keep Text Only"), QStringLiteral("Picture of the Cells")}));
         // Keep Text Only: the words, tab separated, as ever
         chooseInOptions(w, QStringLiteral("Keep Text Only"));
         QCOMPARE(cellTexts(w), QStringList());
@@ -4100,6 +4114,163 @@ private Q_SLOTS:
         QVERIFY(w.document()->undo());
         QCOMPARE(cellTexts(w), QStringList());
         QVERIFY(w.document()->story()->toPlainText().trimmed().isEmpty());
+    }
+
+    // Cells as a spreadsheet copies them, built here: a heading with a fill, a border, a font, and bold white words, and a number as it was shown.
+    static QString styledCellsHtml(int rows = 2, int columns = 2, const QString &word = QStringLiteral("$1,234.50"))
+    {
+        QString html = QStringLiteral("<html><body><table style=\"border-collapse:collapse\">");
+        for (int r = 0; r < rows; ++r) {
+            html += QStringLiteral("<tr>");
+            for (int c = 0; c < columns; ++c) {
+                if (r == 0)
+                    html += QStringLiteral("<td style=\"background:#13773A;color:#FFFFFF;font-weight:bold;font-family:Georgia;border:1px solid #C00000\">") + QStringLiteral("H%1").arg(c) + QStringLiteral("</td>");
+                else
+                    html += QStringLiteral("<td style=\"border:1px solid #000000;text-align:right\">") + word + QStringLiteral("</td>");
+            }
+            html += QStringLiteral("</tr>");
+        }
+        return html + QStringLiteral("</table></body></html>");
+    }
+
+    static void putStyledCells(int rows = 2, int columns = 2, const QString &word = QStringLiteral("$1,234.50"), const QImage &beside = QImage())
+    {
+        auto *mime = new QMimeData;
+        mime->setHtml(styledCellsHtml(rows, columns, word));
+        QString text;
+        for (int r = 0; r < rows; ++r) {
+            QStringList row;
+            for (int c = 0; c < columns; ++c) row << (r == 0 ? QStringLiteral("H%1").arg(c) : word);
+            text += row.join(QLatin1Char('\t')) + QLatin1Char('\n');
+        }
+        mime->setText(text);
+        if (!beside.isNull()) mime->setImageData(beside);
+        QApplication::clipboard()->setMimeData(mime);
+    }
+
+    void keepSourceFormattingKeepsTheFillsBordersFontsAndNumberTextOfTheSourceCells()
+    {
+        ClipboardRestore restore;
+        WriteWindow w;
+        emptyWindow(w);
+        putStyledCells();
+        pasteInWindow(w);
+        QVERIFY(w.view()->pasteOptionsAvailable());
+        auto looksKept = [&] {
+            const QByteArray xml = savedBody(w);
+            return cellTexts(w) == QStringList{QStringLiteral("H0"), QStringLiteral("H1"), QStringLiteral("$1,234.50"), QStringLiteral("$1,234.50")} && xml.count("w:fill=\"13773A\"") == 2 && xml.contains("<w:tcBorders>") && xml.contains("C00000") &&
+                   xml.contains("Georgia") && xml.contains("<w:b/>") && xml.contains("<w:color w:val=\"FFFFFF\"/>");
+        };
+        QVERIFY(looksKept());
+        // Match Destination Table Style gives the look up; Keep Source Formatting brings it back, in one step each.
+        chooseInOptions(w, QStringLiteral("Match Destination Table Style"));
+        QVERIFY(!looksKept());
+        QVERIFY(!savedBody(w).contains("w:fill=\"13773A\""));
+        chooseInOptions(w, QStringLiteral("Keep Source Formatting"));
+        QVERIFY(looksKept());
+        QVERIFY(w.document()->undo());
+        QVERIFY(!w.document()->canUndo());
+        QCOMPARE(cellTexts(w), QStringList());
+    }
+
+    void thePictureOfTheCellsIsOnePictureInOneStepOfUndoAndTrackedWhenChangesAre()
+    {
+        ClipboardRestore restore;
+        auto pictures = [](WriteWindow &w) { return int(savedBody(w).count("<w:drawing ")); };
+        {
+            WriteWindow w;
+            emptyWindow(w);
+            putStyledCells();
+            QTRY_VERIFY(w.act(QStringLiteral("edit.pasteTablePicture"))->isEnabled());
+            QCOMPARE(w.act(QStringLiteral("edit.pasteTablePicture"))->text(), QStringLiteral("Picture of the Cells"));
+            w.act(QStringLiteral("edit.pasteTablePicture"))->trigger();
+            QCOMPARE(pictures(w), 1);
+            QCOMPARE(cellTexts(w), QStringList());
+            QVERIFY(!savedBody(w).contains("<w:ins "));
+            QVERIFY(w.document()->undo());
+            QCOMPARE(pictures(w), 0);
+            QVERIFY(!w.document()->canUndo());
+            QVERIFY(w.document()->redo());
+            QCOMPARE(pictures(w), 1);
+            // The Paste Options button offers it after a paste of the cells, and the choice is one step too.
+            QVERIFY(w.document()->undo());
+            pasteInWindow(w);
+            QVERIFY(optionsOf(w).contains(QStringLiteral("Picture of the Cells")));
+            chooseInOptions(w, QStringLiteral("Picture of the Cells"));
+            QCOMPARE(pictures(w), 1);
+            QCOMPARE(cellTexts(w), QStringList());
+            QVERIFY(w.document()->undo());
+            QCOMPARE(pictures(w), 0);
+            QVERIFY(!w.document()->canUndo());
+        }
+        {   // with Track Changes on, the picture is an insertion, as a pasted picture is
+            WriteWindow w;
+            emptyWindow(w);
+            w.document()->setTrackChanges(true);
+            putStyledCells();
+            w.act(QStringLiteral("edit.pasteTablePicture"))->trigger();
+            QCOMPARE(pictures(w), 1);
+            QVERIFY(savedBody(w).contains("<w:ins "));
+        }
+        {   // the picture the copy carries beside the cells is the one that goes in
+            WriteWindow w;
+            emptyWindow(w);
+            QImage beside(7, 5, QImage::Format_ARGB32);
+            beside.fill(Qt::red);
+            putStyledCells(2, 2, QStringLiteral("1"), beside);
+            w.act(QStringLiteral("edit.pasteTablePicture"))->trigger();
+            QCOMPARE(pictures(w), 1);
+            QVERIFY(savedBody(w).contains("<wp:extent cx=\"66675\" cy=\"47625\"/>"));
+        }
+    }
+
+    void thePictureOfTheCellsIsNotOfferedForPlainText()
+    {
+        ClipboardRestore restore;
+        WriteWindow w;
+        emptyWindow(w);
+        auto *mime = new QMimeData;
+        mime->setText(QStringLiteral("just some words\nand a second line"));
+        QApplication::clipboard()->setMimeData(mime);
+        QTRY_VERIFY(!w.act(QStringLiteral("edit.pasteTablePicture"))->isEnabled());
+        QVERIFY(!w.view()->canPasteCellsAsPicture());
+        w.act(QStringLiteral("edit.pasteTablePicture"))->trigger();
+        QCOMPARE(int(savedBody(w).count("<w:drawing ")), 0);
+        pasteInWindow(w);
+        QVERIFY(!optionsOf(w).contains(QStringLiteral("Picture of the Cells")));
+        // with cells it is there
+        putStyledCells();
+        QTRY_VERIFY(w.act(QStringLiteral("edit.pasteTablePicture"))->isEnabled());
+        QVERIFY(w.view()->canPasteCellsAsPicture());
+    }
+
+    void aVeryLargeRangeMakesAPictureNoLargerThanTheLimit()
+    {
+        ClipboardRestore restore;
+        const QString word = QStringLiteral("wwwwwwwwwwww");
+        const int rows = office::wml::kMostClipRows, columns = office::wml::kMostClipColumns;
+        WriteWindow w;
+        emptyWindow(w);
+        QStringList lines;
+        for (int r = 0; r < rows; ++r) lines << QStringList(columns, word).join(QLatin1Char('|'));
+        putCells(lines);
+        const QMimeData *mime = QApplication::clipboard()->mimeData();
+        const auto cells = office::wml::clipTable(mime->html(), mime->text());
+        QVERIFY(cells.has_value());
+        bool shrunk = false;
+        const QImage image = jp::write::cellsPicture(mime->html(), *cells, &shrunk);
+        QVERIFY(!image.isNull());
+        QVERIFY(qint64(image.width()) * image.height() <= jp::write::kMostCellsPicturePixels);
+        QVERIFY(image.width() <= jp::write::kMostPictureSide && image.height() <= jp::write::kMostPictureSide);
+        QVERIFY(shrunk);   // (the range is more than the limit at its natural size: it is drawn smaller, whole)
+        // through the window: one picture goes in
+        QTRY_VERIFY(w.act(QStringLiteral("edit.pasteTablePicture"))->isEnabled());
+        QStringList notices;
+        QObject::connect(w.view(), &jp::write::PageView::notice, &w, [&](const QString &t) { notices << t; });
+        w.act(QStringLiteral("edit.pasteTablePicture"))->trigger();
+        QVERIFY2(savedBody(w).count("<w:drawing ") == 1, qPrintable(notices.join(QLatin1Char('|'))));
+        QVERIFY(w.document()->undo());
+        QVERIFY(!w.document()->canUndo());
     }
 
     void aPlainPasteOfCellsOfTheOtherSuiteKeepsJoinedCellsFontsAndColumnWidths()

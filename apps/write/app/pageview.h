@@ -363,6 +363,10 @@ public:
     bool clipboardHasStyledTable() const;
     bool canPasteCellsAs(TablePaste how) const;
     void pasteCellsAs(TablePaste how);
+    // The cells on the clipboard as one picture (the picture the copy carries, else drawn from the cells), put in as a picture is.
+    bool canPasteCellsAsPicture() const;
+    void pasteCellsAsPicture();
+    bool changeLastPasteCellsPicture();
     // The cells as new columns of the table the caret is in (after the caret's cell, filled from its row down).
     bool canPasteCellsAsColumns() const;
     QString columnsRefusal() const;   // why not, in words (empty when they can)
@@ -1205,6 +1209,7 @@ private:
         std::optional<ListPaste> list;
         int table = -1;   // a TablePaste, or -1: none
         bool columns = false;   // the cells as new columns
+        bool picture = false;   // the cells as one picture
     } m_choice;
     bool redoLastPaste(const std::function<void()> &again);
     void runPaste(bool smart, const std::function<void()> &put, int from);
