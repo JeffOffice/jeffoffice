@@ -84,6 +84,9 @@ public:
     void setMixed(bool on);
     bool isMixed() const { return m_mixed; }
     bool isBusy() const;
+    // The host shows other objects now: what the person was part way through (a slider being dragged, an arrow held, a number being typed) says nothing more, and the field takes the new value at once.
+    // The rest of a drag still going is left out, and the person's letting go of it ends it.
+    void abandon();
     QDoubleSpinBox *box() const;
     QSlider *slider() const { return m_slider; }
 
@@ -108,6 +111,7 @@ private:
     bool m_typing = false;
     bool m_changedSinceTyping = false;
     bool m_unfinished = false;   // edits were said, and finished() has not been
+    bool m_abandoned = false;    // a hold that goes on after abandon(): its changes are not said
 };
 
 // A font and its size, for the text of what is selected: each shows the one the objects share, and blank where they differ. Choosing one says it,
@@ -305,6 +309,8 @@ public:
     QVector<Stroke> strokes() const { return m_strokes; }
     // Only what the host's own files keep: no gradient line, and an arrowhead is there or not (its kind and size are left to the file). Set before it is shown.
     void setBasicOnly(bool on);
+    // The range of the width, in points (the box of a host whose files keep a narrower one). The default is 0 to 1584.
+    void setWidthRange(double lo, double hi);
 
 Q_SIGNALS:
     void changed(const StrokeChange &change);

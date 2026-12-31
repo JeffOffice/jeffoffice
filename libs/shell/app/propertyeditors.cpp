@@ -346,7 +346,7 @@ void NumberField::setSlider(bool on)
     m_sliderGate = new HoldGate(m_slider, HoldGate::SliderKeys);
     connect(m_sliderGate, &HoldGate::released, this, [this] { endHold(); });
     connect(m_slider, &QSlider::valueChanged, this, [this](int i) {
-        if (m_loading) return;
+        if (m_loading || m_abandoned) return;
         const double v = double(i) / m_sliderScale;
         {
             QSignalBlocker block(m_spin);
@@ -362,8 +362,16 @@ void NumberField::setSlider(bool on)
     connect(m_slider, &QSlider::sliderReleased, this, [this] { endHold(); });
 }
 
+void NumberField::abandon()
+{
+    m_unfinished = false;
+    m_typing = false;
+    m_abandoned = m_spinGate->held() || (m_sliderGate && m_sliderGate->held()) || (m_slider && m_slider->isSliderDown());
+}
+
 void NumberField::endHold()
 {
+    m_abandoned = false;
     if (!m_unfinished) return;
     m_unfinished = false;
     Q_EMIT finished();
@@ -379,7 +387,7 @@ double NumberField::value() const { return m_spin->value(); }
 
 QDoubleSpinBox *NumberField::box() const { return m_spin; }
 
-bool NumberField::isBusy() const { return m_spinGate->held() || (m_sliderGate && m_sliderGate->held()) || m_typing || (m_slider && m_slider->isSliderDown()); }
+bool NumberField::isBusy() const { return !m_abandoned && (m_spinGate->held() || (m_sliderGate && m_sliderGate->held()) || m_typing || (m_slider && m_slider->isSliderDown())); }
 
 void NumberField::setValue(double v)
 {
@@ -423,7 +431,7 @@ void NumberField::blankIfMixed()
 
 void NumberField::spinChanged(double v)
 {
-    if (m_loading) return;
+    if (m_loading || m_abandoned) return;
     m_mixed = false;
     m_spin->mixed = false;
     m_changedSinceTyping = true;
@@ -1442,6 +1450,8 @@ void LineEditor::setScheme(const ColorScheme &s)
 }
 
 void LineEditor::setArrowsShown(bool shown) { m_arrows->setVisible(shown); }
+
+void LineEditor::setWidthRange(double lo, double hi) { m_width->setRange(lo, hi); }
 
 void LineEditor::setBasicOnly(bool on)
 {
