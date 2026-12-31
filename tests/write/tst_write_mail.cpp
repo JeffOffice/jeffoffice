@@ -3718,6 +3718,54 @@ private Q_SLOTS:
         QVERIFY(shown);
     }
 
+    void aStoredNameIsFoundByTheWholeNameNotAPartOfOne()
+    {
+        QTemporaryDir dir;
+        // Two tables: Q10, listed first, and Q1.
+        auto twoTables = [&](const QByteArray &first, const QByteArray &second, const char *file) {
+        const QByteArray ns = "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
+        office::PackageWriter w;
+        w.addPart(QStringLiteral("/xl/workbook.xml"), "<?xml version=\"1.0\"?><workbook " + ns + "><sheets><sheet name=\"Sheet1\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>",
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"));
+        w.addRelationship(QStringLiteral("/"), kRel + QStringLiteral("officeDocument"), QStringLiteral("/xl/workbook.xml"));
+        w.addPart(QStringLiteral("/xl/worksheets/sheet1.xml"),
+                  "<?xml version=\"1.0\"?><worksheet " + ns + "><sheetData>" + rowOf(1, inl("A1", "H") + inl("C1", "H")) + rowOf(2, inl("A2", "a") + inl("C2", "c")) + "</sheetData><tableParts count=\"2\"><tablePart r:id=\"rId1\"/><tablePart r:id=\"rId2\"/></tableParts></worksheet>",
+                  QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"));
+        w.addRelationship(QStringLiteral("/xl/workbook.xml"), kRel + QStringLiteral("worksheet"), QStringLiteral("/xl/worksheets/sheet1.xml"));
+        for (int i = 0; i < 2; ++i) {
+            const QByteArray nm = i == 0 ? first : second;
+            w.addPart(QStringLiteral("/xl/tables/table%1.xml").arg(i + 1),
+                      "<?xml version=\"1.0\"?><table " + ns + " id=\"" + QByteArray::number(i + 1) + "\" name=\"" + nm + "\" displayName=\"" + nm + "\" ref=\"" + (i == 0 ? "A1:A2" : "C1:C2") + "\"><tableColumns count=\"1\"><tableColumn id=\"1\" name=\"H\"/></tableColumns></table>",
+                      QStringLiteral("application/vnd.openxmlformats-officedocument.spreadsheetml.table+xml"));
+            w.addRelationshipWithId(QStringLiteral("/xl/worksheets/sheet1.xml"), QStringLiteral("rId%1").arg(i + 1), kRel + QStringLiteral("table"), QStringLiteral("/xl/tables/table%1.xml").arg(i + 1), false);
+        }
+        return writeFile(dir, file, w.finish());
+        };
+        const QString path = twoTables("Q10", "Q1", "two.xlsx");
+        QWidget parent;
+        auto start = [&](const QString &stored, const std::function<void(QDialog *)> &check) {
+            SheetPick pick = pickOf(QString(), QString(), stored);
+            withDialog([&] { chooseWorkbookSource(&parent, path, &pick); }, QStringLiteral("workbookSourceDialog"), check, false);
+        };
+        WorkbookParts parts;
+        QString why;
+        QVERIFY(listWorkbookParts(path, &parts, &why));
+        QCOMPARE(parts.tables.value(0), QStringLiteral("Q10"));
+        start(QStringLiteral("Q1"), [&](QDialog *d) {
+            QVERIFY(d->findChild<QRadioButton *>(QStringLiteral("workbookTable"))->isChecked());
+            QCOMPARE(d->findChild<QComboBox *>(QStringLiteral("workbookTables"))->currentText(), QStringLiteral("Q1"));
+            QVERIFY(!d->findChild<QLabel *>(QStringLiteral("workbookNotFound"))->isVisible());
+        });
+        start(QStringLiteral("q1"), [&](QDialog *d) { QCOMPARE(d->findChild<QComboBox *>(QStringLiteral("workbookTables"))->currentText(), QStringLiteral("Q1")); });
+        // Not in the list: nothing is chosen, and the box says which name was not found.
+        start(QStringLiteral("Q"), [&](QDialog *d) {
+            QVERIFY(d->findChild<QRadioButton *>(QStringLiteral("workbookWhole"))->isChecked());
+            auto *lost = d->findChild<QLabel *>(QStringLiteral("workbookNotFound"));
+            QVERIFY(lost->isVisible());
+            QCOMPARE(lost->text(), QStringLiteral("Q was chosen before, and is not in this workbook. Choose what to read again."));
+        });
+    }
+
     void theStepThatChoosesWhatToReadOfAWorkbookShowsTheParts()
     {
         QTemporaryDir dir;
