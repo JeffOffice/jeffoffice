@@ -95,6 +95,7 @@ struct FieldChange {
 
 struct UpdateOptions {
     int from = 0, to = -1;                       // the part of the text whose fields are updated (a field that touches it is); to < 0: to the end
+    QTextDocument *story = nullptr;              // the story whose fields are updated: a header's or a footer's (null: the text)
     bool apply = true;                           // false: only work the results out (for a tool that compares them)
     bool pageNumbersOnly = false;                // a table of contents: its page numbers, not the lines
     QString tocLeader;                           // the tab leader of a table's page numbers when it is made (dot, hyphen, underscore, none); empty: the one the table has, else dot
@@ -113,6 +114,7 @@ struct UpdateReport {
 // out first, which can take a while in a long document).
 UpdateReport updateFields(WriteDoc &doc, const UpdateOptions &options = UpdateOptions(), bool keepChanges = false);
 // The same for the field the caret is in, or those a selection touches; for F9.
+// In a header or a footer only its own formulas are updated.
 UpdateReport updateFieldsAt(WriteDoc &doc, const QTextCursor &c);
 
 // Each field the selection touches (the one the caret is in) becomes the text of its result. Returns how many.
