@@ -6,6 +6,7 @@
 #include <functional>
 #include <QHash>
 #include <QSet>
+#include <QTextStream>
 #include <QXmlStreamReader>
 #include <QXmlStreamWriter>
 
@@ -511,6 +512,155 @@ private:
         w.writeEndElement();
     }
 
+    // A c:dPt written from the model alone.
+    void freshPoint(const ChartPlot &plot, int at, const QColor &color, const ChartPointLook &look)
+    {
+        const bool slice = plot.type == ChartType::Pie || plot.type == ChartType::Doughnut;
+        w.writeStartElement(QStringLiteral("c:dPt"));
+        val("c:idx", QString::number(at));
+        if (plot.type == ChartType::Bar) flag("c:invertIfNegative", false);
+        if (look.hasMarker && (plot.type == ChartType::Line || plot.type == ChartType::Radar || (plot.type == ChartType::Scatter && !plot.bubbles))) marker(look.marker, QColor(), false);
+        if (!slice && plot.type != ChartType::Radar) flag("c:bubble3D", false);
+        if (look.hasExplosion && slice) val("c:explosion", QString::number(int(std::lround(std::clamp(look.explosion, 0.0, 400.0)))));
+        shapeProps(color, look.noFill, look.line);
+        w.writeEndElement();
+    }
+
+    static QDomElement childNamed(const QDomElement &parent, const char *name)
+    {
+        for (QDomElement e = parent.firstChildElement(); !e.isNull(); e = e.nextSiblingElement())
+            if (e.localName() == QLatin1String(name)) return e;
+        return QDomElement();
+    }
+
+    static void dropChildren(QDomElement parent, std::initializer_list<const char *> names)
+    {
+        for (const char *name : names)
+            while (true) {
+                const QDomElement e = childNamed(parent, name);
+                if (e.isNull()) break;
+                parent.removeChild(e);
+            }
+    }
+
+    // `fresh` goes in before the first of the children named in `later` (the schema's order), or last.
+    static void putBefore(QDomElement parent, const QDomElement &fresh, std::initializer_list<const char *> later)
+    {
+        for (QDomElement e = parent.firstChildElement(); !e.isNull(); e = e.nextSiblingElement())
+            for (const char *name : later)
+                if (e.localName() == QLatin1String(name)) {
+                    parent.insertBefore(fresh, e);
+                    return;
+                }
+        parent.appendChild(fresh);
+    }
+
+    static bool sameMarker(const ChartPointLook &a, const ChartPointLook &b)
+    {
+        return a.hasMarker == b.hasMarker && (!a.hasMarker || (a.marker.symbol == b.marker.symbol && a.marker.size == b.marker.size && a.marker.fill == b.marker.fill && a.marker.line == b.marker.line &&
+                                                              a.marker.noFill == b.marker.noFill && a.marker.noLine == b.marker.noLine));
+    }
+
+    // The markup a point the file wrote has after the person's change: the file's own c:dPt with only the children that the model owns and that differ from what was read put in
+    // (fill, outline, marker, pull-out); the rest (a gradient kept, effects, flags, extensions, unknown children) stays. Empty when the file's markup does not parse.
+    QByteArray patchedPoint(const ChartPlot &plot, int at, const QColor &color, const ChartPointLook &look, const ChartSeries::KeptPoint &k) const
+    {
+        QDomDocument doc;
+        if (!parseXml(k.xml, &doc)) return QByteArray();
+        const QDomElement root = doc.documentElement();
+        if (root.isNull() || root.localName() != QLatin1String("dPt")) return QByteArray();
+        // what the model alone would write, for the pieces to take from
+        QDomDocument freshDoc;
+        {
+            Writer scratch(c);
+            scratch.w.writeStartElement(QStringLiteral("c:k"));
+            scratch.w.writeNamespace(QString::fromLatin1(kCNs), QStringLiteral("c"));
+            scratch.w.writeNamespace(QString::fromLatin1(kANs), QStringLiteral("a"));
+            scratch.freshPoint(plot, at, color, look);
+            scratch.w.writeEndElement();
+            scratch.w.writeEndDocument();
+            if (!parseXml(scratch.out, &freshDoc)) return QByteArray();
+        }
+        const QDomElement fresh = childNamed(freshDoc.documentElement(), "dPt");
+        auto take = [&](const QDomElement &from) {
+            QDomElement e = doc.importNode(from, true).toElement();
+            e.setAttribute(QStringLiteral("xmlns:c"), QString::fromLatin1(kCNs));
+            e.setAttribute(QStringLiteral("xmlns:a"), QString::fromLatin1(kANs));
+            return e;
+        };
+        const ChartPointLook &was = k.look;
+        QDomElement root2 = root;
+        const QDomElement freshShape = childNamed(fresh, "spPr");
+        // the marker and the pull-out
+        if (!sameMarker(was, look)) {
+            const QDomElement m = childNamed(fresh, "marker");
+            if (!look.hasMarker || !m.isNull()) dropChildren(root2, {"marker"});
+            if (!m.isNull()) putBefore(root2, take(m), {"bubble3D", "explosion", "spPr", "pictureOptions", "extLst"});
+        }
+        if (was.hasExplosion != look.hasExplosion || (look.hasExplosion && was.explosion != look.explosion)) {
+            const QDomElement x = childNamed(fresh, "explosion");
+            if (!look.hasExplosion || !x.isNull()) dropChildren(root2, {"explosion"});
+            if (!x.isNull()) putBefore(root2, take(x), {"spPr", "pictureOptions", "extLst"});
+        }
+        // the fill and the outline
+        const bool fillChanged = k.color != color || was.noFill != look.noFill;
+        const ChartLine &lw = was.line, &ln = look.line;
+        const bool lineChanged = lw.set != ln.set || lw.none != ln.none || lw.color != ln.color || lw.width != ln.width || lw.dash != ln.dash;
+        if (!fillChanged && !lineChanged) return toBytes(root2);
+        QDomElement shape = childNamed(root2, "spPr");
+        if (shape.isNull()) {
+            if (freshShape.isNull()) return toBytes(root2);
+            shape = take(freshShape.cloneNode(false).toElement());
+            putBefore(root2, shape, {"pictureOptions", "extLst"});
+        }
+        if (fillChanged) {
+            dropChildren(shape, {"noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"});
+            const QDomElement f = freshShape.firstChildElement();
+            if (!f.isNull() && (f.localName() == QLatin1String("solidFill") || f.localName() == QLatin1String("noFill"))) putBefore(shape, take(f), {"ln", "effectLst", "effectDag", "scene3d", "sp3d", "extLst"});
+        }
+        if (lineChanged) {
+            const QDomElement freshLine = childNamed(freshShape, "ln");
+            QDomElement line = childNamed(shape, "ln");
+            if (!ln.set) {
+                if (!line.isNull()) shape.removeChild(line);
+            } else if (line.isNull()) {
+                if (!freshLine.isNull()) putBefore(shape, take(freshLine), {"effectLst", "effectDag", "scene3d", "sp3d", "extLst"});
+            } else {
+                if (lw.width != ln.width) {
+                    if (ln.width > 0) line.setAttribute(QStringLiteral("w"), QString::number(qint64(std::llround(ln.width * 12700))));
+                    else line.removeAttribute(QStringLiteral("w"));
+                }
+                if (lw.none != ln.none || lw.color != ln.color) {
+                    // (a color the person changed replaces the color and keeps what the file says of the line: its transparency, cap, join, and dash)
+                    QDomElement alpha;
+                    if (const QDomElement old = childNamed(line, "solidFill"); !old.isNull()) alpha = childNamed(old.firstChildElement(), "alpha");
+                    dropChildren(line, {"noFill", "solidFill", "gradFill", "pattFill"});
+                    const QDomElement f = freshLine.firstChildElement();
+                    if (!f.isNull() && (f.localName() == QLatin1String("solidFill") || f.localName() == QLatin1String("noFill"))) {
+                        QDomElement put = take(f);
+                        if (!ln.none && !alpha.isNull() && put.firstChildElement().localName() == QLatin1String("srgbClr") && childNamed(put.firstChildElement(), "alpha").isNull())
+                            put.firstChildElement().appendChild(alpha.cloneNode(true));
+                        putBefore(line, put, {"prstDash", "custDash", "round", "bevel", "miter", "headEnd", "tailEnd", "extLst"});
+                    }
+                }
+                if (lw.dash != ln.dash) {
+                    dropChildren(line, {"prstDash", "custDash"});
+                    if (const QDomElement d = childNamed(freshLine, "prstDash"); !d.isNull()) putBefore(line, take(d), {"round", "bevel", "miter", "headEnd", "tailEnd", "extLst"});
+                }
+            }
+        }
+        return toBytes(root2);
+    }
+
+    static QByteArray toBytes(const QDomElement &e)
+    {
+        QString text;
+        QTextStream ts(&text);
+        e.save(ts, -1);
+        ts.flush();
+        return text.toUtf8();
+    }
+
     void series(const ChartPlot &plot, const ChartSeries &s, const char *element = "c:ser")
     {
         m_formulaRefs = plot.type == ChartType::Radar && QLatin1String(element) == QLatin1String("c15:ser");
@@ -574,22 +724,26 @@ private:
             const QColor color = s.pointColors.value(at);
             const ChartPointLook look = s.pointLooks.value(at);
             const auto kept = s.keptPoints.constFind(at);
+            const bool hasKept = kept != s.keptPoints.cend() && !kept->xml.isEmpty();
             // a point the file said more of than a color is written as the file wrote it while its color and look are the ones that were read
-            if (kept != s.keptPoints.cend() && kept->color == color && kept->look == look) {
+            if (hasKept && kept->color == color && kept->look == look) {
+                raw(kept->earlier);
                 raw(kept->xml);
                 continue;
             }
             if (!s.pointColors.contains(at) && !look.any()) continue;
-            const bool slice = plot.type == ChartType::Pie || plot.type == ChartType::Doughnut;
-            w.writeStartElement(QStringLiteral("c:dPt"));
-            val("c:idx", QString::number(at));
-            if (plot.type == ChartType::Bar) flag("c:invertIfNegative", false);
-            if (look.hasMarker && (plot.type == ChartType::Line || plot.type == ChartType::Radar || (plot.type == ChartType::Scatter && !plot.bubbles))) marker(look.marker, QColor(), false);
-            if (!slice && plot.type != ChartType::Radar) flag("c:bubble3D", false);
-            if (look.hasExplosion && slice) val("c:explosion", QString::number(int(std::lround(std::clamp(look.explosion, 0.0, 400.0)))));
-            shapeProps(color, look.noFill, look.line);
-            w.writeEndElement();
+            if (kept != s.keptPoints.cend()) raw(kept->earlier);
+            // one the person changed keeps what the model has no place for: only what changed is put into what the file wrote
+            if (hasKept) {
+                const QByteArray patched = patchedPoint(plot, at, color, look, *kept);
+                if (!patched.isEmpty()) {
+                    raw(patched);
+                    continue;
+                }
+            }
+            freshPoint(plot, at, color, look);
         }
+        for (auto it = s.farPoints.cbegin(); it != s.farPoints.cend(); ++it) raw(it.value());
         labels(s.labels, plot.type == ChartType::Pie || plot.type == ChartType::Doughnut);
         if (plot.type != ChartType::Pie && plot.type != ChartType::Doughnut && plot.type != ChartType::Radar)
             for (const ChartTrendline &t : s.trendlines) trendline(t);

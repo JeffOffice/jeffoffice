@@ -513,11 +513,167 @@ private Q_SLOTS:
         Chart r = roundTripOf(marked);
         QByteArray back = writeChartPart(r);
         QVERIFY(back.contains("{00000000-0000-0000-0000-000000000001}"));
-        // and one the program changes is written from the model
+        // and one the program changes keeps what the model has no place for, and has the change
         r.plots[0].series[0].pointLooks[2].explosion = 40;
         back = writeChartPart(r);
-        QVERIFY(!back.contains("{00000000-0000-0000-0000-000000000001}"));
+        QVERIFY(back.contains("{00000000-0000-0000-0000-000000000001}"));
         QVERIFY(back.contains("<c:explosion val=\"40\"/>"));
+        QVERIFY(!back.contains("<c:explosion val=\"25\"/>"));
+    }
+
+    // The c:dPt elements of a part, as written.
+    static QList<QByteArray> pointsOf(const QByteArray &xml)
+    {
+        QList<QByteArray> out;
+        for (int at = int(xml.indexOf("<c:dPt")); at >= 0; at = int(xml.indexOf("<c:dPt", at + 1))) out << xml.mid(at, int(xml.indexOf("</c:dPt>", at)) + 8 - at);
+        return out;
+    }
+
+    // A chart part of a few bars with the given c:dPt elements in the first series.
+    static QByteArray partWithPoints(const QByteArray &points, ChartType type = ChartType::Bar)
+    {
+        QByteArray xml = writeChartPart(onePlot(type, 3));
+        const int at = int(xml.indexOf("<c:cat>"));
+        Q_ASSERT(at >= 0);
+        return xml.insert(at, points);
+    }
+
+    // A point the file gave a gradient, a line with a dash, a transparency, and a round cap, effects, flags, and an extension.
+    static QByteArray richPoint(int idx)
+    {
+        return "<c:dPt><c:idx val=\"" + QByteArray::number(idx) + "\"/><c:invertIfNegative val=\"1\"/><c:bubble3D val=\"1\"/><c:spPr><a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FF0000\"/></a:gs>"
+               "<a:gs pos=\"100000\"><a:srgbClr val=\"0000AA\"/></a:gs></a:gsLst></a:gradFill><a:ln w=\"12700\" cap=\"rnd\"><a:solidFill><a:srgbClr val=\"00FF00\"><a:alpha val=\"50000\"/></a:srgbClr></a:solidFill>"
+               "<a:prstDash val=\"dash\"/><a:round/></a:ln><a:effectLst><a:outerShdw blurRad=\"40000\"/></a:effectLst></c:spPr>"
+               "<c:extLst><c:ext uri=\"{00000000-0000-0000-0000-000000000002}\"/></c:extLst></c:dPt>";
+    }
+
+    // A changed point is the file's own markup with only the change put in: the fill it did not change, its effects, flags, extension, and what its line says besides the color or width stay.
+    void aChangedPointKeepsWhatTheModelHasNoPlaceFor()
+    {
+        const QByteArray xml = partWithPoints(richPoint(1));
+        Chart r = roundTripOf(xml);
+        QVERIFY(pointsOf(writeChartPart(r)).value(0).contains("<a:gradFill>"));   // (untouched: as the file wrote it)
+        // the border color
+        r.plots[0].series[0].pointLooks[1].line.color = QColor("#0000FF");
+        QByteArray dpt = pointsOf(writeChartPart(r)).value(0);
+        QVERIFY(dpt.contains("0000FF"));
+        QVERIFY(!dpt.contains("00FF00"));
+        for (const char *kept : {"<a:gradFill>", "<a:outerShdw", "<c:invertIfNegative val=\"1\"/>", "<c:bubble3D val=\"1\"/>", "{00000000-0000-0000-0000-000000000002}", "<a:prstDash val=\"dash\"/>", "<a:alpha val=\"50000\"/>",
+                                 "cap=\"rnd\"", "<a:round/>", "w=\"12700\""})
+            QVERIFY2(dpt.contains(kept), kept);
+        // in the schema's order
+        QVERIFY(dpt.indexOf("<c:idx") < dpt.indexOf("<c:invertIfNegative") && dpt.indexOf("<c:invertIfNegative") < dpt.indexOf("<c:bubble3D") && dpt.indexOf("<c:bubble3D") < dpt.indexOf("<c:spPr"));
+        QVERIFY(dpt.indexOf("<a:gradFill>") < dpt.indexOf("<a:ln") && dpt.indexOf("<a:ln") < dpt.indexOf("<a:effectLst>") && dpt.indexOf("<a:effectLst>") < dpt.indexOf("<c:extLst>"));
+        QVERIFY(dpt.indexOf("<a:solidFill>", dpt.indexOf("<a:ln")) < dpt.indexOf("<a:prstDash") && dpt.indexOf("<a:prstDash") < dpt.indexOf("<a:round/>"));
+        // the width, and the dash
+        r.plots[0].series[0].pointLooks[1].line.width = 4;
+        dpt = pointsOf(writeChartPart(r)).value(0);
+        QVERIFY(dpt.contains("w=\"50800\"") && dpt.contains("<a:alpha val=\"50000\"/>") && dpt.contains("<a:gradFill>"));
+        r.plots[0].series[0].pointLooks[1].line.dash = QStringLiteral("sysDot");
+        dpt = pointsOf(writeChartPart(r)).value(0);
+        QVERIFY(dpt.contains("<a:prstDash val=\"sysDot\"/>") && !dpt.contains("\"dash\"") && dpt.contains("cap=\"rnd\""));
+        // a new fill replaces the gradient and nothing else; the border of the point is no border
+        r.plots[0].series[0].pointColors.insert(1, QColor("#123456"));
+        dpt = pointsOf(writeChartPart(r)).value(0);
+        QVERIFY(dpt.contains("123456") && !dpt.contains("<a:gradFill>") && dpt.contains("<a:outerShdw") && dpt.contains("<c:invertIfNegative val=\"1\"/>"));
+        QVERIFY(dpt.indexOf("123456") < dpt.indexOf("<a:ln"));
+        r.plots[0].series[0].pointLooks[1].line.none = true;
+        dpt = pointsOf(writeChartPart(r)).value(0);
+        QVERIFY(dpt.contains("<a:noFill/>") && dpt.contains("<a:outerShdw"));
+        // and what is written reads as what was chosen
+        const Chart back = roundTripOf(writeChartPart(r));
+        QCOMPARE(back.plots[0].series[0].pointColors.value(1).name(), QStringLiteral("#123456"));
+        QVERIFY(back.plots[0].series[0].pointLooks.value(1).line.none);
+    }
+
+    // A marker and a pull-out put into a point the file wrote are put in their place, and the rest of the point is kept.
+    void aChangedMarkerIsPutIntoThePointsOwnMarkup()
+    {
+        const QByteArray xml = partWithPoints("<c:dPt><c:idx val=\"1\"/><c:marker><c:symbol val=\"circle\"/><c:size val=\"7\"/></c:marker><c:bubble3D val=\"1\"/><c:spPr><a:effectLst><a:glow rad=\"9\"/></a:effectLst></c:spPr></c:dPt>",
+                                                ChartType::Line);
+        Chart r = roundTripOf(xml);
+        QVERIFY(r.plots[0].series[0].pointLooks.value(1).hasMarker);
+        r.plots[0].series[0].pointLooks[1].marker.symbol = ChartMarker::Square;
+        const QByteArray dpt = pointsOf(writeChartPart(r)).value(0);
+        QVERIFY(dpt.contains("<c:symbol val=\"square\"/>") && !dpt.contains("\"circle\""));
+        QVERIFY(dpt.contains("<a:glow") && dpt.contains("<c:bubble3D val=\"1\"/>"));
+        QVERIFY(dpt.indexOf("<c:marker>") < dpt.indexOf("<c:bubble3D") && dpt.indexOf("<c:bubble3D") < dpt.indexOf("<c:spPr>"));
+    }
+
+    // A chart that spends the bytes a part may keep: the points whose markup did not fit are written from the model, and no point loses its color.
+    void aPointWhoseMarkupDidNotFitIsStillWritten()
+    {
+        QByteArray points;
+        for (int i = 0; i < 300; ++i)
+            points += "<c:dPt><c:idx val=\"" + QByteArray::number(i) + "\"/><c:spPr><a:solidFill><a:srgbClr val=\"00FF00\"/></a:solidFill><a:ln w=\"9525\"/></c:spPr><c:extLst><c:ext uri=\"{00000000-0000-0000-0000-000000000003}\"><junk>" +
+                      QByteArray(1000, 'x') + "</junk></c:ext></c:extLst></c:dPt>";
+        const Chart r = roundTripOf(partWithPoints(points));
+        QCOMPARE(r.plots[0].series[0].pointColors.size(), 300);
+        QVERIFY(r.pointsLeftOut);   // (the extensions that did not fit are said to be left out)
+        const Chart back = roundTripOf(writeChartPart(r));   // (an untouched save)
+        QCOMPARE(back.plots[0].series[0].pointColors.size(), 300);
+        QCOMPARE(back.plots[0].series[0].pointColors.value(299).name(), QStringLiteral("#00ff00"));
+    }
+
+    // A place number too large for a place is no place: it does not turn into another one.
+    void aPlaceNumberTooLargeForAPlaceIsSkipped()
+    {
+        const QByteArray xml = partWithPoints("<c:dPt><c:idx val=\"5\"/><c:spPr><a:solidFill><a:srgbClr val=\"00FF00\"/></a:solidFill></c:spPr></c:dPt>"
+                                              "<c:dPt><c:idx val=\"4294967301\"/><c:spPr><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></c:spPr></c:dPt>");
+        const ChartSeries &s = roundTripOf(xml).plots[0].series[0];
+        QCOMPARE(s.pointColors.size(), 1);
+        QCOMPARE(s.pointColors.value(5).name(), QStringLiteral("#00ff00"));
+        QVERIFY(s.farPoints.isEmpty());
+    }
+
+    // A flag a point has turned on says something, and is written back as it was read.
+    void aPlainPointKeepsItsFlagsTurnedOn()
+    {
+        const QByteArray xml = partWithPoints("<c:dPt><c:idx val=\"1\"/><c:invertIfNegative val=\"1\"/><c:bubble3D val=\"1\"/><c:spPr><a:solidFill><a:srgbClr val=\"00FF00\"/></a:solidFill></c:spPr></c:dPt>");
+        const QByteArray back = writeChartPart(roundTripOf(xml));
+        const QByteArray dpt = pointsOf(back).value(0);
+        QVERIFY(dpt.contains("<c:invertIfNegative val=\"1\"/>") && dpt.contains("<c:bubble3D val=\"1\"/>") && dpt.contains("00FF00"));
+    }
+
+    // A point the file names twice: the last is what is drawn, and both are written back.
+    void aPointNamedTwiceIsWrittenBackTwice()
+    {
+        const QByteArray xml = partWithPoints(richPoint(2) + "<c:dPt><c:idx val=\"2\"/><c:spPr><a:solidFill><a:srgbClr val=\"ABCDEF\"/></a:solidFill></c:spPr></c:dPt>");
+        const Chart r = roundTripOf(xml);
+        QCOMPARE(r.plots[0].series[0].pointColors.value(2).name(), QStringLiteral("#abcdef"));
+        const QList<QByteArray> points = pointsOf(writeChartPart(r));
+        QCOMPARE(points.size(), 2);
+        QVERIFY(points[0].contains("<a:gradFill>") && points[0].contains("<a:outerShdw"));
+        QVERIFY(points[1].contains("ABCDEF"));
+    }
+
+    // Places past the limit are kept as the file wrote them and written back; what the bytes a part may keep cannot hold is said to be left out.
+    void pointsPastTheLimitAreKeptOrSaid()
+    {
+        const Chart r = roundTripOf(partWithPoints(richPoint(20000) + richPoint(10001)));
+        QVERIFY(!r.pointsLeftOut);
+        QCOMPARE(r.plots[0].series[0].farPoints.size(), 2);
+        const QList<QByteArray> points = pointsOf(writeChartPart(r));
+        QCOMPARE(points.size(), 2);
+        QVERIFY(points[0].contains("<c:idx val=\"10001\"/>") && points[1].contains("<c:idx val=\"20000\"/>") && points[1].contains("<a:outerShdw"));
+        QByteArray many;
+        for (int i = 0; i < 600; ++i) many += richPoint(20000 + i) + QByteArray(800, ' ');
+        QVERIFY(roundTripOf(partWithPoints(many)).pointsLeftOut);
+    }
+
+    // Own markers are part of the markers a picture may have: a file with thousands of them makes a picture of the size the limit gives.
+    void ownMarkersAreCountedInTheMarkerLimit()
+    {
+        Chart c = onePlot(ChartType::Line, 300);
+        ChartPointLook mark;
+        mark.hasMarker = true;
+        mark.marker.symbol = ChartMarker::Square;
+        mark.marker.size = 7;
+        mark.marker.fill = QColor("#00ffee");
+        for (int i = 0; i < 300; ++i) c.plots[0].series[0].pointLooks.insert(i, mark);
+        const QByteArray svg = chartSvgTuned(c, QSizeF(480, 288), -1, -1, 20).toLower();
+        const int drawn = int(svg.count("#00ffee")) + int(svg.count("rgb(0,255,238)"));
+        QVERIFY2(drawn > 0 && drawn <= 60, qPrintable(QString::number(drawn)));
     }
 
     void aPointsOwnLookIsDrawnInEveryKindOfChart()
@@ -577,8 +733,9 @@ private Q_SLOTS:
         QString err;
         QVERIFY2(readChart(xml, defaultTheme(), ColorMap(), &r, &err), qPrintable(err));
         const ChartSeries &s = r.plots[0].series[0];
-        QVERIFY2(s.pointLooks.size() <= 10000, "the limit is kMaxPoints");
-        QVERIFY(s.pointLooks.size() > 0);
+        QCOMPARE(s.pointLooks.size(), 10000);   // (the limit is kMaxPoints; a place past it is kept as it was, and said to be left out when the kept bytes are spent)
+        QVERIFY(r.pointsLeftOut);
+        QVERIFY(s.farPoints.size() <= 10000);
         QCOMPARE(s.pointLooks.value(1).line.color.name(), QStringLiteral("#0000ff"));
         QVERIFY(s.pointLooks.contains(0));
         QVERIFY(!s.pointLooks.contains(10001));
@@ -1545,7 +1702,9 @@ private Q_SLOTS:
         QVERIFY(pointWritten.contains("<c:dPt>"));
         for (ChartPlot &plot : p.plots)
             for (ChartSeries &series : plot.series) series.pointColors[1] = QColor("#00FF00");
-        QVERIFY(!writeChartPart(p).contains("w=\"19050\""));
+        // (the fill is the only change: the point's outline stays as the file wrote it, and the new fill is in)
+        const QByteArray recoloredPoint = writeChartPart(p);
+        QVERIFY(recoloredPoint.contains("w=\"19050\"") && recoloredPoint.contains("<a:srgbClr val=\"00FF00\"/>") && !recoloredPoint.contains("<a:srgbClr val=\"FF0000\"/></a:solidFill><a:ln"));
         QByteArray label = ours;
         label.replace("<c:dLbls>", "<c:dLbls><c:dLbl><c:idx val=\"1\"/><c:dLblPos val=\"r\"/><c:showLegendKey val=\"0\"/><c:showVal val=\"1\"/><c:showCatName val=\"0\"/><c:showSerName val=\"0\"/><c:showPercent val=\"0\"/><c:showBubbleSize val=\"0\"/>"
                                   "<c:extLst><c:ext uri=\"{CE6537A1-D6FC-4f65-9D91-7224C49458BB}\" xmlns:c15=\"http://schemas.microsoft.com/office/drawing/2012/chart\"><c15:layout/></c:ext></c:extLst></c:dLbl>");

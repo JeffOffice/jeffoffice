@@ -6,6 +6,7 @@
 #include "office/xml.h"
 
 #include <QCoreApplication>
+#include <QHash>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -543,15 +544,47 @@ ChartSeries Reader::readSeries(const QDomElement &ser, const ChartPlot &plot, in
     s.marker = readMarker(cChild(ser, "marker"));
     s.smooth = flagOf(cChild(ser, "smooth"), false);
     s.explosion = std::clamp(numberOf(cChild(ser, "explosion"), 0), 0.0, 400.0);
-    for (const QDomElement &dPt : cChildren(ser, "dPt")) {
-        const int at = int(parseInt(valOf(cChild(dPt, "idx")), -1));
-        if (at < 0 || at > kMaxPoints) continue;
+    const QList<QDomElement> dPts = cChildren(ser, "dPt");
+    // (the index is read whole and checked before it is narrowed: one too large for a place is no place)
+    QHash<qint64, int> lastNamed, firstNamed;
+    for (int i = 0; i < dPts.size(); ++i) {
+        const qint64 place = parseInt(valOf(cChild(dPts[i], "idx")), -1);
+        lastNamed.insert(place, i);
+        if (!firstNamed.contains(place)) firstNamed.insert(place, i);
+    }
+    QMap<int, QByteArray> earlierCopies;
+    for (int n = 0; n < dPts.size(); ++n) {
+        const qint64 place = parseInt(valOf(cChild(dPts[n], "idx")), -1);
+        if (place < 0 || place > std::numeric_limits<int>::max()) continue;
+        const int at = int(place);
+        const bool shadowed = lastNamed.value(place) != n;
+        // (the one the file names last says what is drawn; it is read where the place is first named, so that the limit on places falls as it always did)
+        const QDomElement &dPt = dPts[firstNamed.value(place) == n ? lastNamed.value(place) : n];
+        if (at > kMaxPoints) {
+            // a place past what the model holds: kept as the file wrote it (within the kept bytes), not drawn
+            if (!s.farPoints.contains(at) && s.farPoints.size() >= kMaxPoints) {
+                m_chart->pointsLeftOut = true;
+                continue;
+            }
+            const QByteArray bytes = fragment(dPts[n]);
+            if (bytes.isEmpty()) m_chart->pointsLeftOut = true;
+            else s.farPoints[at] += bytes;
+            continue;
+        }
+        if (shadowed) {
+            // (a point the file names twice: the earlier one is written back as it was)
+            const QByteArray bytes = fragment(dPts[n]);
+            if (bytes.isEmpty()) m_chart->pointsLeftOut = true;
+            else earlierCopies[at] += bytes;
+            if (firstNamed.value(place) != n) continue;
+        } else if (firstNamed.value(place) != n) {
+            continue;   // (read already, where the place was first named)
+        }
         QColor c;
         bool none = false;
         readFill(cChild(dPt, "spPr"), &c, &none);
         if (c.isValid()) s.pointColors.insert(at, c);
         else s.pointColors.remove(at);
-        // (a point the file names twice: the last says; at most kMaxPoints of them are kept, and one past the data is kept and not drawn)
         ChartPointLook look;
         look.noFill = none;
         look.line = readLine(cChild(dPt, "spPr"));
@@ -568,20 +601,33 @@ ChartSeries Reader::readSeries(const QDomElement &ser, const ChartPlot &plot, in
         } else {
             s.pointLooks.remove(at);
         }
-        // a point that says more than a color (an outline, a marker, a pulled-out slice) is kept as the file wrote it
+        // a point that says more than a color (an outline, a marker, a pulled-out slice, a flag set on) is kept as the file wrote it
         bool plain = !none;
+        bool ownFill = false;
         for (QDomElement x = dPt.firstChildElement(); !x.isNull() && plain; x = x.nextSiblingElement()) {
-            const QString n = x.localName();
-            if (n == QLatin1String("spPr")) {
-                for (QDomElement y = x.firstChildElement(); !y.isNull(); y = y.nextSiblingElement())
+            const QString name = x.localName();
+            if (name == QLatin1String("spPr")) {
+                for (QDomElement y = x.firstChildElement(); !y.isNull(); y = y.nextSiblingElement()) {
                     if (y.localName() != QLatin1String("solidFill")) plain = false;
-            } else if (n != QLatin1String("idx") && n != QLatin1String("invertIfNegative") && n != QLatin1String("bubble3D")) {
+                    if (y.localName() == QLatin1String("gradFill") || y.localName() == QLatin1String("pattFill") || y.localName() == QLatin1String("blipFill")) ownFill = true;
+                }
+            } else if (name == QLatin1String("invertIfNegative") || name == QLatin1String("bubble3D")) {
+                if (flagOf(x, false)) plain = false;
+            } else if (name != QLatin1String("idx")) {
                 plain = false;
             }
         }
-        if (!plain && (s.keptPoints.contains(at) || s.keptPoints.size() < kMaxPoints)) s.keptPoints.insert(at, ChartSeries::KeptPoint{fragment(dPt), c, look});
-        else s.keptPoints.remove(at);
+        if ((!plain || firstNamed.value(place) != lastNamed.value(place)) && (s.keptPoints.contains(at) || s.keptPoints.size() < kMaxPoints)) {
+            const QByteArray bytes = fragment(dPt);
+            // (a point whose markup did not fit is written from the model, and the writer knows it by the empty bytes)
+            if (bytes.isEmpty() && !plain) m_chart->pointsLeftOut = true;
+            s.keptPoints.insert(at, ChartSeries::KeptPoint{bytes, c, look, QByteArray(), ownFill});
+        } else {
+            s.keptPoints.remove(at);
+        }
     }
+    for (auto it = earlierCopies.cbegin(); it != earlierCopies.cend(); ++it)
+        if (const auto kept = s.keptPoints.find(it.key()); kept != s.keptPoints.end()) kept->earlier = it.value();
     *ownLabels = !cChild(ser, "dLbls").isNull();
     if (*ownLabels) s.labels = readLabels(cChild(ser, "dLbls"));
     for (const QDomElement &t : cChildren(ser, "trendline")) {
