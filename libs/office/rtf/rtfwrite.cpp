@@ -1219,4 +1219,9 @@ QByteArray writeRtf(const Document &doc, QStringList *notKept, QString *error, q
     return o;
 }
 
+bool writesTablePlace(const QByteArray &tableStart)
+{
+    return !placeWords(tableStart).isEmpty();
+}
+
 } // namespace jp::office::rtf

@@ -8,6 +8,7 @@
 #include "core/tablemodel.h"
 #include "core/writeprops.h"
 #include "flow/tableflow.h"
+#include "rtf/rtfwrite.h"
 #include "text/textprops.h"
 #include "wml/xmltree.h"
 
@@ -2833,6 +2834,7 @@ TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
     p.wrapAround = data.place.has_value();
     if (data.place) p.place = keptTablePlace(*data.place);
     p.placedByFrames = data.place.has_value() && !m.floating;
+    p.placeLeftOutOfRtf = data.place.has_value() && (v->depth != 0 || !office::rtf::writesTablePlace(x.open));
     p.canFloat = tableFloatsAt(doc, c.document(), c.block(), v->depth) && !p.placedByFrames;
     p.spacing = data.spacing;
     p.altTitle = textOfElement(x.open, "tblCaption");

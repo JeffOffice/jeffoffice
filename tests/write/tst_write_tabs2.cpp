@@ -3474,6 +3474,21 @@ private Q_SLOTS:
         QCOMPARE(notes.filter(QStringLiteral("text around tables")).size(), 1);
     }
 
+    // A table in a table that has a place is not written with it in .rtf (only a table in the text is), so the save says so; a table of the text that is written with its place does not.
+    void savingATableInATableWithAPlaceAsRtfSaysItIsLeftOut()
+    {
+        const QByteArray inner = "<w:tbl><w:tblPr><w:tblpPr w:horzAnchor=\"margin\" w:vertAnchor=\"text\" w:tblpX=\"100\" w:tblpY=\"50\"/><w:tblW w:w=\"1000\" w:type=\"dxa\"/></w:tblPr>"
+                                 "<w:tblGrid><w:gridCol w:w=\"1000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>in1</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
+        const QByteArray table = "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>a1</w:t></w:r></w:p>" +
+                                 inner + "<w:p/></w:tc></w:tr></w:tbl><w:p/>";
+        QString err;
+        auto doc = WriteDoc::fromDocx(makeDocx(table, QByteArray()), &err);
+        QVERIFY(doc);
+        QStringList notes;
+        QVERIFY(!doc->toRtf(&err, &notes).isEmpty());
+        QCOMPARE(notes.filter(QStringLiteral("text around tables")).size(), 1);
+    }
+
     // ---- The place of a table through .rtf
     // A one-cell table in a new document, set at `place` (or in the text) the way the Table Positioning window sets it; the cursor is in it.
     static std::unique_ptr<WriteDoc> tableSetAt(QTextCursor *c, const flow::TableData::Place *place)

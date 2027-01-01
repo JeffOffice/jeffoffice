@@ -13,4 +13,7 @@ constexpr qsizetype kMostNoteBytes = 64 << 20;
 // The document as an .rtf file; empty, with the reason in `error`, if it can't be written. (`mostNoteBytes` is for the tests.)
 QByteArray writeRtf(const wml::Document &doc, QStringList *notKept = nullptr, QString *error = nullptr, qsizetype mostNoteBytes = kMostNoteBytes);
 
+// Whether the .rtf holds the place of a table at the top level of the text, from the start of the table as it is kept (its own properties): false for a table with no place of its own.
+bool writesTablePlace(const QByteArray &tableStart);
+
 } // namespace jp::office::rtf

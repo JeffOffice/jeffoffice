@@ -321,6 +321,7 @@ struct TableProps {
     flow::TableData::Place place = defaultTablePlace();
     bool canFloat = true;               // false for a table the layout does not set at a place (tableFloatsAt), or one its paragraphs' frame settings place
     bool placedByFrames = false;        // the place is the paragraphs' frame settings, not the table's own (w:tblpPr): it shows as around, and is not changed here
+    bool placeLeftOutOfRtf = false;     // the table has a place that the .rtf the program writes does not hold (set by its frames, a table in a table, or no w:tblpPr of its own to write)
     bool operator==(const TableProps &o) const;
 };
 TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c);
