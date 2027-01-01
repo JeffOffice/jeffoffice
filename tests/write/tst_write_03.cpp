@@ -4403,6 +4403,71 @@ void WriteTests::pullingABorderOfAHeaderTableIsTrackedAndRefusedWhereTheDocument
 }
 
 
+// A pull of a header's border that is pressed on one page and let go on another page's copy of the same header (the view scrolled between) is measured as the text's table's is: by how far the
+// pointer went across the page it is let go over, so the column is as much wider as that, on every page that shows the header, in one step.
+void WriteTests::aPullOfAHeaderBorderLetGoOnAnotherPagesCopyOfTheHeaderIsMeasuredThereAsInTheText()
+{
+    auto given = documentOfOneHeaderOnEveryPage();
+    QVERIFY(given && given->pager().pageCount() >= 3);
+    HeaderTableWindow h(HfKind{0, false, WriteDoc::kDefaultSlot}, std::move(given));
+    QVERIFY(h.story);
+    QWidget *vp = h.w.view()->viewport();
+    QVector<QPair<int, QRect>> before[2];
+    for (int page = 0; page < 2; ++page) {
+        before[page] = h.sideCells(page);
+        QVERIFY2(before[page].size() == 4, qPrintable(QString::number(page)));
+    }
+    const QByteArray head = h.headerParts(), bodyBefore = h.bodyPart();
+    const int steps = int(h.doc->nextStepSerial());
+    QPoint start;
+    QTRY_VERIFY_WITH_TIMEOUT(h.pointerSays(0, false, Qt::SplitHCursor, &start), 3000);
+    QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, start);
+    for (int i = 1; i <= 3; ++i) QTest::mouseMove(vp, start + QPoint(4 * i, 0));
+    const QRect second = h.sideCells(1)[0].second;   // (the view goes to the second page while the button is down)
+    const QPoint end(second.x() + second.width() + 30, second.center().y());
+    for (int i = 1; i <= 3; ++i) QTest::mouseMove(vp, end - QPoint(10 - 3 * i, 0));
+    QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, end);
+    QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+    QVERIFY(h.headerParts() != head);
+    QVERIFY(h.bodyPart() == bodyBefore);
+    for (int page = 0; page < 2; ++page) {
+        QVector<QPair<int, QRect>> now;
+        QTRY_VERIFY2((now = h.sideCells(page), std::abs(widthOf(now, 0) - (widthOf(before[page], 0) + 30)) <= 2), qPrintable(QStringLiteral("page %1 is %2 wide, was %3").arg(page).arg(widthOf(now, 0)).arg(widthOf(before[page], 0))));
+    }
+    QVERIFY(h.doc->undo());
+    QVERIFY(h.headerParts() == head);
+}
+
+
+// A pull of a header's border that is let go over the text (the pointer has left the header) still pulls the header's border, by how far the pointer went across the page, and nothing of the
+// text's table changes: one step, which Undo takes back.
+void WriteTests::aPullOfAHeaderBorderLetGoOverTheTextChangesTheHeaderOnlyAndInOneStep()
+{
+    HeaderTableWindow h(kHfKinds[0]);
+    QVERIFY(h.story);
+    QWidget *vp = h.w.view()->viewport();
+    const QVector<QPair<int, QRect>> before = h.sideCells(0);
+    QVERIFY(before.size() == 4);
+    const QByteArray head = h.headerParts(), bodyBefore = h.bodyPart();
+    const int steps = int(h.doc->nextStepSerial());
+    QPoint start;
+    QTRY_VERIFY_WITH_TIMEOUT(h.pointerSays(0, false, Qt::SplitHCursor, &start), 3000);
+    QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, start);
+    QPoint end = start + QPoint(30, 0);
+    for (int i = 1; i <= 6; ++i) QTest::mouseMove(vp, start + QPoint(5 * i, 30 * i));
+    end = start + QPoint(30, 180);   // (well under the header: the first lines of the text, and the text's table, are there)
+    QVERIFY(vp->rect().contains(end));
+    QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, end);
+    QVERIFY2(int(h.doc->nextStepSerial()) - steps <= 1, "one step at most");
+    QVERIFY2(h.bodyPart() == bodyBefore, "the text or its table changed");
+    QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+    QTRY_VERIFY2(std::abs(widthOf(h.sideCells(0), 0) - (widthOf(before, 0) + 30)) <= 2, qPrintable(QString::number(widthOf(h.sideCells(0), 0))));
+    QVERIFY(h.doc->undo());
+    QVERIFY(h.headerParts() == head);
+    QVERIFY(h.bodyPart() == bodyBefore);
+}
+
+
 // ---- choosing cells of a header's or a footer's table with the pointer (issue 434, part 3)
 
 namespace {
