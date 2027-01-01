@@ -79,6 +79,24 @@ qint64 installedFamiliesMissedForTest();
 void overrideFamilyForTest(const QString &family, int installed);
 // The answer set for a family, or -1.
 int familyOverrideForTest(const QString &family);
+// A face as a table for tests lists it: its style name, weight, and whether it slants.
+struct TestFace { QString style; int weight = 400; bool italic = false; };
+// For tests: make a family exist with exactly these faces (in the order the system would list them; the first upright face of weight 400 is the one the plain family
+// gives), so that the way a name is split into a family and a style runs on every platform. An empty list takes the family back. Changes the font generation.
+void overrideFacesForTest(const QString &family, const QList<TestFace> &faces);
+// Limits for a name a document gives (names come from files; real ones are under 60 characters and have up to 4 words).
+constexpr int kLongestFontName = 256;   // a longer name is asked of the system as it is, and never split
+constexpr int kMostSplitPoints = 8;     // spaces tried as the end of the family, the last first
+constexpr int kMostFontNames = 4096;    // names whose answers are kept (cleared when fonts change)
+// A font a document names, as this computer has it. Some systems list a face that has a family name of its own in its file ("Testa Display") only as a style of the larger family
+// ("Display" of "Testa"): `installed` is then true with `family` "Testa" and `style` "Display". A name that is a family is `family` itself with an empty `style`. The longest family the
+// name starts with that has the rest as a style is taken; a family whose own name has a space that the face's name lacks is not found (it stays missing). One answer for
+// layout, the missing-fonts count, and the font replace list. Kept per name; on a thread that may not ask the font database, the plain family answer (no split).
+struct DocumentFont { bool installed = false; QString family, style; };
+DocumentFont documentFont(const QString &name);
+// Whether the plain family, asked for at regular weight and upright, gives a face other than the one styled "Regular" while a "Regular" face of that weight exists (a family with
+// two upright faces of weight 400, as "Display" beside "Regular"): text then asks for the style "Regular" by name. Main thread; kept per family.
+bool plainFamilyGivesOtherFace(const QString &family);
 // Every family the table of stand-ins names, sorted, for the same test.
 QStringList standInFamiliesForTest();
 // The name to write in files other programs read: a bundled font that is

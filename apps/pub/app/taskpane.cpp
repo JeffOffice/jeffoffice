@@ -1,3 +1,4 @@
+#include "core/fonts.h"
 #include "app/taskpane.h"
 
 #include "app/appfuncs.h"
@@ -208,7 +209,7 @@ public:
                         if (sd) for (QTextBlock b = sd->begin(); b.isValid(); b = b.next())
                             for (auto f = b.begin(); !f.atEnd(); ++f) {
                                 const QStringList fams = f.fragment().charFormat().fontFamilies().toStringList();
-                                if (!fams.isEmpty() && !QFontDatabase::hasFamily(fams.first())) {
+                                if (!fams.isEmpty() && !jp::documentFont(fams.first()).installed) {
                                     add(tr("Font \"%1\" is not installed").arg(fams.first()), it->id, p, "type");
                                     return;
                                 }

@@ -1,3 +1,4 @@
+#include "core/fonts.h"
 #include "core/chartobject.h"
 #include "app/printerpapers.h"
 #include <QScopeGuard>
@@ -1264,7 +1265,7 @@ QStringList pressProblems(const Document &d)
                     for (QTextBlock b = sd->begin(); b.isValid(); b = b.next())
                         for (auto f = b.begin(); !f.atEnd(); ++f) {
                             const QStringList fams = f.fragment().charFormat().fontFamilies().toStringList();
-                            if (!fams.isEmpty() && !QFontDatabase::hasFamily(fams.first()) && !fonts.contains(fams.first())) {
+                            if (!fams.isEmpty() && !jp::documentFont(fams.first()).installed && !fonts.contains(fams.first())) {
                                 fonts.insert(fams.first());
                                 out << QCoreApplication::translate("MainWindow", "The font \"%1\" isn't on this computer; another font stands in.").arg(fams.first());
                             }

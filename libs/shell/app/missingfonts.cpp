@@ -40,7 +40,7 @@ void FontUsage::add(const QString &family, const QString &place)
     if (!place.isEmpty() && !where.contains(place)) where << place;
 }
 
-bool fontIsInstalled(const QString &family) { return QFontDatabase::hasFamily(family); }
+bool fontIsInstalled(const QString &family) { return documentFont(family).installed; }
 
 void FontUsage::addDocument(const QTextDocument *doc, const QString &place, const std::function<QString(const QTextBlock &)> &placeOf, const ThemeFonts &theme)
 {
