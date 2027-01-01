@@ -1369,7 +1369,9 @@ void Reader::inlineElement(const Odf &o, int n, ParaCtx *pc, const RunFmt &fmt, 
         }
     } else if (o.is(n, "draw:frame")) {
         bool ok = false;
-        if (const QByteArray math = formulaMarkup(o, n); !math.isEmpty()) {
+        if (m_tableFrames.contains(n)) {
+            // (a frame that held one table set at a place: the table is made before the paragraph)
+        } else if (const QByteArray math = formulaMarkup(o, n); !math.isEmpty()) {
             pc->runs += math;
         } else {
             const QByteArray d = drawing(o, n, pc, &ok);
@@ -1999,6 +2001,7 @@ void Reader::convertParagraph(const Odf &o, int n, QVector<Block> *out, int list
         }
     }
     if (main) m_sectionStarted = true;
+    if (depth == 0 && m_sectionsOn) floatingTablesOf(o, n, out, depth);
     const bool heading = o.is(n, "text:h");
     int outline = 0;
     if (heading) {
@@ -2173,6 +2176,95 @@ struct Cell {
 
 }
 
+// What a frame says of a table set at a place, when it is one: the frame holds one table and nothing else, is anchored to its paragraph, has text going round it, and has no border, padding, or
+// fill of its own (they would be lost). The place is returned as the .docx file holds it (w:tblpPr, and w:tblOverlap for a table that may not be over another), and `*table` is the table's node;
+// empty when the frame is not one. Each value is bounded as the .docx reader bounds it (10000 points; distances at least 0). Approximate: a wrap to one side or to the larger side is round the
+// table on both; a place from the page's start or end margin is from the margin; a place from a character or line is from the text; a position from the inside edge is an offset; below is an offset.
+QByteArray Reader::placeOfTableFrame(const Odf &o, int frame, int *table)
+{
+    const wml::XmlTree &t = o.tree();
+    int box = -1;
+    for (int c = t.firstChild(frame); c >= 0; c = t.next(c)) {
+        if (!o.is(c, "draw:text-box") || box >= 0) return QByteArray();
+        box = c;
+    }
+    const int inner = box >= 0 ? t.firstChild(box) : -1;
+    if (inner < 0 || !o.is(inner, "table:table") || t.next(inner) >= 0) return QByteArray();
+    if (o.has(frame, "draw:transform") || o.has(box, "draw:chain-next-name")) return QByteArray();
+    const Props &gp = resolved(QStringLiteral("graphic"), o.at(frame, "draw:style-name"));
+    auto g = [&](const char *k) { return gp.value(QStringLiteral("gr:") + QLatin1String(k)); };
+    QString anchor = o.at(frame, "text:anchor-type");
+    if (anchor.isEmpty()) anchor = g("text:anchor-type");
+    if (!anchor.isEmpty() && anchor != QLatin1String("paragraph")) return QByteArray();
+    const QString wrap = g("style:wrap");
+    if (wrap != QLatin1String("parallel") && wrap != QLatin1String("dynamic") && wrap != QLatin1String("left") && wrap != QLatin1String("right") && wrap != QLatin1String("biggest")) return QByteArray();
+    auto nothing = [&](const char *k) {
+        const QString v = g(k).trimmed();
+        if (v.isEmpty() || v == QLatin1String("none")) return true;
+        bool ok = false;
+        return lengthToTwips(v, &ok) == 0 && ok;
+    };
+    for (const char *k : {"fo:border", "fo:border-top", "fo:border-left", "fo:border-bottom", "fo:border-right", "fo:padding", "fo:padding-top", "fo:padding-left", "fo:padding-bottom", "fo:padding-right"})
+        if (!nothing(k)) return QByteArray();
+    const QString fill = g("draw:fill");
+    if (!fill.isEmpty() && fill != QLatin1String("none")) return QByteArray();
+    constexpr qint64 kMost = 200000;   // twips: 10000 points
+    auto length = [&](const QString &v, qint64 low) {
+        bool ok = false;
+        const qint64 e = lengthToTwips(v, &ok);
+        return ok ? std::clamp<qint64>(e, low, kMost) : 0;
+    };
+    auto distance = [&](const char *side) {
+        QString v = g((QStringLiteral("fo:margin-") + QLatin1String(side)).toLatin1().constData());
+        if (v.isEmpty()) v = g("fo:margin");
+        return length(v, 0);
+    };
+    const QString hRel = g("style:horizontal-rel"), vRel = g("style:vertical-rel"), hPos = g("style:horizontal-pos"), vPos = g("style:vertical-pos");
+    const QString hFrom = hRel == QLatin1String("page") ? QStringLiteral("page") : hRel == QLatin1String("page-content") || hRel == QLatin1String("page-start-margin") || hRel == QLatin1String("page-end-margin") ? QStringLiteral("margin") : QStringLiteral("text");
+    const QString vFrom = vRel == QLatin1String("page") ? QStringLiteral("page") : vRel == QLatin1String("page-content") ? QStringLiteral("margin") : QStringLiteral("text");
+    const QString downSpec = ourAttr(o, frame, "down-spec");
+    QByteArray at = "<w:tblpPr w:leftFromText=\"" + num(distance("left")) + "\" w:rightFromText=\"" + num(distance("right")) + "\" w:topFromText=\"" + num(distance("top")) + "\" w:bottomFromText=\"" +
+                    num(distance("bottom")) + "\" w:vertAnchor=\"" + vFrom.toLatin1() + "\" w:horzAnchor=\"" + hFrom.toLatin1() + "\"";
+    if (hPos == QLatin1String("center")) at += " w:tblpXSpec=\"center\"";
+    else if (hPos == QLatin1String("right")) at += " w:tblpXSpec=\"right\"";
+    else if (hPos == QLatin1String("inside") && hRel != QLatin1String("page-start-margin")) at += " w:tblpXSpec=\"inside\"";
+    else if (hPos == QLatin1String("outside")) at += " w:tblpXSpec=\"outside\"";
+    else if (hPos == QLatin1String("left") && !o.has(frame, "svg:x")) at += " w:tblpXSpec=\"left\"";
+    else at += " w:tblpX=\"" + num(length(o.at(frame, "svg:x"), -kMost)) + "\"";
+    if (vPos == QLatin1String("middle")) at += " w:tblpYSpec=\"center\"";
+    else if (vPos == QLatin1String("bottom")) at += downSpec == QLatin1String("outside") ? " w:tblpYSpec=\"outside\"" : " w:tblpYSpec=\"bottom\"";
+    else if (vPos == QLatin1String("top") && !o.has(frame, "svg:y")) at += downSpec == QLatin1String("inside") ? " w:tblpYSpec=\"inside\"" : " w:tblpYSpec=\"top\"";
+    else at += " w:tblpY=\"" + num(length(o.at(frame, "svg:y"), -kMost)) + "\"";
+    at += "/>";
+    // (ODF 1.4 says it in the style, as draw:allow-overlap; the frame's own loext:allow-overlap, which another suite writes, is read too.)
+    QString overlap = g("draw:allow-overlap");
+    if (overlap.isEmpty())
+        if (const int lo = t.namespaceId("urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0"); lo >= 0) overlap = t.attr(frame, "allow-overlap", lo);
+    if (overlap == QLatin1String("false")) at += "<w:tblOverlap w:val=\"never\"/>";
+    *table = inner;
+    return at;
+}
+
+// The tables that the paragraph's frames are (a frame that holds one table set at a place, see placeOfTableFrame): each is made as a table before the paragraph, in the order of the frames, and its
+// frame is then not read as a drawing. A table that reads as nothing (no rows) leaves its frame as it is.
+void Reader::floatingTablesOf(const Odf &o, int paragraph, QVector<Block> *out, int depth)
+{
+    const wml::XmlTree &t = o.tree();
+    for (int c = t.firstChild(paragraph); c >= 0 && m_floatingTables < kMostFloatingTables; c = t.next(c)) {
+        if (!o.is(c, "draw:frame")) continue;
+        int table = -1;
+        const QByteArray place = placeOfTableFrame(o, c, &table);
+        if (place.isEmpty()) continue;
+        const qsizetype before = out->size();
+        m_tablePlaceXml = place;
+        convertTable(o, table, out, depth);
+        m_tablePlaceXml.clear();
+        if (out->size() == before) continue;
+        ++m_floatingTables;
+        m_tableFrames.insert(c);
+    }
+}
+
 void Reader::convertTable(const Odf &o, int n, QVector<Block> *out, int depth)
 {
     const wml::XmlTree &t = o.tree();
@@ -2180,6 +2272,7 @@ void Reader::convertTable(const Odf &o, int n, QVector<Block> *out, int depth)
         left(QCoreApplication::translate("odt", "tables nested too deeply"));
         return;
     }
+    const QByteArray tablePlace = std::exchange(m_tablePlaceXml, QByteArray());   // (this table's: the tables inside it are read as in the text)
     const QString styleName = o.at(n, "table:style-name");
     const Props &tp = resolved(QStringLiteral("table"), styleName);
     auto tg = [&](const char *k) { return tp.value(QStringLiteral("tbl:") + QLatin1String(k)); };
@@ -2456,7 +2549,7 @@ void Reader::convertTable(const Odf &o, int n, QVector<Block> *out, int depth)
         sum += w;
     }
     grid += "</w:tblGrid>";
-    QByteArray tblPr;
+    QByteArray tblPr = tablePlace;
     tblPr += "<w:tblW w:w=\"" + num(wOk ? tableWidth : sum) + "\" w:type=\"dxa\"/>";
     const QString align = tg("table:align");
     bool mOk = false;

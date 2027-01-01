@@ -290,6 +290,13 @@ private:
     // the section being made
     SectionState m_sect;
     bool m_pendingPageBreak = false;
+    // The frames that hold one table set at a place, read as that table (by node, in the body's document), the number of them (at most kMostFloatingTables), and the table's place as the
+    // .docx file has it (w:tblpPr and w:tblOverlap) while the table inside one is read.
+    QSet<int> m_tableFrames;
+    int m_floatingTables = 0;
+    QByteArray m_tablePlaceXml;
+    void floatingTablesOf(const Odf &o, int paragraph, QVector<Block> *out, int depth);
+    QByteArray placeOfTableFrame(const Odf &o, int frame, int *table);
     bool m_trailingBreakMade = false;   // the paragraph just read ended with the page break its file says the next one carries
     QString m_firstMaster;
     const Odf *m_styleO = nullptr;
