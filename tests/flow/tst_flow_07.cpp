@@ -2167,6 +2167,44 @@ void FlowTests::floatingTablesThatMayOverlapStayWhereTheyAreAsked()
 }
 
 
+// A table set from its paragraph goes with the paragraph (it is lower when the paragraph is); one set from the margin or the page stays where it is asked, wherever the paragraph is.
+void FlowTests::aFloatingTableSetFromItsParagraphMovesWithTheTextAndOthersDoNot()
+{
+    using From = TableData::Place::From;
+    auto top = [](From down, int after) {
+        FlowDocument fd;
+        fd.env.wordLines = true;
+        fillStory(fd.story(), 6, 17, {}, 3, 6);
+        TestTable spec;
+        spec.rows = 2;
+        spec.cols = 2;
+        spec.columnWidth = 60;
+        spec.setTable = [=](TableData &t) {
+            TableData::Place p;
+            p.across = From::Margin;
+            p.down = down;
+            p.y = 10;
+            t.place = p;
+        };
+        addTableAfter(fd, after, spec);
+        Paginator pg(&fd);
+        const auto page = pg.materialize(0);
+        if (page)
+            for (const auto &t : page->tables)
+                if (t->floating) return t->rect().top();
+        return -1.0;
+    };
+    for (const From down : {From::Margin, From::Page}) {
+        const double high = top(down, 0), low = top(down, 3);
+        QVERIFY(high >= 0 && low >= 0);
+        QVERIFY2(std::abs(high - low) < 0.01, "a table set from the margin or the page stays put");
+    }
+    const double high = top(From::Text, 0), low = top(From::Text, 3);
+    QVERIFY(high >= 0 && low >= 0);
+    QVERIFY2(low - high > 20, qPrintable(QStringLiteral("set from its paragraph: %1 and %2").arg(high).arg(low)));
+}
+
+
 // The lines of the pages of the story, as text, to compare two layouts of the same words.
 static QStringList pageLineText(Paginator &pg, FlowDocument &fd)
 {
