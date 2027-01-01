@@ -2285,6 +2285,63 @@ private Q_SLOTS:
         QVERIFY(writeChartPart(again).contains("112233"));
     }
 
+    // Reset to Match Style in the pane for the point chosen in the Point box: off for the whole series and for a point with no look of its own (no step), on for a point that has one, and then it is
+    // one step of Undo that takes the point's look and its saved part away and leaves the series and the other points.
+    void resetToMatchStyleInThePaneResetsTheChosenPoint()
+    {
+        EditWindow e;
+        QVERIFY(e.open(bookWithAChart()));
+        QTRY_VERIFY(objectsShown(e, 1));
+        e.win.w.objects()->layer()->select(0);
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("chartdesign.formatSelection"))->isEnabled());
+        Ribbon *r = e.win.w.ribbon();
+        r->showTab(r->tab(QStringLiteral("Chart")));
+        QComboBox *box = chartPartBoxOn(r->tab(QStringLiteral("Chart")));
+        QVERIFY(box);
+        QTRY_COMPARE(box->count(), 3);
+        pickChartPart(box, 2);
+        auto reset = [](QDialog *d) { return d->findChild<QPushButton *>(QStringLiteral("chartPointReset")); };
+        const int start = e.win.w.session()->undoStack()->index();
+        const QByteArray plain = writeChartPart(chartOf(e));
+        // nothing to reset: the button is off for the whole series and for a point with no look of its own, and OK is no step
+        withDialog([&] { e.win.w.act(QStringLiteral("chartdesign.formatSelection"))->trigger(); }, QStringLiteral("formatChartPartDialog"), [&](QDialog *d) {
+            auto *dialog = static_cast<jp::FormatChartPartDialog *>(d);
+            QVERIFY(reset(d));
+            QVERIFY(!reset(d)->isEnabled() && !dialog->pointResetEnabled());
+            dialog->choosePoint(1);
+            QVERIFY(!reset(d)->isEnabled());
+            reset(d)->click();
+        });
+        QCOMPARE(e.win.w.session()->undoStack()->index(), start);
+        QCOMPARE(writeChartPart(chartOf(e)), plain);
+        // a point with a fill of its own, then reset in the pane
+        withDialog([&] { e.win.w.act(QStringLiteral("chartdesign.formatSelection"))->trigger(); }, QStringLiteral("formatChartPartDialog"), [](QDialog *d) {
+            auto *dialog = static_cast<jp::FormatChartPartDialog *>(d);
+            dialog->choosePoint(1);
+            dialog->setFill(QColor(0x11, 0x22, 0x33));
+        });
+        QCOMPARE(e.win.w.session()->undoStack()->index(), start + 1);
+        const QByteArray formatted = writeChartPart(chartOf(e));
+        QVERIFY(formatted.contains("112233"));
+        withDialog([&] { e.win.w.act(QStringLiteral("chartdesign.formatSelection"))->trigger(); }, QStringLiteral("formatChartPartDialog"), [&](QDialog *d) {
+            auto *dialog = static_cast<jp::FormatChartPartDialog *>(d);
+            dialog->choosePoint(0);
+            QVERIFY(!reset(d)->isEnabled());   // (another point: nothing of its own)
+            dialog->choosePoint(1);
+            QVERIFY(reset(d)->isEnabled());
+            reset(d)->click();
+            QVERIFY(!reset(d)->isEnabled());
+        });
+        QCOMPARE(e.win.w.session()->undoStack()->index(), start + 2);
+        QVERIFY(!pointFormatOf(chartOf(e), 0, 1).overridden);
+        QVERIFY(!writeChartPart(chartOf(e)).contains("112233"));
+        QCOMPARE(writeChartPart(chartOf(e)), plain);
+        // one Undo gives the point's own look back
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("edit.undo"))->isEnabled());
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        QCOMPARE(writeChartPart(chartOf(e)), formatted);
+    }
+
     // Current Selection is kept for each chart and by the series' identity, not its place: it follows a series when another is taken out, falls back to the chart area when its own is gone, and
     // Reset to Match Style then acts on what the box shows, never on another series; a second chart has its own part.
     void currentSelectionFollowsItsSeriesAndItsChart()

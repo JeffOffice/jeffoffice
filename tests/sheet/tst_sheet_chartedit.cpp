@@ -2094,6 +2094,29 @@ private Q_SLOTS:
         QVERIFY(dpt.contains("<a:prstDash val=\"dash\"/>") && dpt.contains("<a:alpha val=\"50000\"/>") && dpt.contains("<a:gradFill>"));
     }
 
+    // Reset to Match Style on a point takes away its fill color and look; the file then holds no element for it, unless the file held more for it (an effect here), which stays.
+    void aPointResetLeavesNoElementOrOnlyWhatElseTheFileHeld()
+    {
+        Chart c = withOwnLookPoints();
+        QVERIFY(pointHasOwnLook(c, 0, 2));
+        QVERIFY(pointMarkup(c, 2).contains("123456"));
+        QVERIFY(resetPointFormat(&c, 0, 2));
+        QVERIFY(!pointHasOwnLook(c, 0, 2));
+        QVERIFY(pointMarkup(c, 2).isEmpty());
+        QVERIFY(!resetPointFormat(&c, 0, 2));   // (nothing left to reset)
+        QVERIFY(!pointHasOwnLook(c, 0, 99) && !pointHasOwnLook(c, 9, 0));
+        QByteArray xml = writeChartPart(sheet::chartOfData(ChartForm::Column, sheet::sampleChartData(), defaultTheme()));
+        xml.insert(int(xml.indexOf("<c:cat>")), "<c:dPt><c:idx val=\"2\"/><c:spPr><a:solidFill><a:srgbClr val=\"123456\"/></a:solidFill><a:effectLst><a:outerShdw blurRad=\"40000\"/></a:effectLst></c:spPr></c:dPt>");
+        Chart kept;
+        QString why;
+        QVERIFY2(readChart(xml, defaultTheme(), ColorMap(), &kept, &why), qPrintable(why));
+        QVERIFY(pointMarkup(kept, 2).contains("outerShdw"));
+        QVERIFY(resetPointFormat(&kept, 0, 2));
+        const QByteArray after = pointMarkup(kept, 2);
+        QVERIFY(after.contains("outerShdw") && !after.contains("123456"));
+        QVERIFY(!pointFormatOf(kept, 0, 2).look.fill.name().contains(QStringLiteral("123456")));
+    }
+
     void aPointIsOfferedOnlyWhatItsKindOfChartDraws()
     {
         auto made = [](ChartForm form) { return sheet::chartOfData(form, sheet::sampleChartData(), defaultTheme()); };

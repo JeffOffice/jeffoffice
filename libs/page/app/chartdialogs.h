@@ -5,6 +5,7 @@
 
 #include "core/export.h"
 #include <QMap>
+#include <QSet>
 #include <QPair>
 #include "office/chart.h"
 #include "sheet/chartedit.h"
@@ -178,6 +179,9 @@ public:
     int currentPoint() const;
     void choosePoint(int point);
     void setPullOut(double percent);
+    // Reset to Match Style for the point chosen: on only for a point that has a look of its own; it takes that look away when OK is chosen.
+    bool pointResetEnabled() const;
+    void resetPoint();
     // For tests and the window.
     int partsShown() const;
     int currentPart() const;
@@ -193,12 +197,15 @@ private:
     void store();
     void pickColor(bool fill);
     void showPointRows();
+    jp::office::sheet::ChartPointFormat pointNow(const QPair<int, int> &key) const;
     jp::office::Chart m_chart;
     int m_point = -1;
     QMap<QPair<int, int>, jp::office::sheet::ChartPointFormat> m_points;   // the points the person looked at, by series and place
     QSpinBox *m_pointChoice = nullptr;
     QVector<QWidget *> m_fillRows, m_lineRows;   // (the rows that a point of some charts does not have)
     QDoubleSpinBox *m_pullOut = nullptr;
+    QPushButton *m_pointReset = nullptr;
+    QSet<QPair<int, int>> m_resets;   // the points the person reset: the look of each is taken away in the result
     QVector<jp::office::sheet::ChartPartLook> m_looks;
     int m_part = -1;
     QComboBox *m_parts = nullptr, *m_marker = nullptr;
