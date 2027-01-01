@@ -2226,7 +2226,7 @@ struct HeaderTableWindow {
         w.view()->goToPage(page);
         QVector<QPair<int, QRect>> found;
         for (int i = 0; i < 200 && found.isEmpty(); ++i) {
-            w.view()->sideCellBoxesInView(page, &found);
+            w.view()->sideCellBoxesForTest(page, &found);
             if (found.isEmpty()) QCoreApplication::processEvents();
         }
         if (!found.isEmpty()) {   // (a footer is below the top of its page: the page is scrolled until the table is in the middle of the view)
@@ -2236,7 +2236,7 @@ struct HeaderTableWindow {
             if (first.top() < 20 || first.bottom() > w.view()->viewport()->height() - 60) {
                 bar->setValue(bar->value() + first.center().y() - middle);
                 found.clear();
-                w.view()->sideCellBoxesInView(page, &found);
+                w.view()->sideCellBoxesForTest(page, &found);
             }
         }
         std::sort(found.begin(), found.end(), [](const QPair<int, QRect> &a, const QPair<int, QRect> &b) { return a.first < b.first; });

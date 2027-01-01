@@ -1443,7 +1443,7 @@ bool PageView::cellBoxesInView(QVector<QPair<int, QRect>> *cells)
     return false;
 }
 
-bool PageView::sideCellBoxesInView(int page, QVector<QPair<int, QRect>> *cells)
+bool PageView::sideCellBoxesForTest(int page, QVector<QPair<int, QRect>> *cells)
 {
     if (!m_hf.active || page < 0 || page >= m_rects.size()) return false;
     const auto r = rendered(page);
