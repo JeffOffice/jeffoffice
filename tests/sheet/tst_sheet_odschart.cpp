@@ -1282,6 +1282,37 @@ private Q_SLOTS:
     }
 
     // Trendlines and error bars are written as the format's regression curves and error indicators, and read again as the same lines and bars; a series is held to four trendlines.
+    // A point's own fill color is kept in an OpenDocument chart; its border, marker, pull-out, and no fill are not, and the person is told (once), as for the other things the format cannot hold.
+    void aPointsOwnLookBeyondItsColorIsToldOnSaving()
+    {
+        auto chartWith = [](bool look) {
+            Chart model = jp::office::blankChart(jp::office::defaultTheme());
+            jp::office::ChartPlot plot;
+            plot.type = ChartType::Bar;
+            jp::office::ChartSeries sr;
+            sr.name = QStringLiteral("S");
+            sr.values << 1 << 3 << 2;
+            sr.categories << "a" << "b" << "c";
+            sr.pointColors.insert(1, QColor("#ff8800"));
+            if (look) {
+                jp::office::ChartPointLook own;
+                own.line.set = true;
+                own.line.color = QColor("#0000ff");
+                sr.pointLooks.insert(1, own);
+                sr.pointLooks.insert(2, own);
+            }
+            plot.series.append(sr);
+            model.plots.append(plot);
+            return model;
+        };
+        QStringList none, told;
+        jp::office::sheet::odschart::chartToOdf(chartWith(false), 4000000, 3000000, &none);
+        QVERIFY2(none.isEmpty(), qPrintable(none.join(QLatin1Char('|'))));
+        jp::office::sheet::odschart::chartToOdf(chartWith(true), 4000000, 3000000, &told);
+        QCOMPARE(told.size(), 1);
+        QVERIFY2(told[0].contains(QStringLiteral("border, marker, pull-out, and no fill of single data points")), qPrintable(told[0]));
+    }
+
     void trendlinesAndErrorBarsAreWrittenAndReadAgain()
     {
         Chart model = jp::office::blankChart(jp::office::defaultTheme());
