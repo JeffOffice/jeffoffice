@@ -437,9 +437,6 @@ void WriteWindow::insertRibbonParts(RibbonParts &parts)
     };
 }
 
-// The most paragraphs that are looked at to say whether a selection is in a frame already (a selection of a whole long document is not read each time the caret moves); Insert Frame looks at all.
-static constexpr int kMostFrameParagraphsLooked = 400;
-
 QString WriteWindow::frameBlocker(bool inserting) const
 {
     if (!m_doc) return QString();
@@ -448,10 +445,10 @@ QString WriteWindow::frameBlocker(bool inserting) const
     const QVector<QTextBlock> blocks = inComment || m_view->inHeaderFooter() || m_view->inNote() || m_view->editingShapeText() ? QVector<QTextBlock>() : write::frameableBlocks(*m_doc, m_view->cursor());
     if (blocks.isEmpty())
         return tr("A frame can be set only on paragraphs in the text of the document, not in a header, footer, note, table cell, text box, or comment. Put the caret in a paragraph of the text.");
-    if (inserting) {
-        for (int i = 0; i < blocks.size() && i < kMostFrameParagraphsLooked; ++i)
-            if (!write::frameOf(*m_doc, blocks[i]).raw.isEmpty()) return tr("These paragraphs are already in a frame. Choose Frame to change it.");
-    }
+    // (All the selected paragraphs are looked at, once each; the look ends at a drop cap.)
+    const write::FrameLook look = write::lookAtFrames(*m_doc, blocks);
+    if (look.anyDropCap) return tr("A drop cap is not changed as a frame. To change it, choose Drop Cap, then Drop Cap Options, on the Insert tab.");
+    if (inserting && !look.anyUnframed) return tr("These paragraphs are already in a frame. Choose Frame to change it.");
     return QString();
 }
 

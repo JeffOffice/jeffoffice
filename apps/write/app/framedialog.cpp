@@ -131,8 +131,9 @@ bool frameDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, QString *r
         anyFramed = anyFramed || !frames.last().raw.isEmpty();
         anyOwn = anyOwn || !ownFrameOf(b).raw.isEmpty();
     }
-    // A selection with no frame in it shows what Insert Frame makes.
-    if (!anyFramed) frames = {defaultFrame()};
+    // A selection with no frame in it shows what Insert Frame makes; a paragraph in none, among some that are, is made that frame with the changes over it.
+    const F base = defaultFrame(frameColumnPoints(*doc, *cursor));
+    if (!anyFramed) frames = {base};
 
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("frameDialog"));
@@ -254,7 +255,7 @@ bool frameDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, QString *r
         const bool on = state == Qt::Checked;
         if (vt.from->currentIndex() >= 0 && on == (vt.from->currentData().toInt() == 2)) return;
         moves->setTristate(false);
-        vt.from->setCurrentIndex(vt.from->findData(on ? 2 : 1));
+        vt.from->setCurrentIndex(vt.from->findData(on ? 2 : 0));   // (off: the margin, the choice the window starts with)
     });
     QObject::connect(lock, &QCheckBox::checkStateChanged, lock, [lock](Qt::CheckState state) {
         if (state != Qt::PartiallyChecked) lock->setTristate(false);
@@ -320,7 +321,8 @@ bool frameDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, QString *r
         const bool kindChanged = changed(a.position);
         const auto alignField = across ? office::wml::FrameXAlign : office::wml::FrameYAlign;
         const auto offsetField = across ? office::wml::FrameX : office::wml::FrameY;
-        if (take(kindChanged, alignField | offsetField) || (kind == kDistance && take(touched(a.distance), offsetField))) {
+        // (A distance typed where the file had an alignment the window shows as Distance, inline or one this program does not know, takes that alignment away: the file then means what the window shows.)
+        if (take(kindChanged, alignField | offsetField) || (kind == kDistance && take(touched(a.distance), alignField | offsetField))) {
             if (kind == kDistance) {
                 (across ? made.x : made.y) = twipsOf(a.distance, 0);
             } else if (kind >= 0) {
@@ -338,7 +340,7 @@ bool frameDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, QString *r
         if (lock->isChecked() || !all) made.anchorLock = lock->isChecked();
     }
     if (!any) return false;
-    return setFrame(*doc, *cursor, made, changes, report);
+    return setFrame(*doc, *cursor, made, changes, report, &base);
 }
 
 } // namespace jp::write
