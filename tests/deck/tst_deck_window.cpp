@@ -13,6 +13,7 @@
 #include "app/theme.h"
 #include "../minitoolbartest.h"
 #include "app/findreplace.h"
+#include "text/fontreplace.h"
 #include "app/deckfilescreen.h"
 #include "app/keytips.h"
 #include "io/deckoutput.h"
@@ -356,6 +357,139 @@ private Q_SLOTS:
         w.editor()->undo();
         QCOMPARE(deck::fontSetOf(*w.editor()->doc()).heading, missing);
         QVERIFY(listed().contains(missing));
+    }
+
+    // A font only a text style, a slide master, or a slide layout names (no slide's text does) is a font the presentation uses (issue 717): listed when missing,
+    // changed by Replace in Document as one step, and, for the theme's fonts, kept by a save and reopen in .pptx and .odp.
+    static QStringList listedFamilies(const jp::MissingFontsHost &host)
+    {
+        QStringList names;
+        const jp::FontUsage usage = host.usage();
+        for (const jp::MissingFont &m : jp::missingFonts(usage)) names << m.family;
+        return names;
+    }
+    void aFontOnlyATextStyleNamesIsListedReplacedAndKept()
+    {
+        const QString missing = QStringLiteral("Zzyzx Deck Style Test"), other = QStringLiteral("Zzyzx Deck Style Other"), here = QStringLiteral("Zzyzx Deck Installed");
+        const auto clear = qScopeGuard([&] { for (const QString &f : {missing, other, here}) overrideFamilyForTest(f, -1); });
+        overrideFamilyForTest(missing, 0);
+        overrideFamilyForTest(other, 1);
+        overrideFamilyForTest(here, 1);
+        DeckWindow w;
+        w.show();
+        Document &d = *w.editor()->doc();
+        deck::FontSet scheme = deck::fontSetOf(d);
+        scheme.heading = here;
+        scheme.body = here;
+        deck::applyFonts(d, scheme);
+        TextStyle loud;
+        loud.name = QStringLiteral("Zzyzx Loud");
+        loud.chr.setFontFamilies({missing});
+        d.styles.push_back(loud);
+        const jp::MissingFontsHost host = w.missingFontsHost();
+        QCOMPARE(listedFamilies(host), QStringList{missing});
+        const int steps = w.editor()->undoStack()->count();
+        QVERIFY(host.replace(missing, other) >= 1);
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        QCOMPARE(fontFamiliesOf(w.editor()->doc()->style(QStringLiteral("Zzyzx Loud"))->chr), QStringList{other});
+        QVERIFY(listedFamilies(host).isEmpty());
+        // (A presentation's own text styles are not written to .pptx or .odp, which have no such styles: what the files keep is the theme's fonts, below, and the text on slides, masters, and layouts.)
+        w.editor()->undo();
+        QCOMPARE(listedFamilies(host), QStringList{missing});
+    }
+    void aThemeFontOnlyTheStylesFollowIsListedAndReplacedInTheTheme()
+    {
+        const QString missing = QStringLiteral("Zzyzx Deck Theme Test"), other = QStringLiteral("Zzyzx Deck Theme Other"), here = QStringLiteral("Zzyzx Deck Installed");
+        const auto clear = qScopeGuard([&] { for (const QString &f : {missing, other, here}) overrideFamilyForTest(f, -1); });
+        overrideFamilyForTest(missing, 0);
+        overrideFamilyForTest(other, 1);
+        overrideFamilyForTest(here, 1);
+        DeckWindow w;
+        w.show();
+        Document &d = *w.editor()->doc();
+        deck::FontSet scheme = deck::fontSetOf(d);
+        scheme.heading = missing;
+        scheme.body = here;
+        deck::applyFonts(d, scheme);
+        const jp::MissingFontsHost host = w.missingFontsHost();
+        QVERIFY(listedFamilies(host).contains(missing));
+        const int steps = w.editor()->undoStack()->count();
+        QVERIFY(host.replace(missing, other) >= 1);
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        QCOMPARE(deck::fontSetOf(*w.editor()->doc()).heading, other);
+        QVERIFY(!listedFamilies(host).contains(missing));
+        QString err;
+        auto viaPptx = deck::importPresentation(deck::exportPresentation(*w.editor()->doc(), &err), &err);
+        QVERIFY2(viaPptx, qPrintable(err));
+        QCOMPARE(deck::fontSetOf(*viaPptx).heading, other);
+        const QByteArray odp = deck::exportOdp(*w.editor()->doc(), false, &err);
+        QVERIFY2(!odp.isEmpty(), qPrintable(err));
+        std::unique_ptr<Document> viaOdp(deck::importOdp(odp, &err));
+        QVERIFY2(viaOdp, qPrintable(err));
+        QCOMPARE(deck::fontSetOf(*viaOdp).heading, other);
+        w.editor()->undo();
+        QCOMPARE(deck::fontSetOf(*w.editor()->doc()).heading, missing);
+        QVERIFY(listedFamilies(host).contains(missing));
+    }
+    // Text on a slide master or a slide layout that names a missing font is listed, and Replace changes it there.
+    void aFontOnlyASlideMasterOrLayoutNamesIsListedAndReplaced()
+    {
+        const QString missing = QStringLiteral("Zzyzx Deck Master Test"), other = QStringLiteral("Zzyzx Deck Master Other"), here = QStringLiteral("Zzyzx Deck Installed");
+        const auto clear = qScopeGuard([&] { for (const QString &f : {missing, other, here}) overrideFamilyForTest(f, -1); });
+        overrideFamilyForTest(missing, 0);
+        overrideFamilyForTest(other, 1);
+        overrideFamilyForTest(here, 1);
+        DeckWindow w;
+        w.show();
+        Document &d = *w.editor()->doc();
+        deck::FontSet scheme = deck::fontSetOf(d);
+        scheme.heading = here;
+        scheme.body = here;
+        deck::applyFonts(d, scheme);
+        QVERIFY(d.masters.size() >= 2);   // (a slide master and at least one layout)
+        QStringList stories;
+        for (int k : {0, int(d.masters.size()) - 1}) {
+            auto frame = std::make_shared<TextItem>();
+            frame->id = QStringLiteral("zz%1").arg(k);
+            frame->rect = QRectF(40, 40, 400, 60);
+            frame->storyId = d.createStory(QStringLiteral("master words"));
+            stories << frame->storyId;
+            QTextCursor c(d.storyDoc(frame->storyId));
+            c.select(QTextCursor::Document);
+            QTextCharFormat f;
+            f.setFontFamilies({missing});
+            c.mergeCharFormat(f);
+            d.masters[k]->items.push_back(frame);
+        }
+        const jp::MissingFontsHost host = w.missingFontsHost();
+        QVERIFY(listedFamilies(host).contains(missing));
+        const int steps = w.editor()->undoStack()->count();
+        QVERIFY(host.replace(missing, other) >= 2);
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        for (const QString &id : std::as_const(stories)) {
+            QTextCursor at(w.editor()->doc()->storyDoc(id));
+            at.setPosition(2);
+            QCOMPARE(fontFamiliesOf(at.charFormat()), QStringList{other});
+        }
+        QVERIFY(!listedFamilies(host).contains(missing));
+        // saved and opened again, in .pptx and in .odp: the master's and the layout's text keep the new font
+        QString err;
+        const auto named = [&](const Document &doc) {
+            QMap<QString, int> uses;
+            for (const auto &story : doc.stories)
+                if (story && story->doc) collectFontFamilies(story->doc.get(), &uses);
+            return uses;
+        };
+        auto viaPptx = deck::importPresentation(deck::exportPresentation(*w.editor()->doc(), &err), &err);
+        QVERIFY2(viaPptx, qPrintable(err));
+        QVERIFY(named(*viaPptx).value(other) >= 1);
+        QVERIFY(!named(*viaPptx).contains(missing));
+        const QByteArray odp = deck::exportOdp(*w.editor()->doc(), false, &err);
+        QVERIFY2(!odp.isEmpty(), qPrintable(err));
+        std::unique_ptr<Document> viaOdp(deck::importOdp(odp, &err));
+        QVERIFY2(viaOdp, qPrintable(err));
+        QVERIFY(named(*viaOdp).value(other) >= 1);
+        QVERIFY(!named(*viaOdp).contains(missing));
     }
 
     // The same for a missing BODY font: text that follows the theme keeps following it, heading text does not change, and text that names the font gets the new one.

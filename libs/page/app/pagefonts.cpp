@@ -15,15 +15,29 @@
 
 namespace jp {
 
+namespace {
+
+// 1 when the style sets no family and follows the theme's heading font, 2 its body font, else 0.
+int themeOfStyle(const TextStyle &style)
+{
+    const QStringList families = fontFamiliesOf(style.chr);
+    if (!families.isEmpty() && !families.first().isEmpty()) return 0;
+    const QString follows = style.chr.stringProperty(tp::ThemeFont);
+    return follows == QLatin1String("major") ? 1 : follows == QLatin1String("minor") ? 2 : 0;
+}
+
+}
+
 QVector<FontUse> pageFontsUsed(const Document &doc)
 {
     QMap<QString, int> content, styles;
-    int major = 0, minor = 0;
+    int major = 0, minor = 0, styleMajor = 0, styleMinor = 0;
     for (const auto &story : doc.stories)
         if (story && story->doc) collectFontFamilies(story->doc.get(), &content, &major, &minor);
     for (const TextStyle &style : doc.styles) {
         const QStringList families = fontFamiliesOf(style.chr);
         if (!families.isEmpty() && !families.first().isEmpty()) ++styles[families.first()];
+        else if (const int theme = themeOfStyle(style); theme > 0) ++(theme == 1 ? styleMajor : styleMinor);   // (a style that follows the theme's font lists it, with no use of its own)
     }
     doc.forEachItem([&](Item *item, int, const QString &) {
         if (item->type() == ItemType::TextArt) {
@@ -35,8 +49,8 @@ QVector<FontUse> pageFontsUsed(const Document &doc)
     for (const QString &name : doc.pubFonts)
         if (!name.isEmpty()) styles.insert(name, styles.value(name));
     QVector<FontUse> out = fontUsesOf(content, styles);
-    if (major > 0) out.push_back({QStringLiteral("+Heading"), QCoreApplication::translate("jp::ReplaceFonts", "%1 (Headings)").arg(doc.fonts.heading), major, true});
-    if (minor > 0) out.push_back({QStringLiteral("+Body"), QCoreApplication::translate("jp::ReplaceFonts", "%1 (Body)").arg(doc.fonts.body), minor, true});
+    if (major > 0 || styleMajor > 0) out.push_back({QStringLiteral("+Heading"), QCoreApplication::translate("jp::ReplaceFonts", "%1 (Headings)").arg(doc.fonts.heading), major, true});
+    if (minor > 0 || styleMinor > 0) out.push_back({QStringLiteral("+Body"), QCoreApplication::translate("jp::ReplaceFonts", "%1 (Body)").arg(doc.fonts.body), minor, true});
     return out;
 }
 
@@ -115,6 +129,9 @@ MissingFontsHost pageMissingFontsHost(Editor *ed, const std::function<QString(co
         const Document &doc = *ed->doc();
         for (const FindStory &s : findStories(doc, kEveryStory))
             if (const QTextDocument *d = wordsOf(doc, s)) u.addDocument(d, place(s), {}, {doc.fonts.heading, doc.fonts.body});
+        // The text styles name fonts too (or follow the theme's): a font only a style names is a font the document uses.
+        for (const TextStyle &style : doc.styles)
+            u.addFormat(style.chr, QCoreApplication::translate("jp::MissingFonts", "Text styles"), {doc.fonts.heading, doc.fonts.body});
         return u;
     };
     host.replace = [ed, refuse, theme](const QString &from, const QString &to) {

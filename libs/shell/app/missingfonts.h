@@ -14,6 +14,7 @@
 
 class QMainWindow;
 class QTextBlock;
+class QTextCharFormat;
 class QTextDocument;
 class QWidget;
 
@@ -30,6 +31,9 @@ public:
         QString heading, body;
     };
     void addDocument(const QTextDocument *doc, const QString &place, const std::function<QString(const QTextBlock &)> &placeOf = {}, const ThemeFonts &theme = {});
+    // One character format that is not in a text (a text style's, say): counted by its first family unless one of its families is on this computer, or, when it names none and follows the
+    // theme's font, in the theme's heading or body font. Nothing when it names and follows none.
+    void addFormat(const QTextCharFormat &format, const QString &place, const ThemeFonts &theme = {});
     // The most names kept (a hostile file may name thousands of fonts).
     static constexpr int kMostFamilies = 100000;
     QStringList families() const { return m_order; }
@@ -39,6 +43,7 @@ public:
 private:
     QStringList m_order;
     QHash<QString, QStringList> m_places;
+    QHash<QString, bool> m_installed;   // (addFormat's answers, so a family is asked about once)
 };
 
 struct MissingFont {
