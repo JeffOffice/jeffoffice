@@ -1094,6 +1094,9 @@ private Q_SLOTS:
     void aHostileCountOfRowsColumnsOrCellsIsRefusedForAHeaderTable();
     void sortingTheRowsOfAHeaderTableIsOneStepKeptAndTracksAsTheTextsTableDoes();
     void aFormulaInAHeaderTableAddsTheHeadersCellsInOneStepAndIsKept();
+    void insertDeleteMergeAndSplitOfAHeaderTableAreTrackedAndAcceptAndRejectActOnTheHeader();
+    void aCommandOfAHeaderTableOfLinkedOrSharedSectionsChangesTheOneSharedStoryAndUnlinksNothing();
+    void updateFieldMakesAFormulaOfAHeaderTableAgainFromTheHeadersOwnCells();
     void tablePropertiesOfAHeaderTableSetAlignmentHeightWidthAndMarginInOneStepEach();
     void modifyTableStyleFromAHeaderTableChangesTheStyleAndRestylesBothTables();
     void aHeaderTableThatGrowsTallerPushesTheFirstLineOfTheTextDown();
