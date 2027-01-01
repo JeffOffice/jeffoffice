@@ -21,6 +21,7 @@
 #include <QTemporaryDir>
 #include <QElapsedTimer>
 #include <QTextCursor>
+#include <QThread>
 #include <QTextTable>
 #include <QTextDocument>
 #include <QScopeGuard>
@@ -675,8 +676,169 @@ private Q_SLOTS:
         missingFonts(u, {}, 0, &total);
         QCOMPARE(total, 1);
     }
-    // On the Mac, which lists a face with a family name of its own only as a style of its family: the first installed family that has a style whose full face name is not
-    // itself a family, found from the system's own list (no other system does: a family of its own there).
+    // --- Review fixes: bold and italic stay bold and italic ---
+    // A font with a style name ignores the weight and slant set on it, so a bold or slanted run of a split name, or of a family the "Regular" rule fires for, asks for no style name
+    // (the family's own bold or italic face), unless the family has the style with the words added.
+    static QFont drawnFont(const QTextCharFormat &run, bool wordLines = false)
+    {
+        LayoutEnv env;
+        env.wordLines = wordLines;
+        return resolveCharFormat(run, env).font();
+    }
+    void aBoldOrItalicRunIsNotHeldToTheStyleName()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});                                       // (a) a split name
+        t.add(QStringLiteral("Testi"), {{QStringLiteral("Display")}, {QStringLiteral("Regular")}, {QStringLiteral("Bold"), 700}});   // (b) the "Regular" rule fires
+        for (const QString &name : {QStringLiteral("Testa Display"), QStringLiteral("Testi")}) {
+            const QString family = name.section(QLatin1Char(' '), 0, 0);
+            QTextCharFormat italic = runIn(name);
+            italic.setFontItalic(true);
+            QTextCharFormat both = runIn(name, true);
+            both.setFontItalic(true);
+            for (const bool word : {false, true}) {
+                const QFont upright = drawnFont(runIn(name), word);
+                QVERIFY2(!upright.styleName().isEmpty(), qPrintable(name));   // (the plain run keeps its style)
+                const QFont bold = drawnFont(runIn(name, true), word);
+                QCOMPARE(bold.families().value(0), family);
+                QVERIFY2(bold.styleName().isEmpty(), qPrintable(name));
+                QVERIFY(bold.weight() >= QFont::Bold);
+                const QFont slanted = drawnFont(italic, word);
+                QVERIFY2(slanted.styleName().isEmpty(), qPrintable(name));
+                QVERIFY(slanted.italic());
+                QVERIFY(slanted.weight() < QFont::DemiBold);
+                const QFont both2 = drawnFont(both, word);
+                QVERIFY2(both2.styleName().isEmpty(), qPrintable(name));
+                QVERIFY(both2.bold() && both2.italic());
+            }
+        }
+    }
+    void aBoldRunTakesTheFamilysStyleThatHasTheWordsAdded()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testn"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}, {QStringLiteral("Display Bold"), 700}, {QStringLiteral("Display Italic"), 400, true}});
+        QCOMPARE(drawnFont(runIn(QStringLiteral("Testn Display"), true)).styleName(), QStringLiteral("Display Bold"));
+        QTextCharFormat italic = runIn(QStringLiteral("Testn Display"));
+        italic.setFontItalic(true);
+        QCOMPARE(drawnFont(italic).styleName(), QStringLiteral("Display Italic"));
+        // no "Display Bold Italic" there: both words ask for the family alone
+        QTextCharFormat both = runIn(QStringLiteral("Testn Display"), true);
+        both.setFontItalic(true);
+        QVERIFY(drawnFont(both).styleName().isEmpty());
+        // a weight that is neither regular nor bold asks for the family alone too
+        QTextCharFormat light = runIn(QStringLiteral("Testn Display"));
+        light.setFontWeight(QFont::Light);
+        QVERIFY(drawnFont(light).styleName().isEmpty());
+    }
+    void aBoldListMarkerIsBoldWhateverTheParagraphsFaceIs()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        t.add(QStringLiteral("Testi"), {{QStringLiteral("Display")}, {QStringLiteral("Regular")}, {QStringLiteral("Bold"), 700}});
+        for (const QString &name : {QStringLiteral("Testa Display"), QStringLiteral("Testi")}) {
+            QTextDocument doc;
+            QTextCursor c(&doc);
+            c.setBlockCharFormat(runIn(name));
+            c.insertText(QStringLiteral("Item"), runIn(name));
+            QTextListFormat lf;
+            lf.setStyle(QTextListFormat::ListDisc);
+            lf.setProperty(tp::BulletBold, true);
+            lf.setProperty(tp::BulletItalic, true);
+            c.createList(lf);
+            LayoutEnv env;
+            env.wordLines = true;
+            FrameSpec spec;
+            spec.size = QSizeF(300, 200);
+            spec.hyphenate = false;
+            StoryLayout page;
+            page.build(&doc, {spec}, env);
+            const QFont marker = page.markerFontForTest(0);
+            QVERIFY2(marker.styleName().isEmpty(), qPrintable(name));
+            QVERIFY2(marker.weight() >= QFont::Bold, qPrintable(name));
+            QVERIFY2(marker.italic(), qPrintable(name));
+        }
+    }
+    // --- Review fixes: the cost of a flood of names, the thread, and a style of several words ---
+    void aFloodOfMadeUpNamesKeepsTheCostPerRunBounded()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        const int flood = kMostFontNames + 500;
+        for (int i = 0; i < flood; ++i) QVERIFY(!documentFont(QStringLiteral("Zzflood Face %1").arg(i)).installed);
+        // the names in use now are kept, not frozen out: asking again costs nothing
+        QVERIFY(documentFont(QStringLiteral("Testa Display")).installed);
+        const qint64 asked = fontDatabaseAskedForTest();
+        for (int i = 0; i < 200; ++i) QVERIFY(documentFont(QStringLiteral("Testa Display")).installed);
+        QCOMPARE(fontDatabaseAskedForTest(), asked);
+        // the same through the text engine's own table, for runs in one more name than the table holds at once
+        LayoutEnv env;
+        env.wordLines = true;   // (asks the text engine's own table for each name too)
+        for (int i = 0; i < flood; ++i) resolveCharFormat(runIn(QStringLiteral("Zzflood Face %1").arg(i)), env);
+        resolveCharFormat(runIn(QStringLiteral("Testa Display")), env);
+        const qint64 before = fontDatabaseAskedForTest();
+        for (int i = 0; i < 200; ++i) resolveCharFormat(runIn(QStringLiteral("Testa Display")), env);
+        QCOMPARE(fontDatabaseAskedForTest(), before);
+        // and a name asked again and again after the flood is answered once per table, not once per run
+        const qint64 again = fontDatabaseAskedForTest();
+        for (int i = 0; i < 200; ++i) resolveCharFormat(runIn(QStringLiteral("Zzflood Face 7")), env);
+        QVERIFY2(fontDatabaseAskedForTest() - again <= 2 * (2 + kMostSplitPoints), qPrintable(QString::number(fontDatabaseAskedForTest() - again)));
+    }
+    void theCachedAnswerIsUsedOnlyOnTheFontThread()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        QVERIFY(documentFont(QStringLiteral("Testa Display")).installed);   // (here, the font thread: split)
+        bool installed = true;
+        QString family;
+        QThread *worker = QThread::create([&] {
+            const DocumentFont d = documentFont(QStringLiteral("Testa Display"));
+            installed = d.installed;
+            family = d.family;
+        });
+        worker->start();
+        QVERIFY(worker->wait(20000));
+        delete worker;
+        // (another thread gets the plain answer: the name is not a family, and nothing of the cache is touched)
+        QVERIFY(!installed);
+        QCOMPARE(family, QStringLiteral("Testa Display"));
+    }
+    void withNoFontThreadKnownThePlainAnswerIsGivenAndNothingIsKept()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        t.add(QStringLiteral("Testi"), {{QStringLiteral("Display")}, {QStringLiteral("Regular")}});
+        QThread *const was = setFontThreadForTest(nullptr);
+        const auto restore = qScopeGuard([&] { setFontThreadForTest(was); });
+        const DocumentFont d = documentFont(QStringLiteral("Testa Display"));
+        QVERIFY(!d.installed);   // (not split: the plain family answer, whatever thread this is)
+        QCOMPARE(d.family, QStringLiteral("Testa Display"));
+        QVERIFY(!plainFamilyGivesOtherFace(QStringLiteral("Testi")));
+        setFontThreadForTest(was);
+        QVERIFY(plainFamilyGivesOtherFace(QStringLiteral("Testi")));
+        QVERIFY(documentFont(QStringLiteral("Testa Display")).installed);   // (the plain answer was not kept)
+    }
+    void aStyleOfSeveralWordsIsMatchedWhole()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display Bold"), 700}, {QStringLiteral("Semibold Italic"), 600, true}, {QStringLiteral("Display")}});
+        const DocumentFont a = documentFont(QStringLiteral("Testa Display Bold"));
+        QVERIFY(a.installed);
+        QCOMPARE(a.family, QStringLiteral("Testa"));
+        QCOMPARE(a.style, QStringLiteral("Display Bold"));
+        const DocumentFont b = documentFont(QStringLiteral("testa semibold ITALIC"));
+        QVERIFY(b.installed);
+        QCOMPARE(b.style, QStringLiteral("Semibold Italic"));
+        // a part of a style is not the style, and a style the family lacks stays missing
+        QVERIFY(!documentFont(QStringLiteral("Testa Semibold")).installed);
+        QVERIFY(!documentFont(QStringLiteral("Testa Display Light")).installed);
+        // the bounds still hold: more words than split points is not matched to the end
+        QString words = QStringLiteral("Display");
+        for (int i = 0; i < kMostSplitPoints + 1; ++i) words += QStringLiteral(" Bold");
+        t.add(QStringLiteral("Testb"), {{QStringLiteral("Regular")}, {words}});
+        QVERIFY(!documentFont(QStringLiteral("Testb ") + words).installed);
+    }
+    // A face that a system lists only as a style of its family, found from the system's own list: the first installed family that has an upright style that is not Regular, has no
+    // space in its name, and whose full name ("<family> <style>") is not a family of its own. (Where a system lists every face as a family, none is found and the test skips.)
     static bool aStyleNamedFace(QString *family, QString *style)
     {
         for (const QString &f : QFontDatabase::families())
@@ -689,13 +851,10 @@ private Q_SLOTS:
             }
         return false;
     }
-    void onTheMacAStyleNamedFaceOfAnInstalledFamilyIsFoundAndDrawn()
+    void aStyleNamedFaceOfAnInstalledFamilyIsFoundAndDrawn()
     {
-#ifndef Q_OS_MACOS
-        QSKIP("Only the Mac lists a face that has a family name of its own as a style of its family; here such a face is a family, and the made-up tables above cover the rule.");
-#else
         QString family, style;
-        if (!aStyleNamedFace(&family, &style)) QSKIP("No installed family has a style whose full name is not a family.");
+        if (!aStyleNamedFace(&family, &style)) QSKIP("No installed family has a style whose full name is not a family of its own; the made-up tables above cover the rule.");
         const QString name = family + QLatin1Char(' ') + style;
         const DocumentFont d = documentFont(name);
         QVERIFY2(d.installed, qPrintable(name));
@@ -714,13 +873,9 @@ private Q_SLOTS:
         QVERIFY(missingFonts(u).isEmpty());
         // the name the system itself refuses is still missing when nothing has it
         QVERIFY(!documentFont(name + QStringLiteral(" Zzyzx")).installed);
-#endif
     }
-    void onTheMacAFamilyWithTwoUprightRegularWeightFacesGivesTheRegularOneByName()
+    void aFamilyWithTwoUprightRegularWeightFacesGivesTheRegularOneByName()
     {
-#ifndef Q_OS_MACOS
-        QSKIP("Only the Mac lists two upright faces of weight 400 as styles of one family; the made-up tables above cover the rule.");
-#else
         QString family;
         for (const QString &f : QFontDatabase::families()) {
             int n = 0;
@@ -735,7 +890,7 @@ private Q_SLOTS:
                 break;
             }
         }
-        if (family.isEmpty()) QSKIP("No installed family has two upright faces of weight 400 with one of them Regular.");
+        if (family.isEmpty()) QSKIP("No installed family has two upright faces of weight 400 with one of them Regular; the made-up tables above cover the rule.");
         LayoutEnv env;
         const QTextCharFormat r = resolveCharFormat(runIn(family), env);
         QFont f;
@@ -743,7 +898,6 @@ private Q_SLOTS:
         if (const QString style = r.fontStyleName().toString(); !style.isEmpty()) f.setStyleName(style);
         QCOMPARE(QFontInfo(f).styleName().toLower(), QStringLiteral("regular"));
         QVERIFY(plainFamilyGivesOtherFace(family) == !r.fontStyleName().toString().isEmpty());
-#endif
     }
 };
 

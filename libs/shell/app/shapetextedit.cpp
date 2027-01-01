@@ -117,6 +117,44 @@ void mapSizes(QTextDocument *story, const std::function<double(double)> &map)
     }
 }
 
+// Gives each run that names no typeface (it follows the default font) and is upright and regular the style name of the face a name listed as a style asks for; the default font has none,
+// so a run that is made bold or slanted does not carry it (a font with a style name ignores weight and slant).
+void giveStyleName(QTextDocument *story, const QString &style)
+{
+    QVector<QPair<int, int>> runs;
+    for (QTextBlock b = story->begin(); b.isValid(); b = b.next())
+        for (auto it = b.begin(); !it.atEnd(); ++it) {
+            const QTextCharFormat cf = it.fragment().charFormat();
+            if (!cf.hasProperty(QTextFormat::FontFamilies) && !cf.hasProperty(QTextFormat::FontStyleName) && cf.fontWeight() == QFont::Normal && !cf.fontItalic())
+                runs << qMakePair(it.fragment().position(), it.fragment().length());
+        }
+    QTextCharFormat cf;
+    cf.setFontStyleName(style);
+    for (const auto &r : runs) {
+        QTextCursor c(story);
+        c.setPosition(r.first);
+        c.setPosition(r.first + r.second, QTextCursor::KeepAnchor);
+        c.mergeCharFormat(cf);
+    }
+}
+
+// Takes the style names off every run again (the story a file holds never names a style).
+void dropStyleNames(QTextDocument *story)
+{
+    QVector<QPair<int, int>> runs;
+    for (QTextBlock b = story->begin(); b.isValid(); b = b.next())
+        for (auto it = b.begin(); !it.atEnd(); ++it)
+            if (it.fragment().charFormat().hasProperty(QTextFormat::FontStyleName)) runs << qMakePair(it.fragment().position(), it.fragment().length());
+    for (const auto &r : runs) {
+        QTextCursor c(story);
+        c.setPosition(r.first);
+        c.setPosition(r.first + r.second, QTextCursor::KeepAnchor);
+        QTextCharFormat cf = c.charFormat();
+        cf.clearProperty(QTextFormat::FontStyleName);
+        c.setCharFormat(cf);
+    }
+}
+
 } // namespace
 
 // The back of the editor: the words of the shape that the page still draws under it do not show through.
@@ -212,10 +250,15 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
         QFont f = m_story->defaultFont();
         m_hinting = f.hintingPreference();
         if (!families.isEmpty() && !families.first().isEmpty()) f.setFamilies(families);
-        if (const QString style = resolved.fontStyleName().toString(); !style.isEmpty()) f.setStyleName(style);   // (the face of the family that a name listed as a style asks for)
         // (The page sets its words unhinted: hinted, a toolkit on Windows rounds each letter's advance to a whole pixel and the lines come out 8 percent wider than the page's.)
         f.setHintingPreference(QFont::PreferNoHinting);
         m_story->setDefaultFont(f);
+        // (The face of the family that a name listed as a style asks for goes on the regular runs, not on the default font.)
+        m_styledRuns = false;
+        if (const QString style = resolved.fontStyleName().toString(); !style.isEmpty()) {
+            giveStyleName(m_story.get(), style);
+            m_styledRuns = true;
+        }
     }
     if (!qFuzzyCompare(look.zoom, 1.0)) mapSizes(m_story.get(), [this](double v) { return scaled(v); });
     m_story->setUndoRedoEnabled(true);
@@ -318,6 +361,7 @@ std::unique_ptr<QTextDocument> ShapeTextEdit::take()
         out->setDefaultFont(f);
     }
     out->setUndoRedoEnabled(false);
+    if (m_styledRuns) dropStyleNames(out.get());
     restoreLineHeights(out.get());
     if (!qFuzzyCompare(m_look.zoom, 1.0)) mapSizes(out.get(), [this](double v) { return unscaled(v); });
     hide();
@@ -344,6 +388,7 @@ std::unique_ptr<QTextDocument> ShapeTextEdit::snapshot() const
     if (!m_story) return nullptr;
     std::unique_ptr<QTextDocument> copy(m_story->clone());
     copy->setUndoRedoEnabled(false);
+    if (m_styledRuns) dropStyleNames(copy.get());
     if (m_look.env) {
         QFont f = copy->defaultFont();
         f.setHintingPreference(m_hinting);
@@ -738,6 +783,8 @@ void ShapeTextEdit::mergeFormat(const QTextCharFormat &f)
 void ShapeTextEdit::setBold(bool on)
 {
     QTextCharFormat f;
+    f.setFontStyleName(QString());   // (a font with a style name ignores its weight and slant; the empty name is taken off again with the others)
+    m_styledRuns = true;
     f.setFontWeight(on ? QFont::Bold : QFont::Normal);
     mergeFormat(f);
 }
@@ -745,6 +792,8 @@ void ShapeTextEdit::setBold(bool on)
 void ShapeTextEdit::setItalic(bool on)
 {
     QTextCharFormat f;
+    f.setFontStyleName(QString());
+    m_styledRuns = true;
     f.setFontItalic(on);
     mergeFormat(f);
 }

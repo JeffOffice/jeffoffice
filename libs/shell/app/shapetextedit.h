@@ -198,6 +198,7 @@ private:
     int m_fitWidth = -1;
     std::optional<double> m_pageBaseline;   // the page's first baseline in the editor's pixels, as of the last fit
     double m_lineShift = 0;   // pixels: how far the editor's first baseline is moved to sit where the page's is (look.env)
+    bool m_styledRuns = false;   // runs were given a style name for the editor (taken off again in take() and snapshot())
     QFont::HintingPreference m_hinting = QFont::PreferDefaultHinting;   // the story's own, given back by take()
     QRect m_frame;          // the box given to begin(): the shape before its turn, in the parent's pixels
     QRectF m_room;          // the room the outline gives the words, in the frame's own axes (the whole frame when it gives none)

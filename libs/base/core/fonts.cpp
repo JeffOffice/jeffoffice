@@ -20,6 +20,7 @@
 #include <QFontInfo>
 #include <QGuiApplication>
 #include <QPair>
+#include <QTextCharFormat>
 #include <QSet>
 #include <QHash>
 #include <QImageReader>
@@ -529,6 +530,9 @@ qint64 fontDatabaseAskedForTest() { return g_databaseAsked.load(); }
 qint64 fontDatabaseAskedOffMainForTest() { return g_databaseAskedOffMain.load(); }
 
 static bool onFontThread() { return !g_fontThread.load() || QThread::currentThread() == g_fontThread.load(); }
+// The font thread, known: what the unlocked caches below need (before initCore, in tools, two threads could both be "the" font thread).
+QThread *setFontThreadForTest(QThread *thread) { return g_fontThread.exchange(thread); }
+static bool onKnownFontThread() { const QThread *t = g_fontThread.load(); return t && QThread::currentThread() == t; }
 
 namespace {
 std::mutex g_overrideLock;
@@ -710,6 +714,17 @@ DocumentFont findDocumentFont(const QString &name)
                 d.installed = true;
                 d.family = base;
                 d.style = style;
+                const QStringList all = stylesOfFamily(base);
+                const auto named = [&](const QString &words) {
+                    for (const QString &other : all)
+                        if (other.compare(style + QLatin1Char(' ') + words, Qt::CaseInsensitive) == 0) return other;
+                    return QString();
+                };
+                d.bold = named(QStringLiteral("Bold"));
+                d.italic = named(QStringLiteral("Italic"));
+                if (d.italic.isEmpty()) d.italic = named(QStringLiteral("Oblique"));
+                d.boldItalic = named(QStringLiteral("Bold Italic"));
+                if (d.boldItalic.isEmpty()) d.boldItalic = named(QStringLiteral("Bold Oblique"));
                 return d;
             }
     }
@@ -717,9 +732,21 @@ DocumentFont findDocumentFont(const QString &name)
 }
 }   // namespace
 
+QString DocumentFont::styleFor(int weight, bool slanted) const
+{
+    if (style.isEmpty()) return {};
+    if (weight == 400 && !slanted) return style;   // (QFont::Normal)
+    if (weight != 400 && weight < 600) return {};
+    const bool heavy = weight >= 600;
+    return heavy ? (slanted ? boldItalic : bold) : italic;
+}
+
+void clearFontStyleName(QFont &font) { font.setStyleName(QString()); }
+void clearFontStyleName(QTextCharFormat &format) { format.clearProperty(QTextFormat::FontStyleName); }
+
 DocumentFont documentFont(const QString &name)
 {
-    if (name.isEmpty() || name.size() > kLongestFontName || !onFontThread() || !qGuiApp) {
+    if (name.isEmpty() || name.size() > kLongestFontName || !onKnownFontThread() || !qGuiApp) {
         DocumentFont d;
         d.family = name;
         d.installed = !name.isEmpty() && familyInstalled(name);
@@ -729,13 +756,14 @@ DocumentFont documentFont(const QString &name)
     const auto it = c.names.constFind(name);
     if (it != c.names.constEnd()) return *it;
     const DocumentFont d = findDocumentFont(name);
-    if (c.names.size() < kMostFontNames) c.names.insert(name, d);
+    if (c.names.size() >= kMostFontNames) c.names.clear();   // (a flood of names: start again, so the names in use now are kept)
+    c.names.insert(name, d);
     return d;
 }
 
 bool plainFamilyGivesOtherFace(const QString &family)
 {
-    if (family.isEmpty() || family.size() > kLongestFontName || !onFontThread() || !qGuiApp) return false;
+    if (family.isEmpty() || family.size() > kLongestFontName || !onKnownFontThread() || !qGuiApp) return false;
     DocumentFontCache &c = documentFontCache();
     const auto it = c.regular.constFind(family);
     if (it != c.regular.constEnd()) return *it;
@@ -759,7 +787,8 @@ bool plainFamilyGivesOtherFace(const QString &family)
             other = !pick.isEmpty() && pick.compare(regular, Qt::CaseInsensitive) != 0 && r.first == 400 && !r.second && p.first == 400 && !p.second;
         }
     }
-    if (c.regular.size() < kMostFontNames) c.regular.insert(family, other);
+    if (c.regular.size() >= kMostFontNames) c.regular.clear();
+    c.regular.insert(family, other);
     return other;
 }
 
