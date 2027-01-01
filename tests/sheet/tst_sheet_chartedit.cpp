@@ -2094,6 +2094,34 @@ private Q_SLOTS:
         QVERIFY(dpt.contains("<a:prstDash val=\"dash\"/>") && dpt.contains("<a:alpha val=\"50000\"/>") && dpt.contains("<a:gradFill>"));
     }
 
+    void aPointIsOfferedOnlyWhatItsKindOfChartDraws()
+    {
+        auto made = [](ChartForm form) { return sheet::chartOfData(form, sheet::sampleChartData(), defaultTheme()); };
+        auto area = [](const ChartPointParts &p) { return p.fill || p.border || p.marker || p.pullOut; };
+        const Chart column = made(ChartForm::Column), line = made(ChartForm::Line), pie = made(ChartForm::Pie), areaChart = made(ChartForm::Area);
+        QVERIFY(chartPointParts(column, 0).fill && chartPointParts(column, 0).border && !chartPointParts(column, 0).marker);
+        QVERIFY(chartPointParts(pie, 0).fill && chartPointParts(pie, 0).border && chartPointParts(pie, 0).pullOut);
+        QVERIFY(!chartPointParts(line, 0).fill && !chartPointParts(line, 0).border && chartPointParts(line, 0).marker);
+        QVERIFY(!area(chartPointParts(areaChart, 0)));
+        // a fill, a border, or no fill on a point that draws none of them is no edit, and changes nothing (the document is not marked changed)
+        for (const Chart &base : {line, areaChart}) {
+            Chart c = base;
+            ChartPointFormat f = pointFormatOf(c, 0, 1);
+            f.look.fill = QColor("#112233");
+            f.look.line.color = QColor("#445566");
+            f.look.line.width = 3;
+            f.look.line.set = true;
+            f.look.noFill = true;
+            QVERIFY(!setPointFormat(&c, 0, 1, f));
+            QCOMPARE(writeChartPart(c), writeChartPart(base));
+        }
+        // the marker of a line's point is an edit
+        Chart c = line;
+        ChartPointFormat mark = pointFormatOf(c, 0, 1);
+        mark.look.marker = ChartMarker::Square;
+        QVERIFY(setPointFormat(&c, 0, 1, mark));
+    }
+
     void aSingleDataPointIsFormattedAloneAndResetToItsSeries()
     {
         auto made = [](ChartForm form) { return sheet::chartOfData(form, sheet::sampleChartData(), defaultTheme()); };
