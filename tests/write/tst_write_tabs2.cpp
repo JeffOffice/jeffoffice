@@ -3736,7 +3736,7 @@ private Q_SLOTS:
         QString err;
         const QByteArray second = opened->toOdt(&err);
         QVERIFY2(!second.isEmpty(), qPrintable(err));
-        QVERIFY(!contentOfOdt(first).isEmpty());
+        QVERIFY(contentOfOdt(first).contains("<draw:text-box><table:table "));
         QCOMPARE(contentOfOdt(second), contentOfOdt(first));
         QStringList notes;
         QVERIFY(!opened->toOdt(&err, &notes).isEmpty());
