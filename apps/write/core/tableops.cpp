@@ -2544,7 +2544,8 @@ void setColumnWidth(WriteDoc &doc, QTextCursor &c, double points)
 
 void setTableWidth(WriteDoc &doc, QTextCursor &c, double points)
 {
-    if (notInHeaderFooter(doc, c)) return;
+    if (notInThisStory(doc, c)) return;
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, true);
     c.beginEditBlock();
@@ -2861,7 +2862,8 @@ TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
 
 void setTableProps(WriteDoc &doc, QTextCursor &c, const TableProps &was, const TableProps &now)
 {
-    if (notInHeaderFooter(doc, c)) return;
+    if (notInThisStory(doc, c)) return;
+    const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, false);
     if (!now.style.isEmpty() && now.style != was.style) doc.ensureTableStyle(now.style);
