@@ -16486,6 +16486,50 @@ private Q_SLOTS:
         WriteSide a;
         WriteTextRows::aSingleDataPointIsChosenInThePaneAndFormatted(a);
     }
+    // Formatting one data point of a chart in a document goes the way formatting its series does: with Track Changes on it is the same edit (one step of Undo, the same result), and in a document held read
+    // only (a protected one) both are refused and leave the chart as it was.
+    void aDataPointEditInAChartBehavesAsTheSeriesEditWithTrackChangesAndWhenReadOnly()
+    {
+        struct Outcome {
+            bool ok = false;
+            int steps = 0;
+            bool changed = false;
+            bool operator==(const Outcome &o) const { return ok == o.ok && steps == o.steps && changed == o.changed; }
+        };
+        auto edited = [](bool point, bool tracking, bool readOnly) {
+            WriteSide a;
+            a.made();
+            a.win->w.document()->setTrackChanges(tracking);
+            a.win->w.setReadOnly(readOnly);
+            const int before = int(a.win->w.document()->undoNames(1000).size());
+            const QByteArray was = office::writeChartPart(a.chart());
+            Outcome o;
+            const auto edit = [point](office::Chart *c) {
+                if (point) {
+                    office::sheet::ChartPointFormat f = office::sheet::pointFormatOf(*c, 0, 1);
+                    f.look.fill = QColor(0x11, 0x22, 0x33);
+                    office::sheet::setPointFormat(c, 0, 1, f);
+                } else {
+                    office::sheet::ChartPartLook look = office::sheet::partLookOf(*c, office::sheet::ChartPart::Series, 0);
+                    look.fill = QColor(0x11, 0x22, 0x33);
+                    office::sheet::setPartLook(c, office::sheet::ChartPart::Series, 0, look);
+                }
+            };
+            o.ok = a.win->w.view()->changeSelectedPicture([edit](write::WriteDoc &d, int position) { return write::changeChartAt(d, position, edit); });
+            a.refresh();
+            o.steps = int(a.win->w.document()->undoNames(1000).size()) - before;
+            o.changed = office::writeChartPart(a.chart()) != was;
+            return o;
+        };
+        for (const bool tracking : {false, true}) {
+            const Outcome series = edited(false, tracking, false), point = edited(true, tracking, false);
+            QVERIFY(series.ok && series.changed && series.steps == 1);
+            QVERIFY2(series == point, tracking ? "track changes on" : "track changes off");
+        }
+        const Outcome heldSeries = edited(false, false, true), heldPoint = edited(true, false, true);
+        QVERIFY(!heldSeries.ok && !heldSeries.changed && heldSeries.steps == 0);
+        QVERIFY(heldSeries == heldPoint);
+    }
     void rowsOfAFreshChartGoTheSameWayInWrite()
     {
         WriteSide a;
