@@ -4390,3 +4390,126 @@ void WriteTests::pullingABorderOfAHeaderTableIsTrackedAndRefusedWhereTheDocument
         }
     }
 }
+
+
+// ---- choosing cells of a header's or a footer's table with the pointer (issue 434, part 3)
+
+namespace {
+
+// A drag of the left button from one place of the view to another, in steps.
+void dragBetween(QWidget *vp, const QPoint &from, const QPoint &to, Qt::KeyboardModifiers modifiers = Qt::NoModifier)
+{
+    QTest::mousePress(vp, Qt::LeftButton, modifiers, from);
+    for (int i = 1; i <= 8; ++i) QTest::mouseMove(vp, from + (to - from) * i / 8);
+    QTest::mouseRelease(vp, Qt::LeftButton, modifiers, to);
+}
+
+const int kChosenKinds[] = {0, 2, 3, 5};   // (a first-page header, an odd-page header, a first-page footer, an odd-page footer)
+
+} // namespace
+
+// Dragging across the cells of a header's or a footer's table chooses them, as in the text: a drag down a column, along a row, over the whole table, and a click with Shift held; the
+// commands of part 1 and 2 then act on what was chosen (a column, a row, or the cells joined), in one step that Undo takes back, and the text and the other cells are as they were.
+void WriteTests::choosingCellsOfAHeaderOrFooterTableWithThePointerLetsTheCommandsActOnThem()
+{
+    for (const int k : kChosenKinds) {
+        const HfKind &kind = kHfKinds[k];
+        const QString what = QStringLiteral("page %1 footer %2 slot %3").arg(kind.page).arg(kind.footer).arg(kind.slot);
+        HeaderTableWindow h(kind);
+        QVERIFY2(h.story, qPrintable(what));
+        QWidget *vp = h.w.view()->viewport();
+        auto center = [&](int i) { return h.sideCells(kind.page)[i].second.center(); };
+        const QByteArray bodyBefore = h.bodyPart(), head = h.headerParts();
+        // A click is a caret in a cell of the header's table (no cells are chosen).
+        QTest::mouseClick(vp, Qt::LeftButton, Qt::NoModifier, center(3));
+        QVERIFY2(h.w.view()->cursor().document() == h.story && !h.w.view()->cursor().hasSelection(), qPrintable(what));
+        QTRY_VERIFY2(!h.w.act("table.merge")->isEnabled(), qPrintable(what));
+        // A drag down the first column chooses its two cells: Delete Columns takes that column.
+        dragBetween(vp, center(0), center(2));
+        QVERIFY2(h.w.view()->cursor().hasSelection() && h.w.view()->cursor().document() == h.story, qPrintable(what));
+        QTRY_VERIFY2(h.w.act("table.merge")->isEnabled() && h.w.act("table.deleteColumns")->isEnabled(), qPrintable(what));
+        int steps = int(h.doc->nextStepSerial());
+        h.w.act("table.deleteColumns")->trigger();
+        QCOMPARE(cellsOf(h.story), 2);
+        const QString words = h.story->toPlainText();
+        QVERIFY2(words.contains(QLatin1String("a2")) && words.contains(QLatin1String("b2")) && !words.contains(QLatin1String("a1")) && !words.contains(QLatin1String("b1")), qPrintable(what + ": " + words));
+        QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+        QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(what));
+        QVERIFY(h.doc->undo());
+        QVERIFY2(h.headerParts() == head && cellsOf(h.story) == 4, qPrintable(what + " Undo"));
+        // A drag along the first row chooses its two cells: Delete Rows takes that row.
+        dragBetween(vp, center(0), center(1));
+        QTRY_VERIFY2(h.w.act("table.deleteRows")->isEnabled(), qPrintable(what));
+        steps = int(h.doc->nextStepSerial());
+        h.w.act("table.deleteRows")->trigger();
+        QCOMPARE(cellsOf(h.story), 2);
+        const QString rest = h.story->toPlainText();
+        QVERIFY2(rest.contains(QLatin1String("b1")) && rest.contains(QLatin1String("b2")) && !rest.contains(QLatin1String("a1")) && !rest.contains(QLatin1String("a2")), qPrintable(what + ": " + rest));
+        QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+        QVERIFY(h.doc->undo());
+        QVERIFY2(h.headerParts() == head, qPrintable(what + " Undo of the row"));
+        // A click and then a click with Shift held chooses the cells between (the whole table here): Merge Cells joins them, with all their words kept.
+        QTest::mouseClick(vp, Qt::LeftButton, Qt::NoModifier, center(0));
+        QTest::mouseClick(vp, Qt::LeftButton, Qt::ShiftModifier, center(3));
+        QTRY_VERIFY2(h.w.act("table.merge")->isEnabled(), qPrintable(what));
+        steps = int(h.doc->nextStepSerial());
+        h.w.act("table.merge")->trigger();
+        QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+        QVERIFY2(h.headerParts().contains("gridSpan") && h.headerParts().contains("vMerge"), qPrintable(what));
+        for (const char *word : {"a1", "a2", "b1", "b2"}) QVERIFY2(h.story->toPlainText().contains(QLatin1String(word)), qPrintable(what + word));
+        QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(what));
+        QVERIFY(h.doc->undo());
+        QVERIFY2(h.headerParts() == head, qPrintable(what + " Undo of the merge"));
+    }
+}
+
+
+// The same drag in a header that a section shows on every page, made on the third page, chooses the cells of the one table (a column taken out is gone from every page), with Track
+// Changes on the marks are the ones the text's table has for the same drag, and a document that is held takes no command from the cells chosen.
+void WriteTests::choosingCellsOfAHeaderShownOnManyPagesAndTrackedAndHeld()
+{
+    {
+        auto given = documentOfOneHeaderOnEveryPage();
+        QVERIFY(given && given->pager().pageCount() >= 3);
+        HeaderTableWindow h(HfKind{1, false, WriteDoc::kDefaultSlot}, std::move(given));
+        QVERIFY(h.story);
+        const QVector<QPair<int, QRect>> third = h.sideCells(2);
+        QVERIFY(third.size() == 4);
+        dragBetween(h.w.view()->viewport(), third[0].second.center(), third[2].second.center());
+        QTRY_VERIFY(h.w.act("table.deleteColumns")->isEnabled());
+        h.w.act("table.deleteColumns")->trigger();
+        QCOMPARE(cellsOf(h.story), 2);
+        for (int page = 0; page < 3; ++page) QTRY_VERIFY2(h.sideCells(page).size() == 2, qPrintable(QString::number(page)));
+    }
+    auto marks = [](const QByteArray &x) { return int(x.count("Change") + x.count("<w:ins ") + x.count("<w:del ") + x.count("cellDel") + x.count("cellIns")); };
+    int inHeader = -1, inText = -1;
+    for (const bool header : {true, false}) {
+        HeaderTableWindow h(kHfKinds[2]);
+        QVERIFY(h.story);
+        auto cells = [&] { return header ? h.sideCells(2) : h.bodyCells(); };
+        const QVector<QPair<int, QRect>> before = cells();
+        QVERIFY(before.size() == 4);
+        h.doc->setTrackChanges(true);
+        const QByteArray was = header ? h.headerParts() : h.bodyPart();
+        dragBetween(h.w.view()->viewport(), before[0].second.center(), before[2].second.center());
+        QTRY_VERIFY(h.w.act("table.deleteColumns")->isEnabled());
+        h.w.act("table.deleteColumns")->trigger();
+        QVERIFY((header ? h.headerParts() : h.bodyPart()) != was);
+        (header ? inHeader : inText) = marks(header ? h.headerParts() : h.bodyPart()) - marks(was);
+    }
+    QVERIFY2(inHeader > 0, qPrintable(QString::number(inHeader)));
+    QCOMPARE(inHeader, inText);
+    {
+        HeaderTableWindow h(kHfKinds[2]);
+        QVERIFY(h.story);
+        const QVector<QPair<int, QRect>> before = h.sideCells(2);
+        h.w.setReadOnly(true);
+        QTRY_VERIFY(h.w.isReadOnly());
+        const QByteArray head = h.headerParts();
+        dragBetween(h.w.view()->viewport(), before[0].second.center(), before[2].second.center());
+        QVERIFY(!h.w.act("table.deleteColumns")->isEnabled());
+        h.w.act("table.deleteColumns")->trigger();
+        QVERIFY(h.headerParts() == head);
+        QCOMPARE(cellsOf(h.story), 4);
+    }
+}
