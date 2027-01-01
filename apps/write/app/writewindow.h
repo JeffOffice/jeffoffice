@@ -688,6 +688,8 @@ private:
     QMenu *ownBlocksMenu(QWidget *owner, const QString &gallery, const QString &title, QAction *save);
     void expandTextShortcut();
     void refreshInsertUi();
+    QString frameBlocker(bool inserting) const;   // why Frame or Insert Frame is off here (empty where it is on)
+    void refreshFrameUi();
     void createStyleActions();
     void makeSavedKeyCommands();
     void applyStyleByName(const QString &name);

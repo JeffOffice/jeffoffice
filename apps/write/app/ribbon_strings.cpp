@@ -72,6 +72,7 @@
     QT_TRANSLATE_NOOP("Ribbon", "Footnote and Endnote"),
     QT_TRANSLATE_NOOP("Ribbon", "Footnotes"),
     QT_TRANSLATE_NOOP("Ribbon", "Format"),
+    QT_TRANSLATE_NOOP("Ribbon", "Frame"),
     QT_TRANSLATE_NOOP("Ribbon", "Gradient"),
     QT_TRANSLATE_NOOP("Ribbon", "Graphics Effects"),
     QT_TRANSLATE_NOOP("Ribbon", "Graphics Format"),

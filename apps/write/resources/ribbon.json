@@ -522,6 +522,18 @@
               ]
             },
             {
+              "large": {
+                "id": "ribbon.frame",
+                "text": "Frame",
+                "icon": "frame"
+              },
+              "keytip": "FY",
+              "menu": [
+                "para.insertFrame",
+                "para.frame"
+              ]
+            },
+            {
               "large": "insert.dateTime",
               "keytip": "DT"
             },

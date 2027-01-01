@@ -10,7 +10,10 @@
 #include "app/ribbon.h"
 #include "app/ribbonbuilder.h"
 #include "app/textdialogs.h"
+#include "app/framedialog.h"
+#include "app/reviewpane.h"
 #include "core/dropcapops.h"
+#include "core/frameops.h"
 #include "core/editops.h"
 #include "core/insertops.h"
 #include "core/linkops.h"
@@ -276,6 +279,20 @@ void WriteWindow::createInsertActions()
         write::dropCapDialog(this, m_doc.get(), &m_view->cursor());
         m_view->setFocus(Qt::OtherFocusReason);
     });
+    mk("para.frame", tr("Frame…"), "frame", QKeySequence(), [this] {
+        if (!m_doc || refuseIfReadOnly()) return;
+        QString report;
+        write::frameDialog(this, m_doc.get(), &m_view->cursor(), &report);
+        m_view->refresh();
+        if (!report.isEmpty()) statusBar()->showMessage(report, 8000);
+        m_view->setFocus(Qt::OtherFocusReason);
+    });
+    mk("para.insertFrame", tr("Insert Frame"), "frame", QKeySequence(), [this] {
+        if (!m_doc || refuseIfReadOnly()) return;
+        write::insertFrame(*m_doc, m_view->cursor());
+        m_view->refresh();
+        m_view->setFocus(Qt::OtherFocusReason);
+    });
     mk("insert.dateTime", tr("Date & Time…"), "calendar-clock", QKeySequence(), [this] {
         if (!m_doc || refuseIfReadOnly()) return;
         write::dateTimeDialog(this, m_doc.get(), m_view);
@@ -420,8 +437,39 @@ void WriteWindow::insertRibbonParts(RibbonParts &parts)
     };
 }
 
+// The most paragraphs that are looked at to say whether a selection is in a frame already (a selection of a whole long document is not read each time the caret moves); Insert Frame looks at all.
+static constexpr int kMostFrameParagraphsLooked = 400;
+
+QString WriteWindow::frameBlocker(bool inserting) const
+{
+    if (!m_doc) return QString();
+    if (isReadOnly()) return QCoreApplication::translate("AppWindow", "This file is open for reading only. Use Save a Copy, or Save As, to make a copy you can change.");
+    const bool inComment = m_review && focusWidget() && m_review->isAncestorOf(focusWidget());
+    const QVector<QTextBlock> blocks = inComment || m_view->inHeaderFooter() || m_view->inNote() || m_view->editingShapeText() ? QVector<QTextBlock>() : write::frameableBlocks(*m_doc, m_view->cursor());
+    if (blocks.isEmpty())
+        return tr("A frame can be set only on paragraphs in the text of the document, not in a header, footer, note, table cell, text box, or comment. Put the caret in a paragraph of the text.");
+    if (inserting) {
+        for (int i = 0; i < blocks.size() && i < kMostFrameParagraphsLooked; ++i)
+            if (!write::frameOf(*m_doc, blocks[i]).raw.isEmpty()) return tr("These paragraphs are already in a frame. Choose Frame to change it.");
+    }
+    return QString();
+}
+
+void WriteWindow::refreshFrameUi()
+{
+    for (const bool inserting : {false, true}) {
+        QAction *a = act(inserting ? QStringLiteral("para.insertFrame") : QStringLiteral("para.frame"));
+        if (!a) continue;
+        const QString why = frameBlocker(inserting);
+        a->setEnabled(m_doc && why.isEmpty());
+        a->setToolTip(jp::plainToolTip(why.isEmpty() ? jp::withoutMnemonic(a->text()) : why));
+        a->setStatusTip(jp::plainToolTip(why));
+    }
+}
+
 void WriteWindow::refreshInsertUi()
 {
+    refreshFrameUi();
     // A header, a footer, or a note has no pages to break (nor a blank page); the characters go in any text.
     const bool pages = m_doc && !m_view->inHeaderFooter() && !m_view->inNote();
     for (const char *id : {"insert.cover.classic", "insert.cover.band", "insert.cover.plain"}) act(QString::fromLatin1(id))->setEnabled(m_doc != nullptr);

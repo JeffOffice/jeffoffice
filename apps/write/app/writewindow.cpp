@@ -6,6 +6,7 @@
 #include "app/keymap.h"
 #include "app/ribboncustom.h"
 #include "app/writewindow.h"
+#include "core/frameops.h"
 #include "core/langwatch.h"
 #include "core/pagesetup.h"
 #include "core/sectionrecord.h"
@@ -809,6 +810,8 @@ void WriteWindow::fillContextMenu(QMenu &menu)
     menu.addSeparator();
     menu.addAction(act("fmt.fontDialog"));
     menu.addAction(act("para.dialog"));
+    // In a frame: the window for its settings.
+    if (m_doc && m_view->cursor().document() == m_doc->story() && !write::frameOf(*m_doc, m_view->cursor().block()).raw.isEmpty()) menu.addAction(act("para.frame"));
     QMenu *lists = menu.addMenu(tr("Bullets and Numbering"));
     lists->addAction(act("para.bullets"));
     lists->addAction(act("para.numbers"));
