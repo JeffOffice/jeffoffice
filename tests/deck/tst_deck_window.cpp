@@ -14,6 +14,7 @@
 #include "../minitoolbartest.h"
 #include "app/findreplace.h"
 #include "text/fontreplace.h"
+#include "app/pagefonts.h"
 #include "app/deckfilescreen.h"
 #include "app/keytips.h"
 #include "io/deckoutput.h"
@@ -368,12 +369,27 @@ private Q_SLOTS:
         for (const jp::MissingFont &m : jp::missingFonts(usage)) names << m.family;
         return names;
     }
-    void aFontOnlyATextStyleNamesIsListedReplacedAndKept()
+    // JeffDeck has no text style commands: a font only a text style names, or the theme's font no text takes, is not counted (no bar, and the Replace Fonts list is as it was).
+    static void nameEveryTextFamily(Document &d, const QString &family)
     {
-        const QString missing = QStringLiteral("Zzyzx Deck Style Test"), other = QStringLiteral("Zzyzx Deck Style Other"), here = QStringLiteral("Zzyzx Deck Installed");
-        const auto clear = qScopeGuard([&] { for (const QString &f : {missing, other, here}) overrideFamilyForTest(f, -1); });
+        for (const auto &story : d.stories) {
+            if (!story || !story->doc) continue;
+            QTextCursor c(story->doc.get());
+            c.select(QTextCursor::Document);
+            QTextCharFormat f;
+            f.setFontFamilies({family});
+            c.mergeCharFormat(f);
+            for (QTextBlock b = story->doc->begin(); b.isValid(); b = b.next()) {   // (and each paragraph mark, which is text too)
+                QTextCursor mark(b);
+                mark.mergeBlockCharFormat(f);
+            }
+        }
+    }
+    void aFontOnlyATextStyleNamesIsNotCountedInADeck()
+    {
+        const QString missing = QStringLiteral("Zzyzx Deck Style Test"), here = QStringLiteral("Zzyzx Deck Installed");
+        const auto clear = qScopeGuard([&] { for (const QString &f : {missing, here}) overrideFamilyForTest(f, -1); });
         overrideFamilyForTest(missing, 0);
-        overrideFamilyForTest(other, 1);
         overrideFamilyForTest(here, 1);
         DeckWindow w;
         w.show();
@@ -386,20 +402,29 @@ private Q_SLOTS:
         loud.name = QStringLiteral("Zzyzx Loud");
         loud.chr.setFontFamilies({missing});
         d.styles.push_back(loud);
-        const jp::MissingFontsHost host = w.missingFontsHost();
-        QCOMPARE(listedFamilies(host), QStringList{missing});
-        const int steps = w.editor()->undoStack()->count();
-        QVERIFY(host.replace(missing, other) >= 1);
-        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
-        QCOMPARE(fontFamiliesOf(w.editor()->doc()->style(QStringLiteral("Zzyzx Loud"))->chr), QStringList{other});
-        QVERIFY(listedFamilies(host).isEmpty());
-        // (A presentation's own text styles are not written to .pptx or .odp, which have no such styles: what the files keep is the theme's fonts, below, and the text on slides, masters, and layouts.)
-        w.editor()->undo();
-        QCOMPARE(listedFamilies(host), QStringList{missing});
+        QVERIFY(listedFamilies(w.missingFontsHost()).isEmpty());
     }
-    void aThemeFontOnlyTheStylesFollowIsListedAndReplacedInTheTheme()
+    void aThemeFontNoTextTakesIsNotCountedInADeck()
     {
-        const QString missing = QStringLiteral("Zzyzx Deck Theme Test"), other = QStringLiteral("Zzyzx Deck Theme Other"), here = QStringLiteral("Zzyzx Deck Installed");
+        const QString missing = QStringLiteral("Zzyzx Deck Theme Test"), here = QStringLiteral("Zzyzx Deck Installed");
+        const auto clear = qScopeGuard([&] { for (const QString &f : {missing, here}) overrideFamilyForTest(f, -1); });
+        overrideFamilyForTest(missing, 0);
+        overrideFamilyForTest(here, 1);
+        DeckWindow w;
+        w.show();
+        Document &d = *w.editor()->doc();
+        deck::FontSet scheme = deck::fontSetOf(d);
+        scheme.heading = missing;
+        scheme.body = missing;
+        deck::applyFonts(d, scheme);
+        nameEveryTextFamily(d, here);   // (no text, on a slide, a master, or a layout, follows the theme now)
+        QVERIFY(listedFamilies(w.missingFontsHost()).isEmpty());
+        for (const FontUse &u : pageFontsUsed(d, false)) QVERIFY2(!u.theme, "a theme entry no text takes");
+    }
+    // A presentation's text that follows a missing theme font is still counted (masters and layouts too), and Replace changes the theme's font as one step.
+    void aThemeFontTextFollowsIsListedAndReplacedInTheTheme()
+    {
+        const QString missing = QStringLiteral("Zzyzx Deck Followed Test"), other = QStringLiteral("Zzyzx Deck Followed Other"), here = QStringLiteral("Zzyzx Deck Installed");
         const auto clear = qScopeGuard([&] { for (const QString &f : {missing, other, here}) overrideFamilyForTest(f, -1); });
         overrideFamilyForTest(missing, 0);
         overrideFamilyForTest(other, 1);
