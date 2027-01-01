@@ -28,7 +28,7 @@ int themeOfStyle(const TextStyle &style)
 
 }
 
-QVector<FontUse> pageFontsUsed(const Document &doc)
+QVector<FontUse> pageFontsUsed(const Document &doc, bool themeByStyles)
 {
     QMap<QString, int> content, styles;
     int major = 0, minor = 0, styleMajor = 0, styleMinor = 0;
@@ -37,7 +37,7 @@ QVector<FontUse> pageFontsUsed(const Document &doc)
     for (const TextStyle &style : doc.styles) {
         const QStringList families = fontFamiliesOf(style.chr);
         if (!families.isEmpty() && !families.first().isEmpty()) ++styles[families.first()];
-        else if (const int theme = themeOfStyle(style); theme > 0) ++(theme == 1 ? styleMajor : styleMinor);   // (a style that follows the theme's font lists it, with no use of its own)
+        else if (const int theme = themeByStyles ? themeOfStyle(style) : 0; theme > 0) ++(theme == 1 ? styleMajor : styleMinor);   // (a style that follows the theme's font lists it, with no use of its own)
     }
     doc.forEachItem([&](Item *item, int, const QString &) {
         if (item->type() == ItemType::TextArt) {
@@ -91,11 +91,11 @@ int replacePageFont(Document &doc, const QString &key, const QString &to)
     return changed;
 }
 
-ReplaceFontsResult askReplacePageFonts(QWidget *parent, Editor *ed, const std::function<int(Document &, const QString &, const QString &)> &theme)
+ReplaceFontsResult askReplacePageFonts(QWidget *parent, Editor *ed, const std::function<int(Document &, const QString &, const QString &)> &theme, bool themeByStyles)
 {
     ed->endTextEdit();
     ReplaceFontsHost host;
-    host.fontsUsed = [ed] { return pageFontsUsed(*ed->doc()); };
+    host.fontsUsed = [ed, themeByStyles] { return pageFontsUsed(*ed->doc(), themeByStyles); };
     host.replace = [ed, theme](const QString &key, const QString &to) {
         int n = 0;
         ed->change(QCoreApplication::translate("jp::ReplaceFonts", "Replace Fonts"), [&] {
@@ -121,17 +121,18 @@ QTextDocument *wordsOf(const Document &doc, const FindStory &s) { return s.art ?
 }
 
 MissingFontsHost pageMissingFontsHost(Editor *ed, const std::function<QString(const FindStory &)> &place, const std::function<bool()> &refuse,
-                                    const std::function<int(Document &, const QString &, const QString &)> &theme)
+                                    const std::function<int(Document &, const QString &, const QString &)> &theme, bool countStyles)
 {
     MissingFontsHost host;
-    host.usage = [ed, place] {
+    host.usage = [ed, place, countStyles] {
         FontUsage u;
         const Document &doc = *ed->doc();
         for (const FindStory &s : findStories(doc, kEveryStory))
             if (const QTextDocument *d = wordsOf(doc, s)) u.addDocument(d, place(s), {}, {doc.fonts.heading, doc.fonts.body});
         // The text styles name fonts too (or follow the theme's): a font only a style names is a font the document uses.
-        for (const TextStyle &style : doc.styles)
-            u.addFormat(style.chr, QCoreApplication::translate("jp::MissingFonts", "Text styles"), {doc.fonts.heading, doc.fonts.body});
+        if (countStyles)
+            for (const TextStyle &style : doc.styles)
+                u.addFormat(style.chr, QCoreApplication::translate("jp::MissingFonts", "Text styles"), {doc.fonts.heading, doc.fonts.body});
         return u;
     };
     host.replace = [ed, refuse, theme](const QString &from, const QString &to) {

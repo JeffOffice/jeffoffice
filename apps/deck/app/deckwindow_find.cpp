@@ -52,7 +52,7 @@ int DeckWindow::replaceThemeFont(Document &d, const QString &key, const QString 
     deck::FontSet scheme = deck::fontSetOf(d);
     (key == QLatin1String("+Heading") ? scheme.heading : scheme.body) = to;
     int n = 0;
-    for (const FontUse &u : pageFontsUsed(d))
+    for (const FontUse &u : pageFontsUsed(d, false))
         if (u.key == key) n = u.uses;
     deck::applyFonts(d, scheme);
     return std::max(n, 1);   // (a theme font only the styles follow is a place changed too)
@@ -60,7 +60,7 @@ int DeckWindow::replaceThemeFont(Document &d, const QString &key, const QString 
 
 void DeckWindow::replaceFonts()
 {
-    const ReplaceFontsResult done = askReplacePageFonts(this, m_ed, &DeckWindow::replaceThemeFont);
+    const ReplaceFontsResult done = askReplacePageFonts(this, m_ed, &DeckWindow::replaceThemeFont, false);
     statusBar()->showMessage(done.uses > 0 ? done.message() : tr("No fonts were replaced."), 6000);
 }
 
