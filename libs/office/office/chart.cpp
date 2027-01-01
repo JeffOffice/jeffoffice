@@ -1325,4 +1325,53 @@ bool readChart(const QByteArray &chartPartXml, const Theme &theme, const ColorMa
     return true;
 }
 
+ChartPointLook chartPointLookFromOdf(const std::function<QString(const char *)> &get)
+{
+    ChartPointLook look;
+    const QString stroke = get("draw:stroke");
+    if (!stroke.isEmpty()) {
+        look.line.set = true;
+        if (stroke == QLatin1String("none")) {
+            look.line.none = true;
+        } else {
+            const QString color = get("svg:stroke-color");
+            if (color.size() == 7 && color[0] == QLatin1Char('#') && QColor(color).isValid()) look.line.color = QColor(color);
+            // (a width in the units a file uses: centimeters, millimeters, inches, points, or pixels)
+            const QString width = get("svg:stroke-width").trimmed();
+            static const struct { const char *unit; double points; } units[] = {{"cm", 72.0 / 2.54}, {"mm", 72.0 / 25.4}, {"in", 72.0}, {"pt", 1.0}, {"px", 0.75}};
+            for (const auto &u : units)
+                if (width.endsWith(QLatin1String(u.unit))) {
+                    bool ok = false;
+                    const double n = width.left(width.size() - 2).toDouble(&ok);
+                    if (ok && std::isfinite(n) && n > 0) look.line.width = std::min(1584.0, n * u.points);
+                    break;
+                }
+            if (stroke == QLatin1String("dash")) {
+                const QString d = get("draw:stroke-dash").toLower();
+                look.line.dash = d.contains(QLatin1String("dot")) && d.contains(QLatin1String("dash")) ? QStringLiteral("dashDot") : d.contains(QLatin1String("dot")) ? QStringLiteral("sysDot") : QStringLiteral("dash");
+            }
+        }
+    }
+    look.noFill = get("draw:fill") == QLatin1String("none");
+    const QString symbol = get("chart:symbol-type");
+    if (symbol == QLatin1String("none")) {
+        look.hasMarker = true;
+        look.marker.symbol = ChartMarker::None;
+    } else if (symbol == QLatin1String("automatic")) {
+        look.hasMarker = true;
+    } else if (symbol == QLatin1String("named-symbol")) {
+        static const QHash<QString, ChartMarker::Symbol> names = {{"circle", ChartMarker::Circle}, {"diamond", ChartMarker::Diamond}, {"square", ChartMarker::Square}, {"arrow-up", ChartMarker::Triangle},
+                                                                  {"x", ChartMarker::X}, {"plus", ChartMarker::Plus}, {"star", ChartMarker::Star}, {"horizontal-bar", ChartMarker::Dash}};
+        look.hasMarker = true;
+        look.marker.symbol = names.value(get("chart:symbol-name"), ChartMarker::Auto);
+    }
+    bool ok = false;
+    const int explosion = get("chart:pie-offset").toInt(&ok);
+    if (ok) {
+        look.hasExplosion = true;
+        look.explosion = std::clamp(explosion, 0, 400);
+    }
+    return look;
+}
+
 } // namespace jp::office
