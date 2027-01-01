@@ -2371,7 +2371,7 @@ void WriteTests::everyTableCommandOfTheTabsIsOffOrChangesOnlyTheHeadersTable()
                                  "table.deleteTable", "table.merge"};
     const QStringList mayChangeNothing = {"table.autofitContents", "table.autofitWindow", "table.fixedWidth", "table.distributeRows", "table.distributeColumns"};
     const QStringList selects = {"table.selectTable", "table.selectRow", "table.selectColumn", "table.selectCell"};
-    const QStringList others = {"table.bordersShading", "table.style.new", "table.gridlines", "table.split", "table.sort", "table.formula", "table.properties", "table.style.modify"};
+    const QStringList others = {"table.bordersShading", "table.style.new", "table.gridlines", "table.split", "table.sort", "table.formula", "table.properties", "table.style.modify", "table.paintBorder"};
     for (const HfKind &kind : kHfKinds) {
         HeaderTableWindow h(kind);
         QVERIFY(h.story);
@@ -4511,5 +4511,122 @@ void WriteTests::choosingCellsOfAHeaderShownOnManyPagesAndTrackedAndHeld()
         h.w.act("table.deleteColumns")->trigger();
         QVERIFY(h.headerParts() == head);
         QCOMPARE(cellsOf(h.story), 4);
+    }
+}
+
+
+// ---- the border painter in a header's or a footer's table (issue 434, part 3)
+
+// Dragging the border painter along the line between two cells of a header's or a footer's table puts the chosen line on both sides of it, in one step that Undo takes back; a drag across
+// a cell's middle paints nothing, the tool stays on for the next drag, Escape puts it down, and the text's table and the text are as they were.
+void WriteTests::theBorderPainterPaintsTheLinesOfAHeaderOrFooterTable()
+{
+    for (const int k : kChosenKinds) {
+        const HfKind &kind = kHfKinds[k];
+        const QString what = QStringLiteral("page %1 footer %2 slot %3").arg(kind.page).arg(kind.footer).arg(kind.slot);
+        HeaderTableWindow h(kind);
+        QVERIFY2(h.story, qPrintable(what));
+        QWidget *vp = h.w.view()->viewport();
+        h.caretIn(true);
+        QTRY_VERIFY2(h.w.act("table.paintBorder")->isEnabled(), qPrintable(what));
+        h.w.act("table.paintBorder")->trigger();
+        QCOMPARE(int(h.w.view()->tableTool()), int(PageView::TableTool::PaintBorder));
+        const QVector<QPair<int, QRect>> cells = h.sideCells(kind.page);
+        QVERIFY(cells.size() == 4);
+        const QRect a1 = cells[0].second;
+        const QByteArray head = h.headerParts(), bodyBefore = h.bodyPart();
+        const int steps = int(h.doc->nextStepSerial());
+        auto count = [](const QByteArray &x, const char *what) { return int(x.count(what)); };
+        // Down the line between a1 and a2, from near the top of the row to near its foot.
+        const int x = a1.x() + a1.width() + 1;
+        dragBetween(vp, QPoint(x, a1.top() + a1.height() / 10), QPoint(x, a1.bottom() - a1.height() / 10));
+        QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+        const QByteArray painted = h.headerParts();
+        QVERIFY2(count(painted, "<w:right w:val=\"single\"") > count(head, "<w:right w:val=\"single\"") && count(painted, "<w:left w:val=\"single\"") > count(head, "<w:left w:val=\"single\""),
+                 qPrintable(what));
+        QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(what + " changed the text"));
+        QCOMPARE(int(h.w.view()->tableTool()), int(PageView::TableTool::PaintBorder));
+        QVERIFY(h.doc->undo());
+        QVERIFY2(h.headerParts() == head, qPrintable(what + " Undo"));
+        QVERIFY(h.doc->redo());
+        QVERIFY2(h.headerParts() == painted, qPrintable(what + " Redo"));
+        QVERIFY(h.doc->undo());
+        // A drag across the middle of a cell paints nothing.
+        const int serial = int(h.doc->nextStepSerial());
+        dragBetween(vp, QPoint(a1.left() + 8, a1.center().y()), QPoint(a1.right() - 8, a1.center().y()));
+        QCOMPARE(int(h.doc->nextStepSerial()), serial);
+        QVERIFY(h.headerParts() == head);
+        QTest::keyClick(h.w.view(), Qt::Key_Escape);
+        QCOMPARE(int(h.w.view()->tableTool()), int(PageView::TableTool::None));
+    }
+}
+
+
+// The same in a header that a section shows on every page (a drag on the third page paints the one table), with Track Changes on (the marks the text's table has for the same drag), and
+// in a document that is held (read-only, or protected: no line is painted).
+void WriteTests::theBorderPainterInAHeaderShownOnManyPagesTrackedAndHeld()
+{
+    {
+        auto given = documentOfOneHeaderOnEveryPage();
+        QVERIFY(given && given->pager().pageCount() >= 3);
+        HeaderTableWindow h(HfKind{1, false, WriteDoc::kDefaultSlot}, std::move(given));
+        QVERIFY(h.story);
+        h.caretIn(true);
+        QTRY_VERIFY(h.w.act("table.paintBorder")->isEnabled());
+        h.w.act("table.paintBorder")->trigger();
+        const QByteArray head = h.headerParts();
+        const int steps = int(h.doc->nextStepSerial());
+        const QRect a1 = h.sideCells(2)[0].second;
+        const int x = a1.x() + a1.width() + 1;
+        dragBetween(h.w.view()->viewport(), QPoint(x, a1.top() + a1.height() / 10), QPoint(x, a1.bottom() - a1.height() / 10));
+        QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+        QVERIFY(h.headerParts() != head);
+        QVERIFY(h.headerParts().contains("<w:right w:val=\"single\""));
+    }
+    auto marks = [](const QByteArray &x) { return int(x.count("Change")); };
+    int inHeader = -1, inText = -1;
+    for (const bool header : {true, false}) {
+        HeaderTableWindow h(kHfKinds[2]);
+        QVERIFY(h.story);
+        auto cells = [&] { return header ? h.sideCells(2) : h.bodyCells(); };
+        h.caretIn(true);
+        if (header) QTRY_VERIFY(h.w.act("table.paintBorder")->isEnabled());
+        h.doc->setTrackChanges(true);   // (the text's layout may change with it: the cells are looked at after)
+        const QVector<QPair<int, QRect>> before = cells();
+        QVERIFY(before.size() == 4);
+        h.w.act("table.paintBorder")->trigger();
+        const QByteArray was = header ? h.headerParts() : h.bodyPart();
+        const QRect a1 = before[0].second;
+        const int x = a1.x() + a1.width() + 1;
+        dragBetween(h.w.view()->viewport(), QPoint(x, a1.top() + a1.height() / 10), QPoint(x, a1.bottom() - a1.height() / 10));
+        QVERIFY((header ? h.headerParts() : h.bodyPart()) != was);
+        (header ? inHeader : inText) = marks(header ? h.headerParts() : h.bodyPart()) - marks(was);
+    }
+    QCOMPARE(inHeader, inText);   // (the borders commands leave no tracked mark in the text's table: none here)
+    for (const bool byProtection : {false, true}) {
+        std::unique_ptr<WriteDoc> given;
+        if (byProtection) {
+            const QByteArray sect = sectionNaming({{"default", "rIdheader1"}});
+            given = open(makeDocxWithParts(paragraphs(10, 50), sect, {{QStringLiteral("/word/header1.xml"), headerPart("hdr", {"<w:r><w:t>H</w:t></w:r>"})}},
+                                           "<w:documentProtection w:edit=\"readOnly\" w:enforcement=\"1\"/>"));
+            QVERIFY(given);
+        }
+        HeaderTableWindow h(HfKind{0, false, WriteDoc::kDefaultSlot}, std::move(given));
+        QVERIFY(h.story);
+        h.caretIn(true);
+        const QVector<QPair<int, QRect>> before = h.sideCells(0);
+        QVERIFY(before.size() == 4);
+        if (!byProtection) {
+            h.w.act("table.paintBorder")->trigger();
+            h.w.setReadOnly(true);
+        }
+        QTRY_VERIFY(h.w.isReadOnly());
+        const QByteArray head = h.headerParts();
+        const int steps = int(h.doc->nextStepSerial());
+        const QRect a1 = before[0].second;
+        const int x = a1.x() + a1.width() + 1;
+        dragBetween(h.w.view()->viewport(), QPoint(x, a1.top() + a1.height() / 10), QPoint(x, a1.bottom() - a1.height() / 10));
+        QCOMPARE(int(h.doc->nextStepSerial()), steps);
+        QVERIFY(h.headerParts() == head);
     }
 }

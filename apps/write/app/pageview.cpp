@@ -1368,6 +1368,7 @@ void PageView::finishBorderPaint(const ToolDrag &drag)
 {
     const auto r = rendered(drag.page);
     if (!m_doc || editsBlockedAtSelection() || !r || !r->page || drag.path.empty()) return;
+    if (m_hf.active && (toolsBlocked() || m_note.active)) return;
     const WriteDoc::StepName stepName(*m_doc, tr("Borders"));
     const double reach = 4.0 / std::max(0.1, scale());
     // The table under the start of the drag; of tables inside tables (which the page does not list: each is among the cells of the table it is in), the innermost (the smallest).
@@ -1375,7 +1376,12 @@ void PageView::finishBorderPaint(const ToolDrag &drag)
     double smallest = 0;
     int depth = 0;
     bool found = false;
-    for (const auto &fragment : r->page->tables)
+    // (while a header or footer is edited, the tables of its story on the page: the same table on every page that shows it)
+    QVector<std::shared_ptr<flow::TableFragment>> inHeader;
+    if (m_hf.active)
+        for (int i = 0; i < r->page->furnitureTables.size(); ++i)
+            if (r->page->furnitureTableSources.value(i) == m_hf.story) inHeader.push_back(r->page->furnitureTables[i]);
+    for (const auto &fragment : m_hf.active ? inHeader : r->page->tables)
         fragment->forTables([&](const flow::TableFragment &table, int cellsDeep) {
             const QRectF rect = table.rect(), box = rect.adjusted(-reach, -reach, reach, reach);
             if (!box.contains(drag.path.front()) || (found && rect.width() * rect.height() >= smallest)) return;
@@ -1390,7 +1396,7 @@ void PageView::finishBorderPaint(const ToolDrag &drag)
         for (const flow::PaintedSide &s : flow::sidesUnderPath(cells, drag.path, reach))
             edges.push_back({s.key, s.side == flow::CellSide::Top ? write::BorderSide::Top : s.side == flow::CellSide::Left ? write::BorderSide::Left : s.side == flow::CellSide::Bottom ? write::BorderSide::Bottom : write::BorderSide::Right});
     m_doc->tableNotice.clear();
-    if (!edges.isEmpty() && write::paintBorderEdges(*m_doc, edges, m_borderPen, depth)) {
+    if (!edges.isEmpty() && write::paintBorderEdges(*m_doc, edges, m_borderPen, depth, m_hf.active ? m_hf.story : nullptr)) {
         refresh();
         caretMoved();
         Q_EMIT contentChanged();

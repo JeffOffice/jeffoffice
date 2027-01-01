@@ -2431,9 +2431,11 @@ bool moveTableByParagraph(WriteDoc &doc, QTextCursor &c, bool up)
     return moveTable(doc, c, room.first, target);
 }
 
-bool paintBorderEdges(WriteDoc &doc, const QVector<BorderEdge> &edges, const flow::TableLine &line, int depth)
+bool paintBorderEdges(WriteDoc &doc, const QVector<BorderEdge> &edges, const flow::TableLine &line, int depth, QTextDocument *story)
 {
     if (edges.isEmpty()) return false;
+    if (story && story != doc.story() && !doc.isHeaderFooterStory(story)) return false;   // (only the text's tables and a header's or a footer's have cells to paint)
+    const TableStoryScope inStory(doc, story ? story : doc.story());
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     QTextCursor at(tableStory(doc));
     at.setPosition(std::clamp(edges.first().cell, 0, std::max(0, tableStory(doc)->characterCount() - 1)));

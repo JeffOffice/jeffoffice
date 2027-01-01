@@ -570,7 +570,8 @@ static bool tableCommandWorksInHeaderFooter(const QString &id)
                                       QStringLiteral("table.selectTable"), QStringLiteral("table.selectRow"), QStringLiteral("table.selectColumn"), QStringLiteral("table.selectCell"),
                                       QStringLiteral("table.insertAbove"), QStringLiteral("table.insertBelow"), QStringLiteral("table.insertLeft"), QStringLiteral("table.insertRight"),
                                       QStringLiteral("table.deleteRows"), QStringLiteral("table.deleteColumns"), QStringLiteral("table.deleteTable"), QStringLiteral("table.merge"),
-                                      QStringLiteral("table.split"), QStringLiteral("table.sort"), QStringLiteral("table.formula"), QStringLiteral("table.properties"), QStringLiteral("table.style.modify")};
+                                      QStringLiteral("table.split"), QStringLiteral("table.sort"), QStringLiteral("table.formula"), QStringLiteral("table.properties"), QStringLiteral("table.style.modify"),
+                                      QStringLiteral("table.paintBorder")};
     return ids.contains(id) || id.startsWith(QLatin1String("table.border.")) || id.startsWith(QLatin1String("table.align.")) || id.startsWith(QLatin1String("table.look."));
 }
 
