@@ -325,6 +325,7 @@ bool takeChartFromFile(const ChartFile &file, int index, const office::Theme &th
         out->problem = say("That chart has more series or points than a chart here can hold, so it was not inserted.");
         return false;
     }
+    if (chart.pointsLeftOut) out->told << say("Some points of this chart have looks of their own that are more than a chart keeps, so those points show the look of their series. Format those points again to give them a look.");
     // What the chart keeps of the file it came from: its parts (a workbook behind it, a drawing laid over it) as the file wrote them, kept for saving it again; or, from a workbook (whose cells are
     // the workbook's own, not a small workbook of the chart's), or when the parts are too many or too large, only the numbers the chart shows.
     QJsonObject parts;

@@ -721,7 +721,7 @@ private:
     // The charts drawn so far, by part, size, and look (readFrameChart), and the parts kept behind each chart part.
     struct ChartDrawing {
         QString imageId;
-        bool coarser = false;
+        bool coarser = false, pointsLeftOut = false;
     };
     QHash<QString, ChartDrawing> m_chartDrawings;
     struct ChartRead {
@@ -1714,7 +1714,10 @@ bool Importer::readFrameChart(const QDomElement &frame, Scope &sc)
                     read = &*m_chartReads.insert(whole, std::move(once));
                 }
             }
-            if (read->ok) d.imageId = addImage(office::chartSvg(read->chart, rect.size(), &d.coarser), QStringLiteral("svg"));
+            if (read->ok) {
+                d.imageId = addImage(office::chartSvg(read->chart, rect.size(), &d.coarser), QStringLiteral("svg"));
+                d.pointsLeftOut = read->chart.pointsLeftOut;
+            }
             sizes.append({rect.size(), d});
         }
         drawn = m_chartDrawings.insert(look, d);
@@ -1746,6 +1749,7 @@ bool Importer::readFrameChart(const QDomElement &frame, Scope &sc)
         }
     }
     if (drawn->coarser) note(QCoreApplication::translate("PptxImport", "The chart \"%1\" has more points than a picture of it can show, so its picture is drawn from some of them.").arg(pic->name));
+    if (drawn->pointsLeftOut) note(QCoreApplication::translate("PptxImport", "Some points of the chart \"%1\" have looks of their own that are more than a chart keeps, so those points show the look of their series. Format those points again to give them a look.").arg(pic->name));
     PhRef ph;
     if (placeholderOf(frame, &ph)) pic->role = roleOf(ph);
     sc.page->items.push_back(pic);

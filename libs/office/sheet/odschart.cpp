@@ -409,6 +409,11 @@ private:
                 if (p.bubbles && s.labels.value) note(QCoreApplication::translate("Sheet", "y values in the labels of bubble charts"));
                 if (s.trendlines.size() > kMaxOdfTrendlines) note(QCoreApplication::translate("Sheet", "trendlines of charts past the %1 a series may have").arg(kMaxOdfTrendlines));
                 if (s.kept.any()) note(QCoreApplication::translate("Sheet", "gradient and pattern fills of charts (they are written as one color)"));
+                for (auto it = s.pointLooks.cbegin(); it != s.pointLooks.cend(); ++it)
+                    if (it->line.set || it->hasMarker || it->hasExplosion || it->noFill) {
+                        note(QCoreApplication::translate("Sheet", "the border, marker, pull-out, and no fill of single data points of charts (only a point's fill color is kept)"));
+                        break;
+                    }
                 if (!s.labels.kept.isEmpty()) note(QCoreApplication::translate("Sheet", "the labels of single points of charts"));
                 if (s.labels.series) note(QCoreApplication::translate("Sheet", "series names in the labels of charts"));
                 if (s.labels.cells) note(QCoreApplication::translate("Sheet", "labels read from cells in charts"));
