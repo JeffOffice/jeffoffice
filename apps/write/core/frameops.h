@@ -57,4 +57,13 @@ bool setFrame(WriteDoc &doc, QTextCursor &c, const office::wml::FrameProps &fram
 // where nothing changed.
 bool removeFrame(WriteDoc &doc, QTextCursor &c);
 
+
+// The paragraphs of the selection that a frame can be set on: those of the body's text, not in a table, kept as XML, or in the endnotes' words. Empty in a header, a footer, a note, a text
+// box, or a comment, and where the selection has none that can have one.
+QVector<QTextBlock> frameableBlocks(const WriteDoc &doc, const QTextCursor &c);
+// What a paragraph that is made a frame with Insert Frame says: the text goes round it, it is as wide as its words, and it is at the left of the margin, with a little room round it.
+office::wml::FrameProps defaultFrame();
+// Makes the paragraphs the cursor has a frame as defaultFrame says; the same step and tracking as setFrame. False where nothing changed.
+bool insertFrame(WriteDoc &doc, QTextCursor &c);
+
 } // namespace jp::write
