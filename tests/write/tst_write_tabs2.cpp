@@ -4629,8 +4629,11 @@ private Q_SLOTS:
             QTextCursor c = paragraphsOf(*doc, 0, both ? 1 : 0);
             office::wml::FrameProps f;
             f.wrap = office::wml::FrameProps::Wrap::NotBeside;
-            QVERIFY(!setFrame(*doc, c, f, office::wml::FrameWrap));
-            QVERIFY(!doc->canUndo());
+            // (With the paragraph after it too, that one takes the setting given and the drop cap stays as it is.)
+            QCOMPARE(setFrame(*doc, c, f, office::wml::FrameWrap), both);
+            QCOMPARE(doc->canUndo(), both);
+            QVERIFY(frameAt(*doc, 0).isDropCap());
+            if (both) doc->undo();
         }
         QTextCursor only = paragraphsOf(*doc, 0, 0);
         QVERIFY(!insertFrame(*doc, only));
