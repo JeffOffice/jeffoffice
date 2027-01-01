@@ -456,6 +456,33 @@ private Q_SLOTS:
         QCOMPARE(deck::fontSetOf(*w.editor()->doc()).heading, missing);
         QVERIFY(listedFamilies(host).contains(missing));
     }
+    // Replacing a theme font with the font it already is says nothing was replaced, adds no step for Undo, and leaves the presentation as it was.
+    void replacingAThemeFontWithItselfChangesNothing()
+    {
+        const QString here = QStringLiteral("Zzyzx Deck Same Test"), other = QStringLiteral("Zzyzx Deck Same Other");
+        const auto clear = qScopeGuard([&] { for (const QString &f : {here, other}) overrideFamilyForTest(f, -1); });
+        overrideFamilyForTest(here, 1);
+        overrideFamilyForTest(other, 1);
+        DeckWindow w;
+        w.show();
+        Document &d = *w.editor()->doc();
+        deck::FontSet scheme = deck::fontSetOf(d);
+        scheme.heading = here;
+        scheme.body = here;
+        deck::applyFonts(d, scheme);
+        w.editor()->undoStack()->setClean();
+        const int steps = w.editor()->undoStack()->count();
+        int n = -1;
+        w.editor()->change(QStringLiteral("Replace Fonts"), [&] { n = DeckWindow::replaceThemeFont(*w.editor()->doc(), QStringLiteral("+Body"), here); });
+        QCOMPARE(n, 0);
+        QCOMPARE(w.editor()->undoStack()->count(), steps);
+        QVERIFY(!w.editor()->isModified());
+        // (a different font is still one step)
+        w.editor()->change(QStringLiteral("Replace Fonts"), [&] { n = DeckWindow::replaceThemeFont(*w.editor()->doc(), QStringLiteral("+Body"), other); });
+        QVERIFY(n >= 1);
+        QCOMPARE(w.editor()->undoStack()->count(), steps + 1);
+        QCOMPARE(deck::fontSetOf(*w.editor()->doc()).body, other);
+    }
     // Text on a slide master or a slide layout that names a missing font is listed, and Replace changes it there.
     void aFontOnlyASlideMasterOrLayoutNamesIsListedAndReplaced()
     {
