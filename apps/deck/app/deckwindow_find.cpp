@@ -50,12 +50,16 @@ int DeckWindow::replaceThemeFont(Document &d, const QString &key, const QString 
 {
     // The theme's own font: the presentation's font scheme changes (as Design > Fonts does), and text set in it follows.
     deck::FontSet scheme = deck::fontSetOf(d);
-    (key == QLatin1String("+Heading") ? scheme.heading : scheme.body) = to;
+    QString &font = key == QLatin1String("+Heading") ? scheme.heading : scheme.body;
+    // (The theme already has this font, or there is no slide master to hold one: nothing changes, so no step for Undo and no mark on the document.)
+    const bool hasMaster = std::any_of(d.masters.begin(), d.masters.end(), [](const auto &m) { return deck::isSlideMaster(*m); });
+    if (font == to || !hasMaster) return 0;
+    font = to;
     int n = 0;
     for (const FontUse &u : pageFontsUsed(d, false))
         if (u.key == key) n = u.uses;
     deck::applyFonts(d, scheme);
-    return std::max(n, 1);   // (a theme font only the styles follow is a place changed too)
+    return n;
 }
 
 void DeckWindow::replaceFonts()
