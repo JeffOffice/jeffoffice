@@ -607,7 +607,7 @@ PassResult updatePass(WriteDoc &doc, const UpdateOptions &options, bool keepChan
 {
     PassResult out;
     UpdateReport &report = out.report;
-    QTextDocument *story = doc.story();
+    QTextDocument *story = options.story ? options.story : doc.story();
     const StoryScan scan = scanStory(story);
     const int to = options.to < 0 ? int(story->characterCount()) : options.to;
     QVector<int> chosen;
@@ -908,9 +908,9 @@ UpdateReport updateFields(WriteDoc &doc, const UpdateOptions &options, bool keep
     const std::function<void()> openEdits = [&] {
         if (group) return;
         group.emplace(doc);
-        scope.emplace(doc, doc.story());
+        scope.emplace(doc, options.story ? options.story : doc.story());
     };
-    QTextDocument *story = doc.story();
+    QTextDocument *story = options.story ? options.story : doc.story();
     UpdateOptions o = options;
     const int before = int(story->characterCount());
     PassResult first = updatePass(doc, o, keepChanges, 0, openEdits);
@@ -930,15 +930,21 @@ UpdateReport updateFields(WriteDoc &doc, const UpdateOptions &options, bool keep
 
 UpdateReport updateFieldsAt(WriteDoc &doc, const QTextCursor &c)
 {
-    if (c.document() != doc.story()) return UpdateReport();   // (the positions are those of another story's: the text's fields are not the ones there)
+    // (The positions of another story are not the text's: the fields there are not the ones at them. A header's or a footer's own formulas are made again from its own cells, and no other field.)
+    const bool inHeader = c.document() != doc.story() && doc.isHeaderFooterStory(c.document());
+    if (c.document() != doc.story() && !inHeader) return UpdateReport();
     const WriteDoc::PrintLayout printPages(doc);
     UpdateOptions o;
+    if (inHeader) {
+        o.story = c.document();
+        o.skip = [](const QString &name) { return name != QLatin1String("="); };
+    }
     if (c.hasSelection()) {
         o.from = c.selectionStart();
         o.to = c.selectionEnd();
         return updateFields(doc, o);
     }
-    const StoryScan scan = scanStory(doc.story(), false);
+    const StoryScan scan = scanStory(c.document(), false);
     const int at = fieldContaining(scan, c.position());
     if (at < 0) return UpdateReport();
     int outer = at;

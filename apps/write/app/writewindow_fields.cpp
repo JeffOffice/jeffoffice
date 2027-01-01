@@ -24,12 +24,20 @@ namespace {
 // Whether fields can be worked on here: in the text (a header, a footer, or a note has its own fields, which the pages answer).
 bool inText(const write::PageView *view) { return view && !view->inHeaderFooter() && !view->inNote(); }
 
+// Whether the caret is in a header or a footer: Update Field works there on the formulas of a table (the other fields of a header are the pages' own).
+bool inHeaderOrFooter(const write::PageView *view) { return view && view->inHeaderFooter() && !view->inNote(); }
+
 } // namespace
 
 void WriteWindow::updateFieldsNow()
 {
-    if (!m_doc || !inText(m_view)) return;
+    if (!m_doc || !(inText(m_view) || inHeaderOrFooter(m_view))) return;
     QTextCursor c = m_view->cursor();
+    if (!inText(m_view)) {
+        const write::UpdateReport r = write::updateFieldsAt(*m_doc, c);
+        statusBar()->showMessage(r.found == 0 ? tr("There is no field here to update. Select text, or press Ctrl+A first, to update every field in it.") : tr("Fields updated: %1.").arg(r.changed), 5000);
+        return;
+    }
     // F9 in a table of contents (with nothing selected) asks what to update.
     if (!c.hasSelection()) {
         const write::StoryScan scan = write::scanStory(m_doc->story(), false);
@@ -172,6 +180,11 @@ void WriteWindow::createFieldActions()
 // The right-click menu on a link (open, edit, remove), a field (update, show its code, lock, unlink), or a footnote's mark (go to the note): the commands are the ribbon's own.
 void WriteWindow::addLinkFieldNoteContextMenu(QMenu &menu)
 {
+    if (m_doc && inHeaderOrFooter(m_view) && write::fieldsNearSelection(m_view->cursor().document(), m_view->cursor()).any) {
+        menu.addSeparator();
+        menu.addAction(act(QStringLiteral("fields.update")));
+        return;
+    }
     if (!m_doc || !inText(m_view)) return;
     const int at = m_view->contextPosition();
     auto local = [&](const char *id, const QString &text, const std::function<void()> &run) {

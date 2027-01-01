@@ -972,7 +972,8 @@ void WriteWindow::refreshUi()
             act("fields.lock")->setEnabled(near.unlocked);
             act("fields.unlock")->setEnabled(near.locked);
             act("fields.toggleAllCodes")->setEnabled(inText && m_doc->mayHaveFields());
-            act("fields.update")->setEnabled(inText && m_doc->mayHaveFields());
+            // (In a header or a footer it has a field to work on: one the caret is in, or the selection takes in.)
+            act("fields.update")->setEnabled(inText ? m_doc->mayHaveFields() : m_view->inHeaderFooter() && !m_view->inNote() && write::fieldsNearSelection(c.document(), c).any);
             // (Next and Previous Footnote and Endnote have a note to go to in that direction.)
             const int here = c.position();
             act("refs.nextFootnote")->setEnabled(inText && write::nextNoteReference(*m_doc, here, true, false) >= 0);
