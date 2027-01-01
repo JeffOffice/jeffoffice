@@ -25,6 +25,10 @@
 #include "core/pictureops.h"
 #include "core/pagesetup.h"
 #include "app/tabledialogs.h"
+#include "app/framedialog.h"
+#include "core/frameops.h"
+#include "core/writeprops.h"
+#include "core/trackpolicy.h"
 #include "app/writedialogs.h"
 #include "core/proofops.h"
 #include "core/tableops.h"
@@ -347,6 +351,89 @@ void settleTurns(int turns = 12)
 {
     for (int i = 0; i < turns; ++i) QCoreApplication::processEvents();
 }
+// ---------------------------------------------------------------- Frame window
+// Answers the Frame window when it opens (looking every 20 ms for up to 400 tries): `inner` works in it, then OK (or Cancel) is pressed.
+struct FrameAnswer {
+    std::function<void(QDialog *)> inner;
+    bool accept = true, seen = false;
+    int tries = 0;
+    QTimer timer;
+    FrameAnswer(std::function<void(QDialog *)> work, bool ok = true) : inner(std::move(work)), accept(ok)
+    {
+        timer.setInterval(20);
+        QObject::connect(&timer, &QTimer::timeout, &timer, [this] {
+            if (auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget())) {
+                timer.stop();
+                if (dlg->objectName() != QLatin1String("frameDialog")) {
+                    dlg->reject();
+                    return;
+                }
+                seen = true;
+                inner(dlg);
+                if (accept) dlg->accept();
+                else dlg->reject();
+            } else if (++tries > 400) {
+                timer.stop();
+            }
+        });
+        timer.start();
+    }
+};
+
+QByteArray framedParagraph(const char *text, const QByteArray &attributes)
+{
+    return "<w:p><w:pPr><w:framePr " + attributes + "/></w:pPr><w:r><w:t>" + QByteArray(text) + "</w:t></w:r></w:p>";
+}
+QByteArray plainParagraph(const QByteArray &text) { return "<w:p><w:r><w:t xml:space=\"preserve\">" + text + "</w:t></w:r></w:p>"; }
+
+std::unique_ptr<WriteDoc> frameDoc(const QByteArray &body)
+{
+    QString err;
+    return WriteDoc::fromDocx(makeDocx(body, QByteArray()), &err);
+}
+
+QTextCursor paragraphsOf(WriteDoc &doc, int from, int to)
+{
+    QTextCursor c(doc.story());
+    c.setPosition(doc.story()->findBlockByNumber(from).position());
+    c.setPosition(doc.story()->findBlockByNumber(to).position() + 1, QTextCursor::KeepAnchor);
+    return c;
+}
+
+office::wml::FrameProps frameAt(WriteDoc &doc, int n) { return frameOf(doc, doc.story()->findBlockByNumber(n)); }
+
+QDoubleSpinBox *spinOf(QDialog *d, const char *name)
+{
+    auto *spin = d->findChild<QDoubleSpinBox *>(QLatin1String(name));
+    if (!spin) QTest::qFail(name, __FILE__, __LINE__);
+    return spin;
+}
+QComboBox *comboOf(QDialog *d, const char *name)
+{
+    auto *box = d->findChild<QComboBox *>(QLatin1String(name));
+    if (!box) QTest::qFail(name, __FILE__, __LINE__);
+    return box;
+}
+// Picks the entry whose data is `data`.
+void choose(QDialog *d, const char *name, int data)
+{
+    QComboBox *box = comboOf(d, name);
+    if (!box) return;
+    const int at = box->findData(data);
+    QVERIFY2(at >= 0, name);
+    box->setCurrentIndex(at);
+}
+// Types a measure the way a person does: the text, then the end of the edit.
+void typeMeasure(QDialog *d, const char *name, const QString &text)
+{
+    QDoubleSpinBox *spin = spinOf(d, name);
+    if (!spin) return;
+    spin->findChild<QLineEdit *>()->setText(text);
+    spin->interpretText();
+    QMetaObject::invokeMethod(spin, "editingFinished", Qt::DirectConnection);
+}
+
+
 } // namespace
 
 namespace {
@@ -3953,6 +4040,227 @@ private Q_SLOTS:
         w.view()->paginateAll();
         QCOMPARE(lines(), without);
     }
+
+    void theFrameWindowShowsEverySettingAndSetsEachAsOneStep()
+    {
+        using P = office::wml::FrameProps;
+        auto doc = frameDoc(plainParagraph("before") + framedParagraph("framed", "w:w=\"2880\" w:h=\"1440\" w:hRule=\"exact\" w:hSpace=\"180\" w:vSpace=\"60\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"margin\" w:xAlign=\"right\" w:y=\"100\"") + plainParagraph("after"));
+        QVERIFY(doc);
+        QVERIFY(!doc->canUndo());
+        const QByteArray before = documentPartOf(*doc);
+        QTextCursor c = paragraphsOf(*doc, 1, 1);
+        QString report;
+        FrameAnswer answer([](QDialog *d) {
+            QCOMPARE(d->windowTitle(), QStringLiteral("Frame"));
+            // What the file says is what the boxes show.
+            QCOMPARE(comboOf(d, "frameWrapping")->currentData().toInt(), 1);
+            QCOMPARE(comboOf(d, "frameWidthKind")->currentData().toInt(), 1);
+            QCOMPARE(spinOf(d, "frameWidth")->value(), 144.0);
+            QCOMPARE(comboOf(d, "frameHeightKind")->currentData().toInt(), 2);
+            QCOMPARE(spinOf(d, "frameHeight")->value(), 72.0);
+            QCOMPARE(comboOf(d, "frameHorizontalPosition")->currentText(), QStringLiteral("Right"));
+            QCOMPARE(comboOf(d, "frameHorizontalRelativeTo")->currentText(), QStringLiteral("Margin"));
+            QCOMPARE(comboOf(d, "frameVerticalPosition")->currentText(), QStringLiteral("Distance"));
+            QCOMPARE(spinOf(d, "frameVerticalDistance")->value(), 5.0);
+            QCOMPARE(comboOf(d, "frameVerticalRelativeTo")->currentText(), QStringLiteral("Paragraph"));
+            QCOMPARE(spinOf(d, "frameHorizontalSpace")->value(), 9.0);
+            QCOMPARE(spinOf(d, "frameVerticalSpace")->value(), 3.0);
+            QVERIFY(d->findChild<QCheckBox *>(QStringLiteral("frameMoveWithText"))->isChecked());
+            QVERIFY(!d->findChild<QCheckBox *>(QStringLiteral("frameLockAnchor"))->isChecked());
+            // Each setting changed.
+            choose(d, "frameWrapping", 0);
+            choose(d, "frameWidthKind", 0);
+            choose(d, "frameHeightKind", 1);
+            typeMeasure(d, "frameHeight", QStringLiteral("100 pt"));
+            choose(d, "frameHorizontalPosition", 100);
+            typeMeasure(d, "frameHorizontalDistance", QStringLiteral("36.5 pt"));
+            choose(d, "frameHorizontalRelativeTo", 1);
+            choose(d, "frameVerticalPosition", 2);
+            choose(d, "frameVerticalRelativeTo", 1);
+            QVERIFY(!d->findChild<QCheckBox *>(QStringLiteral("frameMoveWithText"))->isChecked());
+            typeMeasure(d, "frameHorizontalSpace", QStringLiteral("10 pt"));
+            typeMeasure(d, "frameVerticalSpace", QStringLiteral("5 pt"));
+            d->findChild<QCheckBox *>(QStringLiteral("frameLockAnchor"))->setChecked(true);
+        });
+        QVERIFY(frameDialog(nullptr, doc.get(), &c, &report));
+        QVERIFY(answer.seen);
+        QVERIFY(report.isEmpty());
+        const P now = frameAt(*doc, 1);
+        QVERIFY(now.wrap == P::Wrap::NotBeside && !now.w.has_value());
+        QVERIFY(now.hRule == P::Rule::AtLeast && now.h == std::optional<double>(2000));
+        QVERIFY(now.xAlign == P::XAlign::Unset && now.x == std::optional<double>(730) && now.hAnchor == P::Anchor::Page);
+        QVERIFY(now.yAlign == P::YAlign::Bottom && now.vAnchor == P::Anchor::Page);
+        QVERIFY(now.hSpace == std::optional<double>(200) && now.vSpace == std::optional<double>(100) && now.anchorLock == std::optional<bool>(true));
+        // The paragraphs next to it are not in it.
+        QVERIFY(frameAt(*doc, 0).raw.isEmpty() && frameAt(*doc, 2).raw.isEmpty());
+        // One step: Undo puts the file back as it was, with no step before it, and Redo makes it again.
+        QVERIFY(doc->canUndo());
+        doc->undo();
+        QVERIFY(!doc->canUndo());
+        QCOMPARE(documentPartOf(*doc), before);
+        doc->redo();
+        QVERIFY(frameAt(*doc, 1).wrap == P::Wrap::NotBeside && frameAt(*doc, 1).anchorLock == std::optional<bool>(true));
+    }
+
+    void paragraphsThatDifferShowBlankAndOnlyWhatIsChangedIsSet()
+    {
+        using P = office::wml::FrameProps;
+        const QByteArray common = " w:wrap=\"around\" w:hAnchor=\"margin\" w:vAnchor=\"text\" w:xAlign=\"left\"";
+        auto doc = frameDoc(framedParagraph("one", "w:w=\"2000\" w:h=\"1000\" w:hRule=\"atLeast\"" + common) + framedParagraph("two", "w:w=\"3000\" w:h=\"1000\" w:hRule=\"exact\"" + common) + plainParagraph("after"));
+        QVERIFY(doc);
+        QTextCursor c = paragraphsOf(*doc, 0, 1);
+        FrameAnswer answer([](QDialog *d) {
+            // The widths differ: the kind is Exactly for both, and the measure shows blank. The height rules differ: the kind shows blank, and the measure is the one both have.
+            QCOMPARE(comboOf(d, "frameWidthKind")->currentData().toInt(), 1);
+            QCOMPARE(spinOf(d, "frameWidth")->text().trimmed(), QString());
+            QCOMPARE(comboOf(d, "frameHeightKind")->currentIndex(), -1);
+            QCOMPARE(spinOf(d, "frameHeight")->value(), 50.0);
+            QCOMPARE(comboOf(d, "frameWrapping")->currentData().toInt(), 1);
+            choose(d, "frameWrapping", 0);
+        });
+        QVERIFY(frameDialog(nullptr, doc.get(), &c));
+        QVERIFY(answer.seen);
+        // The paragraph after them is not in a frame, and nothing was made of it.
+        QVERIFY(frameAt(*doc, 2).raw.isEmpty());
+        QVERIFY(frameAt(*doc, 0).wrap == P::Wrap::NotBeside && frameAt(*doc, 1).wrap == P::Wrap::NotBeside);
+        // What was not changed stays as each paragraph had it.
+        QVERIFY(frameAt(*doc, 0).w == std::optional<double>(2000) && frameAt(*doc, 1).w == std::optional<double>(3000));
+        QVERIFY(frameAt(*doc, 0).hRule == P::Rule::AtLeast && frameAt(*doc, 1).hRule == P::Rule::Exact);
+        QVERIFY(frameAt(*doc, 0).xAlign == P::XAlign::Left && frameAt(*doc, 1).hAnchor == P::Anchor::Margin);
+        // A measure that was blank and is typed is set for both.
+        QTextCursor again = paragraphsOf(*doc, 0, 1);
+        FrameAnswer typed([](QDialog *d) { typeMeasure(d, "frameWidth", QStringLiteral("150 pt")); });
+        QVERIFY(frameDialog(nullptr, doc.get(), &again));
+        QVERIFY(frameAt(*doc, 0).w == std::optional<double>(3000) && frameAt(*doc, 1).w == std::optional<double>(3000));
+        QVERIFY(frameAt(*doc, 0).hRule == P::Rule::AtLeast && frameAt(*doc, 1).hRule == P::Rule::Exact);
+    }
+
+    void okWithNothingChangedMakesNoStepAndCancelMakesNone()
+    {
+        auto doc = frameDoc(framedParagraph("one", "w:w=\"2001\" w:h=\"1003\" w:x=\"77\" w:wrap=\"tight\" w:hAnchor=\"margin\" w:foo=\"bar\"") + plainParagraph("two"));
+        QVERIFY(doc);
+        const QByteArray before = documentPartOf(*doc);
+        for (const int from : {0, 1}) {
+            QTextCursor c = paragraphsOf(*doc, from, from);
+            FrameAnswer answer([](QDialog *) {});
+            QVERIFY(!frameDialog(nullptr, doc.get(), &c));
+            QVERIFY(answer.seen);
+            QVERIFY(!doc->canUndo());
+            QCOMPARE(documentPartOf(*doc), before);
+        }
+        // Cancel after changes.
+        QTextCursor c = paragraphsOf(*doc, 0, 0);
+        FrameAnswer cancel([](QDialog *d) { choose(d, "frameWrapping", 0); }, false);
+        QVERIFY(!frameDialog(nullptr, doc.get(), &c));
+        QVERIFY(cancel.seen && !doc->canUndo());
+        QCOMPARE(documentPartOf(*doc), before);
+    }
+
+    void aMeasureTypedInTheFrameWindowIsHeldToWhatAFrameKeeps()
+    {
+        auto doc = frameDoc(framedParagraph("one", "w:w=\"2000\" w:hSpace=\"180\" w:wrap=\"around\""));
+        QVERIFY(doc);
+        QTextCursor c = paragraphsOf(*doc, 0, 0);
+        FrameAnswer answer([](QDialog *d) {
+            typeMeasure(d, "frameWidth", QStringLiteral("99999999999 pt"));
+            choose(d, "frameHeightKind", 2);
+            typeMeasure(d, "frameHeight", QStringLiteral("-5 pt"));
+            choose(d, "frameHorizontalPosition", 100);
+            typeMeasure(d, "frameHorizontalDistance", QStringLiteral("-99999999999 pt"));
+            choose(d, "frameVerticalPosition", 100);
+            typeMeasure(d, "frameVerticalDistance", QStringLiteral("99999999999 pt"));
+            typeMeasure(d, "frameHorizontalSpace", QStringLiteral("-3 pt"));
+            typeMeasure(d, "frameVerticalSpace", QStringLiteral("99999999999 pt"));
+        });
+        QVERIFY(frameDialog(nullptr, doc.get(), &c));
+        const office::wml::FrameProps f = frameAt(*doc, 0);
+        QCOMPARE(f.w.value_or(-1), office::wml::kMostFrameTwips);
+        QCOMPARE(f.h.value_or(-1), 20.0);   // (one point, the least)
+        QCOMPARE(f.x.value_or(0), -office::wml::kMostFrameTwips);
+        QCOMPARE(f.y.value_or(0), office::wml::kMostFrameTwips);
+        QCOMPARE(f.hSpace.value_or(-1), 0.0);
+        QCOMPARE(f.vSpace.value_or(-1), office::wml::kMostFrameTwips);
+    }
+
+    void everyControlOfTheFrameWindowHasAScreenReaderNameAndNoLabelEndsInAColon()
+    {
+        auto doc = frameDoc(framedParagraph("one", "w:w=\"2000\" w:wrap=\"around\""));
+        QVERIFY(doc);
+        QTextCursor c = paragraphsOf(*doc, 0, 0);
+        FrameAnswer answer([](QDialog *d) {
+            int controls = 0;
+            for (auto *w : d->findChildren<QWidget *>()) {
+                const bool control = qobject_cast<QComboBox *>(w) || qobject_cast<QDoubleSpinBox *>(w) || qobject_cast<QCheckBox *>(w) || (qobject_cast<QPushButton *>(w) && w->objectName().startsWith(QLatin1String("frame")));
+                if (!control || (w->parentWidget() && qobject_cast<QAbstractSpinBox *>(w->parentWidget()))) continue;
+                ++controls;
+                QVERIFY2(!w->accessibleName().isEmpty(), qPrintable(w->objectName()));
+            }
+            QVERIFY2(controls >= 16, qPrintable(QString::number(controls)));
+            for (auto *l : d->findChildren<QLabel *>()) QVERIFY2(!l->text().trimmed().endsWith(QLatin1Char(':')), qPrintable(l->text()));
+        });
+        frameDialog(nullptr, doc.get(), &c);
+        QVERIFY(answer.seen);
+    }
+
+    void aFrameMadeInTheWindowWithTrackChangesOnIsATrackedChange()
+    {
+        auto doc = frameDoc(framedParagraph("one", "w:w=\"2000\" w:wrap=\"around\"") + plainParagraph("two"));
+        QVERIFY(doc);
+        doc->setTrackChanges(true);
+        QTextCursor c = paragraphsOf(*doc, 0, 0);
+        FrameAnswer answer([](QDialog *d) { choose(d, "frameWrapping", 0); });
+        QVERIFY(frameDialog(nullptr, doc.get(), &c));
+        QVERIFY(documentPartOf(*doc).contains("<w:pPrChange"));
+        doc->undo();
+        QVERIFY(!documentPartOf(*doc).contains("<w:pPrChange"));
+    }
+
+    void aParagraphInNoFrameGetsAFrameOfEverythingTheWindowShowsOnceSomethingIsChanged()
+    {
+        using P = office::wml::FrameProps;
+        auto doc = frameDoc(plainParagraph("one") + plainParagraph("two"));
+        QVERIFY(doc);
+        QTextCursor c = paragraphsOf(*doc, 0, 0);
+        QString tip;
+        bool removeOn = true;
+        FrameAnswer nothing([&](QDialog *d) {
+            auto *remove = d->findChild<QPushButton *>(QStringLiteral("frameRemoveButton"));
+            removeOn = remove->isEnabled();
+            tip = remove->toolTip();
+        });
+        QVERIFY(!frameDialog(nullptr, doc.get(), &c));
+        QVERIFY(!removeOn && tip.contains(QLatin1String("not in a frame")));
+        QVERIFY(!doc->canUndo() && frameAt(*doc, 0).raw.isEmpty());
+        FrameAnswer some([](QDialog *d) { typeMeasure(d, "frameHorizontalSpace", QStringLiteral("12 pt")); });
+        QVERIFY(frameDialog(nullptr, doc.get(), &c));
+        const P f = frameAt(*doc, 0);
+        QVERIFY(f.wrap == P::Wrap::Around && f.xAlign == P::XAlign::Left && f.hAnchor == P::Anchor::Margin && f.vAnchor == P::Anchor::Text);
+        QVERIFY(!f.w && f.hSpace == std::optional<double>(240) && f.vSpace == std::optional<double>(180));
+        QVERIFY(frameAt(*doc, 1).raw.isEmpty());
+        doc->undo();
+        QVERIFY(frameAt(*doc, 0).raw.isEmpty() && !doc->canUndo());
+    }
+
+    void removeFrameTakesTheFrameFromEachParagraphAsOneStep()
+    {
+        const QByteArray attributes = "w:w=\"2000\" w:wrap=\"around\"";
+        auto doc = frameDoc(plainParagraph("a") + framedParagraph("b", attributes) + framedParagraph("c", attributes) + plainParagraph("d"));
+        QVERIFY(doc);
+        const QByteArray before = documentPartOf(*doc);
+        QTextCursor c = paragraphsOf(*doc, 1, 2);
+        FrameAnswer answer([](QDialog *d) {
+            auto *remove = d->findChild<QPushButton *>(QStringLiteral("frameRemoveButton"));
+            QVERIFY(remove && remove->isEnabled());
+            remove->click();
+        });
+        QVERIFY(frameDialog(nullptr, doc.get(), &c));
+        QVERIFY(frameAt(*doc, 1).raw.isEmpty() && frameAt(*doc, 2).raw.isEmpty());
+        QVERIFY(!documentPartOf(*doc).contains("framePr"));
+        doc->undo();
+        QVERIFY(!doc->canUndo());
+        QCOMPARE(documentPartOf(*doc), before);
+    }
+
 };
 
 QTEST_MAIN(Tabs2Tests)

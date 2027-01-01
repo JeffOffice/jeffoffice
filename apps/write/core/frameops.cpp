@@ -312,4 +312,34 @@ bool removeFrame(WriteDoc &doc, QTextCursor &c)
     });
 }
 
+QVector<QTextBlock> frameableBlocks(const WriteDoc &doc, const QTextCursor &cursor)
+{
+    QVector<QTextBlock> out;
+    if (cursor.isNull() || cursor.document() != doc.story() || endnoteSpanAt(cursor.document(), cursor.anchor()).valid) return out;
+    QTextCursor c(cursor);
+    const NoteScopeGuard scopeGuard(c);
+    if (!intoBody(c)) return out;
+    const QVector<QTextBlock> blocks = selectedBlocks(c);
+    for (const QTextBlock &b : blocks)
+        if (framable(b.blockFormat())) out.push_back(b);
+    return out;
+}
+
+FrameProps defaultFrame()
+{
+    FrameProps f;
+    f.wrap = FrameProps::Wrap::Around;
+    f.hAnchor = FrameProps::Anchor::Margin;
+    f.vAnchor = FrameProps::Anchor::Text;
+    f.xAlign = FrameProps::XAlign::Left;
+    f.y = 0;
+    f.hSpace = f.vSpace = 180;   // (nine points, in twentieths)
+    return f;
+}
+
+bool insertFrame(WriteDoc &doc, QTextCursor &c)
+{
+    return setFrame(doc, c, defaultFrame());
+}
+
 } // namespace jp::write
