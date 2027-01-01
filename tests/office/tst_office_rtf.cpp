@@ -91,6 +91,12 @@ const char kHeader[] = "{\\rtf1\\ansi\\ansicpg1252\\deff0{\\fonttbl{\\f0\\froman
 
 QByteArray doc(const QByteArray &body) { return QByteArray(kHeader) + body + "}"; }
 
+// The properties of the first table of a document, as the .docx reader kept them (by value: nothing points into the document).
+struct TableSeen {
+    bool found = false, floating = false, overlapNever = false;
+    QString start;
+};
+
 } // namespace
 
 class RtfTest : public QObject {
@@ -587,6 +593,178 @@ private Q_SLOTS:
         QVERIFY(t.contains(QStringLiteral("outer")));
         QVERIFY(t.contains(QStringLiteral("tail")));
         QCOMPARE(t.last(), QStringLiteral("after"));
+    }
+
+    // ---- A table with the text going round it (its rows carry the positioning words)
+    static QByteArray docxWithTable(const QByteArray &tblPrExtra, int rows = 2)
+    {
+        QByteArray body = "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/>" + tblPrExtra + "</w:tblPr><w:tblGrid><w:gridCol w:w=\"1500\"/><w:gridCol w:w=\"1500\"/></w:tblGrid>";
+        for (int r = 0; r < rows; ++r) body += "<w:tr><w:tc><w:p><w:r><w:t>a</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>b</w:t></w:r></w:p></w:tc></w:tr>";
+        body += "</w:tbl><w:p/>";
+        PackageWriter w;
+        w.addPart(QStringLiteral("/word/document.xml"), "<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>" + body + "</w:body></w:document>", QStringLiteral("application/xml"));
+        w.addRelationship(QStringLiteral("/"), QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"), QStringLiteral("/word/document.xml"));
+        return w.finish();
+    }
+
+    static TableSeen firstTable(const Document &d)
+    {
+        TableSeen t;
+        for (const Block &b : d.body)
+            if (b.isRaw && b.tag == QLatin1String("tbl") && b.role == Inline::Open && b.table) {
+                t.found = true;
+                t.floating = b.table->floating;
+                t.overlapNever = b.table->overlapNever;
+                t.start = QString::fromUtf8(b.table->original);
+                return t;
+            }
+        return t;
+    }
+    static QString placeOf(const QString &start)
+    {
+        const QRegularExpressionMatch m = QRegularExpression(QStringLiteral("<w:tblpPr[^>]*>")).match(start);
+        return m.captured(0);
+    }
+
+    void positioningWordsOnTheRowsMakeAFloatingTable()
+    {
+        const Document d = must(doc("\\trowd\\trgaph108\\tphmrg\\tpvpg\\tposx1440\\tposnegy720\\tdfrmtxtLeft100\\tdfrmtxtTop200\\tdfrmtxtRight300\\tdfrmtxtBottom400\\tabsnoovrlp1\\cellx3000\\cellx6000"
+                                    "\\pard\\intbl A\\cell B\\cell\\row\\pard after\\par"));
+        const TableSeen t = firstTable(d);
+        QVERIFY(t.found && t.floating && t.overlapNever);
+        const QString at = placeOf(t.start);
+        for (const char *want : {"w:horzAnchor=\"margin\"", "w:vertAnchor=\"page\"", "w:tblpX=\"1440\"", "w:tblpY=\"-720\"", "w:leftFromText=\"100\"", "w:topFromText=\"200\"",
+                                 "w:rightFromText=\"300\"", "w:bottomFromText=\"400\""})
+            QVERIFY2(at.contains(QLatin1String(want)), qPrintable(QLatin1String(want) + QLatin1String(" in ") + at));
+        QCOMPARE(count(d, "tc"), 2);
+    }
+
+    void everyAlignmentWordIsReadAsItsChoice()
+    {
+        const struct { const char *word; const char *attr; } across[] = {{"\\tposxl", "left"}, {"\\tposxc", "center"}, {"\\tposxr", "right"}, {"\\tposxi", "inside"}, {"\\tposxo", "outside"}};
+        const struct { const char *word; const char *attr; } down[] = {{"\\tposyt", "top"}, {"\\tposyc", "center"}, {"\\tposyb", "bottom"}, {"\\tposyin", "inside"}, {"\\tposyout", "outside"}};
+        const struct { const char *word; const char *attr; } fromAcross[] = {{"\\tphmrg", "margin"}, {"\\tphpg", "page"}, {"\\tphcol", "text"}};
+        const struct { const char *word; const char *attr; } fromDown[] = {{"\\tpvmrg", "margin"}, {"\\tpvpg", "page"}, {"\\tpvpara", "text"}};
+        for (const auto &a : across)
+            for (const auto &b : down)
+                for (const auto &c : fromAcross)
+                    for (const auto &e : fromDown) {
+                        const Document d = must(doc(QByteArray("\\trowd") + c.word + e.word + a.word + b.word + "\\cellx3000\\pard\\intbl A\\cell\\row"));
+                        const QString at = placeOf(firstTable(d).start);
+                        const QString want = QStringLiteral("w:tblpXSpec=\"%1\"").arg(QLatin1String(a.attr));
+                        QVERIFY2(at.contains(want) && at.contains(QStringLiteral("w:tblpYSpec=\"%1\"").arg(QLatin1String(b.attr))) && at.contains(QStringLiteral("w:horzAnchor=\"%1\"").arg(QLatin1String(c.attr))) &&
+                                     at.contains(QStringLiteral("w:vertAnchor=\"%1\"").arg(QLatin1String(e.attr))) && !at.contains(QLatin1String("w:tblpX=")),
+                                 qPrintable(at));
+                    }
+    }
+
+    void aTableWithNoPositioningWordOrOnlyDistancesIsInTheText()
+    {
+        const Document plain = must(doc("\\trowd\\cellx3000\\pard\\intbl A\\cell\\row"));
+        QVERIFY(firstTable(plain).found && !firstTable(plain).floating && !placeOf(firstTable(plain).start).size());
+        // (A distance or the overlap word alone does not set a table at a place.)
+        const Document only = must(doc("\\trowd\\tdfrmtxtLeft100\\tabsnoovrlp1\\cellx3000\\pard\\intbl A\\cell\\row"));
+        QVERIFY(firstTable(only).found && !firstTable(only).floating && !firstTable(only).overlapNever);
+    }
+
+    void whenRowsOfATableDisagreeTheFirstRowSays()
+    {
+        const Document d = must(doc("\\trowd\\tphpg\\tpvpg\\tposx100\\tposy200\\cellx3000\\pard\\intbl A\\cell\\row"
+                                    "\\trowd\\tphmrg\\tpvmrg\\tposxc\\tposyb\\tabsnoovrlp1\\cellx3000\\pard\\intbl B\\cell\\row"));
+        const TableSeen t = firstTable(d);
+        const QString at = placeOf(t.start);
+        QVERIFY2(t.floating && !t.overlapNever && at.contains(QLatin1String("w:horzAnchor=\"page\"")) && at.contains(QLatin1String("w:tblpX=\"100\"")) && at.contains(QLatin1String("w:tblpY=\"200\"")), qPrintable(at));
+        // A first row with none says the table is in the text, whatever a later row says.
+        const Document inText = must(doc("\\trowd\\cellx3000\\pard\\intbl A\\cell\\row\\trowd\\tphpg\\tposx100\\cellx3000\\pard\\intbl B\\cell\\row"));
+        QVERIFY(firstTable(inText).found && !firstTable(inText).floating);
+    }
+
+    void repeatedAndUnknownPositioningWordsDoNotBreakTheRow()
+    {
+        const Document d = must(doc("\\trowd\\tposx100\\tposx200\\tposxl\\tposx300\\tposzzz999\\tphpg\\tphcol\\tphmrg\\tpvpara\\tdfrmtxtLeft5\\tdfrmtxtLeft7\\tabsnoovrlp1\\tabsnoovrlp0\\tposy\\cellx1500\\cellx3000"
+                                    "\\pard\\intbl A\\cell B\\cell\\row\\pard after\\par"));
+        const TableSeen t = firstTable(d);
+        const QString at = placeOf(t.start);
+        // (The last word of a kind counts; a position word with no number is 0; a repeated overlap word ends as the last says.)
+        QVERIFY2(t.floating && !t.overlapNever && at.contains(QLatin1String("w:tblpX=\"300\"")) && at.contains(QLatin1String("w:horzAnchor=\"margin\"")) && at.contains(QLatin1String("w:leftFromText=\"7\"")) &&
+                     at.contains(QLatin1String("w:tblpY=\"0\"")), qPrintable(at));
+        QCOMPARE(count(d, "tc"), 2);
+        QCOMPARE(bodyTexts(d), (QStringList{QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("after")}));
+    }
+
+    void hostilePositioningWordsAreBoundedAndQuick()
+    {
+        // The .docx reader's own limit is 10000 points: 200000 twips.
+        const Document big = must(doc("\\trowd\\tposx2000000000\\tposy-2000000000\\tdfrmtxtLeft2000000000\\tdfrmtxtTop-5\\tdfrmtxtRight99999999999999\\cellx3000\\pard\\intbl A\\cell\\row"));
+        const QString at = placeOf(firstTable(big).start);
+        QVERIFY2(at.contains(QLatin1String("w:tblpX=\"200000\"")) && at.contains(QLatin1String("w:tblpY=\"-200000\"")) && at.contains(QLatin1String("w:leftFromText=\"200000\"")) &&
+                     at.contains(QLatin1String("w:topFromText=\"0\"")) && at.contains(QLatin1String("w:rightFromText=\"200000\"")), qPrintable(at));
+        const Document neg = must(doc("\\trowd\\tposnegx99999999999\\tposnegy-40\\tposnegx-7\\cellx3000\\pard\\intbl A\\cell\\row"));
+        QVERIFY2(placeOf(firstTable(neg).start).contains(QLatin1String("w:tblpX=\"-7\"")) && placeOf(firstTable(neg).start).contains(QLatin1String("w:tblpY=\"-40\"")), qPrintable(placeOf(firstTable(neg).start)));
+        // Thousands of the words on one row, on every row of a long table: the table is still one table with its cells and one place.
+        QByteArray word;
+        for (int i = 0; i < 4000; ++i) word += "\\tposx" + QByteArray::number(i) + "\\tphpg\\tposyc\\tdfrmtxtLeft" + QByteArray::number(i) + "\\tabsnoovrlp1\\tposzz" + QByteArray::number(i);
+        QByteArray rows;
+        for (int r = 0; r < 200; ++r) rows += "\\trowd" + word + "\\cellx3000\\pard\\intbl A\\cell\\row";
+        const Document many = must(doc(rows + "\\pard end\\par"));
+        const TableSeen t = firstTable(many);
+        QVERIFY(t.floating && t.overlapNever);
+        QVERIFY2(placeOf(t.start).contains(QLatin1String("w:tblpX=\"3999\"")) && placeOf(t.start).contains(QLatin1String("w:tblpYSpec=\"center\"")), qPrintable(placeOf(t.start)));
+        QCOMPARE(count(many, "tr"), 200);
+    }
+
+    void aFloatingTableIsWrittenWithItsPositioningWordsOnEveryRow()
+    {
+        QByteArray file;
+        reopened(docxWithTable("<w:tblpPr w:leftFromText=\"180\" w:rightFromText=\"200\" w:topFromText=\"40\" w:bottomFromText=\"60\" w:vertAnchor=\"page\" w:horzAnchor=\"margin\" w:tblpX=\"1440\" w:tblpYSpec=\"bottom\"/><w:tblOverlap w:val=\"never\"/>", 3), &file);
+        const QByteArray want = "\\tphmrg\\tpvpg\\tposx1440\\tposyb\\tdfrmtxtLeft180\\tdfrmtxtTop40\\tdfrmtxtRight200\\tdfrmtxtBottom60\\tabsnoovrlp1";
+        QCOMPARE(int(file.count(want)), 3);
+        QCOMPARE(int(file.count("\\trowd")), 3);
+        // A table in the text writes none of the words.
+        QByteArray plain;
+        reopened(docxWithTable(QByteArray()), &plain);
+        QVERIFY(!plain.contains("\\tph") && !plain.contains("\\tpv") && !plain.contains("\\tpos") && !plain.contains("\\tdfrmtxt") && !plain.contains("\\tabsnoovrlp"));
+        // A table that may overlap does not say so, and a negative distance is written as the negative word.
+        QByteArray neg;
+        reopened(docxWithTable("<w:tblpPr w:horzAnchor=\"text\" w:vertAnchor=\"text\" w:tblpX=\"-90\" w:tblpY=\"999999999\"/>"), &neg);
+        QVERIFY2(neg.contains("\\tphcol\\tpvpara\\tposnegx-90\\tposy200000\\tdfrmtxtLeft0"), qPrintable(QString::fromLatin1(neg.mid(neg.indexOf("\\trowd"), 200))));
+        QVERIFY(!neg.contains("\\tabsnoovrlp"));
+    }
+
+    void theOldPlaceOfAChangedTableIsNotWritten()
+    {
+        // (A table whose place was changed in a tracked change says what it is now: the record of what it was is not a place.)
+        QByteArray file;
+        reopened(docxWithTable("<w:tblpPr w:horzAnchor=\"page\" w:vertAnchor=\"page\" w:tblpX=\"10\" w:tblpY=\"20\"/><w:tblPrChange w:id=\"1\" w:author=\"a\" w:date=\"2026-01-01T00:00:00Z\"><w:tblPr><w:tblpPr w:horzAnchor=\"margin\" w:vertAnchor=\"margin\" w:tblpX=\"999\" w:tblpY=\"888\"/></w:tblPr></w:tblPrChange>", 1), &file);
+        QVERIFY2(file.contains("\\tphpg\\tpvpg\\tposx10\\tposy20") && !file.contains("\\tposx999") && !file.contains("\\tphmrg"), qPrintable(QString::fromLatin1(file.mid(file.indexOf("\\trowd"), 200))));
+    }
+
+    void aFloatingTableKeepsItsPlaceThroughRtf()
+    {
+        const char *const places[] = {
+            "<w:tblpPr w:leftFromText=\"180\" w:rightFromText=\"180\" w:vertAnchor=\"text\" w:horzAnchor=\"margin\" w:tblpXSpec=\"center\" w:tblpY=\"40\"/>",
+            "<w:tblpPr w:leftFromText=\"0\" w:rightFromText=\"0\" w:topFromText=\"20\" w:bottomFromText=\"30\" w:vertAnchor=\"margin\" w:horzAnchor=\"page\" w:tblpX=\"-300\" w:tblpYSpec=\"outside\"/><w:tblOverlap w:val=\"never\"/>",
+            "<w:tblpPr w:leftFromText=\"1\" w:rightFromText=\"2\" w:topFromText=\"3\" w:bottomFromText=\"4\" w:vertAnchor=\"page\" w:horzAnchor=\"text\" w:tblpXSpec=\"inside\" w:tblpYSpec=\"top\"/>",
+        };
+        for (const char *p : places) {
+            const Document first = [&] { Document d; wml::readDocx(docxWithTable(p), &d); return d; }();
+            const Document back = reopened(docxWithTable(p));
+            const TableSeen a = firstTable(first), b = firstTable(back);
+            QVERIFY(a.floating && b.floating);
+            QCOMPARE(b.overlapNever, a.overlapNever);
+            auto attrs = [](const QString &tag) {
+                QMap<QString, QString> m;
+                for (auto it = QRegularExpression(QStringLiteral("w:(\\w+)=\"([^\"]*)\"")).globalMatch(tag); it.hasNext();) {
+                    const auto x = it.next();
+                    m.insert(x.captured(1), x.captured(2));
+                }
+                // (Where a distance is 0 the first file may say nothing.)
+                for (const char *k : {"leftFromText", "rightFromText", "topFromText", "bottomFromText"})
+                    if (!m.contains(QLatin1String(k))) m.insert(QLatin1String(k), QStringLiteral("0"));
+                return m;
+            };
+            QCOMPARE(attrs(placeOf(b.start)), attrs(placeOf(a.start)));
+        }
     }
 
     void tableWithoutRowEnd()
