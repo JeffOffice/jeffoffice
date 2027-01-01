@@ -75,6 +75,9 @@ struct CursorStoryScope : TableStoryScope {
 
 // The commands that do not yet work in a header's or a footer's table turn the caret there down (and say so), so that none can change the text's tables in its place.
 bool notInHeaderFooter(WriteDoc &doc, const QTextCursor &c);
+// The commands that work in a header's or a footer's table as in the text's: they turn down only a caret that is in no story a table can be in (a note, a box), or in another story
+// than the one open for a change being resolved.
+bool notInThisStory(WriteDoc &doc, const QTextCursor &c);
 
 // ---- the table the cursor is in, as the commands see it
 
@@ -285,6 +288,12 @@ bool notInHeaderFooter(WriteDoc &doc, const QTextCursor &c)
     }
     refuse(doc, QCoreApplication::translate("jp::write::Tables", "Not available for a table in a header or footer."));
     return true;
+}
+
+bool notInThisStory(WriteDoc &doc, const QTextCursor &c)
+{
+    if (g_otherStory ? c.document() == g_otherStory : (c.document() == doc.story() || doc.isHeaderFooterStory(c.document()))) return false;
+    return notInHeaderFooter(doc, c);
 }
 
 bool rowSays(WriteDoc &doc, const flow::TableLayout::Row &row, const char *name, bool byReviewer);
@@ -986,7 +995,8 @@ void insertTableRow(WriteDoc &doc, QTextCursor &c, bool below) { insertTableRows
 
 void insertTableRows(WriteDoc &doc, QTextCursor &c, bool below, int rows)
 {
-    if (notInHeaderFooter(doc, c)) return;
+    if (notInThisStory(doc, c)) return;
+    const CursorStoryScope inStory(doc, c);
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
     TableCommand command(doc, true);
     auto v = viewAt(doc, c.selectionStart());
@@ -1036,7 +1046,8 @@ bool insertTableRowRuns(WriteDoc &doc, const QVector<RowRun> &runs)
 
 void insertTableColumns(WriteDoc &doc, QTextCursor &c, bool right, int count)
 {
-    if (notInHeaderFooter(doc, c)) return;
+    if (notInThisStory(doc, c)) return;
+    const CursorStoryScope inStory(doc, c);
     if (count <= 0) return;
     if (lockedByControl(c)) return;
     TableCommand command(doc, trackedMarksCanBeResolved(doc));
@@ -1051,7 +1062,8 @@ void insertTableColumns(WriteDoc &doc, QTextCursor &c, bool right, int count)
 
 void insertTableColumn(WriteDoc &doc, QTextCursor &c, bool right)
 {
-    if (notInHeaderFooter(doc, c)) return;
+    if (notInThisStory(doc, c)) return;
+    const CursorStoryScope inStory(doc, c);
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, true);
@@ -1165,7 +1177,8 @@ void insertTableColumn(WriteDoc &doc, QTextCursor &c, bool right)
 
 void deleteTable(WriteDoc &doc, QTextCursor &c)
 {
-    if (notInHeaderFooter(doc, c)) return;
+    if (notInThisStory(doc, c)) return;
+    const CursorStoryScope inStory(doc, c);
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
     TableCommand command(doc, true);
     auto v = viewAt(doc, c.selectionStart());
@@ -1188,7 +1201,8 @@ void deleteTable(WriteDoc &doc, QTextCursor &c)
 
 void deleteTableRows(WriteDoc &doc, QTextCursor &c)
 {
-    if (notInHeaderFooter(doc, c)) return;
+    if (notInThisStory(doc, c)) return;
+    const CursorStoryScope inStory(doc, c);
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
     TableCommand command(doc, true);
     auto v = viewAt(doc, c.selectionStart());
@@ -1289,7 +1303,8 @@ void deleteTableRows(WriteDoc &doc, QTextCursor &c)
 
 void deleteTableColumns(WriteDoc &doc, QTextCursor &c)
 {
-    if (notInHeaderFooter(doc, c)) return;
+    if (notInThisStory(doc, c)) return;
+    const CursorStoryScope inStory(doc, c);
     if (lockedByControl(c)) return;   // (a content control keeps what is in it)
     TableCommand command(doc, trackedMarksCanBeResolved(doc));
     auto v = viewAt(doc, c.selectionStart());
@@ -3366,7 +3381,8 @@ std::optional<bool> trackedMerge(WriteDoc &doc, QTextCursor &c, const View &v, c
 
 bool canMergeCells(WriteDoc &doc, const QTextCursor &c)
 {
-    if (notInHeaderFooter(doc, c)) return false;
+    if (notInThisStory(doc, c)) return false;
+    const CursorStoryScope inStory(doc, c);
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return false;
     const Area a = closedArea(*v, areaOf(*v, c));
@@ -3379,7 +3395,8 @@ bool canMergeCells(WriteDoc &doc, const QTextCursor &c)
 
 bool mergeCells(WriteDoc &doc, QTextCursor &c)
 {
-    if (notInHeaderFooter(doc, c)) return false;
+    if (notInThisStory(doc, c)) return false;
+    const CursorStoryScope inStory(doc, c);
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a merge is recorded where it can be)
     const auto v = viewAt(doc, c.selectionStart());
@@ -3534,7 +3551,8 @@ bool mergeCells(WriteDoc &doc, QTextCursor &c)
 
 bool canSplitCell(WriteDoc &doc, const QTextCursor &c)
 {
-    if (notInHeaderFooter(doc, c)) return false;
+    if (notInThisStory(doc, c)) return false;
+    const CursorStoryScope inStory(doc, c);
     const auto v = viewAt(doc, c.selectionStart());
     if (!v) return false;
     const int li = v->layout->cellOfPosition(c.selectionStart());
@@ -3543,7 +3561,8 @@ bool canSplitCell(WriteDoc &doc, const QTextCursor &c)
 
 bool splitCells(WriteDoc &doc, QTextCursor &c, int columns, int rows)
 {
-    if (notInHeaderFooter(doc, c)) return false;
+    if (notInThisStory(doc, c)) return false;
+    const CursorStoryScope inStory(doc, c);
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a split is recorded where it can be)
     if (columns < 1 || rows < 1 || columns * rows < 2) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell is split into at least two cells.")));

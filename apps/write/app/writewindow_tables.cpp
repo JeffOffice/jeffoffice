@@ -567,7 +567,10 @@ static bool tableCommandWorksInHeaderFooter(const QString &id)
     static const QSet<QString> ids = {QStringLiteral("table.bordersShading"), QStringLiteral("table.style.new"), QStringLiteral("table.style.clear"),
                                       QStringLiteral("table.autofitContents"), QStringLiteral("table.autofitWindow"), QStringLiteral("table.fixedWidth"),
                                       QStringLiteral("table.distributeRows"), QStringLiteral("table.distributeColumns"), QStringLiteral("table.gridlines"),
-                                      QStringLiteral("table.selectTable"), QStringLiteral("table.selectRow"), QStringLiteral("table.selectColumn"), QStringLiteral("table.selectCell")};
+                                      QStringLiteral("table.selectTable"), QStringLiteral("table.selectRow"), QStringLiteral("table.selectColumn"), QStringLiteral("table.selectCell"),
+                                      QStringLiteral("table.insertAbove"), QStringLiteral("table.insertBelow"), QStringLiteral("table.insertLeft"), QStringLiteral("table.insertRight"),
+                                      QStringLiteral("table.deleteRows"), QStringLiteral("table.deleteColumns"), QStringLiteral("table.deleteTable"), QStringLiteral("table.merge"),
+                                      QStringLiteral("table.split")};
     return ids.contains(id) || id.startsWith(QLatin1String("table.border.")) || id.startsWith(QLatin1String("table.align.")) || id.startsWith(QLatin1String("table.look."));
 }
 
