@@ -212,15 +212,21 @@ bool tablePositioningDialog(QWidget *parent, flow::TableData::Place *place)
     moveWithText->setChecked(place->down == From::Text);
     vf->addRow(moveWithText);
     v->addWidget(vertical);
-    QObject::connect(moveWithText, &QCheckBox::toggled, vFrom, [vFrom, vPosition](bool on) {
+    bool followingChoice = false;   // (the box is set by the Relative to choice: what the person chose is kept)
+    QObject::connect(moveWithText, &QCheckBox::toggled, vFrom, [vFrom, vPosition, &followingChoice](bool on) {
         if (on) {
             vFrom->setCurrentIndex(std::max(0, vFrom->findData(int(From::Text))));
-            // (From a paragraph, the layout keeps only Bottom of the alignments, and sets the others at the paragraph's top: the choice becomes the distance that puts the table there, as it is drawn.)
+            // (Checked by the person: from a paragraph, the layout keeps only Bottom of the alignments, and sets the others at the paragraph's top: the choice becomes the distance that puts
+            // the table there, as it is drawn.)
             const int now = vPosition->currentData().toInt();
-            if (now != int(Spec::End) && now != int(Spec::Outside) && now != kDistance) vPosition->setCurrentIndex(std::max(0, vPosition->findData(kDistance)));
+            if (!followingChoice && now != int(Spec::End) && now != int(Spec::Outside) && now != kDistance) vPosition->setCurrentIndex(std::max(0, vPosition->findData(kDistance)));
         } else if (vFrom->currentData().toInt() == int(From::Text)) vFrom->setCurrentIndex(std::max(0, vFrom->findData(int(From::Margin))));
     });
-    QObject::connect(vFrom, &QComboBox::currentIndexChanged, moveWithText, [vFrom, moveWithText] { moveWithText->setChecked(vFrom->currentData().toInt() == int(From::Text)); });
+    QObject::connect(vFrom, &QComboBox::currentIndexChanged, moveWithText, [vFrom, moveWithText, &followingChoice] {
+        followingChoice = true;
+        moveWithText->setChecked(vFrom->currentData().toInt() == int(From::Text));
+        followingChoice = false;
+    });
     // (A distance is typed only for the choice Distance.)
     auto showDistances = [=] {
         hDistance->setEnabled(hPosition->currentData().toInt() == kDistance);
