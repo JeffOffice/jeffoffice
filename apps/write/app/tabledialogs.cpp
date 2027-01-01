@@ -403,6 +403,11 @@ bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     header->setObjectName(QStringLiteral("headerRow"));
     header->setChecked(was.header);
     rf->addRow(QString(), header);
+    // (A table in a header or a footer keeps its text direction and its header row for now.)
+    if (doc->isHeaderFooterStory(cursor->document())) {
+        header->setEnabled(false);
+        header->setToolTip(jp::plainToolTip(QCoreApplication::translate("jp::write::Tables", "Not available for a table in a header or footer.")));
+    }
     tabs->addTab(rowPage, tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Row")));
 
     // ---- Column
@@ -458,6 +463,10 @@ bool tablePropertiesDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor)
     direction->addItem(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Bottom to top")), int(flow::CellDirection::BottomToTop));
     direction->setCurrentIndex(int(was.direction));
     cl->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Text direction:")), direction);
+    if (doc->isHeaderFooterStory(cursor->document())) {
+        direction->setEnabled(false);
+        direction->setToolTip(jp::plainToolTip(QCoreApplication::translate("jp::write::Tables", "Not available for a table in a header or footer.")));
+    }
     auto *noWrap = new QCheckBox(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Do not wrap text")), cellPage);
     noWrap->setObjectName(QStringLiteral("noWrap"));
     noWrap->setChecked(was.noWrap);

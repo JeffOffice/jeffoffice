@@ -2860,9 +2860,16 @@ TableProps tablePropsAt(WriteDoc &doc, const QTextCursor &c)
     return p;
 }
 
-void setTableProps(WriteDoc &doc, QTextCursor &c, const TableProps &was, const TableProps &now)
+void setTableProps(WriteDoc &doc, QTextCursor &c, const TableProps &was, const TableProps &asked)
 {
     if (notInThisStory(doc, c)) return;
+    // (The text direction of a cell and the repeated header row stay off for a table in a header or a footer: what was there stays.)
+    TableProps now = asked;
+    if (doc.isHeaderFooterStory(c.document())) {
+        now.direction = was.direction;
+        now.header = was.header;
+    }
+    if (now == was) return;
     const CursorStoryScope inStory(doc, c);
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a change of the look is recorded)
     const auto look = beginLookChange(doc, c, false);
