@@ -538,6 +538,10 @@ void ChartPainter::drawOwnMarkers(const ChartSeries &s, const QVector<QPointF> &
     for (auto it = s.pointLooks.cbegin(); it != s.pointLooks.cend(); ++it) {
         const int i = it.key();
         if (!it->hasMarker || i < 0 || i >= pts.size() || !marked[i]) continue;
+        if (m_markersLeft <= 0) {
+            m_leftOut = true;   // (each own marker is one of the markers the picture may have: a file cannot make it more)
+            break;
+        }
         const ChartMarker &m = it->marker;
         const QColor fill = m.fill.isValid() ? m.fill : s.pointColors.value(i, s.marker.fill.isValid() ? s.marker.fill : s.color);
         drawMarkers({pts[i]}, {true}, m.symbol == ChartMarker::Auto ? autoSymbol : m.symbol, m.size, fill, m.line.isValid() ? m.line : fill, m.noFill, m.noLine);
@@ -1216,6 +1220,10 @@ void ChartPainter::paintRadar(const QRectF &area)
                 drawMarkers(pts, together, symbol, s.marker.size, markFill, s.marker.line.isValid() ? s.marker.line : markFill, s.marker.noFill, s.marker.noLine);
                 for (int i = 0; i < m_n; ++i) {
                     if (!marked[i] || together[i]) continue;
+                    if (m_markersLeft <= 0) {
+                        m_leftOut = true;
+                        break;
+                    }
                     const bool own = ownMarker(s, i) != nullptr;
                     const ChartMarker m = own ? *ownMarker(s, i) : s.marker;
                     const QColor fill = own && m.fill.isValid() ? m.fill : s.pointColors.contains(i) ? s.pointColors.value(i) : m.fill.isValid() ? m.fill : s.color;
