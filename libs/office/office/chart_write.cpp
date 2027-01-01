@@ -731,7 +731,10 @@ private:
                 raw(kept->xml);
                 continue;
             }
-            if (!s.pointColors.contains(at) && !look.any() && !hasKept) continue;   // (a point with no look of its own keeps only what the file held besides)
+            if (!s.pointColors.contains(at) && !look.any() && !hasKept) {   // (a point with no look of its own keeps only what the file held besides)
+                if (kept != s.keptPoints.cend()) raw(kept->earlier);   // (earlier entries of the same place are still the file's)
+                continue;
+            }
             if (kept != s.keptPoints.cend()) raw(kept->earlier);
             // one the person changed keeps what the model has no place for: only what changed is put into what the file wrote
             if (hasKept) {
