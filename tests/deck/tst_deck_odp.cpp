@@ -1157,6 +1157,25 @@ private Q_SLOTS:
         QVERIFY(!two.contains("<g fill=\"#000000\""));
     }
 
+    // A data point's own border in a chart object is read through the shared point reader, so the picture draws it; the same chart without it does not.
+    void odpChartPointBorderIsReadAndDrawn()
+    {
+        const QString styles = QStringLiteral("<style:style style:name=\"dp1\" style:family=\"chart\"><style:graphic-properties draw:stroke=\"solid\" svg:stroke-width=\"0.2cm\" svg:stroke-color=\"#ab12cd\"/><style:chart-properties chart:pie-offset=\"20\"/></style:style>");
+        auto picture = [&](const QString &points) {
+            const QByteArray chart = odptest::chartContent(QStringLiteral("chart:pie"), {QStringLiteral("a"), QStringLiteral("b"), QStringLiteral("c")}, {{1, 2, 3}}, styles, QString(), QString(), points);
+            QString err;
+            auto d = deck::importOdp(odptest::chartDeck(chart, {QSizeF(300, 200)}), &err);
+            if (!d) qWarning("%s", qPrintable(err));
+            return d ? chartPictures(*d).value(0) : QByteArray();
+        };
+        const QByteArray with = picture(QStringLiteral("<chart:data-point chart:repeated=\"1\"/><chart:data-point chart:style-name=\"dp1\"/>"));
+        QVERIFY(!with.isEmpty());
+        QVERIFY2(with.contains("#ab12cd"), qPrintable(QString::fromUtf8(with.left(1500))));
+        const QByteArray without = picture(QStringLiteral("<chart:data-point chart:repeated=\"2\"/>"));
+        QVERIFY(!without.isEmpty());
+        QVERIFY(!without.contains("#ab12cd"));
+    }
+
     // A chart object that frames name again and again is read and drawn once for each size, and a presentation draws only so many.
     void odpChartFramesShareTheirDrawingAndAreLimited()
     {

@@ -17,6 +17,8 @@
 #include "sheet/xlsxsave.h"
 
 #include <QDomDocument>
+#include <QElapsedTimer>
+#include <functional>
 
 namespace {
 
@@ -1281,38 +1283,237 @@ private Q_SLOTS:
         QCOMPARE(int(b.charts[0].plots[0].series.size()), jp::office::sheet::odschart::kMaxSeries);
     }
 
-    // Trendlines and error bars are written as the format's regression curves and error indicators, and read again as the same lines and bars; a series is held to four trendlines.
-    // A point's own fill color is kept in an OpenDocument chart; its border, marker, pull-out, and no fill are not, and the person is told (once), as for the other things the format cannot hold.
-    void aPointsOwnLookBeyondItsColorIsToldOnSaving()
+    // What a chart model with one series of three points holds, for the point-look tests: the series' values, and the point colors and looks the caller adds.
+    static Chart threePointChart(ChartType type, const std::function<void(jp::office::ChartSeries &)> &change)
     {
-        auto chartWith = [](bool look) {
-            Chart model = jp::office::blankChart(jp::office::defaultTheme());
-            jp::office::ChartPlot plot;
-            plot.type = ChartType::Bar;
-            jp::office::ChartSeries sr;
-            sr.name = QStringLiteral("S");
-            sr.values << 1 << 3 << 2;
-            sr.categories << "a" << "b" << "c";
-            sr.pointColors.insert(1, QColor("#ff8800"));
-            if (look) {
+        Chart model = jp::office::blankChart(jp::office::defaultTheme());
+        jp::office::ChartPlot plot;
+        plot.type = type;
+        jp::office::ChartSeries sr;
+        sr.name = QStringLiteral("S");
+        sr.values << 1 << 3 << 2;
+        sr.categories << "a" << "b" << "c";
+        change(sr);
+        plot.series.append(sr);
+        model.plots.append(plot);
+        return model;
+    }
+
+    // A point's own fill color, border, no fill, marker shape, and pull-out are kept in an OpenDocument chart; the size, fill, and line of a point's marker are not, and the person is told (once).
+    void aPointsOwnLookBeyondWhatTheFormatHoldsIsToldOnSaving()
+    {
+        auto chartWith = [](int markerSize) {
+            return threePointChart(ChartType::Line, [markerSize](jp::office::ChartSeries &sr) {
+                sr.pointColors.insert(1, QColor("#ff8800"));
                 jp::office::ChartPointLook own;
                 own.line.set = true;
                 own.line.color = QColor("#0000ff");
+                own.noFill = true;
+                own.hasExplosion = true;
+                own.explosion = 10;
+                own.hasMarker = true;
+                own.marker.symbol = jp::office::ChartMarker::Diamond;
+                own.marker.size = markerSize;
                 sr.pointLooks.insert(1, own);
                 sr.pointLooks.insert(2, own);
-            }
-            plot.series.append(sr);
-            model.plots.append(plot);
-            return model;
+            });
         };
         QStringList none, told;
-        jp::office::sheet::odschart::chartToOdf(chartWith(false), 4000000, 3000000, &none);
+        jp::office::sheet::odschart::chartToOdf(chartWith(5), 4000000, 3000000, &none);
         QVERIFY2(none.isEmpty(), qPrintable(none.join(QLatin1Char('|'))));
-        jp::office::sheet::odschart::chartToOdf(chartWith(true), 4000000, 3000000, &told);
+        jp::office::sheet::odschart::chartToOdf(chartWith(9), 4000000, 3000000, &told);
         QCOMPARE(told.size(), 1);
-        QVERIFY2(told[0].contains(QStringLiteral("border, marker, pull-out, and no fill of single data points")), qPrintable(told[0]));
+        QVERIFY2(told[0].contains(QStringLiteral("size, fill, and line of the markers of single data points")), qPrintable(told[0]));
     }
 
+    // A point's look is written in its data-point's style and read as that point's look again, for a slice, a column, and a point of a line; what was read and saved again keeps its points.
+    void aPointsOwnLookIsWrittenAndReadAgain()
+    {
+        using jp::office::ChartMarker;
+        using jp::office::ChartPointLook;
+        // (a chart read and saved untouched keeps its points: the second reading holds the same colors and looks)
+        auto keptBySecondSave = [](const Chart &read) {
+            QByteArray ignored;
+            const Chart second = throughOdf(read, &ignored);
+            return second.plots.size() == read.plots.size() && !read.plots[0].series[0].pointLooks.isEmpty() && second.plots[0].series[0].pointLooks == read.plots[0].series[0].pointLooks
+                   && second.plots[0].series[0].pointColors == read.plots[0].series[0].pointColors;
+        };
+        // a pie slice: its color, a dashed border, and pulled out
+        const Chart pie = threePointChart(ChartType::Pie, [](jp::office::ChartSeries &sr) {
+            sr.pointColors.insert(1, QColor("#ff8800"));
+            ChartPointLook slice;
+            slice.line.set = true;
+            slice.line.color = QColor("#123456");
+            slice.line.width = 3;
+            slice.line.dash = QStringLiteral("dash");
+            slice.hasExplosion = true;
+            slice.explosion = 25;
+            sr.pointLooks.insert(1, slice);
+        });
+        QByteArray xml;
+        Chart back = throughOdf(pie, &xml);
+        QVERIFY2(xml.contains("chart:pie-offset=\"25\""), qPrintable(QString::fromUtf8(xml)));
+        QVERIFY2(back.plots[0].series[0].pointLooks.size() == 1, "the slice's look was not read");
+        const ChartPointLook slice = back.plots[0].series[0].pointLooks.value(1);
+        QVERIFY(slice.line.set && !slice.line.none);
+        QCOMPARE(slice.line.color, QColor("#123456"));
+        QVERIFY(qAbs(slice.line.width - 3) < 0.01);
+        QCOMPARE(slice.line.dash, QStringLiteral("dash"));
+        QVERIFY(slice.hasExplosion);
+        QCOMPARE(slice.explosion, 25.0);
+        QCOMPARE(back.plots[0].series[0].pointColors.value(1), QColor("#ff8800"));
+        QVERIFY(keptBySecondSave(back));
+        // a column with no fill of its own and no border
+        const Chart bars = threePointChart(ChartType::Bar, [](jp::office::ChartSeries &sr) {
+            ChartPointLook hollow;
+            hollow.noFill = true;
+            hollow.line.set = true;
+            hollow.line.none = true;
+            sr.pointLooks.insert(2, hollow);
+            sr.pointColors.insert(2, QColor("#00aa00"));
+        });
+        back = throughOdf(bars, &xml);
+        const ChartPointLook hollow = back.plots[0].series[0].pointLooks.value(2);
+        QVERIFY(hollow.noFill);
+        QVERIFY(hollow.line.set && hollow.line.none);
+        QCOMPARE(back.plots[0].series[0].pointColors.value(2), QColor("#00aa00"));
+        QCOMPARE(int(back.plots[0].series[0].pointLooks.size()), 1);
+        QVERIFY(keptBySecondSave(back));
+        // points of a line: a square marker, and none at all
+        const Chart line = threePointChart(ChartType::Line, [](jp::office::ChartSeries &sr) {
+            ChartPointLook square;
+            square.hasMarker = true;
+            square.marker.symbol = ChartMarker::Square;
+            sr.pointLooks.insert(0, square);
+            ChartPointLook bare;
+            bare.hasMarker = true;
+            bare.marker.symbol = ChartMarker::None;
+            sr.pointLooks.insert(2, bare);
+        });
+        back = throughOdf(line, &xml);
+        QCOMPARE(int(back.plots[0].series[0].pointLooks.size()), 2);
+        QVERIFY(back.plots[0].series[0].pointLooks.value(0).hasMarker);
+        QCOMPARE(int(back.plots[0].series[0].pointLooks.value(0).marker.symbol), int(ChartMarker::Square));
+        QVERIFY(back.plots[0].series[0].pointLooks.value(2).hasMarker);
+        QCOMPARE(int(back.plots[0].series[0].pointLooks.value(2).marker.symbol), int(ChartMarker::None));
+        QVERIFY(!back.plots[0].series[0].pointLooks.contains(1));
+        QVERIFY(keptBySecondSave(back));
+    }
+
+    // A point that has only a color, or a look that says nothing, is written as it always was: one data-point for it, a run for the plain ones before it, and nothing of a border, marker, or pull-out.
+    void aPointWithOnlyAColorIsWrittenAsBefore()
+    {
+        const Chart plain = threePointChart(ChartType::Pie, [](jp::office::ChartSeries &sr) { sr.pointColors.insert(2, QColor("#ff8800")); });
+        const Chart empty = threePointChart(ChartType::Pie, [](jp::office::ChartSeries &sr) {
+            sr.pointColors.insert(2, QColor("#ff8800"));
+            sr.pointLooks.insert(0, jp::office::ChartPointLook());
+            sr.pointLooks.insert(2, jp::office::ChartPointLook());
+        });
+        QByteArray a, b;
+        const Chart back = throughOdf(plain, &a);
+        throughOdf(empty, &b);
+        QCOMPARE(b, a);
+        QVERIFY2(a.contains("<chart:data-point chart:repeated=\"2\"/><chart:data-point chart:style-name=\""), qPrintable(QString::fromUtf8(a)));
+        QVERIFY(back.plots[0].series[0].pointLooks.isEmpty());
+        QCOMPARE(back.plots[0].series[0].pointColors.value(2), QColor("#ff8800"));
+    }
+
+    // What a data-point's style says is that point's look, for each point of a repeated run; values past the bounds are brought in, a run of a thousand million is bounded by a series' points, and the
+    // reading stays quick.
+    void aRepeatedRunOfLooksGivesEachPointItsLook()
+    {
+        const QString styles = QStringLiteral("<style:style style:name=\"d1\" style:family=\"chart\"><style:graphic-properties draw:stroke=\"solid\" svg:stroke-width=\"999999cm\" svg:stroke-color=\"#112233\"/><style:chart-properties chart:pie-offset=\"99999\"/></style:style>"
+                                              "<style:style style:name=\"d2\" style:family=\"chart\"><style:chart-properties chart:pie-offset=\"abc\"/></style:style>");
+        const QString table = QStringLiteral("<table:table table:name=\"local-table\"><table:table-rows><table:table-row table:number-rows-repeated=\"10\"><table:table-cell office:value-type=\"float\" office:value=\"3\"/></table:table-row></table:table-rows></table:table>");
+        auto read = [&](const QString &points, Back *b) {
+            const QString series = QStringLiteral("<chart:series chart:values-cell-range-address=\"local-table.A1:local-table.A10\" chart:class=\"chart:circle\">%1</chart:series>").arg(points);
+            QString why;
+            return readBack(odsWithObject(miniChart(QStringLiteral("chart:circle"), series, styles, table), 1), b, &why);
+        };
+        Back b;
+        QVERIFY(read(QStringLiteral("<chart:data-point chart:repeated=\"2\"/><chart:data-point chart:style-name=\"d1\" chart:repeated=\"3\"/><chart:data-point chart:style-name=\"d2\"/>"), &b));
+        QCOMPARE(b.charts.size(), 1);
+        const auto &looks = b.charts[0].plots[0].series[0].pointLooks;
+        QCOMPARE(int(looks.size()), 3);
+        QVERIFY(!looks.contains(1) && !looks.contains(5));   // (a pull-out that is not a number says nothing)
+        for (int i = 2; i <= 4; ++i) {
+            QVERIFY(looks.contains(i));
+            QVERIFY(looks.value(i).line.set);
+            QCOMPARE(looks.value(i).line.color, QColor("#112233"));
+            QVERIFY(looks.value(i).line.width > 0 && looks.value(i).line.width <= 1584.0);
+            QVERIFY(looks.value(i).hasExplosion);
+            QCOMPARE(looks.value(i).explosion, 400.0);
+        }
+        // a run of a thousand million, read straight from the chart's own document
+        const QString series = QStringLiteral("<chart:series chart:values-cell-range-address=\"local-table.A1:local-table.A10\" chart:class=\"chart:circle\"><chart:data-point chart:style-name=\"d1\" chart:repeated=\"1000000000\"/></chart:series>");
+        const QByteArray doc = miniChart(QStringLiteral("chart:circle"), series, styles, table);
+        jp::office::sheet::ods::StyleStore store;
+        QString why;
+        Chart huge;
+        QElapsedTimer clock;
+        clock.start();
+        QVERIFY2(jp::office::sheet::odschart::parseStyles(doc, Limits(), &store, &why) && jp::office::sheet::odschart::chartFromOdf(doc, store, nullptr, &huge, &why, nullptr), qPrintable(why));
+        QCOMPARE(int(huge.plots[0].series[0].pointLooks.size()), jp::office::sheet::odschart::kMaxPoints);
+        QVERIFY(huge.plots[0].series[0].pointLooks.value(0).line.width <= 1584.0);   // (and what each point got is bounded as a series' own properties are)
+        QCOMPARE(huge.plots[0].series[0].pointLooks.value(0).explosion, 400.0);
+        QVERIFY2(clock.elapsed() < 60000, "reading a run of a thousand million took too long");
+    }
+
+    // The whole path: an .xlsx chart whose points have looks, saved as an .ods and read and saved as an .xlsx again, keeps what the format can hold of each.
+    void aPointsLookSurvivesXlsxToOdsToXlsx()
+    {
+        using jp::office::ChartMarker;
+        using jp::office::ChartPointLook;
+        auto through = [](const QString &kind, const std::function<void(jp::office::ChartSeries &)> &change) {
+            Chart m = modelOf(chartPart(kind, twoSeries(), QStringLiteral("T")));
+            change(m.plots[0].series[0]);
+            const QString anchors = twoCell(1, 5, 6, 20, chartFrame(2, QStringLiteral("rId1"), QStringLiteral("Sales")), QString(), 1000, 2000, 3000, 4000);
+            Saved s;
+            QString why;
+            Back b;
+            if (!saveAsOds(sheetWithChart(anchors, jp::office::writeChartPart(m)), &s, &why) || !readBack(s.ods, &b, &why) || b.charts.size() != 1) {
+                qWarning("%s", qPrintable(why));
+                return Chart();
+            }
+            return b.charts[0];
+        };
+        const Chart pie = through(QStringLiteral("pieChart"), [](jp::office::ChartSeries &sr) {
+            ChartPointLook slice;
+            slice.line.set = true;
+            slice.line.color = QColor("#123456");
+            slice.line.width = 2;
+            slice.hasExplosion = true;
+            slice.explosion = 30;
+            sr.pointLooks.insert(1, slice);
+            sr.pointColors.insert(1, QColor("#ff8800"));
+        });
+        QVERIFY(!pie.plots.isEmpty());
+        const ChartPointLook slice = pie.plots[0].series[0].pointLooks.value(1);
+        QVERIFY(slice.line.set);
+        QCOMPARE(slice.line.color, QColor("#123456"));
+        QVERIFY(qAbs(slice.line.width - 2) < 0.01);
+        QVERIFY(slice.hasExplosion);
+        QCOMPARE(slice.explosion, 30.0);
+        QCOMPARE(pie.plots[0].series[0].pointColors.value(1), QColor("#ff8800"));
+        const Chart line = through(QStringLiteral("lineChart"), [](jp::office::ChartSeries &sr) {
+            ChartPointLook mark;
+            mark.hasMarker = true;
+            mark.marker.symbol = ChartMarker::Star;
+            sr.pointLooks.insert(2, mark);
+        });
+        QVERIFY(!line.plots.isEmpty());
+        QVERIFY(line.plots[0].series[0].pointLooks.value(2).hasMarker);
+        QCOMPARE(int(line.plots[0].series[0].pointLooks.value(2).marker.symbol), int(ChartMarker::Star));
+        const Chart bars = through(QStringLiteral("barChart"), [](jp::office::ChartSeries &sr) {
+            ChartPointLook hollow;
+            hollow.noFill = true;
+            sr.pointLooks.insert(0, hollow);
+        });
+        QVERIFY(!bars.plots.isEmpty());
+        QVERIFY(bars.plots[0].series[0].pointLooks.value(0).noFill);
+    }
+
+    // Trendlines and error bars are written as the format's regression curves and error indicators, and read again as the same lines and bars; a series is held to four trendlines.
     void trendlinesAndErrorBarsAreWrittenAndReadAgain()
     {
         Chart model = jp::office::blankChart(jp::office::defaultTheme());
