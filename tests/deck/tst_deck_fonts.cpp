@@ -367,6 +367,62 @@ private Q_SLOTS:
         QCOMPARE(deck::EmbeddedFonts::addedFontCount(), before);
     }
 
+    // A font a file carries that cannot be used is counted only where the computer lacks the face: the answer is the missing-fonts bar's (a face that a system lists only as a style
+    // of a larger family is installed).
+    void anUnusableEmbeddedFontIsNotCountedWhereTheComputerHasItAsAStyle()
+    {
+        struct Faces {
+            ~Faces() { jp::overrideFacesForTest(QStringLiteral("Testa"), {}); }
+        } faces;
+        jp::overrideFacesForTest(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        const QByteArray cut = [&] {
+            const QByteArray eot = office::makeEot(fontFileOf(QStringLiteral("Lobster"), false, false));
+            return eot.left(eot.size() / 3);
+        }();
+        QString err;
+        auto as = deck::importPresentation(pack(withEmbeddedFonts(samplePptx(), {{QStringLiteral("Testa Display"), {{0, cut}}}})), &err);
+        QVERIFY2(as, qPrintable(err));
+        QVERIFY2(!err.contains(QStringLiteral("can't be used")), qPrintable(err));
+        deck::EmbeddedFonts::release(as.get());
+        err.clear();
+        auto gone = deck::importPresentation(pack(withEmbeddedFonts(samplePptx(), {{QStringLiteral("Testb Display"), {{0, cut}}}})), &err);
+        QVERIFY2(gone, qPrintable(err));
+        QVERIFY2(err.contains(QStringLiteral("can't be used")), qPrintable(err));
+        deck::EmbeddedFonts::release(gone.get());
+    }
+
+    // A run whose font name is a face a system lists as a style of a family is written back under the name it had (never the family that layout asks for), after another run is
+    // edited.
+    void aRunsFontNameIsWrittenBackAsItWasAfterAnEditOfAnotherRun()
+    {
+        struct Faces {
+            ~Faces() { jp::overrideFacesForTest(QStringLiteral("Testa"), {}); }
+        } faces;
+        jp::overrideFacesForTest(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        auto d = deck::newPresentation();
+        auto *box = static_cast<TextItem *>(d->pages[0]->items[1].get());
+        QTextDocument *story = d->storyDoc(box->storyId);
+        QTextCursor c(story);
+        c.movePosition(QTextCursor::End);
+        QTextCharFormat named;
+        named.setFontFamilies({QStringLiteral("Testa Display")});
+        c.insertText(QStringLiteral("named"), named);
+        QString err;
+        QVERIFY2(!deck::exportPresentation(*d, &err).isEmpty(), qPrintable(err));   // (open, save)
+        c.movePosition(QTextCursor::End);
+        QTextCharFormat other;
+        other.setFontFamilies({QStringLiteral("Arial")});
+        c.insertText(QStringLiteral(" other"), other);   // (edit another run)
+        QVERIFY(jp::resolveCharFormat(named, jp::LayoutEnv()).fontFamilies().toStringList() == QStringList{QStringLiteral("Testa")});   // (layout asks for the family)
+        const QByteArray bytes = deck::exportPresentation(*d, &err);
+        QVERIFY2(!bytes.isEmpty(), qPrintable(err));
+        Exported e;
+        QVERIFY2(unpack(bytes, &e, &err), qPrintable(err));
+        const QString slide = part(e, QStringLiteral("/ppt/slides/slide1.xml"));
+        QVERIFY2(slide.contains(QStringLiteral("typeface=\"Testa Display\"")), qPrintable(slide.left(1500)));
+        QVERIFY(!slide.contains(QStringLiteral("typeface=\"Testa\"")));
+    }
+
     // An embedded font is the font of its own presentation and nothing else's: where the computer has no Arial, a file's embedded "Arial" is
     // what that file's text in Arial is drawn with, but not what another presentation's, a menu's, or the program's own request for Arial gets.
     void anEmbeddedFontDoesNotTakeOverAFamilyNameForTheProgram()

@@ -8,7 +8,6 @@
 
 #include <QCoreApplication>
 #include <QFile>
-#include <QFontDatabase>
 #include <QMap>
 #include <QRegularExpression>
 #include <QXmlStreamReader>
@@ -275,7 +274,7 @@ QVector<EmbeddedFace> readEmbeddedFonts(const office::Package &pkg, const QStrin
             } else if (face.font.isEmpty()) {
                 face.font.clear();
                 // A font the computer has costs nothing to lose.
-                if (!QFontDatabase::families().contains(typeface, Qt::CaseInsensitive)) {
+                if (!jp::documentFont(typeface).installed) {   // (the same answer as the missing-fonts bar: a face listed only as a style of a family counts)
                     ++unusable;
                     if (firstReason.isEmpty()) firstReason = why;
                 }
