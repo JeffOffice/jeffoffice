@@ -2047,6 +2047,53 @@ private Q_SLOTS:
     }
     // One data point formatted alone: its own fill, line, marker, and pull-out are an override of that point only; what equals the series' is no override; reset takes it away; a point or series the
     // chart does not have changes nothing; and the override is kept by a save.
+    // A chart read from a file with a point that has a gradient and a dashed, transparent border of its own, and another with a plain color.
+    static Chart withOwnLookPoints()
+    {
+        QByteArray xml = writeChartPart(sheet::chartOfData(ChartForm::Column, sheet::sampleChartData(), defaultTheme()));
+        const QByteArray points =
+            "<c:dPt><c:idx val=\"1\"/><c:spPr><a:gradFill><a:gsLst><a:gs pos=\"0\"><a:srgbClr val=\"FF0000\"/></a:gs></a:gsLst></a:gradFill><a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"00FF00\"><a:alpha val=\"50000\"/></a:srgbClr></a:solidFill>"
+            "<a:prstDash val=\"dash\"/></a:ln></c:spPr></c:dPt><c:dPt><c:idx val=\"2\"/><c:spPr><a:solidFill><a:srgbClr val=\"123456\"/></a:solidFill></c:spPr></c:dPt>";
+        xml.insert(int(xml.indexOf("<c:cat>")), points);
+        Chart r;
+        QString why;
+        if (!readChart(xml, defaultTheme(), ColorMap(), &r, &why)) qFatal("%s", qPrintable(why));
+        return r;
+    }
+
+    static QByteArray pointMarkup(const Chart &c, int idx)
+    {
+        const QByteArray xml = writeChartPart(c);
+        const QByteArray key = "<c:dPt><c:idx val=\"" + QByteArray::number(idx) + "\"/>";
+        const int at = int(xml.indexOf(key));
+        return at < 0 ? QByteArray() : xml.mid(at, int(xml.indexOf("</c:dPt>", at)) - at);
+    }
+
+    // A color scheme leaves a point with a fill of its own as it is, and a point whose color it does not change is not rewritten.
+    void aColorSchemeKeepsAPointsOwnGradient()
+    {
+        Chart c = withOwnLookPoints();
+        QVERIFY(pointMarkup(c, 1).contains("<a:gradFill>"));
+        applyColorScheme(&c, 3);
+        const QByteArray gradient = pointMarkup(c, 1);
+        QVERIFY(gradient.contains("<a:gradFill>") && gradient.contains("<a:prstDash val=\"dash\"/>") && gradient.contains("<a:alpha val=\"50000\"/>"));
+        QVERIFY(!pointMarkup(c, 2).contains("123456"));   // (a plain color is the scheme's now)
+    }
+
+    // Editing a point's border color keeps the dash and the transparency of the border.
+    void aPointsBorderColorEditKeepsItsDashAndTransparency()
+    {
+        Chart c = withOwnLookPoints();
+        ChartPointFormat f = pointFormatOf(c, 0, 1);
+        f.look.line.dash.clear();   // (the pane's border rows have no dash: what they hand back has none)
+        f.look.line.color = QColor("#0000FF");
+        f.look.line.set = true;
+        QVERIFY(setPointFormat(&c, 0, 1, f));
+        const QByteArray dpt = pointMarkup(c, 1);
+        QVERIFY(dpt.contains("0000FF") && !dpt.contains("00FF00"));
+        QVERIFY(dpt.contains("<a:prstDash val=\"dash\"/>") && dpt.contains("<a:alpha val=\"50000\"/>") && dpt.contains("<a:gradFill>"));
+    }
+
     void aSingleDataPointIsFormattedAloneAndResetToItsSeries()
     {
         auto made = [](ChartForm form) { return sheet::chartOfData(form, sheet::sampleChartData(), defaultTheme()); };

@@ -791,7 +791,12 @@ void applyColorScheme(Chart *chart, int scheme)
             s.color = chartSchemeColor(*chart, scheme, n);
             s.colorFromFile = true;
             s.noFill = false;
-            for (auto it = s.pointColors.begin(); it != s.pointColors.end(); ++it) it.value() = chartSchemeColor(*chart, scheme, it.key());
+            for (auto it = s.pointColors.begin(); it != s.pointColors.end(); ++it) {
+                // (a point with a gradient, pattern, or picture of its own keeps it; a point whose color the scheme gives the same is not touched)
+                const auto own = s.keptPoints.constFind(it.key());
+                if (own != s.keptPoints.cend() && own->ownFill) continue;
+                it.value() = chartSchemeColor(*chart, scheme, it.key());
+            }
             if (s.marker.fill.isValid()) s.marker.fill = s.color;
             ++n;
         }
@@ -1315,8 +1320,15 @@ bool setPointFormat(Chart *chart, int series, int point, const ChartPointFormat 
             // Only what differs from the series is the point's own.
             look.noFill = l.noFill && !base.look.noFill;
             const bool sameLine = l.line.none == base.look.line.none && l.line.color == base.look.line.color && l.line.width == base.look.line.width;
-            look.line = sameLine ? ChartLine() : l.line;
-            if (!sameLine) look.line.set = true;
+            {
+                // (a border the point already has keeps its dash: the color, width, and none are what the person changes)
+                const ChartLine had = look.line;
+                look.line = sameLine ? ChartLine() : l.line;
+                if (!sameLine) {
+                    look.line.set = true;
+                    if (had.set) look.line.dash = had.dash;
+                }
+            }
             if (parts.marker && l.marker != base.look.marker) {
                 if (!look.hasMarker) look.marker = s.marker;
                 look.hasMarker = true;
