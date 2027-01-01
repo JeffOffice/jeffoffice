@@ -42,6 +42,28 @@ void FontUsage::add(const QString &family, const QString &place)
 
 bool fontIsInstalled(const QString &family) { return documentFont(family).installed; }
 
+void FontUsage::addFormat(const QTextCharFormat &format, const QString &place, const ThemeFonts &theme)
+{
+    auto here = [this](const QString &f) {
+        auto it = m_installed.find(f);
+        if (it == m_installed.end()) it = m_installed.insert(f, fontIsInstalled(f));
+        return it.value();
+    };
+    QStringList fams;
+    if (format.hasProperty(QTextFormat::FontFamilies)) fams = format.fontFamilies().toStringList();
+    else if (format.hasProperty(QTextFormat::FontFamily)) fams = QStringList{format.property(QTextFormat::FontFamily).toString()};
+    fams.removeAll(QString());
+    if (!fams.isEmpty()) {
+        bool present = false;
+        for (const QString &f : std::as_const(fams)) present = present || here(f);
+        if (!present) add(fams.first(), place);
+        return;
+    }
+    const QString follows = format.stringProperty(tp::ThemeFont);
+    const QString &scheme = follows == QLatin1String("major") ? theme.heading : follows == QLatin1String("minor") ? theme.body : QString();
+    if (!scheme.isEmpty() && !here(scheme)) add(scheme, place);
+}
+
 void FontUsage::addDocument(const QTextDocument *doc, const QString &place, const std::function<QString(const QTextBlock &)> &placeOf, const ThemeFonts &theme)
 {
     if (!doc) return;

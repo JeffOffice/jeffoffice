@@ -448,6 +448,31 @@ private Q_SLOTS:
         both.addDocument(&doc, QStringLiteral("Text"), {}, {kGone, kGone2});
         QCOMPARE(both.families(), (QStringList{kGone, kGone2}));
     }
+    // A format that is not in a text (a text style's) counts the way a run does: by its first family unless one is installed, else as the theme font it follows.
+    void aFormatOutsideAnyTextCountsLikeARun()
+    {
+        FontUsage u;
+        QTextCharFormat named;
+        named.setFontFamilies({kGone, m_stand});
+        u.addFormat(named, QStringLiteral("Styles"), {kGone2, kGone2});
+        QVERIFY(u.isEmpty());   // (one of its families is here)
+        named.setFontFamilies({kGone, kGone2});
+        u.addFormat(named, QStringLiteral("Styles"), {});
+        QCOMPARE(u.families(), QStringList{kGone});
+        QCOMPARE(u.places(kGone), QStringList{QStringLiteral("Styles")});
+        QTextCharFormat major, minor, neither;
+        major.setProperty(tp::ThemeFont, QStringLiteral("major"));
+        minor.setProperty(tp::ThemeFont, QStringLiteral("minor"));
+        FontUsage t;
+        t.addFormat(major, QStringLiteral("Styles"), {kGone, m_stand});
+        t.addFormat(minor, QStringLiteral("Styles"), {kGone, m_stand});   // (the body font is here)
+        t.addFormat(neither, QStringLiteral("Styles"), {kGone, kGone2});
+        t.addFormat(major, QStringLiteral("Styles"), {});   // (no theme given)
+        QCOMPARE(t.families(), QStringList{kGone});
+        FontUsage body;
+        body.addFormat(minor, QStringLiteral("Styles"), {m_stand, kGone2});
+        QCOMPARE(body.families(), QStringList{kGone2});
+    }
     void aThemeFontNoTextTakesIsNotReported()
     {
         QTextDocument doc;

@@ -5,6 +5,8 @@
 #include "core/workthread.h"
 #include "app/iconpicker.h"
 #include "app/mainwindow.h"
+#include "app/pagefonts.h"
+#include "text/fontreplace.h"
 
 #include <QElapsedTimer>
 #include <QScopeGuard>
@@ -1462,6 +1464,139 @@ private Q_SLOTS:
         ed->undo();
         QCOMPARE(ed->doc()->fonts.heading, missing);
         QVERIFY(listed().contains(missing));
+    }
+
+    // A font only a text style names, or only a master page's text, is a font the publication uses (issue 717): listed when missing, changed by Replace in
+    // Document as one step, and kept by a save and reopen in the native format.
+    static QStringList listedFamilies(const jp::MissingFontsHost &host)
+    {
+        QStringList names;
+        const jp::FontUsage usage = host.usage();
+        for (const jp::MissingFont &m : jp::missingFonts(usage)) names << m.family;
+        return names;
+    }
+    void aFontOnlyATextStyleNamesIsListedReplacedAndKept()
+    {
+        const QString missing = QStringLiteral("Zzyzx Style Only Test"), other = QStringLiteral("Zzyzx Style Other Test"), here = QStringLiteral("Zzyzx Installed Test");
+        const auto clear = qScopeGuard([&] { for (const QString &f : {missing, other, here}) jp::overrideFamilyForTest(f, -1); });
+        jp::overrideFamilyForTest(missing, 0);
+        jp::overrideFamilyForTest(other, 1);
+        jp::overrideFamilyForTest(here, 1);
+        jp::MainWindow w;
+        w.show();
+        jp::Editor *ed = w.editor();
+        ed->doc()->fonts.heading = here;
+        ed->doc()->fonts.body = here;
+        ed->change(QStringLiteral("Add"), [&] {
+            jp::TextStyle loud;
+            loud.name = QStringLiteral("Zzyzx Loud");
+            loud.chr.setFontFamilies({missing});
+            ed->doc()->styles.push_back(loud);
+        });
+        const jp::MissingFontsHost host = w.missingFontsHost();
+        QCOMPARE(listedFamilies(host), QStringList{missing});   // (no text uses the style: only the style names it)
+        const int steps = ed->undoStack()->count();
+        QVERIFY(host.replace(missing, other) >= 1);
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        QCOMPARE(jp::fontFamiliesOf(ed->doc()->style(QStringLiteral("Zzyzx Loud"))->chr), QStringList{other});
+        QVERIFY(listedFamilies(host).isEmpty());
+        // saved and opened again in the native format
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("style.jpub"));
+        QString err;
+        QVERIFY2(jp::savePublication(*ed->doc(), path, QImage(), &err), qPrintable(err));
+        auto back = jp::loadPublication(path, &err);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(jp::fontFamiliesOf(back->style(QStringLiteral("Zzyzx Loud"))->chr), QStringList{other});
+        ed->undo();
+        QCOMPARE(listedFamilies(host), QStringList{missing});
+    }
+    void aThemeFontOnlyTheStylesFollowIsListedAndReplacedInTheTheme()
+    {
+        const QString missing = QStringLiteral("Zzyzx Style Theme Test"), other = QStringLiteral("Zzyzx Style Theme Other"), here = QStringLiteral("Zzyzx Installed Test");
+        const auto clear = qScopeGuard([&] { for (const QString &f : {missing, other, here}) jp::overrideFamilyForTest(f, -1); });
+        jp::overrideFamilyForTest(missing, 0);
+        jp::overrideFamilyForTest(other, 1);
+        jp::overrideFamilyForTest(here, 1);
+        jp::MainWindow w;
+        w.show();
+        jp::Editor *ed = w.editor();
+        ed->doc()->fonts.heading = missing;   // (no text takes it: only the headings' styles)
+        ed->doc()->fonts.body = here;
+        const jp::MissingFontsHost host = w.missingFontsHost();
+        QCOMPARE(listedFamilies(host), QStringList{missing});
+        const int steps = ed->undoStack()->count();
+        QVERIFY(host.replace(missing, other) >= 1);
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        QCOMPARE(ed->doc()->fonts.heading, other);
+        QVERIFY(listedFamilies(host).isEmpty());
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("theme.jpub"));
+        QString err;
+        QVERIFY2(jp::savePublication(*ed->doc(), path, QImage(), &err), qPrintable(err));
+        auto back = jp::loadPublication(path, &err);
+        QVERIFY2(back, qPrintable(err));
+        QCOMPARE(back->fonts.heading, other);
+        ed->undo();
+        QCOMPARE(ed->doc()->fonts.heading, missing);
+        QCOMPARE(listedFamilies(host), QStringList{missing});
+    }
+    // The Replace Fonts box lists the theme's fonts when the styles follow them, though no text does.
+    void theReplaceFontsBoxListsAThemeFontOnlyStylesFollow()
+    {
+        jp::Document d;
+        d.styles.clear();
+        QVERIFY(jp::pageFontsUsed(d).isEmpty());
+        jp::TextStyle heading, body;
+        heading.name = QStringLiteral("Zzyzx Head");
+        heading.chr.setProperty(jp::tp::ThemeFont, QStringLiteral("major"));
+        body.name = QStringLiteral("Zzyzx Body");
+        body.chr.setProperty(jp::tp::ThemeFont, QStringLiteral("minor"));
+        d.styles = {heading, body, body};
+        const QVector<jp::FontUse> used = jp::pageFontsUsed(d);
+        QCOMPARE(used.size(), 2);
+        QCOMPARE(used[0].key, QStringLiteral("+Heading"));
+        QCOMPARE(used[0].uses, 0);   // (no text takes it)
+        QCOMPARE(used[1].key, QStringLiteral("+Body"));
+        QCOMPARE(used[1].uses, 0);
+        QCOMPARE(jp::replacePageFont(d, QStringLiteral("+Body"), QStringLiteral("Zzyzx Other")), 1);
+        QCOMPARE(d.fonts.body, QStringLiteral("Zzyzx Other"));
+    }
+    void aFontOnlyAMasterPagesTextNamesIsListedAndReplaced()
+    {
+        const QString missing = QStringLiteral("Zzyzx Master Only Test"), other = QStringLiteral("Zzyzx Master Other Test"), here = QStringLiteral("Zzyzx Installed Test");
+        const auto clear = qScopeGuard([&] { for (const QString &f : {missing, other, here}) jp::overrideFamilyForTest(f, -1); });
+        jp::overrideFamilyForTest(missing, 0);
+        jp::overrideFamilyForTest(other, 1);
+        jp::overrideFamilyForTest(here, 1);
+        jp::MainWindow w;
+        w.show();
+        jp::Editor *ed = w.editor();
+        ed->doc()->fonts.heading = here;
+        ed->doc()->fonts.body = here;
+        QString story;
+        ed->change(QStringLiteral("Add"), [&] {
+            jp::Document &d = *ed->doc();
+            QVERIFY(!d.masters.isEmpty());
+            auto t = std::make_shared<jp::TextItem>();
+            t->rect = QRectF(72, 72, 300, 40);
+            t->storyId = story = d.createStory(QStringLiteral("Running head"));
+            QTextCursor c(d.storyDoc(story));
+            c.select(QTextCursor::Document);
+            QTextCharFormat f;
+            f.setFontFamilies({missing});
+            c.mergeCharFormat(f);
+            d.masters[0]->items.push_back(t);
+        });
+        const jp::MissingFontsHost host = w.missingFontsHost();
+        QCOMPARE(listedFamilies(host), QStringList{missing});
+        const int steps = ed->undoStack()->count();
+        QVERIFY(host.replace(missing, other) >= 1);
+        QCOMPARE(ed->undoStack()->count(), steps + 1);
+        QTextCursor at(ed->doc()->storyDoc(story));
+        at.setPosition(2);
+        QCOMPARE(jp::fontFamiliesOf(at.charFormat()), QStringList{other});
+        QVERIFY(listedFamilies(host).isEmpty());
     }
 
     // Replace in Document for a missing BODY font: text that follows the theme keeps following it (no family written on it), heading text does not change,
