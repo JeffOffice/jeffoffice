@@ -1806,8 +1806,8 @@ void PageView::mousePressEvent(QMouseEvent *e)
                     m_tableMove.place = props.place;
                     m_tableMove.table = table;
                     m_tableMove.from = from;
-                    // (Set from its paragraph, the layout moves a table that would reach past the foot of the text area: it is kept above it.)
-                    m_tableMove.bound = QRectF(0, 0, pg.size.width(), props.place.down == flow::TableData::Place::From::Text ? std::min(pg.size.height(), pg.content.bottom()) : pg.size.height());
+                    // (Set from its paragraph, the layout moves a table that would reach past the foot of the text area: it is kept above it, by a little more than the twentieth of a point the place is kept to.)
+                    m_tableMove.bound = QRectF(0, 0, pg.size.width(), props.place.down == flow::TableData::Place::From::Text ? std::min(pg.size.height(), pg.content.bottom() - 0.1) : pg.size.height());
                     m_tableMove.startOnPage = pointOnPage(e->position().toPoint(), page);
                 }
                 m_tableMove.active = true;

@@ -1709,13 +1709,22 @@ void WriteTests::aTableThatTheLayoutMovedUpOffTheFootIsPulledFromWhereItIsDrawn(
     QVERIFY2(near(r.reopened, r.expected), qPrintable(QStringLiteral("reopened %1, expected %2").arg(shown(r.reopened), shown(r.expected))));
 }
 
-// A table set from its paragraph is kept above the foot of the text area while it is pulled: let go below it, it is where the outline stopped (the layout would take it to the next page).
+// A table set from its paragraph is kept above the foot of the text area while it is pulled: let go below it, it is where the outline stopped (the layout would take it, with its
+// paragraph, to the next page).
 void WriteTests::aTableSetFromItsParagraphPulledBelowTheTextAreaStopsAtItsFoot()
 {
-    TailWin win(floatingDocx(floatingTableBody("w:horzAnchor=\"margin\" w:vertAnchor=\"text\" w:tblpX=\"720\" w:tblpY=\"4000\"")), TailWin::FromDocx());
+    // (A tall table, set above a paragraph that is low on the page: a table that reached the page's foot would have no room above the paragraph.)
+    QByteArray cell = "<w:tc>";
+    for (int i = 0; i < 6; ++i) cell += "<w:p><w:r><w:t>" + QByteArray(i == 0 ? "a" : "x") + "</w:t></w:r></w:p>";
+    cell += "</w:tc>";
+    const QByteArray body = "<w:p><w:pPr><w:spacing w:after=\"12400\"/></w:pPr><w:r><w:t>Before</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblpPr w:leftFromText=\"180\" w:rightFromText=\"180\" w:horzAnchor=\"margin\" w:vertAnchor=\"text\" w:tblpX=\"720\" w:tblpY=\"-1900\"/>"
+                            "<w:tblW w:w=\"2000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr>" + cell + "</w:tr></w:tbl>"
+                            "<w:p><w:r><w:t>After one</w:t></w:r></w:p>";
+    TailWin win(floatingDocx(body), TailWin::FromDocx());
     win.w.view()->paginateAll();
     WriteDoc *doc = win.w.document();
     const double foot = doc->pager().page(0).content.bottom();
+    QVERIFY2(drawnTable(*doc).isValid() && doc->pager().pageCount() == 1 && drawnTable(*doc).bottom() < foot - 5, "the table is on the first page, above the foot");
     QRect handle;
     QVERIFY(handleOf(win, &handle));
     drag(win.w.view()->viewport(), handle.center(), handle.center() + QPoint(0, 3000));
