@@ -13,6 +13,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
+#include <cmath>
 
 namespace jp::office::rtf {
 
@@ -95,6 +96,59 @@ static void noteControlKinds(const QByteArray &raw, const std::function<void(con
     if (raw.contains("repeatingSection")) note(QCoreApplication::translate("rtf", "repeating sections (the items stay as paragraphs, without the buttons that add and remove them)"));
     if (raw.contains("<w:picture")) note(QCoreApplication::translate("rtf", "picture controls (the picture stays, but not the control)"));
     if (raw.contains("<w:comboBox")) note(QCoreApplication::translate("rtf", "combo boxes (the chosen words stay, but not the list to choose from)"));
+}
+
+// The positioning words of a table that has the text going round it, from the table's own properties (its w:tblpPr and w:tblOverlap, found in the start of the table as it is
+// kept); none for a table in the text. The distances are twentieths of a point, as the .docx reader takes them (its limits: 10000 points), and the words are twips.
+QByteArray placeWords(const QByteArray &start)
+{
+    if (!start.contains("tblpPr")) return QByteArray();
+    static const QRegularExpression props(QStringLiteral("<(?:[\\w.-]+:)?tblPr\\b[^>]*?(?<!/)>(.*?)</(?:[\\w.-]+:)?tblPr>"), QRegularExpression::DotMatchesEverythingOption);
+    static const QRegularExpression element(QStringLiteral("<(?:[\\w.-]+:)?tblpPr\\b([^>]*)>"));
+    static const QRegularExpression attribute(QStringLiteral("\\s(?!xmlns)(?:[\\w.-]+:)?([\\w.-]+)\\s*=\\s*\"([^\"]*)\""));
+    static const QRegularExpression never(QStringLiteral("<(?:[\\w.-]+:)?tblOverlap\\b[^>]*\\bval\\s*=\\s*\"never\""));
+    QString own = props.match(QString::fromUtf8(start.left(200000))).captured(1);
+    if (const qsizetype change = own.indexOf(QLatin1String("tblPrChange")); change >= 0) own.truncate(change);   // (what the table was is not what it is)
+    const QRegularExpressionMatch found = element.match(own);
+    if (!found.hasMatch()) return QByteArray();
+    QHash<QString, QString> at;
+    for (auto it = attribute.globalMatch(found.captured(1)); it.hasNext();) {
+        const QRegularExpressionMatch m = it.next();
+        at.insert(m.captured(1), m.captured(2));
+    }
+    auto twips = [&](const char *name, int low) {
+        const double v = at.value(QString::fromLatin1(name)).toDouble();
+        return std::isfinite(v) ? int(std::lround(std::clamp(v, double(low), 200000.0))) : 0;
+    };
+    auto anchor = [&](const char *name, const char *margin, const char *page, const char *text) {
+        const QString v = at.value(QString::fromLatin1(name));
+        return v == QLatin1String("margin") ? margin : v == QLatin1String("page") ? page : text;
+    };
+    QByteArray o = anchor("horzAnchor", "\\tphmrg", "\\tphpg", "\\tphcol");
+    o += anchor("vertAnchor", "\\tpvmrg", "\\tpvpg", "\\tpvpara");
+    const QString xs = at.value(QStringLiteral("tblpXSpec")), ys = at.value(QStringLiteral("tblpYSpec"));
+    if (xs == QLatin1String("left") || xs == QLatin1String("start")) o += "\\tposxl";
+    else if (xs == QLatin1String("center")) o += "\\tposxc";
+    else if (xs == QLatin1String("right") || xs == QLatin1String("end")) o += "\\tposxr";
+    else if (xs == QLatin1String("inside")) o += "\\tposxi";
+    else if (xs == QLatin1String("outside")) o += "\\tposxo";
+    else {
+        const int x = twips("tblpX", -200000);
+        o += (x < 0 ? "\\tposnegx" : "\\tposx") + QByteArray::number(x);
+    }
+    if (ys == QLatin1String("top")) o += "\\tposyt";
+    else if (ys == QLatin1String("center")) o += "\\tposyc";
+    else if (ys == QLatin1String("bottom")) o += "\\tposyb";
+    else if (ys == QLatin1String("inside")) o += "\\tposyin";
+    else if (ys == QLatin1String("outside")) o += "\\tposyout";
+    else {
+        const int y = twips("tblpY", -200000);
+        o += (y < 0 ? "\\tposnegy" : "\\tposy") + QByteArray::number(y);
+    }
+    o += "\\tdfrmtxtLeft" + QByteArray::number(twips("leftFromText", 0)) + "\\tdfrmtxtTop" + QByteArray::number(twips("topFromText", 0)) + "\\tdfrmtxtRight" +
+         QByteArray::number(twips("rightFromText", 0)) + "\\tdfrmtxtBottom" + QByteArray::number(twips("bottomFromText", 0));
+    if (never.match(own).hasMatch()) o += "\\tabsnoovrlp1";
+    return o;
 }
 
 struct Writer {
@@ -994,6 +1048,8 @@ struct Writer {
             }
         }
         const int rows = int(std::min(rowFrom.size(), rowTo.size()));
+        // (Each row of a table that has the text going round it says where the table is; a table in a table does not.)
+        const QByteArray placeText = depth == 0 ? placeWords(table.original.isEmpty() ? blocks[from].raw : table.original) : QByteArray();
         for (int r = 0; r < rows; ++r) {
             const TableMark row = rowMarkOf(blocks[rowFrom[r]]);
             struct Cell {
@@ -1016,6 +1072,7 @@ struct Writer {
             if (table.jc == QLatin1String("center")) head += "\\trqc";
             else if (table.jc == QLatin1String("right") || table.jc == QLatin1String("end")) head += "\\trqr";
             if (row.height) head += "\\trrh" + QByteArray::number(row.heightRule == QLatin1String("exact") ? -row.height : row.height);
+            if (!placeText.isEmpty()) head += placeText;
             if (row.header) head += "\\trhdr";
             if (row.cantSplit) head += "\\trkeep";
             int edge = table.indent.isDxa() ? table.indent.w : 0;
