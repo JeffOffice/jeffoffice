@@ -3187,6 +3187,109 @@ private Q_SLOTS:
         return ok;
     }
 
+    // Move with text is the vertical anchor being the paragraph: checking it sets that anchor, a typed distance is kept as it is from the paragraph, Undo gives the old anchor back
+    // in one step, and the file says it as vertAnchor.
+    void moveWithTextSetsTheVerticalAnchorToTheParagraphInOneStepAndTheFileKeepsIt()
+    {
+        QTextCursor c;
+        auto doc = positioningDoc(&c, "<w:tblpPr w:leftFromText=\"180\" w:rightFromText=\"180\" w:vertAnchor=\"page\" w:horzAnchor=\"margin\" w:tblpX=\"720\" w:tblpY=\"1440\"/>");
+        QVERIFY(doc);
+        using Place = flow::TableData::Place;
+        QVERIFY(tablePropsAt(*doc, c).place.down == Place::From::Page);
+        const QByteArray before = documentPartOf(*doc);
+        bool startedOff = false, boxShowsParagraph = false;
+        QVERIFY(positionTable(doc.get(), &c, [&](QDialog *d) {
+            auto *move = d->findChild<QCheckBox *>(QStringLiteral("moveWithText"));
+            QVERIFY(move);
+            startedOff = !move->isChecked();
+            move->setChecked(true);
+            auto *from = d->findChild<QComboBox *>(QStringLiteral("verticalRelativeTo"));
+            boxShowsParagraph = from && from->currentData().toInt() == int(Place::From::Text);
+        }));
+        QVERIFY(startedOff);
+        QVERIFY(boxShowsParagraph);
+        const TableProps now = tablePropsAt(*doc, c);
+        QVERIFY(now.place.down == Place::From::Text);
+        QVERIFY(now.place.downSpec == Place::Spec::None);
+        QCOMPARE(now.place.y, 72.0);
+        QVERIFY(now.place.across == Place::From::Margin && now.place.x == 36);   // (the rest is as it was)
+        QVERIFY(documentPartOf(*doc).contains("w:vertAnchor=\"text\""));
+        QVERIFY(doc->canUndo());
+        QVERIFY(doc->undo());
+        QVERIFY2(!doc->canUndo(), "one step");
+        QCOMPARE(documentPartOf(*doc), before);
+        QVERIFY(doc->redo());
+        QVERIFY(tablePropsAt(*doc, c).place.down == Place::From::Text);
+        // Saved and opened again: it still moves with the text.
+        QString err;
+        auto back = WriteDoc::fromDocx(doc->toDocx(), &err);
+        QVERIFY(back);
+        QTextCursor d(back->story());
+        d.setPosition(back->story()->toPlainText().indexOf(QLatin1String("a1")) + 1);
+        QVERIFY(tablePropsAt(*back, d).place.down == Place::From::Text);
+    }
+
+    // A table that moves with the text shows the box checked; unchecking it sets the margin as the anchor; the box and the Relative to choice follow each other; and an alignment from the
+    // page or the margin is kept when the table is made to move with the text.
+    void theMoveWithTextBoxAndTheVerticalRelativeToChoiceFollowEachOther()
+    {
+        using Place = flow::TableData::Place;
+        {
+            QTextCursor c;
+            auto doc = positioningDoc(&c, "<w:tblpPr w:vertAnchor=\"text\" w:horzAnchor=\"margin\" w:tblpX=\"720\" w:tblpY=\"300\"/>");
+            QVERIFY(doc);
+            bool startedOn = false, followed = false;
+            QVERIFY(positionTable(doc.get(), &c, [&](QDialog *d) {
+                auto *move = d->findChild<QCheckBox *>(QStringLiteral("moveWithText"));
+                QVERIFY(move);
+                startedOn = move->isChecked();
+                pick(d, "verticalRelativeTo", QStringLiteral("Page"));
+                followed = !move->isChecked();
+                pick(d, "verticalRelativeTo", QStringLiteral("Paragraph"));
+                followed = followed && move->isChecked();
+                move->setChecked(false);
+                auto *from = d->findChild<QComboBox *>(QStringLiteral("verticalRelativeTo"));
+                followed = followed && from->currentData().toInt() == int(Place::From::Margin);
+            }));
+            QVERIFY(startedOn);
+            QVERIFY(followed);
+            const TableProps now = tablePropsAt(*doc, c);
+            QVERIFY(now.place.down == Place::From::Margin);
+            QCOMPARE(now.place.y, 15.0);
+        }
+        {
+            QTextCursor c;
+            auto doc = positioningDoc(&c, "<w:tblpPr w:vertAnchor=\"margin\" w:horzAnchor=\"margin\" w:tblpXSpec=\"left\" w:tblpYSpec=\"bottom\"/>");
+            QVERIFY(doc);
+            QVERIFY(positionTable(doc.get(), &c, [](QDialog *d) {
+                auto *move = d->findChild<QCheckBox *>(QStringLiteral("moveWithText"));
+                QVERIFY(move);
+                QVERIFY(!move->isChecked());
+                move->setChecked(true);
+            }));
+            const TableProps now = tablePropsAt(*doc, c);
+            QVERIFY(now.place.down == Place::From::Text);
+            QVERIFY(now.place.downSpec == Place::Spec::End);   // (from a paragraph, Bottom puts the table just above it: kept)
+            QVERIFY(now.place.acrossSpec == Place::Spec::Start);   // (across is not touched)
+        }
+    }
+
+    // Move with text is one of the window's settings when Track Changes is on: a change of the table's look is recorded, as for the others.
+    void moveWithTextWithTrackChangesOnIsMarkedLikeTheOtherPositionSettings()
+    {
+        QTextCursor c;
+        auto doc = positioningDoc(&c, "<w:tblpPr w:vertAnchor=\"margin\" w:horzAnchor=\"margin\" w:tblpX=\"720\" w:tblpY=\"300\"/>");
+        QVERIFY(doc);
+        doc->setTrackChanges(true);
+        QVERIFY(positionTable(doc.get(), &c, [](QDialog *d) {
+            auto *move = d->findChild<QCheckBox *>(QStringLiteral("moveWithText"));
+            QVERIFY(move);
+            move->setChecked(true);
+        }));
+        QVERIFY(tablePropsAt(*doc, c).place.down == flow::TableData::Place::From::Text);
+        QVERIFY2(documentPartOf(*doc).contains("tblPrChange"), "recorded as the other settings are");
+    }
+
     // None for a table with text around it takes away its place and its overlap setting in one Undo step, and Undo gives both back as they were.
     void noneTakesAwayPlaceAndOverlapAsOneStepAndUndoRestoresBoth()
     {
