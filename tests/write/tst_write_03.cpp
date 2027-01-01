@@ -2269,6 +2269,20 @@ struct HeaderTableWindow {
         std::sort(found.begin(), found.end(), [](const QPair<int, QRect> &a, const QPair<int, QRect> &b) { return a.first < b.first; });
         return found;
     }
+    // The pointer put on the column border (or the row border) of the first cell by its own moves, from the cell's inside, once the view is at rest: whether it shows `shape` there. The view
+    // sets its pointer shape only on a move, so a move made while the page was still being laid out says nothing of where the border is at rest: every look moves again from a fresh place.
+    bool pointerSays(int page, bool row, Qt::CursorShape shape, QPoint *at = nullptr)
+    {
+        const QVector<QPair<int, QRect>> cells = sideCells(page);
+        if (cells.isEmpty()) return false;
+        const QRect a1 = cells[0].second;
+        const QPoint border = row ? QPoint(a1.center().x(), a1.y() + a1.height()) : QPoint(a1.x() + a1.width(), a1.center().y());
+        QWidget *vp = w.view()->viewport();
+        QTest::mouseMove(vp, border - (row ? QPoint(0, 8) : QPoint(8, 0)));
+        QTest::mouseMove(vp, border);
+        if (at) *at = border;
+        return vp->cursor().shape() == shape;
+    }
     // A pull of the border at `from` by `by`: the press, moves past the distance that makes it a pull, and the release.
     void pull(const QPoint &from, const QPoint &by, bool escape = false)
     {
@@ -4225,9 +4239,8 @@ void WriteTests::pullingABorderOfAHeaderOrFooterTableChangesItsWidthOrHeightInOn
         const QByteArray head = h.headerParts(), bodyBefore = h.bodyPart();
         const int steps = int(h.doc->nextStepSerial());
         // A column's border: the pointer says it can be pulled, Escape lets a pull go, and the pull makes the column wider by what the pointer went.
-        const QPoint columnBorder(a1.x() + a1.width(), a1.center().y());
-        QTest::mouseMove(vp, columnBorder);
-        QTRY_VERIFY2_WITH_TIMEOUT(vp->cursor().shape() == Qt::SplitHCursor, qPrintable(what + QStringLiteral(" at %1,%2 in %3x%4; cell %5,%6 %7x%8").arg(columnBorder.x()).arg(columnBorder.y()).arg(vp->width()).arg(vp->height()).arg(a1.x()).arg(a1.y()).arg(a1.width()).arg(a1.height())), 3000);
+        QPoint columnBorder;
+        QTRY_VERIFY2_WITH_TIMEOUT(h.pointerSays(kind.page, false, Qt::SplitHCursor, &columnBorder), qPrintable(what + QStringLiteral(" at %1,%2 in %3x%4; cell %5,%6 %7x%8").arg(columnBorder.x()).arg(columnBorder.y()).arg(vp->width()).arg(vp->height()).arg(a1.x()).arg(a1.y()).arg(a1.width()).arg(a1.height())), 3000);
         h.pull(columnBorder, QPoint(30, 0), true);
         QCOMPARE(int(h.doc->nextStepSerial()), steps);
         QVERIFY2(h.headerParts() == head, qPrintable(what));
@@ -4248,10 +4261,8 @@ void WriteTests::pullingABorderOfAHeaderOrFooterTableChangesItsWidthOrHeightInOn
         QTRY_VERIFY2(h.sideCells(kind.page) == wider, qPrintable(what + " Redo"));
         QVERIFY(h.doc->undo());
         // A row's border: the pointer says so, and the row is taller by what the pointer went.
-        const QRect a1Again = h.sideCells(kind.page)[0].second;
-        const QPoint rowBorder(a1Again.center().x(), a1Again.y() + a1Again.height());
-        QTest::mouseMove(vp, rowBorder);
-        QTRY_COMPARE_WITH_TIMEOUT(vp->cursor().shape(), Qt::SplitVCursor, 3000);
+        QPoint rowBorder;
+        QTRY_VERIFY2_WITH_TIMEOUT(h.pointerSays(kind.page, true, Qt::SplitVCursor, &rowBorder), qPrintable(what + " row border"), 3000);
         const int rowSteps = int(h.doc->nextStepSerial());
         h.pull(rowBorder, QPoint(0, 24));
         QVector<QPair<int, QRect>> taller;
@@ -4594,6 +4605,7 @@ void WriteTests::theBorderPainterInAHeaderShownOnManyPagesTrackedAndHeld()
         h.doc->setTrackChanges(true);   // (the text's layout may change with it: the cells are looked at after)
         const QVector<QPair<int, QRect>> before = cells();
         QVERIFY(before.size() == 4);
+        QTRY_VERIFY2(h.w.act("table.paintBorder")->isEnabled(), header ? "header" : "text");   // (the caret is in the text's table now: the command follows it)
         h.w.act("table.paintBorder")->trigger();
         const QByteArray was = header ? h.headerParts() : h.bodyPart();
         const QRect a1 = before[0].second;
