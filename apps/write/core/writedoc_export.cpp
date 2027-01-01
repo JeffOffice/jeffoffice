@@ -420,9 +420,10 @@ bool aTableHasItsOwnStyle(WriteDoc &doc)
     return false;
 }
 
-// Whether a table of the text has the text going round it (it is set at a place): the .odt the program writes does not hold that place, so such a table is saved in the text. The .rtf
+// Whether a table of the text has the text going round it (it is set at a place) by its paragraphs' frame settings, not by properties of its own: the .odt the program writes holds the place
+// of a table's own properties (as a frame round it; the writer says itself what it could not), not this one, so such a table is saved in the text. The .rtf
 // holds the place the table's own properties give it; `notInRtf` asks for the tables that have a place it does not write (placed by their paragraphs' frames, in a table, or with no place of their own).
-bool aTableHasTextAroundIt(WriteDoc &doc, bool notInRtf = false)
+bool aTableHasTextAroundIt(WriteDoc &doc, bool notInRtf = false, bool byFramesOnly = false)
 {
     int lastKey = 0;
     for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
@@ -430,7 +431,7 @@ bool aTableHasTextAroundIt(WriteDoc &doc, bool notInRtf = false)
         if (!key || key == lastKey) continue;
         lastKey = key;
         const TableProps props = tablePropsAt(doc, QTextCursor(b));
-        if (props.wrapAround && (!notInRtf || props.placeLeftOutOfRtf)) return true;
+        if (props.wrapAround && (!notInRtf || props.placeLeftOutOfRtf) && (!byFramesOnly || props.placedByFrames)) return true;
     }
     return false;
 }
@@ -492,7 +493,9 @@ QByteArray WriteDoc::toOdt(QString *error, QStringList *notes)
     if (notes) {
         if (noteSettings(false).columns > 1) *notes << QCoreApplication::translate("odt", "footnote columns (the footnotes are saved in one column)");
         if (aTableHasItsOwnStyle(*this)) *notes << QCoreApplication::translate("odt", "table styles (the tables are saved without their style)");
-        if (aTableHasTextAroundIt(*this)) *notes << QCoreApplication::translate("odt", "text around tables (the tables are saved in the text, with no text around them)");
+        // (A table of its own place is written as a frame, or said by the writer when it can't be; the same words are not said twice.)
+        const QString around = QCoreApplication::translate("odt", "text around tables (the tables are saved in the text, with no text around them)");
+        if (aTableHasTextAroundIt(*this, false, true) && !notes->contains(around)) *notes << around;
         if (aPartIsLeftOpen(*this)) *notes << QCoreApplication::translate("odt", "the parts everyone may edit when the document is protected (the text is saved without them)");
     }
     return odt;
