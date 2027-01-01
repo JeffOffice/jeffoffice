@@ -133,6 +133,7 @@ QByteArray placeWords(const QByteArray &start)
     else if (xs == QLatin1String("inside")) o += "\\tposxi";
     else if (xs == QLatin1String("outside")) o += "\\tposxo";
     else {
+        // (The reader takes a number after tposnegx or tposnegy with either sign as the same negative position.)
         const int x = twips("tblpX", -200000);
         o += (x < 0 ? "\\tposnegx" : "\\tposx") + QByteArray::number(x);
     }
