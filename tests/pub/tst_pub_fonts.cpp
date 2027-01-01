@@ -8,6 +8,7 @@
 #include "app/pagefonts.h"
 #include "text/fontreplace.h"
 
+#include <QDockWidget>
 #include <QElapsedTimer>
 #include <QScopeGuard>
 #include <map>
@@ -1567,6 +1568,25 @@ private Q_SLOTS:
         QCOMPARE(jp::replacePageFont(d, QStringLiteral("+Heading"), here), 1);
         QCOMPARE(d.fonts.heading, here);
         QVERIFY(jp::pageFontsUsed(d).isEmpty());
+    }
+    // A fresh publication, whose text styles follow the theme's fonts, lists nothing missing and raises no bar when its theme fonts are on this computer.
+    void aFreshPublicationListsNothingMissingAndRaisesNoBar()
+    {
+        jp::MainWindow w;
+        w.show();
+        const QStringList theme{w.editor()->doc()->fonts.heading, w.editor()->doc()->fonts.body};
+        const auto clear = qScopeGuard([&] { for (const QString &f : theme) jp::overrideFamilyForTest(f, -1); });
+        for (const QString &f : theme) jp::overrideFamilyForTest(f, 1);
+        QVERIFY(!w.editor()->doc()->styles.isEmpty());
+        const jp::MissingFontsHost host = w.missingFontsHost();
+        QVERIFY(listedFamilies(host).isEmpty());
+        jp::checkMissingFonts(&w, host);
+        QCoreApplication::processEvents();
+        const auto *dock = w.findChild<QDockWidget *>(QStringLiteral("missingFontsDock"));
+        QVERIFY(!dock || !dock->isVisible());
+        // (the same document with a theme font this computer lacks is the contrast: the styles name it, so it is listed)
+        jp::overrideFamilyForTest(theme[1], 0);
+        QVERIFY(listedFamilies(host).contains(theme[1]));
     }
     void aFontOnlyAMasterPagesTextNamesIsListedAndReplaced()
     {

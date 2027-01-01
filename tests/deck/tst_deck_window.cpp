@@ -456,6 +456,25 @@ private Q_SLOTS:
         QCOMPARE(deck::fontSetOf(*w.editor()->doc()).heading, missing);
         QVERIFY(listedFamilies(host).contains(missing));
     }
+    // A fresh presentation lists nothing missing and raises no bar when its theme fonts are on this computer.
+    void aFreshPresentationListsNothingMissingAndRaisesNoBar()
+    {
+        DeckWindow w;
+        w.show();
+        const deck::FontSet scheme = deck::fontSetOf(*w.editor()->doc());
+        const QStringList theme{scheme.heading, scheme.body};
+        const auto clear = qScopeGuard([&] { for (const QString &f : theme) overrideFamilyForTest(f, -1); });
+        for (const QString &f : theme) overrideFamilyForTest(f, 1);
+        const jp::MissingFontsHost host = w.missingFontsHost();
+        QVERIFY(listedFamilies(host).isEmpty());
+        jp::checkMissingFonts(&w, host);
+        QCoreApplication::processEvents();
+        const auto *dock = w.findChild<QDockWidget *>(QStringLiteral("missingFontsDock"));
+        QVERIFY(!dock || !dock->isVisible());
+        // (a body font this computer lacks, which the slides' text follows, is the contrast: it is listed)
+        overrideFamilyForTest(scheme.body, 0);
+        QVERIFY(listedFamilies(host).contains(scheme.body));
+    }
     // Replacing a theme font with the font it already is says nothing was replaced, adds no step for Undo, and leaves the presentation as it was.
     void replacingAThemeFontWithItselfChangesNothing()
     {
