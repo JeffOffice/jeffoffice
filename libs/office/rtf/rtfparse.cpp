@@ -38,6 +38,9 @@ const char kWml[] = "application/vnd.openxmlformats-officedocument.wordprocessin
 
 QByteArray num(qint64 v) { return QByteArray::number(v); }
 
+// How far a table's position and its distances from the text may be: the .docx reader's own limit, 10000 points, in twips (real files: under 30000).
+constexpr int kMaxPlaceTwips = 200000;
+
 const char *const kKnownWords[] = {
 #include "rtf/rtfwords.inc"
 };
@@ -831,6 +834,19 @@ QByteArray Reader::tableXml(const QVector<Story::RowRec> &rows)
     const RowDef &first = rows[0].def;
     QByteArray x = "<w:tbl><w:tblPr>";
     const int total = edges.isEmpty() ? 0 : edges.last() - edges.first();
+    if (first.place.set) {
+        // (The first row says where the table is; a later row that says otherwise is not looked at.)
+        const RowDef::Place &p = first.place;
+        static const char *const from[] = {"margin", "page", "text"};
+        static const char *const acrossSpecs[] = {"", "left", "center", "right", "inside", "outside"};
+        static const char *const downSpecs[] = {"", "top", "center", "bottom", "inside", "outside"};
+        x += "<w:tblpPr w:leftFromText=\"" + num(p.left) + "\" w:rightFromText=\"" + num(p.right) + "\" w:topFromText=\"" + num(p.top) + "\" w:bottomFromText=\"" + num(p.bottom) +
+             "\" w:vertAnchor=\"" + from[p.downFrom] + "\" w:horzAnchor=\"" + from[p.acrossFrom] + "\"";
+        x += p.acrossSpec ? QByteArray(" w:tblpXSpec=\"") + acrossSpecs[p.acrossSpec] + "\"" : " w:tblpX=\"" + num(p.x) + "\"";
+        x += p.downSpec ? QByteArray(" w:tblpYSpec=\"") + downSpecs[p.downSpec] + "\"" : " w:tblpY=\"" + num(p.y) + "\"";
+        x += "/>";
+        if (p.noOverlap) x += "<w:tblOverlap w:val=\"never\"/>";
+    }
     x += "<w:tblW w:w=\"" + num(std::clamp(total, 0, 31680 * 4)) + "\" w:type=\"dxa\"/>";
     if (first.jc == 1) x += "<w:jc w:val=\"center\"/>";
     else if (first.jc == 2) x += "<w:jc w:val=\"right\"/>";
@@ -2057,6 +2073,33 @@ void Reader::tableWord(State &g, uint32_t h, bool has, int param, bool *handled)
     case H("trqr"): d.jc = 2; break;
     case H("trql"): d.jc = 0; break;
     case H("trcbpat"): d.shd = param; break;
+    // (The words of a table with the text going round it: each row says them; a table in a table is not set at a place. The last of a kind on a row is the one that counts.)
+    case H("tphmrg"): case H("tphpg"): case H("tphcol"):
+        if (g.dest != Dest::NestProps) d.place.set = true, d.place.acrossFrom = h == H("tphmrg") ? 0 : h == H("tphpg") ? 1 : 2;
+        break;
+    case H("tpvmrg"): case H("tpvpg"): case H("tpvpara"):
+        if (g.dest != Dest::NestProps) d.place.set = true, d.place.downFrom = h == H("tpvmrg") ? 0 : h == H("tpvpg") ? 1 : 2;
+        break;
+    case H("tposx"): case H("tposnegx"):
+        if (g.dest != Dest::NestProps) d.place.set = true, d.place.acrossSpec = 0, d.place.x = h == H("tposx") ? std::clamp(param, -kMaxPlaceTwips, kMaxPlaceTwips) : -std::min(std::abs(param), kMaxPlaceTwips);
+        break;
+    case H("tposy"): case H("tposnegy"):
+        if (g.dest != Dest::NestProps) d.place.set = true, d.place.downSpec = 0, d.place.y = h == H("tposy") ? std::clamp(param, -kMaxPlaceTwips, kMaxPlaceTwips) : -std::min(std::abs(param), kMaxPlaceTwips);
+        break;
+    case H("tposxl"): case H("tposxc"): case H("tposxr"): case H("tposxi"): case H("tposxo"):
+        if (g.dest != Dest::NestProps) d.place.set = true, d.place.acrossSpec = h == H("tposxl") ? 1 : h == H("tposxc") ? 2 : h == H("tposxr") ? 3 : h == H("tposxi") ? 4 : 5;
+        break;
+    case H("tposyt"): case H("tposyc"): case H("tposyb"): case H("tposyin"): case H("tposyout"):
+        if (g.dest != Dest::NestProps) d.place.set = true, d.place.downSpec = h == H("tposyt") ? 1 : h == H("tposyc") ? 2 : h == H("tposyb") ? 3 : h == H("tposyin") ? 4 : 5;
+        break;
+    case H("tposyil"):   // (in line: the position is the paragraph's own)
+        if (g.dest != Dest::NestProps) d.place.set = true, d.place.downSpec = 0, d.place.y = 0;
+        break;
+    case H("tdfrmtxtLeft"): d.place.left = std::clamp(param, 0, kMaxPlaceTwips); break;
+    case H("tdfrmtxtTop"): d.place.top = std::clamp(param, 0, kMaxPlaceTwips); break;
+    case H("tdfrmtxtRight"): d.place.right = std::clamp(param, 0, kMaxPlaceTwips); break;
+    case H("tdfrmtxtBottom"): d.place.bottom = std::clamp(param, 0, kMaxPlaceTwips); break;
+    case H("tabsnoovrlp"): d.place.noOverlap = !has || param != 0; break;
     case H("clbrdrt"): cellBorder(0); break;
     case H("clbrdrl"): cellBorder(1); break;
     case H("clbrdrb"): cellBorder(2); break;

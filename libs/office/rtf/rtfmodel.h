@@ -62,6 +62,13 @@ struct RowDef {
     bool header = false, cantSplit = false;
     Border border[6];                          // top, left, bottom, right, inside horizontal, inside vertical
     int shd = kUnset;
+    // A table set at a place with the text going round it (\tphmrg and the words like it): set once any word of its position or what the position is from is on the row.
+    // from: 0 margin, 1 page, 2 column (across) or paragraph (down); spec: 0 a distance (x, y), 1 start, 2 center, 3 end, 4 inside, 5 outside. Twips.
+    struct Place {
+        bool set = false, noOverlap = false;
+        int acrossFrom = 2, downFrom = 2, acrossSpec = 0, downSpec = 0;
+        int x = 0, y = 0, left = 0, top = 0, right = 0, bottom = 0;
+    } place;
 };
 
 struct Font {
