@@ -1812,6 +1812,15 @@ void PageView::mousePressEvent(QMouseEvent *e)
             return;
         }
     }
+    if (e->button() == Qt::LeftButton && e->type() != QEvent::MouseButtonDblClick && m_hf.active && !m_note.active) {
+        // A header's or a footer's table has its borders to pull (its corner handle and move handle are the text's tables' only).
+        ColumnDrag border;
+        if (columnBorderAt(e->position().toPoint(), &border)) {
+            m_columnDrag = border;
+            m_columnDrag.pending = true;
+            m_columnDrag.startPx = e->position().toPoint();
+        }
+    }
     if (e->button() == Qt::LeftButton && e->type() != QEvent::MouseButtonDblClick && !m_hf.active && !m_note.active) {
         // The little triangle by a heading collapses or opens it.
         if (const int heading = headingAt(e->position().toPoint()); heading >= 0 && collapseMark(heading).adjusted(-4, -4, 4, 4).contains(e->position().toPoint())) {
@@ -2301,14 +2310,17 @@ void PageView::mouseReleaseEvent(QMouseEvent *e)
         const bool whole = m_columnDrag.whole;
         m_columnDrag.active = false;
         viewport()->update();
-        if (std::abs(width - m_columnDrag.width) >= 0.5 && at >= 0 && at < m_doc->story()->characterCount()) {
-            QTextCursor c(m_doc->story());
+        // (in the header or footer being edited, the pull is of its story's table, the one every page that shows it has)
+        QTextDocument *story = m_hf.active ? m_hf.story : m_doc->story();
+        if (m_hf.active && (toolsBlocked() || !story || m_note.active)) return;
+        if (std::abs(width - m_columnDrag.width) >= 0.5 && at >= 0 && at < story->characterCount()) {
+            QTextCursor c(story);
             c.setPosition(at);
             const WriteDoc::StepName stepName(*m_doc, whole ? tr("Table Width") : m_columnDrag.row ? tr("Row Height") : tr("Column Width"));
             if (whole) write::setTableWidth(*m_doc, c, width);
             else if (m_columnDrag.row) write::setRowHeight(*m_doc, c, width, false);
             else write::setColumnWidth(*m_doc, c, width);
-            m_cursor.setPosition(std::min(at, m_doc->story()->characterCount() - 1));
+            m_cursor.setPosition(std::min(at, story->characterCount() - 1));
             refresh();
             caretMoved();
         }
