@@ -3879,7 +3879,8 @@ void WriteTests::aSelectionFromAHeaderTableIntoTheHeadersOtherTextChangesNoTextO
     const QString outside = h.story->findBlock(h.story->characterCount() - 1).text();
     int acted = 0;
     for (const QString &id : h.w.actionIds()) {
-        if (!id.startsWith(QLatin1String("table.")) || id == QLatin1String("table.bordersShading") || id == QLatin1String("table.style.new")) continue;   // (these two ask in a dialog)
+        if (!id.startsWith(QLatin1String("table.")) || id == QLatin1String("table.bordersShading") || id == QLatin1String("table.style.new") || id == QLatin1String("table.split") || id == QLatin1String("table.sort") ||
+            id == QLatin1String("table.formula") || id == QLatin1String("table.properties") || id == QLatin1String("table.style.modify")) continue;   // (these ask in a dialog: each has a test of its own)
         h.caretIn(true);
         QAction *a = h.w.act(id);
         if (!a->isEnabled()) continue;
@@ -3893,7 +3894,9 @@ void WriteTests::aSelectionFromAHeaderTableIntoTheHeadersOtherTextChangesNoTextO
         a->trigger();
         QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(id + " changed the text"));
         QVERIFY2(h.story->findBlock(h.story->characterCount() - 1).text() == outside, qPrintable(id + " changed the header's other text"));
-        QVERIFY2(h.story->toPlainText() == wasText || id.startsWith(QLatin1String("table.select")), qPrintable(id + " changed the words of the header"));
+        // (A selection, or a row, column, or table taken out, changes the words of the table itself; the words outside the table are checked above.)
+        const bool ofTheTable = id.startsWith(QLatin1String("table.select")) || id.startsWith(QLatin1String("table.delete")) || id.startsWith(QLatin1String("table.insert")) || id == QLatin1String("table.merge");
+        QVERIFY2(h.story->toPlainText() == wasText || ofTheTable, qPrintable(id + " changed the words of the header"));
         QVERIFY(h.w.view()->inHeaderFooter());
         QCOMPARE(h.w.view()->cursor().document(), h.story);
         if (h.headerParts() != head) {
