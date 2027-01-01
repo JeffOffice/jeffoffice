@@ -1021,6 +1021,8 @@ public:
     // For the table the caret is in: its move handle's box, and its cells' boxes (each with its first place in the text), in the view's own pixels. False when the caret is in no table, or it is not on a page.
     bool moveHandleInView(QRect *box);
     bool cellBoxesInView(QVector<QPair<int, QRect>> *cells);
+    // The cells' boxes (each with its first place in the story), in the view's own pixels, of the table of the header or footer being edited as a page shows it. False when that page shows none.
+    bool sideCellBoxesInView(int page, QVector<QPair<int, QRect>> *cells);
 private:
     bool groupSelected(const std::shared_ptr<const GroupLook> &look);
     bool tableHandleAt(const QPoint &viewportPos, ColumnDrag *found);

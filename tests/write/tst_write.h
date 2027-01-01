@@ -1077,6 +1077,10 @@ private Q_SLOTS:
     void everyTableCommandOfTheTabsIsOffOrChangesOnlyTheHeadersTable();
     void tableCommandsOfAHeaderTableTrackAsTheyDoInTheBody();
     void aHeaderTablesLookIsSavedAndOpenedAgain();
+    void pullingABorderOfAHeaderOrFooterTableChangesItsWidthOrHeightInOneStep();
+    void pullingABorderOfAHeaderTableStopsWhereTheTextsTableDoes();
+    void pullingABorderOfAHeaderShownOnManyPagesChangesThemAll();
+    void pullingABorderOfAHeaderTableIsTrackedAndRefusedWhereTheDocumentIsHeld();
     void tableCommandsNotMadeForAHeaderTableRefuseAtTheCore();
     void aCommandsTipComesBackWhenTheCaretLeavesAHeaderTable();
     void aTableCommandIsRefusedForACaretOutsideTheStoryThatIsOpen();

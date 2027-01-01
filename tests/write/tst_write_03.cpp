@@ -2209,6 +2209,75 @@ struct HeaderTableWindow {
             if (w.ribbon()->tabName(i) == QLatin1String(name)) return w.ribbon()->tabVisible(i);
         return false;
     }
+    // The boxes of the cells of the header's (footer's) table as a page shows them, in the view's own pixels, in the order of the cells (a1, a2, b1, b2), once the page is in view.
+    QVector<QPair<int, QRect>> sideCells(int page)
+    {
+        QVector<QPair<int, QRect>> last = sideCellsOnce(page);
+        for (int i = 0; i < 50; ++i) {   // (until the view is at rest: two looks one after the other agree)
+            QCoreApplication::processEvents();
+            QVector<QPair<int, QRect>> now = sideCellsOnce(page);
+            if (now == last) break;
+            last = now;
+        }
+        return last;
+    }
+    QVector<QPair<int, QRect>> sideCellsOnce(int page)
+    {
+        w.view()->goToPage(page);
+        QVector<QPair<int, QRect>> found;
+        for (int i = 0; i < 200 && found.isEmpty(); ++i) {
+            w.view()->sideCellBoxesInView(page, &found);
+            if (found.isEmpty()) QCoreApplication::processEvents();
+        }
+        if (!found.isEmpty()) {   // (a footer is below the top of its page: the page is scrolled until the table is in the middle of the view)
+            QScrollBar *bar = w.view()->verticalScrollBar();
+            const int middle = w.view()->viewport()->height() / 2;
+            const QRect first = found[0].second;
+            if (first.top() < 20 || first.bottom() > w.view()->viewport()->height() - 60) {
+                bar->setValue(bar->value() + first.center().y() - middle);
+                found.clear();
+                w.view()->sideCellBoxesInView(page, &found);
+            }
+        }
+        std::sort(found.begin(), found.end(), [](const QPair<int, QRect> &a, const QPair<int, QRect> &b) { return a.first < b.first; });
+        return found;
+    }
+    // The same for the text's table (the header is left, and the caret goes into the table).
+    QVector<QPair<int, QRect>> bodyCells()
+    {
+        w.view()->leaveHeaderFooter();
+        QTextCursor c(doc->story());
+        c.setPosition(doc->story()->toPlainText().indexOf(QLatin1String("a1")));
+        w.view()->setCursor(c);
+        QVector<QPair<int, QRect>> last = bodyCellsOnce();
+        for (int i = 0; i < 50; ++i) {   // (until the view is at rest)
+            QCoreApplication::processEvents();
+            QVector<QPair<int, QRect>> now = bodyCellsOnce();
+            if (now == last) break;
+            last = now;
+        }
+        return last;
+    }
+    QVector<QPair<int, QRect>> bodyCellsOnce()
+    {
+        w.view()->goToPage(0);
+        QVector<QPair<int, QRect>> found;
+        for (int i = 0; i < 200 && found.isEmpty(); ++i) {
+            w.view()->cellBoxesInView(&found);
+            if (found.isEmpty()) QCoreApplication::processEvents();
+        }
+        std::sort(found.begin(), found.end(), [](const QPair<int, QRect> &a, const QPair<int, QRect> &b) { return a.first < b.first; });
+        return found;
+    }
+    // A pull of the border at `from` by `by`: the press, moves past the distance that makes it a pull, and the release.
+    void pull(const QPoint &from, const QPoint &by, bool escape = false)
+    {
+        QWidget *vp = w.view()->viewport();
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, from);
+        for (int i = 1; i <= 6; ++i) QTest::mouseMove(vp, from + by * i / 6);
+        if (escape) QTest::keyClick(w.view(), Qt::Key_Escape);
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, from + by);
+    }
     QByteArray bodyPart() { return partOf(doc->toDocx(), QStringLiteral("/word/document.xml")); }
     // The part of the header or footer of the story being edited (the first of the files that holds its table).
     QByteArray headerParts()
@@ -4114,4 +4183,210 @@ void WriteTests::aFormattedHeaderTableIsSavedAsRtfAsATableOfTheTextIs()
     QTextDocument *again = back->headerFooterStory(0, false, WriteDoc::kDefaultSlot);
     QVERIFY(again);
     QCOMPARE(cellsOf(again), cells);
+}
+
+
+// ---- the mouse in a table of a header or a footer (issue 434, part 3)
+
+namespace {
+
+// A document of pages that all show the one default header and footer of its only section (no first-page or even-page ones).
+std::unique_ptr<WriteDoc> documentOfOneHeaderOnEveryPage()
+{
+    const QByteArray sect = sectionNaming({{"default", "rIdheader1"}, {"f-default", "rIdfooter1"}});
+    return open(makeDocxWithParts(paragraphs(40, 50), sect, {{QStringLiteral("/word/header1.xml"), headerPart("hdr", {"<w:r><w:t>H</w:t></w:r>"})},
+                                                              {QStringLiteral("/word/footer1.xml"), headerPart("ftr", {"<w:r><w:t>F</w:t></w:r>"})}}));
+}
+
+// The width (or the height) of the cell in a list of boxes.
+int widthOf(const QVector<QPair<int, QRect>> &cells, int i) { return i < cells.size() ? cells[i].second.width() : -1; }
+int heightOf(const QVector<QPair<int, QRect>> &cells, int i) { return i < cells.size() ? cells[i].second.height() : -1; }
+QVector<QRect> boxesOnly(const QVector<QPair<int, QRect>> &cells)
+{
+    QVector<QRect> out;
+    for (const auto &c : cells) out << c.second;
+    return out;
+}
+
+} // namespace
+
+// The border at the right of a column, and the one at the foot of a row, of a header's or a footer's table are pulled as a table of the text's are: the pointer says so, the width or the
+// height changes in the header's table (the text's table and the text are as they were) in one step that Undo and Redo go back and forth, Escape lets a pull go, and the file keeps it.
+void WriteTests::pullingABorderOfAHeaderOrFooterTableChangesItsWidthOrHeightInOneStep()
+{
+    for (const HfKind &kind : kHfKinds) {
+        const QString what = QStringLiteral("page %1 footer %2 slot %3").arg(kind.page).arg(kind.footer).arg(kind.slot);
+        HeaderTableWindow h(kind);
+        QVERIFY2(h.story, qPrintable(what));
+        QWidget *vp = h.w.view()->viewport();
+        const QVector<QPair<int, QRect>> before = h.sideCells(kind.page);
+        QVERIFY2(before.size() == 4, qPrintable(what));
+        const QRect a1 = before[0].second;
+        const QByteArray head = h.headerParts(), bodyBefore = h.bodyPart();
+        const int steps = int(h.doc->nextStepSerial());
+        // A column's border: the pointer says it can be pulled, Escape lets a pull go, and the pull makes the column wider by what the pointer went.
+        const QPoint columnBorder(a1.x() + a1.width(), a1.center().y());
+        QTest::mouseMove(vp, columnBorder);
+        QTRY_VERIFY2_WITH_TIMEOUT(vp->cursor().shape() == Qt::SplitHCursor, qPrintable(what + QStringLiteral(" at %1,%2 in %3x%4; cell %5,%6 %7x%8").arg(columnBorder.x()).arg(columnBorder.y()).arg(vp->width()).arg(vp->height()).arg(a1.x()).arg(a1.y()).arg(a1.width()).arg(a1.height())), 3000);
+        h.pull(columnBorder, QPoint(30, 0), true);
+        QCOMPARE(int(h.doc->nextStepSerial()), steps);
+        QVERIFY2(h.headerParts() == head, qPrintable(what));
+        QVERIFY2(h.sideCells(kind.page) == before, qPrintable(what + ": a pull let go with Escape changed the table"));
+        h.pull(columnBorder, QPoint(30, 0));
+        QVector<QPair<int, QRect>> wider;
+        QTRY_VERIFY2((wider = h.sideCells(kind.page), std::abs(widthOf(wider, 0) - (widthOf(before, 0) + 30)) <= 2), qPrintable(what + QStringLiteral(": %1 wide, was %2").arg(widthOf(wider, 0)).arg(widthOf(before, 0))));
+        QVERIFY2(std::abs(widthOf(wider, 2) - widthOf(wider, 0)) <= 1, qPrintable(what + ": the cell below is in the same column"));
+        QCOMPARE(heightOf(wider, 0), heightOf(before, 0));
+        QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+        QVERIFY2(h.headerParts() != head, qPrintable(what));
+        QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(what + " changed the text"));
+        QVERIFY(h.w.view()->inHeaderFooter());
+        QVERIFY2(h.doc->undo(), qPrintable(what));
+        QVERIFY2(h.headerParts() == head, qPrintable(what + " Undo"));
+        QTRY_VERIFY2(h.sideCells(kind.page) == before, qPrintable(what + " Undo: cells"));
+        QVERIFY2(h.doc->redo(), qPrintable(what));
+        QTRY_VERIFY2(h.sideCells(kind.page) == wider, qPrintable(what + " Redo"));
+        QVERIFY(h.doc->undo());
+        // A row's border: the pointer says so, and the row is taller by what the pointer went.
+        const QRect a1Again = h.sideCells(kind.page)[0].second;
+        const QPoint rowBorder(a1Again.center().x(), a1Again.y() + a1Again.height());
+        QTest::mouseMove(vp, rowBorder);
+        QTRY_COMPARE_WITH_TIMEOUT(vp->cursor().shape(), Qt::SplitVCursor, 3000);
+        const int rowSteps = int(h.doc->nextStepSerial());
+        h.pull(rowBorder, QPoint(0, 24));
+        QVector<QPair<int, QRect>> taller;
+        QTRY_VERIFY2((taller = h.sideCells(kind.page), std::abs(heightOf(taller, 0) - (heightOf(before, 0) + 24)) <= 2), qPrintable(what + QStringLiteral(": %1 high, was %2").arg(heightOf(taller, 0)).arg(heightOf(before, 0))));
+        QCOMPARE(widthOf(taller, 0), widthOf(before, 0));
+        QCOMPARE(int(h.doc->nextStepSerial()) - rowSteps, 1);
+        QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(what + " changed the text"));
+        QVERIFY2(h.doc->undo(), qPrintable(what));
+        QVERIFY2(h.headerParts() == head, qPrintable(what + " Undo of the row: part"));
+        QTRY_VERIFY2(h.sideCells(kind.page) == before, qPrintable(what + " Undo of the row: cells"));
+        // The file keeps a pull: a column made wider is saved and opened again with the width.
+        h.pull(columnBorder, QPoint(30, 0));
+        QTRY_VERIFY(h.headerParts() != head);
+        QString error;
+        auto again = WriteDoc::fromFile(h.doc->toDocx(), &error);
+        QVERIFY2(again, qPrintable(error));
+        QCOMPARE(cellsOf(again->editableHeaderFooter(0, kind.footer, kind.slot)), 4);
+    }
+}
+
+
+// A column pulled far to the left and a row pulled far up stop where the text's table stops (a column of at least 6 points, a row no lower than its words), and the same pull of the
+// text's table ends with the same size.
+void WriteTests::pullingABorderOfAHeaderTableStopsWhereTheTextsTableDoes()
+{
+    double widthInHeader = 0, heightInHeader = 0, widthInText = 0, heightInText = 0, scale = 1;
+    for (const bool header : {true, false}) {
+        HeaderTableWindow h(kHfKinds[2]);
+        QVERIFY(h.story);
+        scale = h.w.view()->zoom() * 96.0 / 72.0;
+        auto cells = [&] { return header ? h.sideCells(2) : h.bodyCells(); };
+        const QVector<QPair<int, QRect>> before = cells();
+        QVERIFY(before.size() == 4);
+        const QRect a1 = before[0].second;
+        h.pull(QPoint(a1.x() + a1.width(), a1.center().y()), QPoint(-2000, 0));
+        QVector<QPair<int, QRect>> narrow;
+        QTRY_VERIFY((narrow = cells(), widthOf(narrow, 0) < widthOf(before, 0)));
+        (header ? widthInHeader : widthInText) = widthOf(narrow, 0);
+        QVERIFY(h.doc->undo());   // (the table as it was: the row is pulled on its own)
+        QTRY_VERIFY(cells() == before);
+        // (the row is made taller first, then pulled up past its words: its height goes back to what its words need)
+        h.pull(QPoint(a1.center().x(), a1.y() + a1.height()), QPoint(0, 300));
+        QVector<QPair<int, QRect>> low;
+        QTRY_VERIFY((low = cells(), heightOf(low, 0) > heightOf(before, 0) + 250));
+        h.pull(QPoint(a1.center().x(), low[0].second.y() + low[0].second.height()), QPoint(0, -340));
+        QTRY_VERIFY2((low = cells(), heightOf(low, 0) == heightOf(before, 0)), qPrintable(QStringLiteral("%1: %2 high, the words need %3").arg(header ? "header" : "text").arg(heightOf(low, 0)).arg(heightOf(before, 0))));
+        (header ? heightInHeader : heightInText) = heightOf(low, 0);
+    }
+    QVERIFY2(widthInHeader > 0 && widthInHeader <= 6 * scale + 2, qPrintable(QString::number(widthInHeader)));
+    QVERIFY2(std::abs(widthInHeader - widthInText) <= 1, qPrintable(QStringLiteral("%1 in the header, %2 in the text").arg(widthInHeader).arg(widthInText)));
+    QVERIFY2(std::abs(heightInHeader - heightInText) <= 1, qPrintable(QStringLiteral("%1 in the header, %2 in the text").arg(heightInHeader).arg(heightInText)));
+}
+
+
+// A header that a section shows on every page is one table: a pull of its border on the third page makes the column wider on all of them (one step), and the footer is the same.
+void WriteTests::pullingABorderOfAHeaderShownOnManyPagesChangesThemAll()
+{
+    for (const bool footer : {false, true}) {
+        auto given = documentOfOneHeaderOnEveryPage();
+        QVERIFY(given);
+        QVERIFY(given->pager().pageCount() >= 3);
+        HeaderTableWindow h(HfKind{1, footer, WriteDoc::kDefaultSlot}, std::move(given));
+        QVERIFY(h.story);
+        const QString what = footer ? QStringLiteral("footer") : QStringLiteral("header");
+        QVector<QPair<int, QRect>> before[3];
+        for (int page = 0; page < 3; ++page) {
+            before[page] = h.sideCells(page);
+            QVERIFY2(before[page].size() == 4, qPrintable(what + QStringLiteral(" on page %1").arg(page)));
+            QCOMPARE(widthOf(before[page], 0), widthOf(before[0], 0));
+        }
+        const QByteArray head = h.headerParts(), bodyBefore = h.bodyPart();
+        const int steps = int(h.doc->nextStepSerial());
+        const QRect a1 = h.sideCells(2)[0].second;   // (the page in view)
+        h.pull(QPoint(a1.x() + a1.width(), a1.center().y()), QPoint(40, 0));
+        QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+        QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(what));
+        for (int page = 0; page < 3; ++page) {
+            QVector<QPair<int, QRect>> now;
+            QTRY_VERIFY2((now = h.sideCells(page), std::abs(widthOf(now, 0) - (widthOf(before[page], 0) + 40)) <= 2), qPrintable(what + QStringLiteral(" on page %1 is %2 wide, was %3").arg(page).arg(widthOf(now, 0)).arg(widthOf(before[page], 0))));
+        }
+        QVERIFY(h.doc->undo());
+        QVERIFY(h.headerParts() == head);
+        for (int page = 0; page < 3; ++page) QTRY_VERIFY2(h.sideCells(page) == before[page], qPrintable(what + QStringLiteral(" Undo on page %1").arg(page)));
+    }
+}
+
+
+// With Track Changes on, a pull of a border of a header's table is recorded as a pull of the text's table is (the same marks); a document that is held (read-only, or protected) takes no pull,
+// and takes it once it is not held.
+void WriteTests::pullingABorderOfAHeaderTableIsTrackedAndRefusedWhereTheDocumentIsHeld()
+{
+    auto marks = [](const QByteArray &x) { return int(x.count("Change")); };
+    int inHeader = -1, inText = -1;
+    for (const bool header : {true, false}) {
+        HeaderTableWindow h(kHfKinds[2]);
+        QVERIFY(h.story);
+        auto cells = [&] { return header ? h.sideCells(2) : h.bodyCells(); };
+        const QVector<QPair<int, QRect>> before = cells();
+        QVERIFY(before.size() == 4);
+        h.doc->setTrackChanges(true);
+        const QByteArray was = header ? h.headerParts() : h.bodyPart();
+        const QRect a1 = before[0].second;
+        h.pull(QPoint(a1.x() + a1.width(), a1.center().y()), QPoint(30, 0));
+        QTRY_VERIFY((header ? h.headerParts() : h.bodyPart()) != was);
+        (header ? inHeader : inText) = marks(header ? h.headerParts() : h.bodyPart()) - marks(was);
+        if (header) QVERIFY(h.bodyPart().count("Change") == 0 || marks(h.bodyPart()) == 0);
+    }
+    QVERIFY2(inHeader > 0, qPrintable(QString::number(inHeader)));
+    QCOMPARE(inHeader, inText);
+    for (const bool byProtection : {false, true}) {
+        std::unique_ptr<WriteDoc> given;
+        if (byProtection) {
+            const QByteArray sect = sectionNaming({{"default", "rIdheader1"}});
+            given = open(makeDocxWithParts(paragraphs(10, 50), sect, {{QStringLiteral("/word/header1.xml"), headerPart("hdr", {"<w:r><w:t>H</w:t></w:r>"})}},
+                                           "<w:documentProtection w:edit=\"readOnly\" w:enforcement=\"1\"/>"));
+            QVERIFY(given);
+        }
+        HeaderTableWindow h(HfKind{0, false, WriteDoc::kDefaultSlot}, std::move(given));
+        QVERIFY(h.story);
+        const QVector<QPair<int, QRect>> before = h.sideCells(0);
+        QVERIFY(before.size() == 4);
+        if (!byProtection) h.w.setReadOnly(true);
+        QTRY_VERIFY(h.w.isReadOnly());
+        const QByteArray head = h.headerParts();
+        const int steps = int(h.doc->nextStepSerial());
+        const QRect a1 = before[0].second;
+        h.pull(QPoint(a1.x() + a1.width(), a1.center().y()), QPoint(30, 0));
+        QCOMPARE(int(h.doc->nextStepSerial()), steps);
+        QVERIFY(h.headerParts() == head);
+        QVERIFY(h.sideCells(0) == before);
+        if (!byProtection) {
+            h.w.setReadOnly(false);
+            QTRY_VERIFY(!h.w.isReadOnly());
+            h.pull(QPoint(a1.x() + a1.width(), a1.center().y()), QPoint(30, 0));
+            QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+        }
+    }
 }

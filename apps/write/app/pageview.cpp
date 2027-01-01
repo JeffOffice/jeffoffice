@@ -1437,6 +1437,23 @@ bool PageView::cellBoxesInView(QVector<QPair<int, QRect>> *cells)
     return false;
 }
 
+bool PageView::sideCellBoxesInView(int page, QVector<QPair<int, QRect>> *cells)
+{
+    if (!m_hf.active || page < 0 || page >= m_rects.size()) return false;
+    const auto r = rendered(page);
+    if (!r || !r->page) return false;
+    const double s = scale();
+    const QRectF pr = m_rects[page].translated(-horizontalScrollBar()->value(), -verticalScrollBar()->value());
+    bool any = false;
+    for (int i = 0; i < r->page->furnitureTables.size(); ++i) {
+        if (r->page->furnitureTableSources.value(i) != m_hf.story) continue;
+        for (const flow::TableFragment::CellBox &cb : r->page->furnitureTables[i]->cellBoxes())
+            cells->push_back({cb.from, QRectF(pr.left() + cb.box.left() * s, pr.top() + cb.box.top() * s, cb.box.width() * s, cb.box.height() * s).toAlignedRect()});
+        any = true;
+    }
+    return any;
+}
+
 bool PageView::tableHandleAt(const QPoint &vp, ColumnDrag *found)
 {
     QRectF box, table;
@@ -1462,13 +1479,19 @@ bool PageView::tableHandleAt(const QPoint &vp, ColumnDrag *found)
 
 bool PageView::columnBorderAt(const QPoint &vp, ColumnDrag *found)
 {
-    if (!m_doc || m_hf.active || m_note.active) return false;
+    if (!m_doc || m_note.active) return false;
     const Hit hit = hitAt(vp);
     if (hit.page < 0) return false;
     const auto page = rendered(hit.page);
     if (!page || !page->page) return false;
     const double tolerance = 3.0 / std::max(0.1, scale());
-    for (const auto &fragment : page->page->tables) {
+    // While a header or footer is open for editing, its tables are the ones that have borders to pull (the text's are not edited then); each page that shows it has the same story's table.
+    QVector<std::shared_ptr<flow::TableFragment>> inHeader;
+    if (m_hf.active)
+        for (int i = 0; i < page->page->furnitureTables.size(); ++i)
+            if (page->page->furnitureTableSources.value(i) == m_hf.story) inHeader.push_back(page->page->furnitureTables[i]);
+    const QVector<std::shared_ptr<flow::TableFragment>> &tables = m_hf.active ? inHeader : page->page->tables;
+    for (const auto &fragment : tables) {
         if (fragment->floating) continue;
         const QRectF rect = fragment->rect();
         if (hit.point.y() < rect.top() || hit.point.y() > rect.bottom()) continue;
