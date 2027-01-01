@@ -1422,7 +1422,8 @@ private Q_SLOTS:
                 jp::resolveCharFormat(major, env);
                 jp::resolveCharFormat(minor, env);
             }
-            QVERIFY(jp::fontDatabaseAskedForTest() - asked <= 8);
+            // (a name that is not a family is asked once, and once for each place it could be split: a fixed number for a name, not one for each run)
+            QVERIFY(jp::fontDatabaseAskedForTest() - asked <= 8 + 2 * jp::kMostSplitPoints);
         }
     }
 

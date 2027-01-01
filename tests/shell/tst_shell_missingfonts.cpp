@@ -3,6 +3,7 @@
 #include "app/missingfonts.h"
 #include "app/settings.h"
 #include "core/fonts.h"
+#include "text/textengine.h"
 #include "text/textprops.h"
 #include "../testrunner.h"
 #include "../withdialog.h"
@@ -37,6 +38,28 @@ QString anInstalledFamily()
     for (const QString &f : {QStringLiteral("Arimo"), QStringLiteral("Cousine"), QStringLiteral("Carlito")})
         if (QFontDatabase::hasFamily(f)) return f;
     return QFontDatabase::families().value(0);
+}
+
+// Faces a test gives a family (made-up names), taken back when it ends.
+struct FaceTable {
+    QStringList families;
+    void add(const QString &family, const QList<TestFace> &faces)
+    {
+        overrideFacesForTest(family, faces);
+        families << family;
+    }
+    ~FaceTable()
+    {
+        for (const QString &f : families) overrideFacesForTest(f, {});
+    }
+};
+
+QTextCharFormat runIn(const QString &family, bool bold = false)
+{
+    QTextCharFormat f;
+    f.setFontFamilies({family});
+    if (bold) f.setFontWeight(QFont::Bold);
+    return f;
 }
 
 class ShellMissingFontsTests : public QObject {
@@ -492,6 +515,235 @@ private Q_SLOTS:
         withDialog([&] { win.findChild<QPushButton *>(QStringLiteral("missingFontsDetails"))->click(); }, QStringLiteral("missingFontsDialog"), [&](QDialog *d) {
             QCOMPARE(d->findChild<QTableWidget *>(QStringLiteral("missingFontsTable"))->item(0, 0)->data(Qt::UserRole).toString(), kGone2);
         });
+    }
+    // --- A face that a system lists only as a style of a larger family (issue 703) ---
+    void aNameThatIsAStyleOfAFamilyIsFoundAsThatFamilyAndStyle()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}, {QStringLiteral("Wide Light"), 300}});
+        t.add(QStringLiteral("Testa Wide"), {{QStringLiteral("Regular")}, {QStringLiteral("Light"), 300}});
+        const DocumentFont a = documentFont(QStringLiteral("Testa Display"));
+        QVERIFY(a.installed);
+        QCOMPARE(a.family, QStringLiteral("Testa"));
+        QCOMPARE(a.style, QStringLiteral("Display"));
+        // any capitals, and the style's own spelling comes back
+        QCOMPARE(documentFont(QStringLiteral("testa DISPLAY")).style, QStringLiteral("Display"));
+        // the longest family wins: "Testa Wide" has Light, and "Testa" has Wide Light
+        const DocumentFont b = documentFont(QStringLiteral("Testa Wide Light"));
+        QCOMPARE(b.family, QStringLiteral("Testa Wide"));
+        QCOMPARE(b.style, QStringLiteral("Light"));
+        // a family is itself, with no style
+        const DocumentFont plain = documentFont(QStringLiteral("Testa"));
+        QVERIFY(plain.installed);
+        QCOMPARE(plain.family, QStringLiteral("Testa"));
+        QVERIFY(plain.style.isEmpty());
+        // a style the family lacks, and a family no computer has, stay missing
+        QVERIFY(!documentFont(QStringLiteral("Testa Nothing")).installed);
+        QVERIFY(!documentFont(kGone).installed);
+        QVERIFY(!documentFont(QString()).installed);
+    }
+    void aFamilyWhoseOwnNameHasASpaceTheFaceLacksStaysMissing()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testf Sans"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        QVERIFY(documentFont(QStringLiteral("Testf Sans Display")).installed);
+        QVERIFY(!documentFont(QStringLiteral("Testf Display")).installed);   // (not found: stated in the notes)
+    }
+    void aLongNameAndManySplitPointsAreNotSplit()
+    {
+        FaceTable t;
+        const QString longStyle(kLongestFontName, QLatin1Char('x'));
+        t.add(QStringLiteral("Testg"), {{QStringLiteral("Regular")}, {longStyle}, {QStringLiteral("Display")}});
+        QVERIFY(documentFont(QStringLiteral("Testg Display")).installed);   // (the bounds do not spoil a short name)
+        QVERIFY(!documentFont(QStringLiteral("Testg ") + longStyle).installed);
+    }
+    void aNameWithMoreSplitPointsThanTheLimitIsNotSplitToTheEnd()
+    {
+        FaceTable t;
+        QString manyWords = QStringLiteral("Display");
+        for (int i = 0; i < kMostSplitPoints + 2; ++i) manyWords += QStringLiteral(" x");
+        t.add(QStringLiteral("Testg"), {{QStringLiteral("Regular")}, {manyWords}});
+        QVERIFY(!documentFont(QStringLiteral("Testg ") + manyWords).installed);
+    }
+    void theAnswerForANameIsKeptUntilFontsChange()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testh"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        QVERIFY(documentFont(QStringLiteral("Testh Display")).installed);
+        const qint64 asked = fontDatabaseAskedForTest();
+        for (int i = 0; i < 50; ++i) QVERIFY(documentFont(QStringLiteral("Testh Display")).installed);
+        QCOMPARE(fontDatabaseAskedForTest(), asked);
+        t.add(QStringLiteral("Testh"), {{QStringLiteral("Regular")}});   // (the style is gone: fonts changed)
+        QVERIFY(!documentFont(QStringLiteral("Testh Display")).installed);
+    }
+    void theRegularFaceIsAskedForOnlyWhereThePlainFamilyGivesAnotherOfTheSameWeight()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testi"), {{QStringLiteral("Display")}, {QStringLiteral("Regular")}, {QStringLiteral("Bold"), 700}});
+        t.add(QStringLiteral("Testj"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        t.add(QStringLiteral("Testk"), {{QStringLiteral("Display")}, {QStringLiteral("Bold"), 700}});
+        t.add(QStringLiteral("Testl"), {{QStringLiteral("Display"), 300}, {QStringLiteral("Regular")}});
+        QVERIFY(plainFamilyGivesOtherFace(QStringLiteral("Testi")));
+        QVERIFY(!plainFamilyGivesOtherFace(QStringLiteral("Testj")));   // (the plain family gives Regular)
+        QVERIFY(!plainFamilyGivesOtherFace(QStringLiteral("Testk")));   // (no Regular to ask for)
+        QVERIFY(!plainFamilyGivesOtherFace(QStringLiteral("Testl")));   // (Display weighs 300: the plain family's weight 400 is Regular)
+        QVERIFY(!plainFamilyGivesOtherFace(kGone));
+    }
+    void aRunInAStyleNamedFaceAsksForTheFamilyAndStyle()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        for (const bool word : {false, true}) {
+            LayoutEnv env;
+            env.wordLines = word;
+            const QTextCharFormat r = resolveCharFormat(runIn(QStringLiteral("Testa Display")), env);
+            QCOMPARE(r.fontFamilies().toStringList(), QStringList{QStringLiteral("Testa")});
+            QCOMPARE(r.fontStyleName().toString(), QStringLiteral("Display"));
+            QCOMPARE(int(r.fontWeight()), int(QFont::Normal));
+        }
+        // a name no computer has is drawn as before: its own name, no style
+        LayoutEnv env;
+        const QTextCharFormat gone = resolveCharFormat(runIn(kGone), env);
+        QCOMPARE(gone.fontFamilies().toStringList(), QStringList{kGone});
+        QVERIFY(gone.fontStyleName().toString().isEmpty());
+        // in a word processor's layout a missing name is set in its stand-in (Calibri), a found face is not
+        env.wordLines = true;
+        QCOMPARE(resolveCharFormat(runIn(QStringLiteral("Testa Display")), env).fontFamilies().toStringList(), QStringList{QStringLiteral("Testa")});
+        QCOMPARE(resolveCharFormat(runIn(kGone), env).fontFamilies().toStringList(), QStringList{QStringLiteral("Calibri")});
+    }
+    void aThemeFontThatIsAStyleOfAFamilyIsDrawnInItAndNotCountedMissing()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        LayoutEnv env;
+        env.fonts.heading = QStringLiteral("Testa Display");
+        env.fonts.body = m_stand;
+        QTextCharFormat major;
+        major.setProperty(tp::ThemeFont, QStringLiteral("major"));
+        const QTextCharFormat r = resolveCharFormat(major, env);
+        QCOMPARE(r.fontFamilies().toStringList(), QStringList{QStringLiteral("Testa")});
+        QCOMPARE(r.fontStyleName().toString(), QStringLiteral("Display"));
+        QTextDocument doc;
+        themedParagraphs(&doc, true, true);
+        FontUsage u;
+        u.addDocument(&doc, QStringLiteral("Text"), {}, {QStringLiteral("Testa Display"), m_stand});
+        QVERIFY(u.families().isEmpty());
+    }
+    void aRegularUprightRunAsksForRegularWhereThePlainFamilyGivesAnotherFace()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testi"), {{QStringLiteral("Display")}, {QStringLiteral("Regular")}, {QStringLiteral("Bold"), 700}});
+        LayoutEnv env;
+        QCOMPARE(resolveCharFormat(runIn(QStringLiteral("Testi")), env).fontStyleName().toString(), QStringLiteral("Regular"));
+        // a bold run, and an italic one, ask as they did
+        QVERIFY(resolveCharFormat(runIn(QStringLiteral("Testi"), true), env).fontStyleName().toString().isEmpty());
+        QTextCharFormat italic = runIn(QStringLiteral("Testi"));
+        italic.setFontItalic(true);
+        QVERIFY(resolveCharFormat(italic, env).fontStyleName().toString().isEmpty());
+        // a family the plain name gives Regular for is left as it was
+        t.add(QStringLiteral("Testj"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        QVERIFY(resolveCharFormat(runIn(QStringLiteral("Testj")), env).fontStyleName().toString().isEmpty());
+    }
+    void aFontThatIsAFamilyIsLaidOutAsItWas()
+    {
+        LayoutEnv env;
+        const QTextCharFormat r = resolveCharFormat(runIn(m_stand), env);
+        QCOMPARE(r.fontFamilies().toStringList(), QStringList{m_stand});
+        QVERIFY(r.fontStyleName().toString().isEmpty() || plainFamilyGivesOtherFace(m_stand));
+        QVERIFY(documentFont(m_stand).installed);
+        QVERIFY(documentFont(m_stand).style.isEmpty());
+        // a name the system lists as a family is never split, even when a shorter family has the rest as a style
+        FaceTable t;
+        t.add(QStringLiteral("Testm"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        t.add(QStringLiteral("Testm Display"), {{QStringLiteral("Regular")}});
+        const DocumentFont d = documentFont(QStringLiteral("Testm Display"));
+        QCOMPARE(d.family, QStringLiteral("Testm Display"));
+        QVERIFY(d.style.isEmpty());
+    }
+    void aFaceFoundAsAStyleIsNotListedMissingAndATrulyMissingOneIs()
+    {
+        FaceTable t;
+        t.add(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        m_uses = {QStringLiteral("Testa Display"), kGone, QStringLiteral("Testa")};
+        FontUsage u = host().usage();
+        QVERIFY(fontIsInstalled(QStringLiteral("Testa Display")));
+        QVERIFY(!fontIsInstalled(kGone));
+        const QList<MissingFont> missing = missingFonts(u);
+        QCOMPARE(missing.size(), 1);
+        QCOMPARE(missing.first().family, kGone);
+        int total = 0;
+        missingFonts(u, {}, 0, &total);
+        QCOMPARE(total, 1);
+    }
+    // On the Mac, which lists a face with a family name of its own only as a style of its family: the first installed family that has a style whose full face name is not
+    // itself a family, found from the system's own list (no other system does: a family of its own there).
+    static bool aStyleNamedFace(QString *family, QString *style)
+    {
+        for (const QString &f : QFontDatabase::families())
+            for (const QString &s : QFontDatabase::styles(f)) {
+                if (s.compare(QLatin1String("Regular"), Qt::CaseInsensitive) == 0 || s.contains(QLatin1Char(' ')) || s.size() < 3) continue;
+                if (QFontDatabase::italic(f, s) || QFontDatabase::hasFamily(f + QLatin1Char(' ') + s)) continue;
+                *family = f;
+                *style = s;
+                return true;
+            }
+        return false;
+    }
+    void onTheMacAStyleNamedFaceOfAnInstalledFamilyIsFoundAndDrawn()
+    {
+#ifndef Q_OS_MACOS
+        QSKIP("Only the Mac lists a face that has a family name of its own as a style of its family; here such a face is a family, and the made-up tables above cover the rule.");
+#else
+        QString family, style;
+        if (!aStyleNamedFace(&family, &style)) QSKIP("No installed family has a style whose full name is not a family.");
+        const QString name = family + QLatin1Char(' ') + style;
+        const DocumentFont d = documentFont(name);
+        QVERIFY2(d.installed, qPrintable(name));
+        QCOMPARE(d.family, family);
+        QCOMPARE(d.style.toLower(), style.toLower());
+        QVERIFY(fontIsInstalled(name));
+        LayoutEnv env;
+        const QTextCharFormat r = resolveCharFormat(runIn(name), env);
+        QCOMPARE(r.fontFamilies().toStringList(), QStringList{family});
+        QFont f;
+        f.setFamilies({family});
+        f.setStyleName(r.fontStyleName().toString());
+        QCOMPARE(QFontInfo(f).styleName().toLower(), style.toLower());
+        FontUsage u;
+        u.add(name, QStringLiteral("Text"));
+        QVERIFY(missingFonts(u).isEmpty());
+        // the name the system itself refuses is still missing when nothing has it
+        QVERIFY(!documentFont(name + QStringLiteral(" Zzyzx")).installed);
+#endif
+    }
+    void onTheMacAFamilyWithTwoUprightRegularWeightFacesGivesTheRegularOneByName()
+    {
+#ifndef Q_OS_MACOS
+        QSKIP("Only the Mac lists two upright faces of weight 400 as styles of one family; the made-up tables above cover the rule.");
+#else
+        QString family;
+        for (const QString &f : QFontDatabase::families()) {
+            int n = 0;
+            bool regular = false;
+            for (const QString &s : QFontDatabase::styles(f))
+                if (QFontDatabase::weight(f, s) == 400 && !QFontDatabase::italic(f, s)) {
+                    ++n;
+                    regular = regular || s.compare(QLatin1String("Regular"), Qt::CaseInsensitive) == 0;
+                }
+            if (n >= 2 && regular) {
+                family = f;
+                break;
+            }
+        }
+        if (family.isEmpty()) QSKIP("No installed family has two upright faces of weight 400 with one of them Regular.");
+        LayoutEnv env;
+        const QTextCharFormat r = resolveCharFormat(runIn(family), env);
+        QFont f;
+        f.setFamilies({family});
+        if (const QString style = r.fontStyleName().toString(); !style.isEmpty()) f.setStyleName(style);
+        QCOMPARE(QFontInfo(f).styleName().toLower(), QStringLiteral("regular"));
+        QVERIFY(plainFamilyGivesOtherFace(family) == !r.fontStyleName().toString().isEmpty());
+#endif
     }
 };
 
