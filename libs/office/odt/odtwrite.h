@@ -141,6 +141,7 @@ private:
     // The named picture a shape is filled with (the standard's fill image, written with the common styles), by the picture's place in the package; made once for each picture.
     QMap<QString, QString> m_fillImages;
     QString fillImageName(const QString &href);
+    QByteArray tableFrame(const T &t, int place, const QByteArray &table, qint64 width);
     void pictureFillProps(const T &t, int blipFill, QMap<QByteArray, QByteArray> *properties);
     // The drawn shapes of a w:pict (the older drawing form): each as the standard's rectangle, ellipse, line, or text box in a frame; empty when there is none to write.
     QByteArray shapesXml(const T &t, int pict, ParaCtx *pc, const QVector<wml::Shape> &shapes);
@@ -267,6 +268,7 @@ private:
     bool m_evenOdd = false;
     QByteArray m_layouts, m_masterXml;
     QByteArray m_pendingBookmarks, m_changeRegions;
+    QByteArray m_pendingTableFrames;   // the frames that hold tables set at a place, written at the start of the next paragraph they are anchored to
     int m_changeCount = 0;
     qint64 m_cellsMade = 0;
     QByteArray m_cellText;                             // the text attributes the style of the table gives the words of the cell being written (a span's own come over them)
