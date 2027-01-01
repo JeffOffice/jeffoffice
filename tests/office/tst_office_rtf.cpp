@@ -683,6 +683,15 @@ private Q_SLOTS:
                      at.contains(QLatin1String("w:tblpY=\"0\"")), qPrintable(at));
     }
 
+    void tposnegWordsGiveTheSamePositionWithEitherSignOfTheNumber()
+    {
+        const TableSeen minus = firstTable(must(doc("\\trowd\\tposnegx-90\\tposnegy-35\\cellx3000\\pard\\intbl A\\cell\\row")));
+        const TableSeen plus = firstTable(must(doc("\\trowd\\tposnegx90\\tposnegy35\\cellx3000\\pard\\intbl A\\cell\\row")));
+        const QString a = placeOf(minus.start), b = placeOf(plus.start);
+        QVERIFY2(a.contains(QLatin1String("w:tblpX=\"-90\"")) && a.contains(QLatin1String("w:tblpY=\"-35\"")), qPrintable(a));
+        QCOMPARE(a, b);
+    }
+
     void whenRowsOfATableDisagreeTheFirstRowSays()
     {
         const Document d = must(doc("\\trowd\\tphpg\\tpvpg\\tposx100\\tposy200\\cellx3000\\pard\\intbl A\\cell\\row"
