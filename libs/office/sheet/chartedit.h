@@ -179,8 +179,11 @@ struct ChartPointFormat {
     double explosion = 0;       // a slice's pull-out, percent of the radius
     bool overridden = false;    // the point has a look of its own
 };
-// Which parts of a point's format its chart type has: the marker (line, scatter, radar) and the pull-out (pie, doughnut). The fill and the line are always there.
+// Which parts of a point's format its chart type draws: the fill and the border (columns, bars, pie, doughnut, and bubbles), the marker (line, scatter, radar), and the pull-out (pie, doughnut). An area
+// chart draws none of them. What is not drawn is not offered, and setPointFormat leaves it alone.
 struct ChartPointParts {
+    bool fill = false;
+    bool border = false;
     bool marker = false;
     bool pullOut = false;
 };

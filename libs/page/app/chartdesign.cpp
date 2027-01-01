@@ -845,6 +845,7 @@ void ChartDesign::formatPartOf(const Chart &chart, int part)
     FormatChartPartDialog dialog(chart, part, m_host->chartParent());
     if (dialog.exec() != QDialog::Accepted) return;
     const Chart made = dialog.result();
+    if (writeChartPart(made) == writeChartPart(chart)) return;   // (a visit that changes nothing is no step, in every program)
     // (a visit that ended on a data point is named for it)
     m_host->changeChart(part >= 2 && dialog.currentPart() == part && dialog.currentPoint() >= 0 ? tr("Format Data Point") : tr("Format Chart Part"), [made](Chart *c) { *c = made; });
 }

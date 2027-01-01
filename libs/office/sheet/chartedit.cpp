@@ -1253,6 +1253,7 @@ ChartPointParts chartPointParts(const Chart &chart, int series)
         for (const ChartSeries &s : p.series) {
             Q_UNUSED(s);
             if (n++ != series) continue;
+            parts.fill = parts.border = p.type == ChartType::Bar || p.type == ChartType::Pie || p.type == ChartType::Doughnut || p.bubbles;
             parts.pullOut = p.type == ChartType::Pie || p.type == ChartType::Doughnut;
             parts.marker = (p.type == ChartType::Line || p.type == ChartType::Radar || p.type == ChartType::Scatter) && !p.bubbles;
         }
@@ -1318,9 +1319,9 @@ bool setPointFormat(Chart *chart, int series, int point, const ChartPointFormat 
             const ChartPartLook &l = format.look;
             ChartPointLook look = s.pointLooks.value(point);
             // Only what differs from the series is the point's own.
-            look.noFill = l.noFill && !base.look.noFill;
+            if (parts.fill) look.noFill = l.noFill && !base.look.noFill;
             const bool sameLine = l.line.none == base.look.line.none && l.line.color == base.look.line.color && l.line.width == base.look.line.width;
-            {
+            if (parts.border) {
                 // (a border the point already has keeps its dash: the color, width, and none are what the person changes)
                 const ChartLine had = look.line;
                 look.line = sameLine ? ChartLine() : l.line;
@@ -1338,8 +1339,10 @@ bool setPointFormat(Chart *chart, int series, int point, const ChartPointFormat 
             }
             look.hasExplosion = parts.pullOut && std::fabs(format.explosion - base.explosion) > 1e-9;
             look.explosion = look.hasExplosion ? std::clamp(format.explosion, 0.0, 400.0) : 0;
-            if (l.fill.isValid() && !l.noFill && l.fill != base.look.fill) s.pointColors.insert(point, l.fill);
-            else s.pointColors.remove(point);
+            if (parts.fill) {   // (a kind of chart that draws no fill of a point keeps what the file had)
+                if (l.fill.isValid() && !l.noFill && l.fill != base.look.fill) s.pointColors.insert(point, l.fill);
+                else s.pointColors.remove(point);
+            }
             if (look.any()) s.pointLooks.insert(point, look);
             else s.pointLooks.remove(point);
             return !sameFormat(before, pointFormatIn(*chart, p, s, point, false));

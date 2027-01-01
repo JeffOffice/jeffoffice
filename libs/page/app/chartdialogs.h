@@ -13,6 +13,7 @@
 #include "sheet/drawing.h"
 
 #include <QDialog>
+#include <QVector>
 #include <QImage>
 #include <QSet>
 #include <QSize>
@@ -29,6 +30,7 @@ class QLineEdit;
 class QPlainTextEdit;
 class QListWidget;
 class QRadioButton;
+class QSpinBox;
 class QTableWidget;
 
 namespace jp {
@@ -194,7 +196,8 @@ private:
     jp::office::Chart m_chart;
     int m_point = -1;
     QMap<QPair<int, int>, jp::office::sheet::ChartPointFormat> m_points;   // the points the person looked at, by series and place
-    QComboBox *m_pointChoice = nullptr;
+    QSpinBox *m_pointChoice = nullptr;
+    QVector<QWidget *> m_fillRows, m_lineRows;   // (the rows that a point of some charts does not have)
     QDoubleSpinBox *m_pullOut = nullptr;
     QVector<jp::office::sheet::ChartPartLook> m_looks;
     int m_part = -1;

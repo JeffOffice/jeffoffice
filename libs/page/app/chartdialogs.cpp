@@ -10,6 +10,7 @@
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
+#include <QSpinBox>
 #include <QFontDatabase>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -640,9 +641,11 @@ FormatChartPartDialog::FormatChartPartDialog(const Chart &chart, int part, QWidg
     m_looks.resize(m_parts->count());
     for (int i = 0; i < m_looks.size(); ++i) m_looks[i] = partLookOf(chart, i == 0 ? ChartPart::Area : i == 1 ? ChartPart::Plot : ChartPart::Series, i - 2);
     form->addRow(tr("Part"), m_parts);
-    m_pointChoice = new QComboBox(this);
+    m_pointChoice = new QSpinBox(this);
     m_pointChoice->setObjectName(QStringLiteral("chartPointChoice"));
     m_pointChoice->setAccessibleName(tr("Point of the series"));
+    m_pointChoice->setSpecialValueText(tr("Whole series"));
+    m_pointChoice->setKeyboardTracking(false);
     form->addRow(tr("Point"), m_pointChoice);
     m_pullOut = new QDoubleSpinBox(this);
     m_pullOut->setObjectName(QStringLiteral("chartPointPullOut"));
@@ -656,6 +659,7 @@ FormatChartPartDialog::FormatChartPartDialog(const Chart &chart, int part, QWidg
     m_fillButton->setObjectName(QStringLiteral("chartPartFill"));
     form->addRow(tr("Fill"), m_fillButton);
     form->addRow(QString(), m_noFill);
+    m_fillRows = {m_fillButton, m_noFill};
     m_noLine = new QCheckBox(tr("No line"), this);
     m_noLine->setObjectName(QStringLiteral("chartPartNoLine"));
     m_lineButton = new QPushButton(tr("Choose a Color…"), this);
@@ -669,6 +673,7 @@ FormatChartPartDialog::FormatChartPartDialog(const Chart &chart, int part, QWidg
     form->addRow(tr("Line"), m_lineButton);
     form->addRow(tr("Line width"), m_width);
     form->addRow(QString(), m_noLine);
+    m_lineRows = {m_lineButton, m_width, m_noLine};
     m_smooth = new QCheckBox(tr("Smooth line"), this);
     m_smooth->setObjectName(QStringLiteral("chartPartSmooth"));
     m_marker = new QComboBox(this);
@@ -690,7 +695,7 @@ FormatChartPartDialog::FormatChartPartDialog(const Chart &chart, int part, QWidg
         m_point = -1;
         load(i);
     });
-    connect(m_pointChoice, &QComboBox::currentIndexChanged, this, [this](int i) {
+    connect(m_pointChoice, &QSpinBox::valueChanged, this, [this](int i) {
         if (m_pointChoice->signalsBlocked()) return;
         store();
         m_point = i - 1;
@@ -704,20 +709,19 @@ FormatChartPartDialog::FormatChartPartDialog(const Chart &chart, int part, QWidg
 
 void FormatChartPartDialog::showPointRows()
 {
-    // (the points of the series, as many as a list can be used with; the whole series first)
-    constexpr int kMostListedPoints = 500;
+    // (a number box for the point, 0 for the whole series, up to the true number of points: a long series needs no long list)
     const QSignalBlocker block(m_pointChoice);
-    m_pointChoice->clear();
-    m_pointChoice->addItem(tr("Whole series"));
-    const int count = std::min(m_part >= 2 ? chartPointCount(m_chart, m_part - 2) : 0, kMostListedPoints);
-    for (int i = 0; i < count; ++i) m_pointChoice->addItem(tr("Point %1").arg(i + 1));
-    m_pointChoice->setCurrentIndex(std::min(m_point + 1, int(m_pointChoice->count()) - 1));
-    if (auto *form = qobject_cast<QFormLayout *>(layout())) form->setRowVisible(m_pointChoice, m_part >= 2);
+    const int count = m_part >= 2 ? chartPointCount(m_chart, m_part - 2) : 0;
+    m_pointChoice->setRange(0, count);
+    m_pointChoice->setValue(std::clamp(m_point + 1, 0, count));
+    const ChartPointParts parts = m_part >= 2 ? chartPointParts(m_chart, m_part - 2) : ChartPointParts();
+    const bool any = parts.fill || parts.marker || parts.pullOut;   // (a kind of chart that draws nothing of a point's own has no point to choose)
+    if (auto *form = qobject_cast<QFormLayout *>(layout())) form->setRowVisible(m_pointChoice, m_part >= 2 && count > 0 && any);
 }
 
 int FormatChartPartDialog::currentPoint() const { return m_point; }
 
-void FormatChartPartDialog::choosePoint(int point) { m_pointChoice->setCurrentIndex(point + 1); }
+void FormatChartPartDialog::choosePoint(int point) { m_pointChoice->setValue(point + 1); }
 
 void FormatChartPartDialog::setPullOut(double percent) { m_pullOut->setValue(percent); }
 
@@ -756,6 +760,9 @@ void FormatChartPartDialog::load(int index)
     m_smooth->setChecked(look.smooth);
     m_pullOut->setValue(pullOut);
     if (auto *form = qobject_cast<QFormLayout *>(layout())) {
+        // (a point shows only what its kind of chart draws for it)
+        for (QWidget *w : m_fillRows) form->setRowVisible(w, !onPoint || parts.fill);
+        for (QWidget *w : m_lineRows) form->setRowVisible(w, !onPoint || parts.border);
         form->setRowVisible(m_smooth, series && !onPoint);
         form->setRowVisible(m_marker, series && (!onPoint || parts.marker));
         form->setRowVisible(m_pullOut, onPoint && parts.pullOut);
