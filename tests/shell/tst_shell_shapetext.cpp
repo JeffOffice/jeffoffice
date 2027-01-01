@@ -193,6 +193,119 @@ private Q_SLOTS:
                 for (auto it = b.begin(); !it.atEnd(); ++it) QVERIFY2(!it.fragment().charFormat().hasProperty(QTextFormat::FontStyleName), qPrintable(name));
         }
     }
+    // Turning Bold or Italic off puts the page's face back on the words at once (the page draws the face the family lists as a style, not the family's plain one).
+    void boldAndItalicOffGiveTheNamedFaceBackAtOnce()
+    {
+        struct Faces {
+            QStringList names;
+            void add(const QString &family, const QList<TestFace> &faces) { overrideFacesForTest(family, faces); names << family; }
+            ~Faces() { for (const QString &n : names) overrideFacesForTest(n, {}); }
+        } faces;
+        faces.add(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}, {QStringLiteral("Display Bold"), 700}, {QStringLiteral("Display Italic"), 400, true},
+                                            {QStringLiteral("Display Bold Italic"), 700, true}});
+        faces.add(QStringLiteral("Testp"), {{QStringLiteral("Regular")}, {QStringLiteral("Bold"), 700}});
+        QWidget host;
+        host.resize(400, 300);
+        host.show();
+        const auto open = [&](ShapeTextEdit &e, const QString &name) {
+            ShapeTextLook look;
+            auto env = std::make_shared<LayoutEnv>();
+            env->fonts.body = name;
+            look.env = env;
+            e.begin(story(QStringLiteral("Hello world")), QRect(20, 20, 200, 100), look);
+            return env;
+        };
+        const auto runFont = [](ShapeTextEdit &e) { return e.story()->firstBlock().begin().fragment().charFormat().font().resolve(e.document()->defaultFont()); };
+        const auto sameAsPage = [&](ShapeTextEdit &e, const LayoutEnv &env) {
+            const QFont page = resolveCharFormat(QTextCharFormat(), env).font();
+            const QFont mine = runFont(e);
+            return mine.family() == page.family() && mine.styleName() == page.styleName() && mine.weight() == page.weight() && mine.italic() == page.italic();
+        };
+        {   // Bold on, then off
+            ShapeTextEdit e(&host);
+            const auto env = open(e, QStringLiteral("Testa Display"));
+            e.selectAll();
+            e.setBold(true);
+            QVERIFY(runFont(e).styleName().isEmpty());
+            e.setBold(false);
+            QCOMPARE(runFont(e).styleName(), QStringLiteral("Display"));
+            QVERIFY(sameAsPage(e, *env));
+            e.take();
+        }
+        {   // Italic on, then off
+            ShapeTextEdit e(&host);
+            const auto env = open(e, QStringLiteral("Testa Display"));
+            e.selectAll();
+            e.setItalic(true);
+            QVERIFY(runFont(e).italic());
+            e.setItalic(false);
+            QCOMPARE(runFont(e).styleName(), QStringLiteral("Display"));
+            QVERIFY(sameAsPage(e, *env));
+            e.take();
+        }
+        {   // Both on, then one off at a time
+            ShapeTextEdit e(&host);
+            const auto env = open(e, QStringLiteral("Testa Display"));
+            e.selectAll();
+            e.setBold(true);
+            e.setItalic(true);
+            QVERIFY(runFont(e).styleName().isEmpty());
+            e.setItalic(false);
+            QCOMPARE(runFont(e).styleName(), QStringLiteral("Display Bold"));
+            e.setItalic(true);
+            e.setBold(false);
+            QCOMPARE(runFont(e).styleName(), QStringLiteral("Display Italic"));
+            e.setItalic(false);
+            QCOMPARE(runFont(e).styleName(), QStringLiteral("Display"));
+            QVERIFY(sameAsPage(e, *env));
+            e.take();
+        }
+        {   // Undo of Bold on gives the face back
+            ShapeTextEdit e(&host);
+            const auto env = open(e, QStringLiteral("Testa Display"));
+            e.selectAll();
+            e.setBold(true);
+            e.undo();
+            QCOMPARE(runFont(e).styleName(), QStringLiteral("Display"));
+            QVERIFY(sameAsPage(e, *env));
+            e.setBold(true);
+            e.setBold(false);
+            e.undo();   // (the off is undone whole: the words are bold with no style, or regular with the page's, never a half-way face)
+            QVERIFY2(runFont(e).weight() >= QFont::Bold ? runFont(e).styleName().isEmpty() : runFont(e).styleName() == QStringLiteral("Display"), qPrintable(QString::number(runFont(e).weight()) + runFont(e).styleName()));
+            e.take();
+        }
+        {   // Words typed after Bold off are set as the page sets them
+            ShapeTextEdit e(&host);
+            const auto env = open(e, QStringLiteral("Testa Display"));
+            QTextCursor end(e.story());
+            end.movePosition(QTextCursor::End);
+            e.setTextCursor(end);
+            e.setBold(true);
+            e.setBold(false);
+            e.insertPlainText(QStringLiteral("!"));
+            QTextCursor after(e.story());
+            after.movePosition(QTextCursor::End);
+            QCOMPARE(e.story()->characterAt(after.position() - 1), QLatin1Char('!'));
+            const QTextCharFormat typed = after.charFormat();   // (the format of the letter before the cursor)
+            const QFont page = resolveCharFormat(QTextCharFormat(), *env).font();
+            const QFont mine = typed.font().resolve(e.document()->defaultFont());
+            QCOMPARE(mine.styleName(), page.styleName());
+            QCOMPARE(mine.family(), page.family());
+            QCOMPARE(mine.weight(), page.weight());
+            e.take();
+        }
+        {   // A plain family is left as it is
+            ShapeTextEdit e(&host);
+            open(e, QStringLiteral("Testp"));
+            e.selectAll();
+            QVERIFY(runFont(e).styleName().isEmpty());
+            e.setBold(true);
+            e.setBold(false);
+            QVERIFY(runFont(e).styleName().isEmpty());
+            QVERIFY(runFont(e).weight() == QFont::Normal);
+            e.take();
+        }
+    }
     // A run that names a face that is a style of a family is given back under the name it had (never the family), after another run was edited.
     void aRunsFontNameIsGivenBackAsItWasAfterAnEditOfAnotherRun()
     {

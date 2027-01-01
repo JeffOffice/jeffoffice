@@ -1,4 +1,5 @@
 #include "app/shapetextedit.h"
+#include "core/fonts.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QFocusEvent>
@@ -255,6 +256,10 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
         m_story->setDefaultFont(f);
         // (The face of the family that a name listed as a style asks for goes on the regular runs, not on the default font.)
         m_styledRuns = false;
+        {
+            const QString theme = themeReferenceOf(m_story.get()).stringProperty(tp::ThemeFont);
+            m_defaultName = theme == QLatin1String("major") ? look.env->fonts.heading : look.env->fonts.body;
+        }
         if (const QString style = resolved.fontStyleName().toString(); !style.isEmpty()) {
             giveStyleName(m_story.get(), style);
             m_styledRuns = true;
@@ -786,7 +791,10 @@ void ShapeTextEdit::setBold(bool on)
     f.setFontStyleName(QString());   // (a font with a style name ignores its weight and slant; the empty name is taken off again with the others)
     m_styledRuns = true;
     f.setFontWeight(on ? QFont::Bold : QFont::Normal);
+    textCursor().beginEditBlock();
     mergeFormat(f);
+    if (!on) restoreStyleNames();
+    textCursor().endEditBlock();
 }
 
 void ShapeTextEdit::setItalic(bool on)
@@ -795,7 +803,56 @@ void ShapeTextEdit::setItalic(bool on)
     f.setFontStyleName(QString());
     m_styledRuns = true;
     f.setFontItalic(on);
+    textCursor().beginEditBlock();
     mergeFormat(f);
+    if (!on) restoreStyleNames();
+    textCursor().endEditBlock();
+}
+
+// The style name the page gives words that follow the default font, by weight and slant (as resolveCharFormat chooses it); empty where the family alone gives the face.
+QString ShapeTextEdit::styleNameFor(int weight, bool italic) const
+{
+    if (!m_look.env || m_defaultName.isEmpty()) return {};
+    const DocumentFont d = documentFont(m_defaultName);
+    if (d.installed && !d.style.isEmpty()) return d.styleFor(weight, italic);
+    if (weight == QFont::Normal && !italic && plainFamilyGivesOtherFace(m_defaultName)) return QStringLiteral("Regular");
+    return {};
+}
+
+// After Bold or Italic goes off: the words that follow the default font are given the page's face for their weight and slant again, at once (turning it on took the style name off).
+void ShapeTextEdit::restoreStyleNames()
+{
+    if (!m_story) return;
+    const auto styled = [this](const QTextCharFormat &cf) {
+        QTextCharFormat out;
+        if (cf.hasProperty(QTextFormat::FontFamilies)) return out;
+        const QString style = styleNameFor(cf.fontWeight(), cf.fontItalic());
+        if (!style.isEmpty()) out.setFontStyleName(style);
+        return out;
+    };
+    const QTextCursor sel = textCursor();
+    if (!sel.hasSelection()) {
+        const QTextCharFormat f = styled(currentCharFormat());
+        if (!f.properties().isEmpty()) mergeCurrentCharFormat(f);
+        return;
+    }
+    struct Piece { int from, to; QTextCharFormat f; };
+    QVector<Piece> pieces;
+    const int from = sel.selectionStart(), to = sel.selectionEnd();
+    for (QTextBlock b = m_story->findBlock(from); b.isValid() && b.position() < to; b = b.next())
+        for (auto it = b.begin(); !it.atEnd(); ++it) {
+            const QTextFragment fr = it.fragment();
+            const int a = std::max(from, fr.position()), z = std::min(to, fr.position() + fr.length());
+            if (a >= z) continue;
+            const QTextCharFormat f = styled(fr.charFormat());
+            if (!f.properties().isEmpty()) pieces << Piece{a, z, f};
+        }
+    for (const Piece &p : pieces) {
+        QTextCursor c(m_story.get());
+        c.setPosition(p.from);
+        c.setPosition(p.to, QTextCursor::KeepAnchor);
+        c.mergeCharFormat(p.f);
+    }
 }
 
 void ShapeTextEdit::setUnderline(bool on)
