@@ -4213,6 +4213,9 @@ private Q_SLOTS:
         QVERIFY(documentPartOf(*doc).contains("<w:pPrChange"));
         doc->undo();
         QVERIFY(!documentPartOf(*doc).contains("<w:pPrChange"));
+        bool known = false;
+        QVERIFY(trackPolicyOf(QStringLiteral("para.frame"), &known) == TrackPolicy::Tracked && known);
+        QVERIFY(trackPolicyOf(QStringLiteral("para.insertFrame"), &known) == TrackPolicy::Tracked && known);
     }
 
     void aParagraphInNoFrameGetsAFrameOfEverythingTheWindowShowsOnceSomethingIsChanged()
@@ -4261,6 +4264,107 @@ private Q_SLOTS:
         QCOMPARE(documentPartOf(*doc), before);
     }
 
+    void theWindowTellsWhenSettingsItDoesNotUnderstandWereRemoved()
+    {
+        auto doc = frameDoc(framedParagraph("one", "w:w=\"2000\""));
+        QVERIFY(doc);
+        {
+            // (A start tag that is not whole cannot be in a file; a paragraph of the program's own can have one.)
+            QTextCursor at(doc->story());
+            QTextBlockFormat bf = doc->story()->begin().blockFormat();
+            QVector<office::wml::RawChild> extra = unpackRaw(storedBytes(bf, prop::RawPPr));
+            QVERIFY(!extra.isEmpty());
+            extra[0].xml = "<w:framePr w:w=\"5\" w:foo=\"1\"";
+            setStored(bf, prop::RawPPr, packRaw(extra));
+            at.setBlockFormat(bf);
+        }
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.setDocument(std::move(doc), QString());
+        w.show();
+        QTextCursor c = paragraphsOf(*w.document(), 0, 0);
+        w.view()->setCursor(c);
+        w.refreshNow();
+        FrameAnswer answer([](QDialog *d) { typeMeasure(d, "frameWidth", QStringLiteral("100 pt")); });
+        w.act(QStringLiteral("para.frame"))->trigger();
+        QVERIFY(answer.seen);
+        QVERIFY2(w.statusBar()->currentMessage().contains(QLatin1String("To bring them back, choose Undo.")), qPrintable(w.statusBar()->currentMessage()));
+    }
+
+    void theFrameCommandsAreOffWhereFramesAreRefusedAndInHeldDocuments()
+    {
+        auto body = plainParagraph("one") + "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" + plainParagraph("two");
+        auto doc = frameDoc(body);
+        QVERIFY(doc);
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.setDocument(std::move(doc), QString());
+        w.show();
+        auto putCaret = [&](int block) {
+            QTextCursor c = paragraphsOf(*w.document(), block, block);
+            c.clearSelection();
+            w.view()->setCursor(c);
+            w.refreshNow();
+        };
+        QAction *frame = w.act(QStringLiteral("para.frame")), *insert = w.act(QStringLiteral("para.insertFrame"));
+        QVERIFY(frame && insert);
+        putCaret(0);
+        QVERIFY(frame->isEnabled() && insert->isEnabled());
+        // In a table cell: off, and the tooltip says why.
+        putCaret(1);
+        QVERIFY(!frame->isEnabled() && !insert->isEnabled());
+        QVERIFY2(frame->toolTip().contains(QLatin1String("table cell")) && frame->toolTip().contains(QLatin1String("Put the caret")), qPrintable(frame->toolTip()));
+        // Read Mode holds the document.
+        putCaret(0);
+        w.setReadMode(true);
+        w.refreshNow();
+        QVERIFY(!frame->isEnabled() && !insert->isEnabled());
+        QVERIFY2(frame->toolTip().contains(QLatin1String("reading only")), qPrintable(frame->toolTip()));
+        const QByteArray before = documentPartOf(*w.document());
+        insert->trigger();
+        QCOMPARE(documentPartOf(*w.document()), before);
+        w.setReadMode(false);
+        w.refreshNow();
+        QVERIFY(frame->isEnabled() && insert->isEnabled());
+    }
+
+    void insertFrameMakesAFrameOfTheSelectedParagraphsAndOpensNothing()
+    {
+        using P = office::wml::FrameProps;
+        auto doc = frameDoc(plainParagraph("one") + plainParagraph("two") + plainParagraph("three"));
+        QVERIFY(doc);
+        WriteWindow w;
+        w.setNotifier([](const QString &, const QString &) {});
+        w.setDocument(std::move(doc), QString());
+        w.show();
+        w.view()->setCursor(paragraphsOf(*w.document(), 0, 1));
+        w.refreshNow();
+        // (If a window opened, the answer would see it.)
+        FrameAnswer nothingOpens([](QDialog *) {});
+        w.act(QStringLiteral("para.insertFrame"))->trigger();
+        QVERIFY(w.document()->canUndo());
+        QVERIFY(!nothingOpens.seen);
+        for (int n : {0, 1}) {
+            const P f = frameAt(*w.document(), n);
+            QVERIFY(f.wrap == P::Wrap::Around && !f.w && f.xAlign == P::XAlign::Left);
+        }
+        QVERIFY(frameAt(*w.document(), 2).raw.isEmpty());
+        QCOMPARE(int(w.document()->flow().frames.size()), 1);
+        // Already in a frame: Insert Frame is off and says so; Frame is on, and the menu of the caret's paragraph has it.
+        w.refreshNow();
+        QVERIFY(!w.act(QStringLiteral("para.insertFrame"))->isEnabled());
+        QVERIFY2(w.act(QStringLiteral("para.insertFrame"))->toolTip().contains(QLatin1String("already in a frame")), qPrintable(w.act(QStringLiteral("para.insertFrame"))->toolTip()));
+        QVERIFY(w.act(QStringLiteral("para.frame"))->isEnabled());
+        QMenu inFrame;
+        w.fillContextMenu(inFrame);
+        QVERIFY(idsIn(inFrame).contains(QStringLiteral("para.frame")));
+        // One step takes it back.
+        w.document()->undo();
+        QVERIFY(frameAt(*w.document(), 0).raw.isEmpty() && frameAt(*w.document(), 1).raw.isEmpty());
+        QMenu plain;
+        w.fillContextMenu(plain);
+        QVERIFY(!idsIn(plain).contains(QStringLiteral("para.frame")));
+    }
 };
 
 QTEST_MAIN(Tabs2Tests)
