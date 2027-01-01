@@ -28,7 +28,6 @@ using office::wml::FrameProps;
 using F = FrameProps;
 
 QString tr(const char *text) { return QCoreApplication::translate("jp::write::FrameDialogs", text); }
-QString reader(const char *text) { return QCoreApplication::translate("ScreenReader", text); }
 
 constexpr int kDistance = 100;   // (the choice that is a typed distance)
 // What a measure can be, in points: the most a frame keeps (office/wml/frameprops.h), and the least of a size.
@@ -144,7 +143,7 @@ bool frameDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, QString *r
     // Text wrapping
     auto *wrapSection = new jp::Section(tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Text wrapping")), &dlg);
     auto *wf = new QFormLayout(wrapSection);
-    auto *wrapping = choice(&dlg, "frameWrapping", reader("Text wrapping"),
+    auto *wrapping = choice(&dlg, "frameWrapping", QCoreApplication::translate("ScreenReader", "Text wrapping"),
                             {{tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "None")), 0}, {tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Around")), 1}}, wrapKind(first),
                             mixedOf(frames, wrapKind));
     wf->addRow(tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Text wrapping")), wrapping);
@@ -153,17 +152,17 @@ bool frameDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, QString *r
     // Size
     auto *sizeSection = new jp::Section(tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Size")), &dlg);
     auto *sf = new QFormLayout(sizeSection);
-    auto *widthKind = choice(&dlg, "frameWidthKind", reader("Width"), {{tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Auto")), 0}, {tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Exactly")), 1}},
+    auto *widthKind = choice(&dlg, "frameWidthKind", QCoreApplication::translate("ScreenReader", "Width"), {{tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Auto")), 0}, {tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Exactly")), 1}},
                              first.w ? 1 : 0, mixedOf(frames, [](const F &f) { return f.w.has_value(); }));
-    auto *width = measure(&dlg, "frameWidth", reader("Width measure"), kLeastSize, first.w ? points(first.w) : 72.0, mixedOf(frames, [](const F &f) { return f.w.value_or(-1); }));
+    auto *width = measure(&dlg, "frameWidth", QCoreApplication::translate("ScreenReader", "Width measure"), kLeastSize, first.w ? points(first.w) : 72.0, mixedOf(frames, [](const F &f) { return f.w.value_or(-1); }));
     auto *widthRow = new QHBoxLayout;
     widthRow->addWidget(widthKind);
     widthRow->addWidget(width);
     sf->addRow(tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Width")), widthRow);
-    auto *heightKind = choice(&dlg, "frameHeightKind", reader("Height"),
+    auto *heightKind = choice(&dlg, "frameHeightKind", QCoreApplication::translate("ScreenReader", "Height"),
                               {{tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Auto")), 0}, {tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "At least")), 1}, {tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Exactly")), 2}},
                               heightKindOf(first), mixedOf(frames, heightKindOf));
-    auto *height = measure(&dlg, "frameHeight", reader("Height measure"), kLeastSize, first.h ? points(first.h) : 72.0, mixedOf(frames, [](const F &f) { return f.h.value_or(-1); }));
+    auto *height = measure(&dlg, "frameHeight", QCoreApplication::translate("ScreenReader", "Height measure"), kLeastSize, first.h ? points(first.h) : 72.0, mixedOf(frames, [](const F &f) { return f.h.value_or(-1); }));
     auto *heightRow = new QHBoxLayout;
     heightRow->addWidget(heightKind);
     heightRow->addWidget(height);
@@ -192,25 +191,28 @@ bool frameDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, QString *r
         const char *title = across ? QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Horizontal") : QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Vertical");
         auto *section = new jp::Section(tr(title), &dlg);
         auto *form = new QFormLayout(section);
-        const QString name = across ? reader("Horizontal") : reader("Vertical");
+        const QString namePosition = across ? QCoreApplication::translate("ScreenReader", "Horizontal position") : QCoreApplication::translate("ScreenReader", "Vertical position");
+        const QString nameDistance = across ? QCoreApplication::translate("ScreenReader", "Horizontal distance") : QCoreApplication::translate("ScreenReader", "Vertical distance");
+        const QString nameRelative = across ? QCoreApplication::translate("ScreenReader", "Horizontal position relative to") : QCoreApplication::translate("ScreenReader", "Vertical position relative to");
+        const QString nameSpace = across ? QCoreApplication::translate("ScreenReader", "Horizontal distance from text") : QCoreApplication::translate("ScreenReader", "Vertical distance from text");
         QList<std::pair<QString, int>> words;
         for (int i = 0; i < 5; ++i) words.append({positionWords[i][across ? 0 : 1], i});
         words.append({tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Distance")), kDistance});
         Axis a;
-        a.position = choice(&dlg, across ? "frameHorizontalPosition" : "frameVerticalPosition", name + QLatin1Char(' ') + reader("position"), words, across ? acrossKind(first) : downKind(first),
+        a.position = choice(&dlg, across ? "frameHorizontalPosition" : "frameVerticalPosition", namePosition, words, across ? acrossKind(first) : downKind(first),
                             across ? mixedOf(frames, acrossKind) : mixedOf(frames, downKind));
-        a.distance = measure(&dlg, across ? "frameHorizontalDistance" : "frameVerticalDistance", name + QLatin1Char(' ') + reader("distance"), -kMostPoints,
+        a.distance = measure(&dlg, across ? "frameHorizontalDistance" : "frameVerticalDistance", nameDistance, -kMostPoints,
                              points(across ? first.x : first.y), across ? mixedOf(frames, [](const F &f) { return f.x.value_or(0); }) : mixedOf(frames, [](const F &f) { return f.y.value_or(0); }));
         auto *row = new QHBoxLayout;
         row->addWidget(a.position);
         row->addWidget(a.distance);
         form->addRow(tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Position")), row);
-        a.from = choice(&dlg, across ? "frameHorizontalRelativeTo" : "frameVerticalRelativeTo", name + QLatin1Char(' ') + reader("position relative to"),
+        a.from = choice(&dlg, across ? "frameHorizontalRelativeTo" : "frameVerticalRelativeTo", nameRelative,
                         {{tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Margin")), 0}, {tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Page")), 1},
                          {across ? tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Column")) : tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Paragraph")), 2}},
                         across ? acrossFrom(first) : downFrom(first), across ? mixedOf(frames, acrossFrom) : mixedOf(frames, downFrom));
         form->addRow(tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Relative to")), a.from);
-        a.space = measure(&dlg, across ? "frameHorizontalSpace" : "frameVerticalSpace", name + QLatin1Char(' ') + reader("distance from text"), 0, points(across ? first.hSpace : first.vSpace),
+        a.space = measure(&dlg, across ? "frameHorizontalSpace" : "frameVerticalSpace", nameSpace, 0, points(across ? first.hSpace : first.vSpace),
                           across ? mixedOf(frames, [](const F &f) { return f.hSpace.value_or(0); }) : mixedOf(frames, [](const F &f) { return f.vSpace.value_or(0); }));
         form->addRow(tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Distance from text")), a.space);
         v->addWidget(section);
@@ -225,10 +227,10 @@ bool frameDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, QString *r
     // Move with text is measuring from the paragraph (the choice and the box say the same thing); Lock anchor is its own setting.
     auto *moves = new QCheckBox(tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Move with text")), &dlg);
     moves->setObjectName(QStringLiteral("frameMoveWithText"));
-    moves->setAccessibleName(reader("Move with text"));
+    moves->setAccessibleName(QCoreApplication::translate("ScreenReader", "Move with text"));
     auto *lock = new QCheckBox(tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Lock anchor")), &dlg);
     lock->setObjectName(QStringLiteral("frameLockAnchor"));
-    lock->setAccessibleName(reader("Lock anchor"));
+    lock->setAccessibleName(QCoreApplication::translate("ScreenReader", "Lock anchor"));
     const bool lockMixed = mixedOf(frames, [](const F &f) { return f.anchorLock.value_or(false); });
     lock->setChecked(first.anchorLock.value_or(false));
     if (lockMixed) {
@@ -264,7 +266,7 @@ bool frameDialog(QWidget *parent, WriteDoc *doc, QTextCursor *cursor, QString *r
     auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
     auto *remove = buttons->addButton(tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "Remove Frame")), QDialogButtonBox::DestructiveRole);
     remove->setObjectName(QStringLiteral("frameRemoveButton"));
-    remove->setAccessibleName(reader("Remove frame"));
+    remove->setAccessibleName(QCoreApplication::translate("ScreenReader", "Remove frame"));
     remove->setEnabled(anyOwn);
     if (!anyOwn) {
         remove->setToolTip(jp::plainToolTip(anyFramed ? tr(QT_TRANSLATE_NOOP("jp::write::FrameDialogs", "The frame comes from the paragraph style. To take it away, change the style or choose another one."))
