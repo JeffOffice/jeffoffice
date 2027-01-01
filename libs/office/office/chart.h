@@ -184,8 +184,11 @@ struct ChartSeries {
         QByteArray xml;             // the file's c:dPt for the place
         QColor color;               // the color the model took of it: written as it was while the point still has that color
         ChartPointLook look;        // and the look the model took of it: the same
+        QByteArray earlier;         // the same place named before in the file (the last one says what is drawn): written back as it was
+        bool ownFill = false;       // the point's fill is a gradient, pattern, or picture: a color scheme leaves it as it is
     };
     QMap<int, KeptPoint> keptPoints;
+    QMap<int, QByteArray> farPoints;   // c:dPt of places past the most the model holds (kMaxPoints), as the file wrote them: not drawn, written back
     ChartKept kept;                 // of the series' c:spPr
     // Where a chart in a workbook reads the series' data (the c:f of its name, its categories, and its values, or of a scatter's x and y values); empty when
     // the file gives a literal or says nothing. The name, categories, and values above are what the file stored; a program that has the cells puts theirs in.
@@ -372,6 +375,7 @@ struct Chart {
     double plotX = 0, plotY = 0, plotW = 0, plotH = 0;
     QString blanksAs = QStringLiteral("gap");   // c:dispBlanksAs: "gap", "zero", or "span"
     bool plotVisibleOnly = true;                // c:plotVisOnly: the cells in hidden rows and columns are left out
+    bool pointsLeftOut = false;                 // the look of some points was more than a part may keep as the file wrote it, and is not in the model (not written back)
 
     // The first plot's kind; Bar for a chart with none.
     ChartType type() const { return plots.isEmpty() ? ChartType::Bar : plots.first().type; }
