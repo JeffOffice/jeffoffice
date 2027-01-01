@@ -298,8 +298,7 @@ bool setFrame(WriteDoc &doc, QTextCursor &c, const FrameProps &frame, FrameField
         QByteArray element;
         if (own.raw.isEmpty() && !found->present) {
             // A paragraph in no frame gets a whole one: the base frame (when given) with the changes over it, else what was given when all of it is set; never an element that says nothing.
-            if (!forUnframed && changes != FrameAllFields) return;
-            const FrameProps target = forUnframed ? forUnframed->withFields(frame, changes) : frame;
+            const FrameProps target = forUnframed ? forUnframed->withFields(frame, changes) : changes == FrameAllFields ? frame : FrameProps().withFields(frame, changes);
             if (target.isBlank()) return;
             element = target.xml();
         } else {
