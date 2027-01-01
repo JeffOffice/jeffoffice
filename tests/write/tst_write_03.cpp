@@ -2298,7 +2298,7 @@ void WriteTests::everyTableCommandOfTheTabsIsOffOrChangesOnlyTheHeadersTable()
                                  "table.deleteTable", "table.merge"};
     const QStringList mayChangeNothing = {"table.autofitContents", "table.autofitWindow", "table.fixedWidth", "table.distributeRows", "table.distributeColumns"};
     const QStringList selects = {"table.selectTable", "table.selectRow", "table.selectColumn", "table.selectCell"};
-    const QStringList others = {"table.bordersShading", "table.style.new", "table.gridlines", "table.split", "table.sort", "table.formula"};
+    const QStringList others = {"table.bordersShading", "table.style.new", "table.gridlines", "table.split", "table.sort", "table.formula", "table.properties", "table.style.modify"};
     for (const HfKind &kind : kHfKinds) {
         HeaderTableWindow h(kind);
         QVERIFY(h.story);
@@ -2430,7 +2430,8 @@ void WriteTests::tableCommandsOfAHeaderTableTrackAsTheyDoInTheBody()
         QTRY_VERIFY(h.w.act("table.border.all")->isEnabled());
         for (const QString &id : h.w.actionIds())
             if (id.startsWith(QLatin1String("table.")) && h.w.act(id)->isEnabled() && id != QLatin1String("table.bordersShading") && id != QLatin1String("table.style.new") &&
-                id != QLatin1String("table.split") && id != QLatin1String("table.sort") && id != QLatin1String("table.formula")) ids << id;
+                id != QLatin1String("table.split") && id != QLatin1String("table.sort") && id != QLatin1String("table.formula") &&
+                id != QLatin1String("table.properties") && id != QLatin1String("table.style.modify")) ids << id;
     }
     QVERIFY2(ids.size() > 30, qPrintable(QString::number(ids.size())));
     auto marks = [](const QByteArray &x) { return x.count("PrChange") + x.count("<w:ins ") + x.count("<w:del "); };
@@ -2538,9 +2539,7 @@ void WriteTests::tableCommandsNotMadeForAHeaderTableRefuseAtTheCore()
     refuses("convertTableToText", [&](QTextCursor &c) { QVERIFY(!convertTableToText(*h.doc, c, TextSeparator::Tabs, QChar())); });
     refuses("convertTextToTable", [&](QTextCursor &c) { QVERIFY(!convertTextToTable(*h.doc, c, TextSeparator::Tabs, QChar(), 1)); });
     refuses("setCellTextDirection", [&](QTextCursor &c) { setCellTextDirection(*h.doc, c, flow::CellDirection::TopToBottom); });
-    refuses("setTableWidth", [&](QTextCursor &c) { setTableWidth(*h.doc, c, 200); });
     refuses("moveTableByParagraph", [&](QTextCursor &c) { QVERIFY(!moveTableByParagraph(*h.doc, c, false)); });
-    refuses("setTableProps", [&](QTextCursor &c) { TableProps was = tablePropsAt(*h.doc, c), now = was; now.header = !was.header; setTableProps(*h.doc, c, was, now); });
     refuses("pasteCells", [&](QTextCursor &c) { office::wml::ClipTable clip; clip.rows = {{QStringLiteral("x"), QStringLiteral("y")}}; QVERIFY(!pasteCells(*h.doc, c, clip, TablePaste::NewRows)); });
     refuses("canPasteCells", [&](QTextCursor &c) { QVERIFY(!canPasteCells(*h.doc, c, TablePaste::NewTable)); });
     refuses("canMoveTableByParagraph", [&](QTextCursor &c) { QVERIFY(!canMoveTableByParagraph(*h.doc, c, true)); });
@@ -2559,7 +2558,7 @@ void WriteTests::tableCommandsNotMadeForAHeaderTableRefuseAtTheCore()
         if (m.hasMatch() && !line.contains(QLatin1Char(';'))) current = m.captured(1);
         else if (line.contains(QLatin1String("if (notInHeaderFooter(doc, c))"))) guarded << current;
     }
-    QVERIFY2(guarded.size() >= 16, qPrintable(QString::number(guarded.size())));
+    QVERIFY2(guarded.size() >= 14, qPrintable(QString::number(guarded.size())));
     for (const QString &name : std::as_const(guarded))
         if (!tested.contains(name)) missing << name;
     QVERIFY2(missing.isEmpty(), qPrintable(QStringLiteral("guarded and not tried here: ") + missing.join(QLatin1String(", "))));
@@ -2988,6 +2987,142 @@ void WriteTests::aFormulaInAHeaderTableAddsTheHeadersCellsInOneStepAndIsKept()
             }
         }
     }
+}
+
+
+// ---- Table Properties and Modify Table Style for a table of a header or a footer
+
+// The window's Table Properties settings (alignment, row height, column width, cell margin) for a table of a first-page, an even, and an odd header and footer, and of the second
+// section's own header: one step, the text's table stays, Undo and Redo, kept in the saved file; a read-only document gives no such window; a hostile width is kept in bounds.
+void WriteTests::tablePropertiesOfAHeaderTableSetAlignmentHeightWidthAndMarginInOneStepEach()
+{
+    for (const HfKind &kind : {kHfKinds[0], kHfKinds[4], kHfKinds[5]}) {
+        HeaderTableWindow h(kind);
+        QVERIFY(h.story);
+        h.caretIn(true);
+        QTRY_VERIFY(h.w.act("table.properties")->isEnabled());
+        const QByteArray bodyBefore = h.bodyPart(), head = h.headerParts();
+        const int steps = int(h.doc->nextStepSerial());
+        {
+            TableDialogAnswer answer(QStringLiteral("tablePropertiesDialog"), [](QDialog *d) {
+                auto *align = d->findChild<QComboBox *>(QStringLiteral("alignment"));
+                auto *height = d->findChild<MeasureSpin *>(QStringLiteral("rowHeight"));
+                auto *width = d->findChild<MeasureSpin *>(QStringLiteral("columnWidth"));
+                auto *top = d->findChild<MeasureSpin *>(QStringLiteral("marginTop"));
+                QVERIFY(align && height && width && top);
+                align->setCurrentIndex(1);
+                height->setPoints(50);
+                width->setPoints(90);
+                top->setPoints(6);
+            });
+            h.w.act("table.properties")->trigger();
+            QVERIFY(answer.answered);
+        }
+        const QByteArray after = h.headerParts();
+        QVERIFY2(after.contains("w:jc w:val=\"center\"") && after.contains("w:trHeight w:val=\"1000\"") && after.contains("w:w=\"1800\""), after.constData());
+        QVERIFY(after.contains("w:top w:w=\"120\""));
+        QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+        QVERIFY(h.bodyPart() == bodyBefore);
+        QCOMPARE(tablePropsAt(*h.doc, h.w.view()->cursor()).align, flow::TableData::Align::Center);
+        QString error;
+        auto again = WriteDoc::fromFile(h.doc->toDocx(), &error);
+        QVERIFY2(again, qPrintable(error));
+        QCOMPARE(again->toDocx(), h.doc->toDocx());
+        QVERIFY(h.doc->undo());
+        QVERIFY(h.headerParts() == head);
+        QVERIFY(h.doc->redo());
+        QVERIFY(h.headerParts() == after);
+        QVERIFY(h.bodyPart() == bodyBefore);
+        QVERIFY(h.doc->undo());
+        // A width no page holds: the table is kept in bounds and the saved file opens.
+        QTextCursor c = h.w.view()->cursor();
+        setTableWidth(*h.doc, c, 1e9);
+        QString again2;
+        QVERIFY2(WriteDoc::fromFile(h.doc->toDocx(), &again2), qPrintable(again2));
+        QVERIFY(h.bodyPart() == bodyBefore);
+        while (h.doc->canUndo() && h.headerParts() != head) QVERIFY(h.doc->undo());
+        QVERIFY(h.headerParts() == head);
+    }
+    // The second section's own header.
+    const QByteArray one = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader1\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" "
+                           "w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>";
+    const QByteArray two = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader2\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" "
+                           "w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>";
+    const QByteArray body = "<w:p><w:pPr>" + one + "</w:pPr><w:r><w:t>one</w:t></w:r></w:p><w:p><w:r><w:t>two</w:t></w:r></w:p>";
+    auto given = open(makeDocxWithParts(body, two, {{QStringLiteral("/word/header1.xml"), headerPart("hdr", {"<w:r><w:t>H1</w:t></w:r>"})}, {QStringLiteral("/word/header2.xml"), headerPart("hdr", {"<w:r><w:t>H2</w:t></w:r>"})}}));
+    QVERIFY(given);
+    HeaderTableWindow h(HfKind{1, false, WriteDoc::kDefaultSlot}, std::move(given));
+    QVERIFY(h.story);
+    h.caretIn(true);
+    const QByteArray first = partOf(h.doc->toDocx(), QStringLiteral("/word/header1.xml")), second = partOf(h.doc->toDocx(), QStringLiteral("/word/header2.xml"));
+    QTRY_VERIFY(h.w.act("table.properties")->isEnabled());
+    {
+        TableDialogAnswer answer(QStringLiteral("tablePropertiesDialog"), [](QDialog *d) {
+            auto *align = d->findChild<QComboBox *>(QStringLiteral("alignment"));
+            QVERIFY(align);
+            align->setCurrentIndex(2);
+        });
+        h.w.act("table.properties")->trigger();
+        QVERIFY(answer.answered);
+    }
+    QVERIFY(partOf(h.doc->toDocx(), QStringLiteral("/word/header2.xml")).contains("w:jc w:val=\"right\""));
+    QVERIFY(partOf(h.doc->toDocx(), QStringLiteral("/word/header1.xml")) == first);
+    QVERIFY(h.doc->undo());
+    QVERIFY(partOf(h.doc->toDocx(), QStringLiteral("/word/header2.xml")) == second);
+    // Read-only and protected: the window gives no Table Properties.
+    h.w.setReadOnly(true);
+    h.caretIn(true);
+    {
+        const QByteArray held = h.headerParts();
+        const int stepsHeld = int(h.doc->nextStepSerial());
+        TableDialogAnswer answer(QStringLiteral("tablePropertiesDialog"), [](QDialog *) {});
+        h.w.act("table.properties")->trigger();
+        QVERIFY(!answer.answered);   // (refused before it asks anything)
+        QVERIFY(h.headerParts() == held && int(h.doc->nextStepSerial()) == stepsHeld);
+    }
+}
+
+
+// Modify Table Style is on for a table of a header that has a style; what it changes reaches the header's table and the text's, in one step that Undo takes back.
+void WriteTests::modifyTableStyleFromAHeaderTableChangesTheStyleAndRestylesBothTables()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    const QString style = QStringLiteral("GridTable4-Accent1");
+    QTextCursor inHeader(h.story), inText(h.doc->story());
+    inHeader.setPosition(0);
+    inText.setPosition(h.doc->story()->toPlainText().indexOf(QLatin1String("a1")));
+    setTableStyle(*h.doc, inHeader, style);
+    setTableStyle(*h.doc, inText, style);
+    h.caretIn(true);
+    QTRY_VERIFY(h.w.act("table.style.modify")->isEnabled());
+    auto firstKey = [](QTextDocument *d) {
+        for (QTextBlock b = d->begin(); b.isValid(); b = b.next())
+            if (cellKeyOf(b)) return cellKeyOf(b);
+        return 0;
+    };
+    const int headKey = firstKey(h.story), bodyKey = firstKey(h.doc->story());
+    auto styles = [&] { return partOf(h.doc->toDocx(), QStringLiteral("/word/styles.xml")); };
+    const QByteArray stylesBefore = styles();
+    const int stepsBefore = int(h.doc->nextStepSerial());
+    {
+        TableDialogAnswer answer(QStringLiteral("tableStyleDialog"), [](QDialog *d) {
+            auto *bold = d->findChild<QCheckBox *>(QStringLiteral("headerBold"));
+            QVERIFY(bold);
+            bold->setChecked(!bold->isChecked());
+        });
+        h.w.act("table.style.modify")->trigger();
+        QVERIFY(answer.answered);
+    }
+    QVERIFY(styles() != stylesBefore);
+    QVERIFY(int(h.doc->nextStepSerial()) - stepsBefore <= 2);   // (the style, and the tables made again from it)
+    QVERIFY2(firstKey(h.story) != headKey, "the header's table was left as the style had it");
+    QVERIFY2(firstKey(h.doc->story()) != bodyKey, "the text's table was not made again");
+    QVERIFY(h.w.view()->inHeaderFooter());
+    QVERIFY(h.doc->undo());
+    QVERIFY(h.w.view()->inHeaderFooter());
+    QVERIFY(h.doc->redo());
+    QVERIFY(h.w.view()->inHeaderFooter());
 }
 
 
