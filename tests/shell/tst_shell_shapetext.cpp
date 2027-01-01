@@ -2,6 +2,7 @@
 // marks. Each app's own test hosts it over a shape of its own (and runs the same helpers: shapetexttest.h).
 #include "app/shapetextedit.h"
 #include "text/textengine.h"
+#include "core/fonts.h"
 #include "../testrunner.h"
 #include "shapetexttest.h"
 
@@ -152,6 +153,76 @@ private Q_SLOTS:
         e.show();
         QCOMPARE(e.viewport()->pos(), QPoint(int(look.insets.left()), int(look.insets.top())));
         QCOMPARE(e.cursorRect(QTextCursor(e.document())).left(), 0);
+    }
+
+    // The editor's default font carries no style name (a font that has one ignores bold and slant); the regular runs carry it, so that they match the page, and pressing Bold or
+    // Italic takes it off the words it is pressed for. The story handed back never names a style.
+    void boldAndItalicWorkInAFaceThatIsAStyleOfAFamily()
+    {
+        struct Faces {
+            QStringList names;
+            void add(const QString &family, const QList<TestFace> &faces) { overrideFacesForTest(family, faces); names << family; }
+            ~Faces() { for (const QString &n : names) overrideFacesForTest(n, {}); }
+        } faces;
+        faces.add(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});                                       // (a) a split name
+        faces.add(QStringLiteral("Testi"), {{QStringLiteral("Display")}, {QStringLiteral("Regular")}, {QStringLiteral("Bold"), 700}});   // (b) the "Regular" rule fires
+        for (const QString &name : {QStringLiteral("Testa Display"), QStringLiteral("Testi")}) {
+            QWidget host;
+            host.resize(400, 300);
+            host.show();
+            ShapeTextEdit e(&host);
+            ShapeTextLook look;
+            auto env = std::make_shared<LayoutEnv>();
+            env->fonts.body = name;
+            look.env = env;
+            e.begin(story(QStringLiteral("Hello world")), QRect(20, 20, 200, 100), look);
+            QVERIFY2(e.document()->defaultFont().styleName().isEmpty(), qPrintable(name));
+            const auto runFont = [&] { return e.story()->firstBlock().begin().fragment().charFormat().font().resolve(e.document()->defaultFont()); };
+            QVERIFY2(!runFont().styleName().isEmpty(), qPrintable(name));   // (the page's face for the regular words)
+            e.selectAll();
+            e.setBold(true);
+            QVERIFY2(runFont().styleName().isEmpty(), qPrintable(name));
+            QVERIFY2(runFont().weight() >= QFont::Bold, qPrintable(name));
+            e.setBold(false);
+            e.setItalic(true);
+            QVERIFY2(runFont().styleName().isEmpty(), qPrintable(name));
+            QVERIFY(runFont().italic());
+            // what is given back names no style: the words' own formats are as they were but for the bold and slant
+            const std::unique_ptr<QTextDocument> out = e.take();
+            for (QTextBlock b = out->begin(); b.isValid(); b = b.next())
+                for (auto it = b.begin(); !it.atEnd(); ++it) QVERIFY2(!it.fragment().charFormat().hasProperty(QTextFormat::FontStyleName), qPrintable(name));
+        }
+    }
+    // A run that names a face that is a style of a family is given back under the name it had (never the family), after another run was edited.
+    void aRunsFontNameIsGivenBackAsItWasAfterAnEditOfAnotherRun()
+    {
+        struct Faces {
+            ~Faces() { overrideFacesForTest(QStringLiteral("Testa"), {}); }
+        } faces;
+        overrideFacesForTest(QStringLiteral("Testa"), {{QStringLiteral("Regular")}, {QStringLiteral("Display")}});
+        auto d = story(QStringLiteral("named plain"));
+        QTextCursor c(d.get());
+        c.setPosition(5, QTextCursor::KeepAnchor);
+        QTextCharFormat named;
+        named.setFontFamilies({QStringLiteral("Testa Display")});
+        c.mergeCharFormat(named);
+        QWidget host;
+        host.resize(400, 300);
+        host.show();
+        ShapeTextEdit e(&host);
+        ShapeTextLook look;
+        auto env = std::make_shared<LayoutEnv>();
+        env->fonts.body = QStringLiteral("Testa Display");
+        look.env = env;
+        e.begin(std::move(d), QRect(20, 20, 200, 100), look);
+        QTextCursor edit(e.story());
+        edit.setPosition(e.story()->characterCount() - 1);
+        edit.insertText(QStringLiteral("s"));   // (the words after the named run)
+        const std::unique_ptr<QTextDocument> out = e.take();
+        const QTextCharFormat first = out->firstBlock().begin().fragment().charFormat();
+        QCOMPARE(first.fontFamilies().toStringList(), QStringList{QStringLiteral("Testa Display")});
+        QVERIFY(!first.hasProperty(QTextFormat::FontStyleName));
+        QVERIFY(out->toPlainText().endsWith(QLatin1Char('s')));
     }
 
     // A page the parser is not given (nested past the limit) is pasted into the box as its plain text, never parsed.

@@ -69,7 +69,8 @@ bool hasFamilyCached(const QString &family)
     const auto it = known.constFind(family);
     if (it != known.constEnd()) return it.value();
     const bool has = jp::documentFont(family).installed;   // (a face listed only as a style of a larger family counts)
-    if (known.size() < 4096) known.insert(family, has);
+    if (known.size() >= 4096) known.clear();   // (a flood of names: start again, so the names in use now are kept)
+    known.insert(family, has);
     return has;
 }
 } // namespace
@@ -1612,12 +1613,15 @@ QTextCharFormat resolveCharFormat(const QTextCharFormat &original, const LayoutE
         if (named) families = f.fontFamilies().toStringList();
         else if (f.hasProperty(tp::ThemeFont) || !env.fonts.body.isEmpty()) families << (f.stringProperty(tp::ThemeFont) == QLatin1String("major") ? env.fonts.heading : env.fonts.body);
         if (!families.isEmpty() && !families.first().isEmpty() && !f.hasProperty(QTextFormat::FontStyleName)) {
+            // (A font with a style name ignores the weight and slant set on it later: the name is set only on a run that is upright and regular, or where the family has the style
+            // for the bold or slanted run; otherwise the family alone gives its own bold or italic face.)
             bool changed = false;
             for (int i = 0; i < families.size(); ++i) {
                 const DocumentFont d = documentFont(families[i]);
                 if (!d.installed || d.style.isEmpty()) continue;
                 families[i] = d.family;
-                if (i == 0) f.setFontStyleName(d.style);
+                if (i == 0)
+                    if (const QString style = d.styleFor(f.fontWeight(), f.fontItalic()); !style.isEmpty()) f.setFontStyleName(style);
                 changed = true;
             }
             if (!changed && f.fontWeight() == QFont::Normal && !f.fontItalic() && plainFamilyGivesOtherFace(families.first())) {
@@ -1831,15 +1835,18 @@ QTextCharFormat resolveCharFormat(const QTextCharFormat &original, const LayoutE
                         if (style == tp::RevisionMarkup::InsDoubleUnderline) r.setProperty(tp::UnderlineKind, r.intProperty(tp::UnderlineKind) | 1);
                         break;
                     case tp::RevisionMarkup::InsStrike: r.setFontStrikeOut(true); break;
-                    case tp::RevisionMarkup::InsBold: r.setFontWeight(QFont::Bold); break;
-                    case tp::RevisionMarkup::InsItalic: r.setFontItalic(true); break;
+                    case tp::RevisionMarkup::InsBold: jp::clearFontStyleName(r); r.setFontWeight(QFont::Bold); break;
+                    case tp::RevisionMarkup::InsItalic: jp::clearFontStyleName(r); r.setFontItalic(true); break;
                     default: break;
                     }
                 }
             }
         }
         if ((env.revisionView & tp::kRevisionMarkFormat) && m.trackFormatting && f.boolProperty(tp::RevisionFormat)) {
-            if (m.formatting == tp::RevisionMarkup::FmtBold) r.setFontWeight(QFont::Bold);
+            if (m.formatting == tp::RevisionMarkup::FmtBold) {
+                jp::clearFontStyleName(r);
+                r.setFontWeight(QFont::Bold);
+            }
             else if (m.formatting == tp::RevisionMarkup::FmtColorOnly) r.setForeground(tp::revisionMarkColor(5, f.intProperty(tp::RevisionAuthor)));
         }
     }
@@ -2101,6 +2108,7 @@ qint64 StoryLayout::rangesScannedForTest() { return g_rangesScanned.load(); }
 qint64 StoryLayout::unbreakableParagraphsForTest() { return g_unbreakableParagraphs.load(); }
 qint64 StoryLayout::defaultTabStopsListedForTest() { return g_defaultTabStopsListed.load(); }
 qint64 StoryLayout::defaultTabStopsMadeForTest() { return g_defaultTabStopsMade.load(); }
+QFont StoryLayout::markerFontForTest(int paragraph) const { return paragraph >= 0 && size_t(paragraph) < m_blocks.size() ? m_blocks[size_t(paragraph)]->markerFont : QFont(); }
 qint64 StoryLayout::runsPassedForTest() { return g_runsPassed.load(); }
 static std::atomic<int> g_mostNotesBalanced{0};
 int StoryLayout::mostNotesBalancedForTest() { return g_mostNotesBalanced.load(); }
@@ -4509,6 +4517,7 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
             QTextCharFormat mf = ranges.isEmpty() || env.wordLines ? resolveCharFormat(markFormat, env, behind) : ranges.first().format;
             B->markerFont = mf.font();
             if (env.wordLines) {
+                if (lf.hasProperty(tp::BulletBold) || lf.hasProperty(tp::BulletItalic)) jp::clearFontStyleName(B->markerFont);
                 if (lf.hasProperty(tp::BulletBold)) B->markerFont.setWeight(lf.boolProperty(tp::BulletBold) ? QFont::Bold : QFont::Normal);
                 if (lf.hasProperty(tp::BulletItalic)) B->markerFont.setItalic(lf.boolProperty(tp::BulletItalic));
                 B->markerUnderline = lf.boolProperty(tp::BulletUnderline);
@@ -4534,6 +4543,7 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
                 // an asterisk bullet thin beside bold text).
                 // (A word processor's number or bullet in a text face is bold or slanted as its paragraph's mark and its level say.)
                 if (!env.wordLines || isSymbolFont(bfont)) {
+                    jp::clearFontStyleName(B->markerFont);
                     B->markerFont.setWeight(QFont::Normal);
                     B->markerFont.setItalic(false);
                 }
@@ -5961,6 +5971,7 @@ QVector<double> StoryLayout::buildOnce(const QTextDocument *doc, const QVector<F
         QFont headFont = resolveCharFormat(QTextCharFormat(), env).font();
         headFont.setPointSizeF(lastFont.pointSizeF());
         headFont.setFamilies(lastFont.families());
+        jp::clearFontStyleName(headFont);
         headFont.setBold(true);
         const double headH = heightOf(headFont) * 1.4;
         int hf = -1;

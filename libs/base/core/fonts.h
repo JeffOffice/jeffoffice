@@ -9,6 +9,10 @@
 #include <QString>
 #include <QStringList>
 
+class QFont;
+class QTextCharFormat;
+class QThread;
+
 namespace jp {
 
 QStringList bundledFontDirs();                // where the fonts that ship with JeffPub are
@@ -79,6 +83,8 @@ qint64 installedFamiliesMissedForTest();
 void overrideFamilyForTest(const QString &family, int installed);
 // The answer set for a family, or -1.
 int familyOverrideForTest(const QString &family);
+// For tests: the thread taken as the font thread (null: none is known yet, as before initCore); gives back the one that was, to be put back when the test ends.
+QThread *setFontThreadForTest(QThread *thread);
 // A face as a table for tests lists it: its style name, weight, and whether it slants.
 struct TestFace { QString style; int weight = 400; bool italic = false; };
 // For tests: make a family exist with exactly these faces (in the order the system would list them; the first upright face of weight 400 is the one the plain family
@@ -92,8 +98,18 @@ constexpr int kMostFontNames = 4096;    // names whose answers are kept (cleared
 // ("Display" of "Testa"): `installed` is then true with `family` "Testa" and `style` "Display". A name that is a family is `family` itself with an empty `style`. The longest family the
 // name starts with that has the rest as a style is taken; a family whose own name has a space that the face's name lacks is not found (it stays missing). One answer for
 // layout, the missing-fonts count, and the font replace list. Kept per name; on a thread that may not ask the font database, the plain family answer (no split).
-struct DocumentFont { bool installed = false; QString family, style; };
+// `bold`, `italic`, and `boldItalic` are the family's styles that are `style` with those words added ("Display Bold"), empty where it has none.
+struct DocumentFont {
+    bool installed = false;
+    QString family, style, bold, italic, boldItalic;
+    // The style a run of this weight and slant asks for: `style` for regular upright, the matching one of the three above for bold and/or italic, and none otherwise. A font that has
+    // a style name ignores the weight and slant set on it later, so a bold or slanted run with no style of its own asks for the family alone.
+    QString styleFor(int weight, bool italic) const;
+};
 DocumentFont documentFont(const QString &name);
+// Takes the style name off a font (or a run's format) that came from a resolved run, to be done before its weight or slant is changed: a font that has a style name ignores both.
+void clearFontStyleName(QFont &font);
+void clearFontStyleName(QTextCharFormat &format);
 // Whether the plain family, asked for at regular weight and upright, gives a face other than the one styled "Regular" while a "Regular" face of that weight exists (a family with
 // two upright faces of weight 400, as "Display" beside "Regular"): text then asks for the style "Regular" by name. Main thread; kept per family.
 bool plainFamilyGivesOtherFace(const QString &family);
