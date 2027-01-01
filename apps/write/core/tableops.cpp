@@ -2727,6 +2727,58 @@ bool sameTablePlace(const flow::TableData::Place &a, const flow::TableData::Plac
            a.room == b.room && a.overlap == b.overlap;
 }
 
+QPointF keptTablePull(const QPointF &delta, const QRectF &table, const QSizeF &page)
+{
+    auto within = [](double d, double from, double size, double room) {
+        if (!std::isfinite(d)) return 0.0;
+        const double most = std::max(from, room - size);   // (a table wider than the page stops at the page's left)
+        return std::clamp(from + d, 0.0, most) - from;
+    };
+    return QPointF(within(delta.x(), table.left(), table.width(), page.width()), within(delta.y(), table.top(), table.height(), page.height()));
+}
+
+flow::TableData::Place pulledTablePlace(const flow::TableData::Place &was, const QPointF &delta, const QRectF &table, const QSizeF &page, const QRectF &content)
+{
+    using Place = flow::TableData::Place;
+    using From = Place::From;
+    using Spec = Place::Spec;
+    const QPointF by = keptTablePull(delta, table, page);
+    const QPointF to = table.topLeft() + by;
+    Place p = was;
+    // Across: where the table's left edge is measured from (for a table set by a distance, that is known from where it is drawn).
+    if (p.acrossSpec == Spec::None) {
+        p.x = was.x + by.x();
+    } else {
+        p.x = to.x() - (p.across == From::Page ? 0.0 : content.left());
+        p.acrossSpec = Spec::None;
+    }
+    if (p.downSpec == Spec::None) {
+        p.y = was.y + by.y();
+    } else {
+        // (From a paragraph, Bottom puts the table just above it: its foot is the paragraph's top.)
+        const double origin = p.down == From::Page ? 0.0 : p.down == From::Margin ? content.top() : (p.downSpec == Spec::End || p.downSpec == Spec::Outside) ? table.bottom() : table.top();
+        p.y = to.y() - origin;
+        p.downSpec = Spec::None;
+    }
+    return keptTablePlace(p);
+}
+
+bool setTablePlace(WriteDoc &doc, QTextCursor &c, int position, const flow::TableData::Place &was, const flow::TableData::Place &now)
+{
+    QTextDocument *story = doc.story();
+    if (position < 0 || position >= story->characterCount() || c.document() != story || !inTable(story->findBlock(position))) return false;
+    QTextCursor at(story);
+    at.setPosition(position);
+    const TableProps props = tablePropsAt(doc, at);
+    if (!props.wrapAround || !props.canFloat || !sameTablePlace(props.place, keptTablePlace(was))) return false;
+    TableProps next = props;
+    next.place = now;
+    if (sameTablePlace(next.place, props.place)) return false;
+    setTableProps(doc, at, props, next);
+    c = at;
+    return true;
+}
+
 bool tableFloatsAt(WriteDoc &doc, const QTextDocument *story, const QTextBlock &block, int depth)
 {
     // (The layout sets at a place only the tables of the body text of the page: not those of a header, a footer, a note, a text box, or a cell.)

@@ -996,14 +996,19 @@ private:
     // The border of a column or a row of a table on the page under the pointer (within a few pixels of a cell's right or bottom edge, one column or row wide), or false.
     bool columnBorderAt(const QPoint &viewportPos, ColumnDrag *found);
     // The resize handle at the lower right corner of the table the caret is in: its box on the page and where the table is (or false). The handle is drawn there, and pulling it sets the table's width.
-    bool tableHandle(QRectF *box, int *page, int *cellPosition, QRectF *table);
+    bool tableHandle(QRectF *box, int *page, int *cellPosition, QRectF *table, bool *floating = nullptr);
     // The move handle at the upper left corner of the same table: a click on it selects the table, and pulling it moves the table to before the paragraph where it is let go (a line shows where).
-    bool moveHandle(QRectF *box, int *page, int *cellPosition, QRectF *table);
+    bool moveHandle(QRectF *box, int *page, int *cellPosition, QRectF *table, bool *floating = nullptr);
     struct TableMove {
         bool active = false, moved = false;
         int position = 0, page = 0, target = -1;   // a place in the table, the page, and the place in the text the table would go before (-1: none)
         QPoint startPx;
         QPointF now;
+        // A table with text around it is pulled to another place on its page (its offsets change) rather than to another paragraph: where it is drawn, the place it had, and how far it is pulled.
+        bool floating = false;
+        QRectF table;
+        flow::TableData::Place place;
+        QPointF pull;
     };
     TableMove m_tableMove;
     int tableMoveTarget(const Hit &hit);
