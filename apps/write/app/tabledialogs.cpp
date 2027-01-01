@@ -205,15 +205,20 @@ bool tablePositioningDialog(QWidget *parent, flow::TableData::Place *place)
     vf->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Position")), vRow);
     vf->addRow(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Relative to")), vFrom);
     // Move with text is the vertical anchor being the paragraph (the table goes where its paragraph goes); the box and the choice follow each other. The typed distance and
-    // the alignment are kept as they are (a distance is from the paragraph's top now; a Bottom alignment puts the table just above the paragraph). Let go, the margin is the anchor.
+    // the alignment Bottom are kept (a distance is from the paragraph's top now; Bottom puts the table just above the paragraph); Top, Center, and Inside, which the layout does not
+    // use from a paragraph, become the distance from the top of the paragraph, where the table is drawn. Let go, the margin is the anchor.
     auto *moveWithText = new QCheckBox(tr(QT_TRANSLATE_NOOP("jp::write::TableDialogs", "Move with text")), vertical);
     moveWithText->setObjectName(QStringLiteral("moveWithText"));
     moveWithText->setChecked(place->down == From::Text);
     vf->addRow(moveWithText);
     v->addWidget(vertical);
-    QObject::connect(moveWithText, &QCheckBox::toggled, vFrom, [vFrom](bool on) {
-        if (on) vFrom->setCurrentIndex(std::max(0, vFrom->findData(int(From::Text))));
-        else if (vFrom->currentData().toInt() == int(From::Text)) vFrom->setCurrentIndex(std::max(0, vFrom->findData(int(From::Margin))));
+    QObject::connect(moveWithText, &QCheckBox::toggled, vFrom, [vFrom, vPosition](bool on) {
+        if (on) {
+            vFrom->setCurrentIndex(std::max(0, vFrom->findData(int(From::Text))));
+            // (From a paragraph, the layout keeps only Bottom of the alignments, and sets the others at the paragraph's top: the choice becomes the distance that puts the table there, as it is drawn.)
+            const int now = vPosition->currentData().toInt();
+            if (now != int(Spec::End) && now != int(Spec::Outside) && now != kDistance) vPosition->setCurrentIndex(std::max(0, vPosition->findData(kDistance)));
+        } else if (vFrom->currentData().toInt() == int(From::Text)) vFrom->setCurrentIndex(std::max(0, vFrom->findData(int(From::Margin))));
     });
     QObject::connect(vFrom, &QComboBox::currentIndexChanged, moveWithText, [vFrom, moveWithText] { moveWithText->setChecked(vFrom->currentData().toInt() == int(From::Text)); });
     // (A distance is typed only for the choice Distance.)

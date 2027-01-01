@@ -7,6 +7,7 @@
 #include "core/writedoc.h"
 
 #include "flow/tabledata.h"
+#include "flow/tableflow.h"
 #include "wml/wmlhtmlread.h"
 
 #include <QTextBlock>
@@ -280,11 +281,12 @@ flow::TableData::Place defaultTablePlace();
 // The place as the table keeps it: distances inside the most kept, to a twentieth of a point, and no offset where the place is by an alignment (the file has no offset then).
 flow::TableData::Place keptTablePlace(const flow::TableData::Place &place);
 bool sameTablePlace(const flow::TableData::Place &a, const flow::TableData::Place &b);
-// A table with text around it pulled by `delta` points (by its move handle): the pull kept so the table (`table`, where it is drawn on its page) stays on the page (`page` is the page's
-// size), and the place that gives it, kept from the same anchors by a distance from each: a table that was set by an alignment is a distance from its anchor now, from the text area
-// `content` of the page where the anchor is the margin or the column.
-QPointF keptTablePull(const QPointF &delta, const QRectF &table, const QSizeF &page);
-flow::TableData::Place pulledTablePlace(const flow::TableData::Place &was, const QPointF &delta, const QRectF &table, const QSizeF &page, const QRectF &content);
+// A table with text around it pulled by `delta` points (by its move handle): the pull kept so the table (`table`, where it is drawn on its page) stays within `bound` (a table that is
+// outside it, or bigger, goes no farther out), and the place that gives it: a distance from the anchors the layout measures from (`from`, which the fragment has), where it is drawn.
+QPointF keptTablePull(const QPointF &delta, const QRectF &table, const QRectF &bound);
+flow::TableData::Place pulledTablePlace(const flow::TableData::Place &was, const QPointF &delta, const QRectF &table, const QRectF &bound, const flow::TableFragment::PlacedFrom &from);
+// Whether a drawn table is one a pull can set: set at a place by its own properties (not by its paragraphs' frames), and `position` is not in a table inside it. Reads only what the layout holds.
+bool tablePullable(const flow::TableFragment &fragment, int position);
 // The table at `position` set at `now`, as one step, when it still has the place `was` (another window may have changed it) and the layout sets it at a place. False when it was not.
 bool setTablePlace(WriteDoc &doc, QTextCursor &c, int position, const flow::TableData::Place &was, const flow::TableData::Place &now);
 // Whether the layout can set a table at a place: one of the body text of the page, not in a header, a footer, a footnote, an endnote, a text box, or another table (`depth` is how many tables it is inside).

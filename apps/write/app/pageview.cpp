@@ -1338,7 +1338,7 @@ bool PageView::positionRect(int position, QRect *rect)
     return true;
 }
 
-bool PageView::tableHandle(QRectF *box, int *page, int *cellPosition, QRectF *table, bool *floating)
+bool PageView::tableHandle(QRectF *box, int *page, int *cellPosition, QRectF *table, bool *floating, flow::TableFragment::PlacedFrom *from)
 {
     if (!m_doc || m_hf.active || m_note.active || !inTable(m_cursor.block())) return false;
     QLineF line;
@@ -1349,7 +1349,9 @@ bool PageView::tableHandle(QRectF *box, int *page, int *cellPosition, QRectF *ta
     const double side = 8.0 / std::max(0.1, scale());
     for (const auto &fragment : rendered_->page->tables) {
         if (fragment->cellRect(m_cursor.position()).isEmpty()) continue;
+        if (fragment->floating && !write::tablePullable(*fragment, m_cursor.position())) continue;   // (a table the layout sets at a place that a pull cannot set has no handle)
         if (floating) *floating = fragment->floating;
+        if (from) *from = fragment->placedFrom;
         const QRectF rect = fragment->rect();
         *box = QRectF(rect.right() + 1.0 / std::max(0.1, scale()), rect.bottom() + 1.0 / std::max(0.1, scale()), side, side);
         *page = at;
@@ -1395,10 +1397,10 @@ void PageView::finishBorderPaint(const ToolDrag &drag)
     }
 }
 
-bool PageView::moveHandle(QRectF *box, int *page, int *cellPosition, QRectF *table, bool *floating)
+bool PageView::moveHandle(QRectF *box, int *page, int *cellPosition, QRectF *table, bool *floating, flow::TableFragment::PlacedFrom *from)
 {
     QRectF resize;
-    if (editsBlockedAtSelection() || !tableHandle(&resize, page, cellPosition, table, floating)) return false;   // (a document held for reading, or protected, has none)
+    if (editsBlockedAtSelection() || !tableHandle(&resize, page, cellPosition, table, floating, from)) return false;   // (a document held for reading, or protected, has none)
     const double side = 8.0 / std::max(0.1, scale());
     *box = QRectF(table->left() - side - 1.0 / std::max(0.1, scale()), table->top() - side - 1.0 / std::max(0.1, scale()), side, side);
     return true;
@@ -1514,6 +1516,13 @@ PageView::Hit PageView::hitAt(const QPoint &vp)
     hit.page = best;
     hit.point = QPointF((c.x() - m_rects[best].left()) / scale(), (c.y() - m_rects[best].top()) / scale());
     return hit;
+}
+
+QPointF PageView::pointOnPage(const QPoint &vp, int page) const
+{
+    if (page < 0 || page >= m_rects.size()) return QPointF();
+    const QPointF c(vp.x() + horizontalScrollBar()->value(), vp.y() + verticalScrollBar()->value());
+    return QPointF((c.x() - m_rects[page].left()) / scale(), (c.y() - m_rects[page].top()) / scale());
 }
 
 int PageView::positionAt(const Hit &hit)

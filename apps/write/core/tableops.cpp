@@ -2727,40 +2727,41 @@ bool sameTablePlace(const flow::TableData::Place &a, const flow::TableData::Plac
            a.room == b.room && a.overlap == b.overlap;
 }
 
-QPointF keptTablePull(const QPointF &delta, const QRectF &table, const QSizeF &page)
+QPointF keptTablePull(const QPointF &delta, const QRectF &table, const QRectF &bound)
 {
-    auto within = [](double d, double from, double size, double room) {
+    auto within = [](double d, double from, double size, double low, double high) {
         if (!std::isfinite(d)) return 0.0;
-        const double most = std::max(from, room - size);   // (a table wider than the page stops at the page's left)
-        return std::clamp(from + d, 0.0, most) - from;
+        // (A table that is outside the bound already, or bigger than it, may not go farther out: the range is never empty.)
+        const double least = std::min(low, from), most = std::max(from, high - size);
+        return std::clamp(from + d, least, most) - from;
     };
-    return QPointF(within(delta.x(), table.left(), table.width(), page.width()), within(delta.y(), table.top(), table.height(), page.height()));
+    return QPointF(within(delta.x(), table.left(), table.width(), bound.left(), bound.right()), within(delta.y(), table.top(), table.height(), bound.top(), bound.bottom()));
 }
 
-flow::TableData::Place pulledTablePlace(const flow::TableData::Place &was, const QPointF &delta, const QRectF &table, const QSizeF &page, const QRectF &content)
+flow::TableData::Place pulledTablePlace(const flow::TableData::Place &was, const QPointF &delta, const QRectF &table, const QRectF &bound, const flow::TableFragment::PlacedFrom &from)
 {
     using Place = flow::TableData::Place;
     using From = Place::From;
-    using Spec = Place::Spec;
-    const QPointF by = keptTablePull(delta, table, page);
-    const QPointF to = table.topLeft() + by;
+    const QPointF to = table.topLeft() + keptTablePull(delta, table, bound);
+    // From where the table is drawn (the layout may have moved it off its offsets: clamped it, put it up from the foot) to where it is let go, by a distance from the same anchors the
+    // layout measures from (the section's margin, the column, the paragraph).
     Place p = was;
-    // Across: where the table's left edge is measured from (for a table set by a distance, that is known from where it is drawn).
-    if (p.acrossSpec == Spec::None) {
-        p.x = was.x + by.x();
-    } else {
-        p.x = to.x() - (p.across == From::Page ? 0.0 : content.left());
-        p.acrossSpec = Spec::None;
-    }
-    if (p.downSpec == Spec::None) {
-        p.y = was.y + by.y();
-    } else {
-        // (From a paragraph, Bottom puts the table just above it: its foot is the paragraph's top.)
-        const double origin = p.down == From::Page ? 0.0 : p.down == From::Margin ? content.top() : (p.downSpec == Spec::End || p.downSpec == Spec::Outside) ? table.bottom() : table.top();
-        p.y = to.y() - origin;
-        p.downSpec = Spec::None;
-    }
+    p.x = to.x() - (p.across == From::Page ? 0.0 : p.across == From::Margin ? from.margin.x() : from.columnLeft);
+    p.acrossSpec = Place::Spec::None;
+    p.y = to.y() - (p.down == From::Page ? 0.0 : p.down == From::Margin ? from.margin.y() : from.paragraphTop);
+    p.downSpec = Place::Spec::None;
     return keptTablePlace(p);
+}
+
+bool tablePullable(const flow::TableFragment &fragment, int position)
+{
+    // (One the file sets at a place by its own properties, not by its paragraphs' frames; and not with the position in a table inside it.)
+    const flow::TableData &data = fragment.layout->data();
+    const auto part = std::static_pointer_cast<const TablePart>(data.app);
+    if (!fragment.floating || !data.place.has_value() || !part || !part->mark || !part->mark->floating) return false;
+    bool inner = false;
+    fragment.forTables([&](const flow::TableFragment &t, int depth) { inner = inner || (depth > 0 && t.contains(position)); });
+    return !inner;
 }
 
 bool setTablePlace(WriteDoc &doc, QTextCursor &c, int position, const flow::TableData::Place &was, const flow::TableData::Place &now)

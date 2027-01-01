@@ -1991,6 +1991,15 @@ private Q_SLOTS:
     void aTableSetAtAnAlignmentPulledByItsHandleIsWhereItWasLetGo();
     void aTableWithTextAroundItPulledOffThePageStopsAtThePageEdges();
     void aPullOfATableWithTextAroundItIsLetGoByEscAndByAChangeFromAnotherWindow();
+    void aTableSetFromTheMarginOnAPageWithATallHeaderIsWhereItWasLetGo();
+    void aTableSetFromTheColumnInTheSecondColumnIsWhereItWasLetGo();
+    void aTableThatTheLayoutMovedUpOffTheFootIsPulledFromWhereItIsDrawn();
+    void aTableSetFromItsParagraphPulledBelowTheTextAreaStopsAtItsFoot();
+    void settingATablesPlaceFromAStalePlaceIsRefusedAndWritesNothing();
+    void aPullKeepsATableThatIsWiderThanThePageWhereItIs();
+    void aTablePulledAndLetGoAfterEditsWereBlockedWritesNothing();
+    void aScrollDuringThePullOfATableWithTextAroundItIsKeptInThePull();
+    void aTableSetAtAPlaceByFramesOrWithTheCaretInATableInsideItHasNoMoveHandle();
     void movingATableWithTrackChangesOnRecordsNothingAsDeleteTableDoesNot();
     void aTableMoveIsOneLookAtItsNeighborsNotAWalkOfTheTable();
     void lettingGoOfAPullOnLosingTheFocusDoesNotMoveTheTableOrPaintBorders();

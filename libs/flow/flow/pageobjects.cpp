@@ -608,6 +608,7 @@ void Paginator::addObjects(Document *d, const QVector<Anchor> &anchors, const Se
                     if (const std::shared_ptr<TableFragment> fragment = m_tables->fragment(table, 0, table->rowCount(), 1e9)) {
                         fragment->origin = placed.topLeft();
                         fragment->floating = true;
+                        fragment->placedFrom = {QPointF(sec.margins.left(), sec.margins.top()), a.columnLeft, a.paragraphTop};
                         page->tables.push_back(fragment);
                     }
                 }
