@@ -171,6 +171,28 @@ void setPartLook(Chart *chart, ChartPart part, int series, const ChartPartLook &
 // series the chart does not have.
 void resetPartToStyle(Chart *chart, ChartPart part, int series);
 
+// One data point of a series, formatted alone (a point of a column or bar, a slice of a pie or doughnut, a marker of a line, scatter, or radar, a bubble). A point with no override follows its series;
+// `series` is the series' place (in order, plot by plot) and `point` the point's place in its data (0 for the first). A point the chart does not have, or a series it does not have, gives an empty
+// format and changes nothing.
+struct ChartPointFormat {
+    ChartPartLook look;         // fill, line (border), marker symbol; what the override leaves unsaid follows the series
+    double explosion = 0;       // a slice's pull-out, percent of the radius
+    bool overridden = false;    // the point has a look of its own
+};
+// Which parts of a point's format its chart type has: the marker (line, scatter, radar) and the pull-out (pie, doughnut). The fill and the line are always there.
+struct ChartPointParts {
+    bool marker = false;
+    bool pullOut = false;
+};
+ChartPointParts chartPointParts(const Chart &chart, int series);
+// How many points the series has (the longest of its values and categories); 0 for no such series.
+int chartPointCount(const Chart &chart, int series);
+ChartPointFormat pointFormatOf(const Chart &chart, int series, int point);
+// Gives the point a look of its own from `format` (its fill color, no fill, line, marker symbol, and pull-out); what equals the series' is not kept as an override. Returns true when the chart changed.
+bool setPointFormat(Chart *chart, int series, int point, const ChartPointFormat &format);
+// Reset to Match Style for one point: takes its own look away so that it follows the series. True when the point had one.
+bool resetPointFormat(Chart *chart, int series, int point);
+
 // ---- text looks
 // The text of a chart that has a look of its own, one element at a time: the chart title, the title of each axis, the labels along each axis, the legend, and the data labels. A look names the
 // font, size, bold, italic, and color; what it leaves unsaid follows the chart's own text.

@@ -389,6 +389,7 @@ Chart chartWithLook(const Chart &target, const Chart &look)
         more.colorFromFile = false;
         more.pointColors.clear();
         more.keptPoints.clear();
+        more.pointLooks.clear();
         if (!out.palette.isEmpty()) more.color = out.palette[int(slots.size()) % out.palette.size()];
         out.plots[last.plot].series.push_back(more);
         slots.push_back({last.plot, int(out.plots[last.plot].series.size()) - 1});
@@ -960,6 +961,7 @@ Chart withSeries(const Chart &chart, const QVector<ChartSeries> &series, const Q
         for (ChartPlot &p : c.plots)
             for (ChartSeries &s : p.series) {
                 s.keptPoints.clear();
+                s.pointLooks.clear();
                 s.labels.kept.clear();
             }
     if (!c.plots.isEmpty() && (c.plots[0].type == ChartType::Pie || c.plots[0].type == ChartType::Doughnut) && !c.plots[0].series.isEmpty()) {
@@ -1210,6 +1212,7 @@ void resetPartToStyle(Chart *chart, ChartPart part, int series)
                 s.kept = ChartKept();
                 s.pointColors.clear();
                 s.keptPoints.clear();
+                s.pointLooks.clear();
                 s.smooth = lines && (p.smooth || kindSmooth);
                 s.marker = ChartMarker();
                 if (((p.type == ChartType::Line || p.type == ChartType::Radar) && !p.markers) || (lines && kindBare)) s.marker.symbol = ChartMarker::None;
@@ -1218,6 +1221,129 @@ void resetPartToStyle(Chart *chart, ChartPart part, int series)
         break;
     }
     }
+}
+
+namespace {
+
+// The series at a place (in order, plot by plot) with its plot, or null.
+ChartSeries *seriesAtPlace(Chart *chart, int place, const ChartPlot **plotOut = nullptr)
+{
+    int n = 0;
+    for (ChartPlot &p : chart->plots)
+        for (ChartSeries &s : p.series)
+            if (n++ == place) {
+                if (plotOut) *plotOut = &p;
+                return &s;
+            }
+    return nullptr;
+}
+
+} // namespace
+
+ChartPointParts chartPointParts(const Chart &chart, int series)
+{
+    ChartPointParts parts;
+    int n = 0;
+    for (const ChartPlot &p : chart.plots)
+        for (const ChartSeries &s : p.series) {
+            Q_UNUSED(s);
+            if (n++ != series) continue;
+            parts.pullOut = p.type == ChartType::Pie || p.type == ChartType::Doughnut;
+            parts.marker = (p.type == ChartType::Line || p.type == ChartType::Radar || p.type == ChartType::Scatter) && !p.bubbles;
+        }
+    return parts;
+}
+
+int chartPointCount(const Chart &chart, int series)
+{
+    int n = 0;
+    for (const ChartPlot &p : chart.plots)
+        for (const ChartSeries &s : p.series)
+            if (n++ == series) return int(std::min<qsizetype>(std::max(s.values.size(), s.categories.size()), 1000000));
+    return 0;
+}
+
+namespace {
+
+// The format of a point; `followSeries`: as if it had no look of its own.
+ChartPointFormat pointFormatIn(const Chart &chart, const ChartPlot &p, const ChartSeries &s, int point, bool followSeries)
+{
+    ChartPointFormat out;
+    const bool slice = p.type == ChartType::Pie || p.type == ChartType::Doughnut;
+    const auto own = s.pointLooks.constFind(point);
+    const bool hasLook = !followSeries && own != s.pointLooks.cend();
+    const bool hasColor = !followSeries && s.pointColors.contains(point);
+    out.overridden = !followSeries && (hasLook || hasColor || s.keptPoints.contains(point));
+    out.look.fill = hasColor ? s.pointColors.value(point) : slice && !chart.palette.isEmpty() ? chart.palette.value(point % chart.palette.size()) : s.color;
+    out.look.noFill = hasLook ? own->noFill || s.noFill : s.noFill;
+    out.look.line = hasLook && own->line.set ? own->line : s.outline;
+    out.look.marker = hasLook && own->hasMarker ? own->marker.symbol : s.marker.symbol;
+    out.explosion = hasLook && own->hasExplosion ? own->explosion : s.explosion;
+    return out;
+}
+
+bool sameFormat(const ChartPointFormat &a, const ChartPointFormat &b)
+{
+    return a.look.fill == b.look.fill && a.look.noFill == b.look.noFill && a.look.line.none == b.look.line.none && a.look.line.color == b.look.line.color && a.look.line.width == b.look.line.width
+           && a.look.marker == b.look.marker && a.explosion == b.explosion && a.overridden == b.overridden;
+}
+
+} // namespace
+
+ChartPointFormat pointFormatOf(const Chart &chart, int series, int point)
+{
+    ChartPointFormat out;
+    int n = 0;
+    for (const ChartPlot &p : chart.plots)
+        for (const ChartSeries &s : p.series)
+            if (n++ == series) out = pointFormatIn(chart, p, s, point, false);
+    return out;
+}
+
+bool setPointFormat(Chart *chart, int series, int point, const ChartPointFormat &format)
+{
+    if (point < 0 || point >= chartPointCount(*chart, series)) return false;
+    const ChartPointParts parts = chartPointParts(*chart, series);
+    int n = 0;
+    for (ChartPlot &p : chart->plots)
+        for (ChartSeries &s : p.series) {
+            if (n++ != series) continue;
+            const ChartPointFormat before = pointFormatIn(*chart, p, s, point, false);
+            const ChartPointFormat base = pointFormatIn(*chart, p, s, point, true);
+            const ChartPartLook &l = format.look;
+            ChartPointLook look = s.pointLooks.value(point);
+            // Only what differs from the series is the point's own.
+            look.noFill = l.noFill && !base.look.noFill;
+            const bool sameLine = l.line.none == base.look.line.none && l.line.color == base.look.line.color && l.line.width == base.look.line.width;
+            look.line = sameLine ? ChartLine() : l.line;
+            if (!sameLine) look.line.set = true;
+            if (parts.marker && l.marker != base.look.marker) {
+                if (!look.hasMarker) look.marker = s.marker;
+                look.hasMarker = true;
+                look.marker.symbol = l.marker;
+            } else if (parts.marker) {
+                look.hasMarker = false;
+            }
+            look.hasExplosion = parts.pullOut && std::fabs(format.explosion - base.explosion) > 1e-9;
+            look.explosion = look.hasExplosion ? std::clamp(format.explosion, 0.0, 400.0) : 0;
+            if (l.fill.isValid() && !l.noFill && l.fill != base.look.fill) s.pointColors.insert(point, l.fill);
+            else s.pointColors.remove(point);
+            if (look.any()) s.pointLooks.insert(point, look);
+            else s.pointLooks.remove(point);
+            return !sameFormat(before, pointFormatIn(*chart, p, s, point, false));
+        }
+    return false;
+}
+
+bool resetPointFormat(Chart *chart, int series, int point)
+{
+    ChartSeries *s = seriesAtPlace(chart, series);
+    if (!s) return false;
+    const bool had = s->pointLooks.contains(point) || s->pointColors.contains(point) || s->keptPoints.contains(point);
+    s->pointLooks.remove(point);
+    s->pointColors.remove(point);
+    s->keptPoints.remove(point);
+    return had;
 }
 
 } // namespace jp::office::sheet

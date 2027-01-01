@@ -628,9 +628,9 @@ QStringList chartPartNames(const Chart &chart)
     return names;
 }
 
-FormatChartPartDialog::FormatChartPartDialog(const Chart &chart, int part, QWidget *parent) : QDialog(parent), m_chart(chart)
+FormatChartPartDialog::FormatChartPartDialog(const Chart &chart, int part, QWidget *parent, int point) : QDialog(parent), m_chart(chart)
 {
-    setWindowTitle(tr("Format Chart Part"));
+    setWindowTitle(point >= 0 ? tr("Format Data Point") : tr("Format Chart Part"));
     setObjectName(QStringLiteral("formatChartPartDialog"));
     auto *form = new QFormLayout(this);
     m_parts = new QComboBox(this);
@@ -640,6 +640,16 @@ FormatChartPartDialog::FormatChartPartDialog(const Chart &chart, int part, QWidg
     m_looks.resize(m_parts->count());
     for (int i = 0; i < m_looks.size(); ++i) m_looks[i] = partLookOf(chart, i == 0 ? ChartPart::Area : i == 1 ? ChartPart::Plot : ChartPart::Series, i - 2);
     form->addRow(tr("Part"), m_parts);
+    m_pointChoice = new QComboBox(this);
+    m_pointChoice->setObjectName(QStringLiteral("chartPointChoice"));
+    m_pointChoice->setAccessibleName(tr("Point of the series"));
+    form->addRow(tr("Point"), m_pointChoice);
+    m_pullOut = new QDoubleSpinBox(this);
+    m_pullOut->setObjectName(QStringLiteral("chartPointPullOut"));
+    m_pullOut->setAccessibleName(tr("How far the slice is pulled out, in percent of the radius"));
+    m_pullOut->setRange(0, 400);
+    m_pullOut->setDecimals(0);
+    m_pullOut->setSuffix(tr(" %"));
     m_noFill = new QCheckBox(tr("No fill"), this);
     m_noFill->setObjectName(QStringLiteral("chartPartNoFill"));
     m_fillButton = new QPushButton(tr("Choose a Color…"), this);
@@ -668,6 +678,7 @@ FormatChartPartDialog::FormatChartPartDialog(const Chart &chart, int part, QWidg
     for (const QString &n : markerNames) m_marker->addItem(n);
     form->addRow(QString(), m_smooth);
     form->addRow(tr("Mark"), m_marker);
+    form->addRow(tr("Pull-out"), m_pullOut);
     auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -676,11 +687,39 @@ FormatChartPartDialog::FormatChartPartDialog(const Chart &chart, int part, QWidg
     connect(m_lineButton, &QPushButton::clicked, this, [this] { pickColor(false); });
     connect(m_parts, &QComboBox::currentIndexChanged, this, [this](int i) {
         store();
+        m_point = -1;
         load(i);
     });
+    connect(m_pointChoice, &QComboBox::currentIndexChanged, this, [this](int i) {
+        if (m_pointChoice->signalsBlocked()) return;
+        store();
+        m_point = i - 1;
+        load(m_part);
+    });
+    m_point = part >= 2 && point >= 0 && point < chartPointCount(chart, part - 2) ? point : -1;
     load(std::clamp(part, 0, int(m_looks.size()) - 1));
+    const QSignalBlocker block(m_parts);   // (the list starts where the part is: that is not a change of part)
     m_parts->setCurrentIndex(m_part);
 }
+
+void FormatChartPartDialog::showPointRows()
+{
+    // (the points of the series, as many as a list can be used with; the whole series first)
+    constexpr int kMostListedPoints = 500;
+    const QSignalBlocker block(m_pointChoice);
+    m_pointChoice->clear();
+    m_pointChoice->addItem(tr("Whole series"));
+    const int count = std::min(m_part >= 2 ? chartPointCount(m_chart, m_part - 2) : 0, kMostListedPoints);
+    for (int i = 0; i < count; ++i) m_pointChoice->addItem(tr("Point %1").arg(i + 1));
+    m_pointChoice->setCurrentIndex(std::min(m_point + 1, int(m_pointChoice->count()) - 1));
+    if (auto *form = qobject_cast<QFormLayout *>(layout())) form->setRowVisible(m_pointChoice, m_part >= 2);
+}
+
+int FormatChartPartDialog::currentPoint() const { return m_point; }
+
+void FormatChartPartDialog::choosePoint(int point) { m_pointChoice->setCurrentIndex(point + 1); }
+
+void FormatChartPartDialog::setPullOut(double percent) { m_pullOut->setValue(percent); }
 
 void FormatChartPartDialog::pickColor(bool fill)
 {
@@ -693,8 +732,20 @@ void FormatChartPartDialog::pickColor(bool fill)
 void FormatChartPartDialog::load(int index)
 {
     m_part = index;
-    const ChartPartLook &look = m_looks[index];
+    showPointRows();
     const bool series = index >= 2;
+    const bool onPoint = series && m_point >= 0;
+    ChartPartLook look = m_looks[index];
+    double pullOut = 0;
+    ChartPointParts parts;
+    if (onPoint) {
+        const QPair<int, int> key(index - 2, m_point);
+        const ChartPointFormat f = m_points.contains(key) ? m_points.value(key) : pointFormatOf(m_chart, index - 2, m_point);
+        look = f.look;
+        pullOut = f.explosion;
+        parts = chartPointParts(m_chart, index - 2);
+    }
+    setWindowTitle(onPoint ? tr("Format Data Point") : tr("Format Chart Part"));
     m_fill = look.fill;
     m_line = look.line.color;
     m_noFill->setChecked(look.noFill);
@@ -703,9 +754,11 @@ void FormatChartPartDialog::load(int index)
     m_fillButton->setIcon(swatchOf(m_fill));
     m_lineButton->setIcon(swatchOf(m_line));
     m_smooth->setChecked(look.smooth);
+    m_pullOut->setValue(pullOut);
     if (auto *form = qobject_cast<QFormLayout *>(layout())) {
-        form->setRowVisible(m_smooth, series);
-        form->setRowVisible(m_marker, series);
+        form->setRowVisible(m_smooth, series && !onPoint);
+        form->setRowVisible(m_marker, series && (!onPoint || parts.marker));
+        form->setRowVisible(m_pullOut, onPoint && parts.pullOut);
     }
     for (int i = 0; i < int(std::size(kMarkers)); ++i)
         if (kMarkers[i] == look.marker) m_marker->setCurrentIndex(i);
@@ -714,6 +767,24 @@ void FormatChartPartDialog::load(int index)
 void FormatChartPartDialog::store()
 {
     if (m_part < 0 || m_part >= m_looks.size()) return;
+    if (m_part >= 2 && m_point >= 0) {
+        // a point: its own format (only if the person changed it from what it showed)
+        ChartPointFormat f;
+        f.look.fill = m_fill;
+        f.look.noFill = m_noFill->isChecked();
+        f.look.line.color = m_line;
+        f.look.line.none = m_noLine->isChecked();
+        f.look.line.width = m_width->value();
+        f.look.line.set = m_line.isValid() || f.look.line.none || f.look.line.width > 0;
+        f.look.marker = kMarkers[std::clamp(m_marker->currentIndex(), 0, int(std::size(kMarkers)) - 1)];
+        f.explosion = m_pullOut->value();
+        const QPair<int, int> key(m_part - 2, m_point);
+        const ChartPointFormat was = m_points.contains(key) ? m_points.value(key) : pointFormatOf(m_chart, key.first, key.second);
+        if (was.look.fill != f.look.fill || was.look.noFill != f.look.noFill || was.look.line.color != f.look.line.color || was.look.line.none != f.look.line.none || was.look.line.width != f.look.line.width
+            || was.look.marker != f.look.marker || was.explosion != f.explosion)
+            m_points.insert(key, f);
+        return;
+    }
     ChartPartLook &look = m_looks[m_part];
     look.fill = m_fill;
     look.noFill = m_noFill->isChecked();
@@ -737,6 +808,7 @@ Chart FormatChartPartDialog::result() const
         if (now.fill == look.fill && now.noFill == look.noFill && now.line.color == look.line.color && now.line.none == look.line.none && now.line.width == look.line.width && now.smooth == look.smooth && now.marker == look.marker) continue;
         setPartLook(&out, part, i - 2, look);
     }
+    for (auto it = m_points.cbegin(); it != m_points.cend(); ++it) setPointFormat(&out, it.key().first, it.key().second, it.value());
     return out;
 }
 

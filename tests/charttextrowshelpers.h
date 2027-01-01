@@ -16,6 +16,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFile>
+#include <QKeyEvent>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
@@ -580,6 +581,89 @@ struct ChartTextRowsScenarios {
         QVERIFY(!design.removeSeries(0));
         QCOMPARE(host.steps, steps);
         QVERIFY(host.notice.contains(QStringLiteral("at least one")));
+    }
+    // One data point of a series is chosen (after the series), formatted on its own in the pane, moved with the keys, and reset, each as one step; the series and the other points keep their looks. The
+    // chart is held by the test (the shared editor is the same in every app).
+    static void aSingleDataPointIsChosenFormattedAndReset(A &)
+    {
+        struct Host : ChartDesignHost {
+            office::Chart chart;
+            int steps = 0;
+            QWidget *chartParent() override { return nullptr; }
+            bool chartNow(office::Chart *out) override
+            {
+                *out = chart;
+                return true;
+            }
+            office::Theme chartTheme() override { return office::Theme(); }
+            bool changeChart(const QString &, const std::function<void(office::Chart *)> &edit) override
+            {
+                office::Chart before = chart;
+                edit(&chart);
+                const bool same = office::writeChartPart(before) == office::writeChartPart(chart);
+                if (!same) ++steps;
+                return !same;
+            }
+            void chartNotice(const QString &, const QString &, bool) override {}
+        } host;
+        host.chart = office::sheet::chartOfData(office::sheet::ChartForm::Column, office::sheet::sampleChartData(), office::Theme());
+        ChartDesign design(&host);
+        design.refreshParts();
+        // the chart area: no point to choose
+        design.selectPoint(1);
+        QCOMPARE(design.currentPoint(), -1);
+        design.selectPart(2);
+        QVERIFY(design.pointCount() > 2);
+        design.selectPoint(1);
+        QCOMPARE(design.currentPoint(), 1);
+        QVERIFY(design.formatTitle() != QStringLiteral("Format Chart Part"));
+        QVERIFY(design.selectionName().contains(QStringLiteral("2")));
+        // the arrow keys move between points and stop at the ends; Esc goes back to the series
+        QKeyEvent right(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier), left(QEvent::KeyPress, Qt::Key_Left, Qt::NoModifier), esc(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+        QVERIFY(design.handleKey(&right));
+        QCOMPARE(design.currentPoint(), 2);
+        for (int i = 0; i < 50; ++i) design.handleKey(&right);
+        QCOMPARE(design.currentPoint(), design.pointCount() - 1);
+        for (int i = 0; i < 50; ++i) design.handleKey(&left);
+        QCOMPARE(design.currentPoint(), 0);
+        QVERIFY(design.handleKey(&esc));
+        QCOMPARE(design.currentPoint(), -1);
+        QVERIFY(!design.handleKey(&right));   // (no point chosen: the key is not used)
+        // format the point in the pane: its own fill and line only
+        design.selectPoint(1);
+        const office::Chart before = host.chart;
+        withDialog([&] { design.formatSelection(); }, QStringLiteral("formatChartPartDialog"), [](QDialog *d) {
+            auto *dialog = static_cast<FormatChartPartDialog *>(d);
+            QCOMPARE(dialog->currentPart(), 2);
+            QCOMPARE(dialog->currentPoint(), 1);
+            QVERIFY(dialog->windowTitle() != QStringLiteral("Format Chart Part"));
+            dialog->setFill(QColor(0x11, 0x22, 0x33));
+            dialog->setLineColor(QColor(0x44, 0x55, 0x66));
+            dialog->setLineWidth(2);
+        });
+        QCOMPARE(host.steps, 1);
+        const office::sheet::ChartPointFormat now = office::sheet::pointFormatOf(host.chart, 0, 1);
+        QVERIFY(now.overridden);
+        QCOMPARE(now.look.fill.name(), QStringLiteral("#112233"));
+        QCOMPARE(now.look.line.color.name(), QStringLiteral("#445566"));
+        QVERIFY(!office::sheet::pointFormatOf(host.chart, 0, 0).overridden);
+        QVERIFY(!office::sheet::pointFormatOf(host.chart, 0, 2).overridden);
+        QCOMPARE(office::sheet::partLookOf(host.chart, office::sheet::ChartPart::Series, 0).fill, office::sheet::partLookOf(before, office::sheet::ChartPart::Series, 0).fill);
+        // saved and read again, the point keeps it
+        office::Chart back;
+        QString why;
+        QVERIFY2(office::readChart(office::writeChartPart(host.chart), office::defaultTheme(), office::ColorMap(), &back, &why), qPrintable(why));
+        QCOMPARE(office::sheet::pointFormatOf(back, 0, 1).look.fill.name(), QStringLiteral("#112233"));
+        // Reset to Match Style on the point: one step, the point follows its series again, and a second reset is no step
+        QCOMPARE(design.currentPoint(), 1);
+        QVERIFY(design.resetSelectionToStyle());
+        QCOMPARE(host.steps, 2);
+        QVERIFY(!office::sheet::pointFormatOf(host.chart, 0, 1).overridden);
+        QVERIFY(!design.resetSelectionToStyle());
+        QCOMPARE(host.steps, 2);
+        // a point past the series' points is not chosen
+        design.selectPoint(design.pointCount() + 5);
+        QCOMPARE(design.currentPoint(), design.pointCount() - 1);
     }
 };
 

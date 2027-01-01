@@ -556,6 +556,7 @@ bool chartGrowToCells(Chart *chart, const ChartCells &cells)
             s.errorBars.clear();
             s.pointColors.clear();
             s.keptPoints.clear();
+            s.pointLooks.clear();
             s.kept = ChartKept();
             s.labelCellsRef.clear();
             s.labelCellsText.clear();
@@ -928,6 +929,7 @@ bool embeddedChartReshape(Chart &chart, const QByteArray &workbook, ChartRowsEdi
         s.errorBars.clear();
         s.pointColors.clear();
         s.keptPoints.clear();
+        s.pointLooks.clear();
         s.kept = ChartKept();
         s.labelCellsRef.clear();
         s.labelCellsText.clear();

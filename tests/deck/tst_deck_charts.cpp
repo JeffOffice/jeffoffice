@@ -1986,6 +1986,11 @@ private Q_SLOTS:
         DeckSide a;
         DeckTextRows::rowsStopAtTheLimitsAndSayWhy(a);
     }
+    void aSingleDataPointIsChosenFormattedAndResetInDeck()
+    {
+        DeckSide a;
+        DeckTextRows::aSingleDataPointIsChosenFormattedAndReset(a);
+    }
     void rowsOfAFreshChartGoTheSameWayInDeck()
     {
         DeckSide a;
