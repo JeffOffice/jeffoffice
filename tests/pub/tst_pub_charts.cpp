@@ -483,10 +483,10 @@ private Q_SLOTS:
         PubSide a;
         PubTextRows::rowsStopAtTheLimitsAndSayWhy(a);
     }
-    void aSingleDataPointIsChosenFormattedAndResetInPub()
+    void aSingleDataPointIsChosenInThePaneAndFormattedInPub()
     {
         PubSide a;
-        PubTextRows::aSingleDataPointIsChosenFormattedAndReset(a);
+        PubTextRows::aSingleDataPointIsChosenInThePaneAndFormatted(a);
     }
     void rowsOfAFreshChartGoTheSameWayInPub()
     {

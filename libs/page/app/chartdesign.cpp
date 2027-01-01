@@ -840,50 +840,13 @@ void ChartDesign::formatText(int part)
     });
 }
 
-void ChartDesign::formatPartOf(const Chart &chart, int part, int point)
+void ChartDesign::formatPartOf(const Chart &chart, int part)
 {
-    FormatChartPartDialog dialog(chart, part, m_host->chartParent(), point);
+    FormatChartPartDialog dialog(chart, part, m_host->chartParent());
     if (dialog.exec() != QDialog::Accepted) return;
     const Chart made = dialog.result();
-    // (the point the pane ended on is the one chosen now)
-    if (part >= 2 && dialog.currentPart() == part) selectPoint(dialog.currentPoint());
-    m_host->changeChart(point >= 0 ? tr("Format Data Point") : tr("Format Chart Part"), [made](Chart *c) { *c = made; });
-}
-
-void ChartDesign::selectPoint(int point)
-{
-    const int now = m_shown >= 2 && point >= 0 ? std::min(point, m_pointCount - 1) : -1;
-    m_picks[m_shownId].point = now;
-    if (now == m_point) return;
-    m_point = now;
-    Q_EMIT partsChanged();
-}
-
-void ChartDesign::movePoint(int delta)
-{
-    if (m_point < 0) return;
-    selectPoint(std::clamp(m_point + delta, 0, std::max(0, m_pointCount - 1)));
-}
-
-bool ChartDesign::handleKey(QKeyEvent *event)
-{
-    if (m_point < 0 || (event->modifiers() & ~Qt::KeypadModifier) != Qt::NoModifier) return false;
-    switch (event->key()) {
-    case Qt::Key_Escape: clearPoint(); return true;
-    case Qt::Key_Left:
-    case Qt::Key_Up: movePoint(-1); return true;
-    case Qt::Key_Right:
-    case Qt::Key_Down: movePoint(1); return true;
-    default: return false;
-    }
-}
-
-QString ChartDesign::formatTitle() const { return m_point >= 0 ? tr("Format Data Point") : tr("Format Chart Part"); }
-
-QString ChartDesign::selectionName() const
-{
-    const QString name = m_names.value(m_shown);
-    return m_point >= 0 ? tr("%1, Point %2").arg(name).arg(m_point + 1) : name;
+    // (a visit that ended on a data point is named for it)
+    m_host->changeChart(part >= 2 && dialog.currentPart() == part && dialog.currentPoint() >= 0 ? tr("Format Data Point") : tr("Format Chart Part"), [made](Chart *c) { *c = made; });
 }
 
 namespace {
@@ -929,12 +892,6 @@ void ChartDesign::showParts(const Chart *chart)
         const int at = resolve(m_keys, pick);
         if (at < 0) pick = Pick();   // (the series is gone: the chart area)
         m_shown = std::max(0, at);
-        m_pointCount = m_shown >= 2 ? chartPointCount(*chart, m_shown - 2) : 0;
-        if (m_shown < 2 || pick.point >= m_pointCount) pick.point = -1;   // (a point the series no longer has: the whole series)
-        m_point = pick.point;
-    } else {
-        m_point = -1;
-        m_pointCount = 0;
     }
     Q_EMIT partsChanged();
 }
@@ -955,13 +912,9 @@ void ChartDesign::selectPart(int index)
         pick.key = m_keys.value(now - 2);
         for (int i = 0; i < now - 2; ++i) pick.nth += m_keys.value(i) == pick.key;
     }
-    if (now == m_shown) pick.point = m_picks.value(m_shownId).point;   // (the same series again: its point stays)
     m_picks[m_shownId] = pick;
     if (now == m_shown) return;
     m_shown = now;
-    m_point = -1;
-    Chart chart;
-    m_pointCount = now >= 2 && m_host->chartNow(&chart) ? chartPointCount(chart, now - 2) : 0;
     Q_EMIT partsChanged();
 }
 
@@ -980,7 +933,7 @@ void ChartDesign::formatSelection()
 {
     Chart chart;
     if (!m_host->chartNow(&chart) || !partsAreCurrent(chart)) return;
-    formatPartOf(chart, m_shown, m_shown >= 2 ? m_point : -1);
+    formatPartOf(chart, m_shown);
 }
 
 bool ChartDesign::resetSelectionToStyle()
@@ -988,16 +941,6 @@ bool ChartDesign::resetSelectionToStyle()
     Chart chart;
     if (!m_host->chartNow(&chart) || !partsAreCurrent(chart)) return false;
     const int at = m_shown;
-    if (at >= 2 && m_point >= 0) {
-        const int point = m_point;
-        Chart reset = chart;
-        if (!resetPointFormat(&reset, at - 2, point)) return false;   // (a point that follows its series already is not a step)
-        const QString key = m_keys.value(at - 2);
-        return m_host->changeChart(tr("Reset to Match Style"), [at, point, key](Chart *c) {
-            if (seriesKeys(*c).value(at - 2) != key) return;
-            resetPointFormat(c, at - 2, point);
-        });
-    }
     const ChartPart part = at == 0 ? ChartPart::Area : at == 1 ? ChartPart::Plot : ChartPart::Series;
     // (a part that already matches its style is not a step)
     Chart reset = chart;
@@ -1100,11 +1043,6 @@ ChartButtons::ChartButtons(ChartDesign *design, QWidget *viewport, const std::fu
 
 bool ChartButtons::eventFilter(QObject *watched, QEvent *event)
 {
-    if (watched == m_viewport && m_design && m_design->currentPoint() >= 0) {
-        // a point chosen: Esc or a click elsewhere goes back to the series, the arrow keys move to the next or previous point
-        if (event->type() == QEvent::MouseButtonPress) m_design->clearPoint();
-        else if (event->type() == QEvent::KeyPress && m_design->handleKey(static_cast<QKeyEvent *>(event))) return true;
-    }
     if (watched == m_viewport && event->type() == QEvent::MouseButtonRelease) QTimer::singleShot(0, this, [this] { Q_EMIT released(); });
     return QObject::eventFilter(watched, event);
 }

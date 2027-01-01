@@ -16,7 +16,6 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFile>
-#include <QKeyEvent>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QTemporaryDir>
@@ -582,9 +581,9 @@ struct ChartTextRowsScenarios {
         QCOMPARE(host.steps, steps);
         QVERIFY(host.notice.contains(QStringLiteral("at least one")));
     }
-    // One data point of a series is chosen (after the series), formatted on its own in the pane, moved with the keys, and reset, each as one step; the series and the other points keep their looks. The
+    // One data point of a series is chosen in the pane's Point box and formatted on its own, as one step; the series and the other points keep their looks. The
     // chart is held by the test (the shared editor is the same in every app).
-    static void aSingleDataPointIsChosenFormattedAndReset(A &)
+    static void aSingleDataPointIsChosenInThePaneAndFormatted(A &)
     {
         struct Host : ChartDesignHost {
             office::Chart chart;
@@ -609,32 +608,14 @@ struct ChartTextRowsScenarios {
         host.chart = office::sheet::chartOfData(office::sheet::ChartForm::Column, office::sheet::sampleChartData(), office::Theme());
         ChartDesign design(&host);
         design.refreshParts();
-        // the chart area: no point to choose
-        design.selectPoint(1);
-        QCOMPARE(design.currentPoint(), -1);
         design.selectPart(2);
-        QVERIFY(design.pointCount() > 2);
-        design.selectPoint(1);
-        QCOMPARE(design.currentPoint(), 1);
-        QVERIFY(design.formatTitle() != QStringLiteral("Format Chart Part"));
-        QVERIFY(design.selectionName().contains(QStringLiteral("2")));
-        // the arrow keys move between points and stop at the ends; Esc goes back to the series
-        QKeyEvent right(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier), left(QEvent::KeyPress, Qt::Key_Left, Qt::NoModifier), esc(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-        QVERIFY(design.handleKey(&right));
-        QCOMPARE(design.currentPoint(), 2);
-        for (int i = 0; i < 50; ++i) design.handleKey(&right);
-        QCOMPARE(design.currentPoint(), design.pointCount() - 1);
-        for (int i = 0; i < 50; ++i) design.handleKey(&left);
-        QCOMPARE(design.currentPoint(), 0);
-        QVERIFY(design.handleKey(&esc));
-        QCOMPARE(design.currentPoint(), -1);
-        QVERIFY(!design.handleKey(&right));   // (no point chosen: the key is not used)
         // format the point in the pane: its own fill and line only
-        design.selectPoint(1);
         const office::Chart before = host.chart;
         withDialog([&] { design.formatSelection(); }, QStringLiteral("formatChartPartDialog"), [](QDialog *d) {
             auto *dialog = static_cast<FormatChartPartDialog *>(d);
             QCOMPARE(dialog->currentPart(), 2);
+            QCOMPARE(dialog->currentPoint(), -1);   // (it opens on the whole series; a point is chosen in its Point box)
+            dialog->choosePoint(1);
             QCOMPARE(dialog->currentPoint(), 1);
             QVERIFY(dialog->windowTitle() != QStringLiteral("Format Chart Part"));
             dialog->setFill(QColor(0x11, 0x22, 0x33));
@@ -654,16 +635,9 @@ struct ChartTextRowsScenarios {
         QString why;
         QVERIFY2(office::readChart(office::writeChartPart(host.chart), office::defaultTheme(), office::ColorMap(), &back, &why), qPrintable(why));
         QCOMPARE(office::sheet::pointFormatOf(back, 0, 1).look.fill.name(), QStringLiteral("#112233"));
-        // Reset to Match Style on the point: one step, the point follows its series again, and a second reset is no step
-        QCOMPARE(design.currentPoint(), 1);
-        QVERIFY(design.resetSelectionToStyle());
-        QCOMPARE(host.steps, 2);
-        QVERIFY(!office::sheet::pointFormatOf(host.chart, 0, 1).overridden);
-        QVERIFY(!design.resetSelectionToStyle());
-        QCOMPARE(host.steps, 2);
-        // a point past the series' points is not chosen
-        design.selectPoint(design.pointCount() + 5);
-        QCOMPARE(design.currentPoint(), design.pointCount() - 1);
+        // nothing stays chosen after the pane closes: the next visit opens on the whole series, and Reset to Match Style acts on the series
+        withDialog([&] { design.formatSelection(); }, QStringLiteral("formatChartPartDialog"), [](QDialog *d) { QCOMPARE(static_cast<FormatChartPartDialog *>(d)->currentPoint(), -1); });
+        QCOMPARE(host.steps, 1);
     }
 };
 
