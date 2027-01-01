@@ -144,6 +144,24 @@ struct ChartErrorBars {
 // The amounts (above, below) the bars run for each of a series' values (0 for a side the bars do not have, and for a blank).
 void chartErrorBarAmounts(const ChartErrorBars &bars, const QVector<double> &values, QVector<double> *above, QVector<double> *below);
 
+// What one data point (c:dPt) says beyond its fill color: its own border (or stroke), its own marker, a pie slice's pull-out, and no fill. A point with none of it follows its series.
+struct ChartPointLook {
+    ChartLine line;
+    bool hasMarker = false;
+    ChartMarker marker;
+    bool hasExplosion = false;
+    double explosion = 0;           // percent of the radius
+    bool noFill = false;
+    bool any() const { return line.set || hasMarker || hasExplosion || noFill; }
+    bool operator==(const ChartPointLook &o) const
+    {
+        return line.set == o.line.set && line.none == o.line.none && line.color == o.line.color && line.width == o.line.width && line.dash == o.line.dash && hasMarker == o.hasMarker
+               && (!hasMarker || (marker.symbol == o.marker.symbol && marker.size == o.marker.size && marker.fill == o.marker.fill && marker.line == o.marker.line && marker.noFill == o.marker.noFill
+                                  && marker.noLine == o.marker.noLine))
+               && hasExplosion == o.hasExplosion && (!hasExplosion || explosion == o.explosion) && noFill == o.noFill;
+    }
+};
+
 struct ChartSeries {
     QString name;
     // What the file stores for each point; a point it stores none for is a
@@ -165,6 +183,7 @@ struct ChartSeries {
     struct KeptPoint {
         QByteArray xml;             // the file's c:dPt for the place
         QColor color;               // the color the model took of it: written as it was while the point still has that color
+        ChartPointLook look;        // and the look the model took of it: the same
     };
     QMap<int, KeptPoint> keptPoints;
     ChartKept kept;                 // of the series' c:spPr
@@ -175,7 +194,7 @@ struct ChartSeries {
     QVector<double> categoryNumbers;    // and these are the numbers (NaN for a blank); empty for text categories
     QString categoryFormat;             // the number format of the source (c:formatCode of the cache)
     ChartMarker marker;
-    QMap<int, ChartMarker> pointMarkers;   // a radar's point with a marker of its own (c:dPt c:marker), by its place
+    QMap<int, ChartPointLook> pointLooks;  // a point with a border, marker, pull-out, or no fill of its own (c:dPt), by its place; the fill color is in pointColors
     bool smooth = false;
     ChartDataLabels labels;
     double explosion = 0;           // a pie's slice pulled out, percent of the radius

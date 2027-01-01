@@ -550,7 +550,24 @@ ChartSeries Reader::readSeries(const QDomElement &ser, const ChartPlot &plot, in
         bool none = false;
         readFill(cChild(dPt, "spPr"), &c, &none);
         if (c.isValid()) s.pointColors.insert(at, c);
-        if (plot.type == ChartType::Radar && !cChild(dPt, "marker").isNull() && s.pointMarkers.size() < kMaxPoints) s.pointMarkers.insert(at, readMarker(cChild(dPt, "marker")));
+        else s.pointColors.remove(at);
+        // (a point the file names twice: the last says; at most kMaxPoints of them are kept, and one past the data is kept and not drawn)
+        ChartPointLook look;
+        look.noFill = none;
+        look.line = readLine(cChild(dPt, "spPr"));
+        if (!cChild(dPt, "marker").isNull()) {
+            look.hasMarker = true;
+            look.marker = readMarker(cChild(dPt, "marker"));
+        }
+        if (!cChild(dPt, "explosion").isNull() && (plot.type == ChartType::Pie || plot.type == ChartType::Doughnut)) {
+            look.hasExplosion = true;
+            look.explosion = std::clamp(numberOf(cChild(dPt, "explosion"), 0), 0.0, 400.0);
+        }
+        if (look.any()) {
+            if (s.pointLooks.contains(at) || s.pointLooks.size() < kMaxPoints) s.pointLooks.insert(at, look);
+        } else {
+            s.pointLooks.remove(at);
+        }
         // a point that says more than a color (an outline, a marker, a pulled-out slice) is kept as the file wrote it
         bool plain = !none;
         for (QDomElement x = dPt.firstChildElement(); !x.isNull() && plain; x = x.nextSiblingElement()) {
@@ -562,7 +579,8 @@ ChartSeries Reader::readSeries(const QDomElement &ser, const ChartPlot &plot, in
                 plain = false;
             }
         }
-        if (!plain && s.keptPoints.size() < kMaxPoints) s.keptPoints.insert(at, ChartSeries::KeptPoint{fragment(dPt), c});
+        if (!plain && (s.keptPoints.contains(at) || s.keptPoints.size() < kMaxPoints)) s.keptPoints.insert(at, ChartSeries::KeptPoint{fragment(dPt), c, look});
+        else s.keptPoints.remove(at);
     }
     *ownLabels = !cChild(ser, "dLbls").isNull();
     if (*ownLabels) s.labels = readLabels(cChild(ser, "dLbls"));

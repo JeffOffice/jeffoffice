@@ -431,6 +431,162 @@ private Q_SLOTS:
         QVERIFY(leaderStrokes(chartSvg(many, size)).size() <= 500);
     }
 
+    // ---- one data point formatted alone (c:dPt): its border, marker, pull-out, and no fill are read, drawn, and written back.
+    static Chart onePlot(ChartType type, int points, bool bubbles = false)
+    {
+        Chart c = blankChart(defaultTheme());
+        ChartPlot plot;
+        plot.type = type;
+        plot.bubbles = bubbles;
+        plot.axisIds[0] = 111;
+        plot.axisIds[1] = 222;
+        QStringList cats;
+        QVector<double> values;
+        for (int i = 0; i < points; ++i) {
+            cats << QString::number(i);
+            values << 10 + 7 * i;
+        }
+        ChartSeries s = seriesOf(QStringLiteral("S"), QString(), QString(), QString(), cats, values, QColor("#4472C4"));
+        if (type == ChartType::Scatter) {
+            for (int i = 0; i < points; ++i) s.xValues << 1 + i;
+            if (bubbles)
+                for (int i = 0; i < points; ++i) s.sizes << 3 + i;
+        }
+        plot.series << s;
+        c.plots << plot;
+        if (type != ChartType::Pie) {
+            ChartAxis cat, val;
+            cat.kind = type == ChartType::Scatter ? ChartAxis::Value : ChartAxis::Category;
+            cat.id = 111;
+            cat.crossId = 222;
+            val.kind = ChartAxis::Value;
+            val.id = 222;
+            val.crossId = 111;
+            val.position = QStringLiteral("l");
+            c.axes << cat << val;
+        }
+        return c;
+    }
+
+    static ChartPointLook lookWithLine(const QString &color)
+    {
+        ChartPointLook look;
+        look.line.set = true;
+        look.line.color = QColor(color);
+        look.line.width = 3;
+        return look;
+    }
+
+    void aPointsOwnLookIsKeptByThePart()
+    {
+        Chart pie = onePlot(ChartType::Pie, 4);
+        ChartPointLook slice = lookWithLine(QStringLiteral("#123456"));
+        slice.hasExplosion = true;
+        slice.explosion = 25;
+        pie.plots[0].series[0].pointLooks.insert(2, slice);
+        pie.plots[0].series[0].pointColors.insert(2, QColor("#ABCDEF"));
+        Chart line = onePlot(ChartType::Line, 4);
+        ChartPointLook mark;
+        mark.hasMarker = true;
+        mark.marker.symbol = ChartMarker::Square;
+        mark.marker.size = 9;
+        line.plots[0].series[0].pointLooks.insert(1, mark);
+        Chart bars = onePlot(ChartType::Bar, 4);
+        ChartPointLook hollow = lookWithLine(QStringLiteral("#00AA00"));
+        hollow.noFill = true;
+        bars.plots[0].series[0].pointLooks.insert(3, hollow);
+        for (const Chart &c : {pie, line, bars}) {
+            const QByteArray xml = writeChartPart(c);
+            const Chart r = roundTripOf(xml);
+            const ChartSeries &was = c.plots[0].series[0], &now = r.plots[0].series[0];
+            QCOMPARE(now.pointLooks.size(), 1);
+            QVERIFY(now.pointLooks == was.pointLooks);
+            QCOMPARE(now.pointColors, was.pointColors);
+            QCOMPARE(writeChartPart(r), xml);   // (read and written again: the same bytes)
+        }
+        // a point the program does not change is written as the file wrote it, whatever else its element says
+        QByteArray xml = writeChartPart(pie);
+        const int at = xml.indexOf("<c:dPt>");
+        QVERIFY(at >= 0);
+        QByteArray marked = xml;
+        marked.insert(xml.indexOf("</c:dPt>", at), "<c:extLst><c:ext uri=\"{00000000-0000-0000-0000-000000000001}\"/></c:extLst>");
+        Chart r = roundTripOf(marked);
+        QByteArray back = writeChartPart(r);
+        QVERIFY(back.contains("{00000000-0000-0000-0000-000000000001}"));
+        // and one the program changes is written from the model
+        r.plots[0].series[0].pointLooks[2].explosion = 40;
+        back = writeChartPart(r);
+        QVERIFY(!back.contains("{00000000-0000-0000-0000-000000000001}"));
+        QVERIFY(back.contains("<c:explosion val=\"40\"/>"));
+    }
+
+    void aPointsOwnLookIsDrawnInEveryKindOfChart()
+    {
+        const QSizeF size(480, 288);
+        struct Case {
+            ChartType type;
+            bool bubbles;
+            ChartPointLook look;
+            QColor color;   // the point's fill
+        };
+        ChartPointLook border = lookWithLine(QStringLiteral("#ff00ff"));
+        ChartPointLook marker;
+        marker.hasMarker = true;
+        marker.marker.symbol = ChartMarker::Square;
+        marker.marker.size = 12;
+        marker.marker.fill = QColor("#00ffff");
+        ChartPointLook pull;
+        pull.hasExplosion = true;
+        pull.explosion = 30;
+        const QVector<Case> cases = {{ChartType::Bar, false, border, QColor("#ff8800")}, {ChartType::Pie, false, border, QColor("#ff8800")}, {ChartType::Pie, false, pull, QColor()},
+                                     {ChartType::Doughnut, false, border, QColor("#ff8800")}, {ChartType::Line, false, marker, QColor()}, {ChartType::Scatter, false, marker, QColor()},
+                                     {ChartType::Scatter, true, border, QColor("#ff8800")}, {ChartType::Radar, false, marker, QColor()}};
+        for (const Case &k : cases) {
+            Chart c = onePlot(k.type, 5, k.bubbles);
+            const QByteArray plain = chartSvg(c, size);
+            c.plots[0].series[0].pointLooks.insert(2, k.look);
+            if (k.color.isValid()) c.plots[0].series[0].pointColors.insert(2, k.color);
+            const QByteArray svg = chartSvg(c, size);
+            QVERIFY2(svg != plain, qPrintable(QStringLiteral("type %1").arg(int(k.type))));
+            const QByteArray lower = svg.toLower();
+            if (k.look.line.set) QVERIFY2(lower.contains("#ff00ff") || lower.contains("rgb(255,0,255)"), qPrintable(QStringLiteral("line, type %1").arg(int(k.type))));
+            if (k.look.hasMarker) QVERIFY2(lower.contains("#00ffff") || lower.contains("rgb(0,255,255)"), qPrintable(QStringLiteral("marker, type %1").arg(int(k.type))));
+            QVERIFY(!lower.contains("nan"));
+        }
+        // a point past the data draws nothing and breaks nothing
+        Chart c = onePlot(ChartType::Bar, 3);
+        const QByteArray plain = chartSvg(c, size);
+        c.plots[0].series[0].pointLooks.insert(9000, border);
+        QCOMPARE(chartSvg(c, size), plain);
+    }
+
+    // A file with thousands of point elements, indexes past the data, and a point named twice: at most the limit is kept, the last says for a repeated one, and the chart is still drawn.
+    void hostilePointElementsAreBounded()
+    {
+        const QByteArray good = writeChartPart(onePlot(ChartType::Bar, 3));
+        QByteArray points;
+        for (int i = 0; i < 30000; ++i)
+            points += "<c:dPt><c:idx val=\"" + QByteArray::number(i) + "\"/><c:invertIfNegative val=\"0\"/><c:bubble3D val=\"0\"/><c:spPr><a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"00FF00\"/></a:solidFill></a:ln></c:spPr></c:dPt>";
+        // the same point twice: the last one's line color says
+        points += "<c:dPt><c:idx val=\"1\"/><c:spPr><a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></a:ln></c:spPr></c:dPt>";
+        QByteArray xml = good;
+        const int at = xml.indexOf("<c:cat>");
+        QVERIFY(at >= 0);
+        xml.insert(at, points);
+        Chart r;
+        QString err;
+        QVERIFY2(readChart(xml, defaultTheme(), ColorMap(), &r, &err), qPrintable(err));
+        const ChartSeries &s = r.plots[0].series[0];
+        QVERIFY2(s.pointLooks.size() <= 10000, "the limit is kMaxPoints");
+        QVERIFY(s.pointLooks.size() > 0);
+        QCOMPARE(s.pointLooks.value(1).line.color.name(), QStringLiteral("#0000ff"));
+        QVERIFY(s.pointLooks.contains(0));
+        QVERIFY(!s.pointLooks.contains(10001));
+        const QByteArray svg = chartSvg(r, QSizeF(480, 288));
+        QVERIFY(!svg.isEmpty());
+        QVERIFY(writeChartPart(r).size() < 20 * 1000 * 1000);
+    }
+
     // What another program writes that says nothing is no loss (Dec 5, a document saved by another program: an empty effect list in the shape properties of the data labels made Edit Data fall back to the
     // grid of numbers): an empty effect list, the end of a paragraph with no properties, the turn that stands for "as the chart sees fit", and a flat line end. What says something stays one.
     // Each is also read and written again: it is dropped by the writer (the model has no place for it) or kept as it was (the series' own effect list), and the part written is still fully modeled.

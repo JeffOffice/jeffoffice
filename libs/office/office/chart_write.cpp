@@ -567,21 +567,27 @@ private:
         QList<int> places = s.pointColors.keys();
         for (auto it = s.keptPoints.cbegin(); it != s.keptPoints.cend(); ++it)
             if (!s.pointColors.contains(it.key())) places << it.key();
+        for (auto it = s.pointLooks.cbegin(); it != s.pointLooks.cend(); ++it)
+            if (!s.pointColors.contains(it.key()) && !s.keptPoints.contains(it.key())) places << it.key();
         std::sort(places.begin(), places.end());
         for (const int at : std::as_const(places)) {
             const QColor color = s.pointColors.value(at);
+            const ChartPointLook look = s.pointLooks.value(at);
             const auto kept = s.keptPoints.constFind(at);
-            // a point the file said more of than a color is written as the file wrote it while its color is the one that was read
-            if (kept != s.keptPoints.cend() && kept->color == color) {
+            // a point the file said more of than a color is written as the file wrote it while its color and look are the ones that were read
+            if (kept != s.keptPoints.cend() && kept->color == color && kept->look == look) {
                 raw(kept->xml);
                 continue;
             }
-            if (!s.pointColors.contains(at)) continue;
+            if (!s.pointColors.contains(at) && !look.any()) continue;
+            const bool slice = plot.type == ChartType::Pie || plot.type == ChartType::Doughnut;
             w.writeStartElement(QStringLiteral("c:dPt"));
             val("c:idx", QString::number(at));
             if (plot.type == ChartType::Bar) flag("c:invertIfNegative", false);
-            if (plot.type != ChartType::Pie && plot.type != ChartType::Doughnut && plot.type != ChartType::Radar) flag("c:bubble3D", false);
-            shapeProps(color, false, ChartLine());
+            if (look.hasMarker && (plot.type == ChartType::Line || plot.type == ChartType::Radar || (plot.type == ChartType::Scatter && !plot.bubbles))) marker(look.marker, QColor(), false);
+            if (!slice && plot.type != ChartType::Radar) flag("c:bubble3D", false);
+            if (look.hasExplosion && slice) val("c:explosion", QString::number(int(std::lround(std::clamp(look.explosion, 0.0, 400.0)))));
+            shapeProps(color, look.noFill, look.line);
             w.writeEndElement();
         }
         labels(s.labels, plot.type == ChartType::Pie || plot.type == ChartType::Doughnut);
