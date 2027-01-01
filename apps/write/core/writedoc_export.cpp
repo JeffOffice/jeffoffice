@@ -421,8 +421,8 @@ bool aTableHasItsOwnStyle(WriteDoc &doc)
 }
 
 // Whether a table of the text has the text going round it (it is set at a place): the .odt the program writes does not hold that place, so such a table is saved in the text. The .rtf
-// holds the place the table's own properties give it; `byFramesOnly` asks for the tables that are placed by their paragraphs' frame settings, which it does not hold.
-bool aTableHasTextAroundIt(WriteDoc &doc, bool byFramesOnly = false)
+// holds the place the table's own properties give it; `notInRtf` asks for the tables that have a place it does not write (placed by their paragraphs' frames, in a table, or with no place of their own).
+bool aTableHasTextAroundIt(WriteDoc &doc, bool notInRtf = false)
 {
     int lastKey = 0;
     for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
@@ -430,7 +430,7 @@ bool aTableHasTextAroundIt(WriteDoc &doc, bool byFramesOnly = false)
         if (!key || key == lastKey) continue;
         lastKey = key;
         const TableProps props = tablePropsAt(doc, QTextCursor(b));
-        if (props.wrapAround && (!byFramesOnly || props.placedByFrames)) return true;
+        if (props.wrapAround && (!notInRtf || props.placeLeftOutOfRtf)) return true;
     }
     return false;
 }
