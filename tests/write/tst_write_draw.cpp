@@ -16481,6 +16481,11 @@ private Q_SLOTS:
         WriteSide a;
         WriteTextRows::eachElementsTextLookSurvivesTheOpenDocumentFile(a, QStringLiteral(".odt"));
     }
+    void aSingleDataPointIsChosenFormattedAndResetInWrite()
+    {
+        WriteSide a;
+        WriteTextRows::aSingleDataPointIsChosenFormattedAndReset(a);
+    }
     void rowsOfAFreshChartGoTheSameWayInWrite()
     {
         WriteSide a;

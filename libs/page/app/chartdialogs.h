@@ -4,6 +4,8 @@
 // Each is given what it shows as plain data and gives back what the person chose; the window turns that into a step of Undo.
 
 #include "core/export.h"
+#include <QMap>
+#include <QPair>
 #include "office/chart.h"
 #include "sheet/chartedit.h"
 #include "sheet/chartmake.h"
@@ -166,8 +168,14 @@ class JO_COMMON_EXPORT FormatChartPartDialog : public QDialog {
     Q_OBJECT
 public:
     // `part` is the place in the list: 0 the chart area, 1 the plot area, 2 and on the series in order.
-    FormatChartPartDialog(const jp::office::Chart &chart, int part, QWidget *parent = nullptr);
+    // `point`: for a series, the data point to start on (0 for the first), or -1 for the whole series; a point is formatted on its own (its fill, line, and where the chart has them, marker and pull-out),
+    // and what it leaves as the series has it is no override.
+    FormatChartPartDialog(const jp::office::Chart &chart, int part, QWidget *parent = nullptr, int point = -1);
     jp::office::Chart result() const;
+    // The point chosen now (-1: the whole series).
+    int currentPoint() const;
+    void choosePoint(int point);
+    void setPullOut(double percent);
     // For tests and the window.
     int partsShown() const;
     int currentPart() const;
@@ -182,7 +190,12 @@ private:
     void load(int index);
     void store();
     void pickColor(bool fill);
+    void showPointRows();
     jp::office::Chart m_chart;
+    int m_point = -1;
+    QMap<QPair<int, int>, jp::office::sheet::ChartPointFormat> m_points;   // the points the person looked at, by series and place
+    QComboBox *m_pointChoice = nullptr;
+    QDoubleSpinBox *m_pullOut = nullptr;
     QVector<jp::office::sheet::ChartPartLook> m_looks;
     int m_part = -1;
     QComboBox *m_parts = nullptr, *m_marker = nullptr;

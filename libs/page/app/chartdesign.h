@@ -19,6 +19,7 @@
 
 class QAction;
 class QComboBox;
+class QKeyEvent;
 class QMenu;
 class QWidget;
 
@@ -155,6 +156,22 @@ public:
     void selectPart(int index);
     void formatSelection();
     bool resetSelectionToStyle();
+    // One data point of the series chosen in Current Selection (the second step of choosing, after the series): the point's place (0 for the first) or -1 for the whole series. While one is chosen,
+    // Format Selection opens the format pane for that point (its own fill, line, and where the chart has them, marker and pull-out), and Reset to Match Style takes away the point's own look so that it
+    // follows the series again (one step, or none and false when it had none). Choosing another part, or a series that has fewer points, goes back to the whole series. The choice is kept for each chart.
+    int currentPoint() const { return m_point; }
+    int pointCount() const { return m_pointCount; }
+    void selectPoint(int point);
+    // The arrow keys: the next (`delta` 1) or the previous (-1) point; nothing while no point is chosen, and it stops at the first and the last.
+    void movePoint(int delta);
+    // Esc, or a click elsewhere: the whole series again.
+    void clearPoint() { selectPoint(-1); }
+    // Esc, Left, Up, Right, and Down while a point is chosen: true when the key was used.
+    bool handleKey(QKeyEvent *event);
+    // What the selection is called in the format pane's title: "Format Data Point" for a point, else "Format Chart Part".
+    QString formatTitle() const;
+    // The chosen part's name, and for a point where it is ("East, Point 3").
+    QString selectionName() const;
     // The box that lists the parts. It is empty and off while no chart is selected; the window calls refreshParts (which reads the chart, once) when the selection or the chart changes, or
     // showParts with the chart it has read already (null: none is selected).
     QComboBox *partBox(QWidget *parent);
@@ -169,11 +186,12 @@ Q_SIGNALS:
 
 private:
     struct Pick {
+        int point = -1;     // a series' point chosen, else -1
         int kind = 0;       // 0: the chart area, 1: the plot area, 2: a series
         QString key;        // the series' (seriesKey)
         int nth = 0;        // which of the series that have the key (a chart can have two of one name)
     };
-    void formatPartOf(const office::Chart &chart, int part);
+    void formatPartOf(const office::Chart &chart, int part, int point = -1);
     bool rowsEdit(jp::office::sheet::ChartRowsEdit how, int index, const QString &label);
     int resolve(const QStringList &keys, const Pick &pick) const;
     // The chart as the box last showed it: false (and the box made right) when it is not the one that is selected now.
@@ -181,6 +199,7 @@ private:
     ChartDesignHost *m_host;
     QStringList m_names, m_keys;
     int m_shown = 0;
+    int m_point = -1, m_pointCount = 0;
     QString m_shownId;
     QHash<QString, Pick> m_picks;
 };

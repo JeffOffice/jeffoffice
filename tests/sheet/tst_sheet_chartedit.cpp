@@ -2045,6 +2045,63 @@ private Q_SLOTS:
         QVERIFY(chartSetData(chart, grid, defaultTheme()));
         QCOMPARE(chart.plots[0].series[0].categories, grid.categories);
     }
+    // One data point formatted alone: its own fill, line, marker, and pull-out are an override of that point only; what equals the series' is no override; reset takes it away; a point or series the
+    // chart does not have changes nothing; and the override is kept by a save.
+    void aSingleDataPointIsFormattedAloneAndResetToItsSeries()
+    {
+        auto made = [](ChartForm form) { return sheet::chartOfData(form, sheet::sampleChartData(), defaultTheme()); };
+        Chart c = made(ChartForm::Column);
+        QVERIFY(chartPointCount(c, 0) >= 3);
+        QVERIFY(!pointFormatOf(c, 0, 1).overridden);
+        ChartPointFormat f = pointFormatOf(c, 0, 1);
+        const QColor seriesFill = f.look.fill;
+        QVERIFY(!setPointFormat(&c, 0, 1, f));   // (no change: no override)
+        QVERIFY(!pointFormatOf(c, 0, 1).overridden);
+        f.look.fill = QColor("#112233");
+        f.look.line.color = QColor("#445566");
+        f.look.line.width = 2;
+        f.look.line.set = true;
+        QVERIFY(setPointFormat(&c, 0, 1, f));
+        QVERIFY(pointFormatOf(c, 0, 1).overridden);
+        QCOMPARE(pointFormatOf(c, 0, 1).look.fill.name(), QStringLiteral("#112233"));
+        QCOMPARE(pointFormatOf(c, 0, 1).look.line.width, 2.0);
+        for (const int other : {0, 2}) QVERIFY(!pointFormatOf(c, 0, other).overridden);
+        QVERIFY(!pointFormatOf(c, 1, 1).overridden);
+        QCOMPARE(partLookOf(c, ChartPart::Series, 0).fill, seriesFill);
+        QVERIFY(!partLookOf(c, ChartPart::Series, 0).line.set);
+        const Chart back = roundTrip(c);
+        QCOMPARE(pointFormatOf(back, 0, 1).look.fill.name(), QStringLiteral("#112233"));
+        QCOMPARE(pointFormatOf(back, 0, 1).look.line.color.name(), QStringLiteral("#445566"));
+        // set to what the series has: no override any more
+        ChartPointFormat same = pointFormatOf(made(ChartForm::Column), 0, 1);
+        QVERIFY(setPointFormat(&c, 0, 1, same));
+        QVERIFY(!pointFormatOf(c, 0, 1).overridden);
+        // reset
+        QVERIFY(setPointFormat(&c, 1, 2, f));
+        QVERIFY(resetPointFormat(&c, 1, 2));
+        QVERIFY(!pointFormatOf(c, 1, 2).overridden);
+        QVERIFY(!resetPointFormat(&c, 1, 2));
+        // nothing for what the chart does not have
+        QVERIFY(!setPointFormat(&c, 0, 999, f));
+        QVERIFY(!setPointFormat(&c, 99, 0, f));
+        QVERIFY(!resetPointFormat(&c, 99, 0));
+        QVERIFY(!pointFormatOf(c, 99, 0).overridden);
+        // a pie has a pull-out and no marker; a line has a marker and no pull-out
+        Chart pie = made(ChartForm::Pie);
+        QVERIFY(chartPointParts(pie, 0).pullOut && !chartPointParts(pie, 0).marker);
+        ChartPointFormat slice = pointFormatOf(pie, 0, 0);
+        slice.explosion = 30;
+        QVERIFY(setPointFormat(&pie, 0, 0, slice));
+        QCOMPARE(roundTrip(pie).plots[0].series[0].pointLooks.value(0).explosion, 30.0);
+        QCOMPARE(pointFormatOf(pie, 0, 1).explosion, 0.0);
+        Chart line = made(ChartForm::Line);
+        QVERIFY(chartPointParts(line, 0).marker && !chartPointParts(line, 0).pullOut);
+        ChartPointFormat mark = pointFormatOf(line, 0, 2);
+        mark.look.marker = ChartMarker::Square;
+        QVERIFY(setPointFormat(&line, 0, 2, mark));
+        QCOMPARE(int(roundTrip(line).plots[0].series[0].pointLooks.value(2).marker.symbol), int(ChartMarker::Square));
+        QVERIFY(!roundTrip(line).plots[0].series[0].pointLooks.contains(1));
+    }
 };
 
 JP_TEST_CLASS(SheetChartEditTests)
