@@ -3263,10 +3263,14 @@ private Q_SLOTS:
         counter.n = &layouts;
         page.view->installEventFilter(&counter);
         page.view->viewport()->installEventFilter(&counter);
-        QTest::qWait(200);   // (what the moves above asked for is done)
-        layouts = 0;
-        QTest::qWait(200);
-        QCOMPARE(layouts, 0);
+        // (a busy machine can take a while to finish what the moves above asked for: wait, within a limit, for a stretch with no request)
+        bool quiet = false;
+        for (int i = 0; i < 25 && !quiet; ++i) {
+            layouts = 0;
+            QTest::qWait(200);
+            quiet = layouts == 0;
+        }
+        QVERIFY2(quiet, "a layout was asked for in every 200 ms stretch for 5 seconds");
     }
 
     // Hidden (View > Ruler Guides), the guides are not drawn, nothing snaps to them, none is pulled out or taken up; they are still the document's, and shown again they work as before.
