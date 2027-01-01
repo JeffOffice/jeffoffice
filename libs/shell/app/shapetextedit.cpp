@@ -132,6 +132,28 @@ protected:
     void paintEvent(QPaintEvent *) override { QPainter(this).fillRect(rect(), QColor(255, 255, 255, 190)); }
 };
 
+namespace {
+// The theme reference the words of a story carry (the first found among its paragraph marks and runs, a few hundred at most), as a format that holds only it; empty when none follow the theme.
+QTextCharFormat themeReferenceOf(const QTextDocument *story)
+{
+    constexpr int kMostLooked = 512;   // (a shape's words are a few runs)
+    QTextCharFormat out;
+    int looked = 0;
+    for (QTextBlock b = story->begin(); b.isValid() && looked < kMostLooked; b = b.next()) {
+        const auto take = [&out](const QTextCharFormat &cf) {
+            if (cf.hasProperty(QTextFormat::FontFamilies) || !cf.hasProperty(tp::ThemeFont)) return false;
+            out.setProperty(tp::ThemeFont, cf.stringProperty(tp::ThemeFont));
+            return true;
+        };
+        if (take(b.charFormat())) return out;
+        ++looked;
+        for (auto it = b.begin(); !it.atEnd() && looked < kMostLooked; ++it, ++looked)
+            if (take(it.fragment().charFormat())) return out;
+    }
+    return out;
+}
+}   // namespace
+
 ShapeTextEdit::ShapeTextEdit(QWidget *parent) : QTextEdit(parent)
 {
     setFrameShape(QFrame::NoFrame);
@@ -184,7 +206,8 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
     m_originals.clear();
     if (look.env) {
         // (Words that name no typeface are drawn in the page's own font for them: the editor sets them in it.)
-        const QStringList families = resolveCharFormat(QTextCharFormat(), *look.env).fontFamilies().toStringList();
+        // (When this computer lacks the theme's font, words that follow the theme are drawn in its stand-in, so the words here are asked for as the page asks: by their theme reference.)
+        const QStringList families = resolveCharFormat(themeReferenceOf(m_story.get()), *look.env).fontFamilies().toStringList();
         QFont f = m_story->defaultFont();
         m_hinting = f.hintingPreference();
         if (!families.isEmpty() && !families.first().isEmpty()) f.setFamilies(families);
