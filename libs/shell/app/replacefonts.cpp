@@ -59,7 +59,7 @@ ReplaceFontsResult askReplaceFonts(QWidget *parent, const ReplaceFontsHost &host
         QString text = u.shown.isEmpty() ? u.key : u.shown;
         names << text;
         if (!u.theme && !documentFont(u.key).installed) text += QCoreApplication::translate("jp::ReplaceFonts", " (not installed)");
-        from->addItem(u.uses > 0 || u.theme ? QCoreApplication::translate("jp::ReplaceFonts", "%1 (used in %2)").arg(text).arg(u.uses) : QCoreApplication::translate("jp::ReplaceFonts", "%1 (styles only)").arg(text), u.key);
+        from->addItem(u.uses > 0 ? QCoreApplication::translate("jp::ReplaceFonts", "%1 (used in %2)").arg(text).arg(u.uses) : QCoreApplication::translate("jp::ReplaceFonts", "%1 (styles only)").arg(text), u.key);
     }
     form->addRow(QCoreApplication::translate("jp::ReplaceFonts", "Replace"), from);
     auto *to = new QComboBox(&dlg);

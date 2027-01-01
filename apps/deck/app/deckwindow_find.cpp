@@ -2,6 +2,8 @@
 
 #include "app/deckwindow.h"
 
+#include <algorithm>
+
 #include "app/editor.h"
 #include "app/gotodialog.h"
 #include "app/deckfindpane.h"
@@ -53,7 +55,7 @@ int DeckWindow::replaceThemeFont(Document &d, const QString &key, const QString 
     for (const FontUse &u : pageFontsUsed(d))
         if (u.key == key) n = u.uses;
     deck::applyFonts(d, scheme);
-    return n;
+    return std::max(n, 1);   // (a theme font only the styles follow is a place changed too)
 }
 
 void DeckWindow::replaceFonts()
