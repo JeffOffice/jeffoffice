@@ -62,7 +62,7 @@ struct RowDef {
     bool header = false, cantSplit = false;
     Border border[6];                          // top, left, bottom, right, inside horizontal, inside vertical
     int shd = kUnset;
-    // A table set at a place with the text going round it (\tphmrg and the words like it): set once any word of its position or what the position is from is on the row.
+    // A table set at a place with the text going round it (\tphmrg and the words like it): set once a word of its position (a distance or an alignment) is on the row; what it is from, the distances, and the overlap word alone do not set it.
     // from: 0 margin, 1 page, 2 column (across) or paragraph (down); spec: 0 a distance (x, y), 1 start, 2 center, 3 end, 4 inside, 5 outside. Twips.
     struct Place {
         bool set = false, noOverlap = false;
