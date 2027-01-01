@@ -620,7 +620,8 @@ private Q_SLOTS:
     {
         const QByteArray xml = partWithPoints("<c:dPt><c:idx val=\"5\"/><c:spPr><a:solidFill><a:srgbClr val=\"00FF00\"/></a:solidFill></c:spPr></c:dPt>"
                                               "<c:dPt><c:idx val=\"4294967301\"/><c:spPr><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></c:spPr></c:dPt>");
-        const ChartSeries &s = roundTripOf(xml).plots[0].series[0];
+        const Chart read = roundTripOf(xml);   // (held by name: a reference into a temporary is gone at once)
+        const ChartSeries &s = read.plots[0].series[0];
         QCOMPARE(s.pointColors.size(), 1);
         QCOMPARE(s.pointColors.value(5).name(), QStringLiteral("#00ff00"));
         QVERIFY(s.farPoints.isEmpty());
