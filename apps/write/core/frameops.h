@@ -47,12 +47,13 @@ office::wml::FrameProps frameOf(const WriteDoc &doc, const QTextBlock &block);
 bool refreshFrameKeys(WriteDoc &doc, QTextBlock first, QTextBlock last, const QHash<int, QTextBlockFormat> *virtualFormats = nullptr, bool onlyCheck = false);
 
 // Sets the settings `changes` says (all of them by default) of the frame of each paragraph the cursor has to those of `frame`, in each paragraph's own element (so that what the
-// paragraph's element says besides, its unknown attributes, their order and quotes, stays); a paragraph that has no frame element gets one. Where a paragraph's style gives a frame, only
+// paragraph's element says besides, its unknown attributes, their order and quotes, stays); a paragraph that has no frame element gets one: all of `frame` when all of it is set, else `forUnframed` (when given) with the changes over it, else nothing (never a frame element that says nothing). A paragraph of a drop cap is left as it is (the Drop Cap command sets it). Where a paragraph's style gives a frame, only
 // what differs from the style's is written on the paragraph. One step of Undo, and a change of the paragraphs' properties when Track Changes is on. Paragraphs in a table, kept as XML,
 // locked, or not in the body (a header, a footer, a note, a text box, a comment) are left as they are. The paragraphs next to them that are in a frame with the same settings become part of
 // it, and a frame that some of its paragraphs were taken from is two. False where nothing changed (also where the document has the most objects it can); `report` (when given) says what
 // was not kept (a start tag that is not whole is made again from the settings, and the attributes this program does not know are left out).
-bool setFrame(WriteDoc &doc, QTextCursor &c, const office::wml::FrameProps &frame, office::wml::FrameFields changes = office::wml::FrameAllFields, QString *report = nullptr);
+bool setFrame(WriteDoc &doc, QTextCursor &c, const office::wml::FrameProps &frame, office::wml::FrameFields changes = office::wml::FrameAllFields, QString *report = nullptr,
+              const office::wml::FrameProps *forUnframed = nullptr);
 // Takes the frame away from the paragraphs the cursor has (their own: one that their style gives stays, and false is told for a paragraph that only has that); the same step and tracking. False
 // where nothing changed.
 bool removeFrame(WriteDoc &doc, QTextCursor &c);
@@ -61,9 +62,18 @@ bool removeFrame(WriteDoc &doc, QTextCursor &c);
 // The paragraphs of the selection that a frame can be set on: those of the body's text, not in a table, kept as XML, or in the endnotes' words. Empty in a header, a footer, a note, a text
 // box, or a comment, and where the selection has none that can have one.
 QVector<QTextBlock> frameableBlocks(const WriteDoc &doc, const QTextCursor &c);
-// What a paragraph that is made a frame with Insert Frame says: the text goes round it, it is as wide as its words, and it is at the left of the margin, with a little room round it.
-office::wml::FrameProps defaultFrame();
-// Makes the paragraphs the cursor has a frame as defaultFrame says; the same step and tracking as setFrame. False where nothing changed.
+// What a paragraph that is made a frame with Insert Frame says: the text goes round it, it is as wide as half of the text column (`columnPoints`, held to what a frame keeps), it is at the left
+// of the margin, and it has a little room round it. (A frame with no width is as wide as the column, so text could not go beside it.)
+office::wml::FrameProps defaultFrame(double columnPoints);
+// The width of the text column where the selection is, in points.
+double frameColumnPoints(WriteDoc &doc, const QTextCursor &c);
+// What the paragraphs say of frames: whether any is in none, any is in one, and whether one is a drop cap (which ends the look).
+struct FrameLook {
+    bool anyFramed = false, anyUnframed = false, anyDropCap = false;
+};
+FrameLook lookAtFrames(const WriteDoc &doc, const QVector<QTextBlock> &blocks);
+// Makes a frame of the paragraphs the cursor has that are in none, as defaultFrame says; the paragraphs that are in a frame (their own or their style's) and the drop caps are left as they
+// are. The same step and tracking as setFrame. False where nothing changed.
 bool insertFrame(WriteDoc &doc, QTextCursor &c);
 
 } // namespace jp::write

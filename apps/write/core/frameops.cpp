@@ -2,6 +2,7 @@
 
 #include "core/editops.h"
 #include "core/items.h"
+#include "core/tableops.h"
 #include "core/writeprops.h"
 #include "text/textprops.h"
 #include "wml/wml.h"
@@ -262,7 +263,27 @@ FrameProps frameOf(const WriteDoc &doc, const QTextBlock &block)
     return frameOfParagraph(doc.styleSheet(), styleOfBlock(doc, bf), unpackRaw(storedBytes(bf, prop::RawPPr)), &key, &styles);
 }
 
-bool setFrame(WriteDoc &doc, QTextCursor &c, const FrameProps &frame, FrameFields changes, QString *report)
+namespace {
+
+// Puts `element` in a paragraph's kept properties: in place of the frame element that is there (at >= 0), or where a new one goes.
+void putFrameElement(QTextBlockFormat &bf, QVector<RawChild> &extra, int at, const QByteArray &element)
+{
+    if (at >= 0) {
+        extra[at].xml = element;
+    } else {
+        RawChild child;
+        child.rank = paraChildRank("framePr");
+        child.xml = element;
+        int where = 0;
+        while (where < extra.size() && extra[where].rank <= child.rank) ++where;
+        extra.insert(where, child);
+    }
+    setStored(bf, prop::RawPPr, packRaw(extra));
+}
+
+} // namespace
+
+bool setFrame(WriteDoc &doc, QTextCursor &c, const FrameProps &frame, FrameFields changes, QString *report, const FrameProps *forUnframed)
 {
     StyleFrames styles;
     bool dropped = false;
@@ -273,27 +294,22 @@ bool setFrame(WriteDoc &doc, QTextCursor &c, const FrameProps &frame, FrameField
         const QString styleId = styleOfBlock(doc, bf);
         auto found = styles.find(styleId);
         if (found == styles.end()) found = styles.insert(styleId, styleFrameOf(doc.styleSheet(), styleId));
+        if (own.isDropCap() || (found->present && found->props.isDropCap())) return;   // (a drop cap is set with the Drop Cap command)
         QByteArray element;
-        if (own.raw.isEmpty() && !found->present && changes == FrameAllFields) {
-            element = frame.xml();   // (a new frame, as it was given)
+        if (own.raw.isEmpty() && !found->present) {
+            // A paragraph in no frame gets a whole one: the base frame (when given) with the changes over it, else what was given when all of it is set; never an element that says nothing.
+            if (!forUnframed && changes != FrameAllFields) return;
+            const FrameProps target = forUnframed ? forUnframed->withFields(frame, changes) : frame;
+            if (target.isBlank()) return;
+            element = target.xml();
         } else {
             const FrameProps target = own.withFields(frame, changes, found->present ? &found->props : nullptr);
-            if (own.raw.isEmpty() && found->present && target.isBlank()) return;   // (nothing the style does not say already)
+            if (own.raw.isEmpty() && target.isBlank()) return;   // (nothing the style does not say already)
             bool lost = false;
             element = target.xml(&lost);
             dropped = dropped || lost;
         }
-        if (at >= 0) {
-            extra[at].xml = element;
-        } else {
-            RawChild child;
-            child.rank = paraChildRank("framePr");
-            child.xml = element;
-            int where = 0;
-            while (where < extra.size() && extra[where].rank <= child.rank) ++where;
-            extra.insert(where, child);
-        }
-        setStored(bf, prop::RawPPr, packRaw(extra));
+        putFrameElement(bf, extra, at, element);
     });
     if (dropped && report) *report = QCoreApplication::translate("frame", "This frame had settings that this program does not understand, so they were removed from the paragraph. To bring them back, choose Undo.");
     return done;
@@ -325,10 +341,11 @@ QVector<QTextBlock> frameableBlocks(const WriteDoc &doc, const QTextCursor &curs
     return out;
 }
 
-FrameProps defaultFrame()
+FrameProps defaultFrame(double columnPoints)
 {
     FrameProps f;
     f.wrap = FrameProps::Wrap::Around;
+    f.w = std::clamp(std::round(columnPoints / 2.0 * 20.0), 20.0, office::wml::kMostFrameTwips);   // (half the column, in twentieths)
     f.hAnchor = FrameProps::Anchor::Margin;
     f.vAnchor = FrameProps::Anchor::Text;
     f.xAlign = FrameProps::XAlign::Left;
@@ -337,9 +354,40 @@ FrameProps defaultFrame()
     return f;
 }
 
+double frameColumnPoints(WriteDoc &doc, const QTextCursor &c)
+{
+    return textWidthAt(doc, c.selectionStart());
+}
+
+FrameLook lookAtFrames(const WriteDoc &doc, const QVector<QTextBlock> &blocks)
+{
+    FrameLook out;
+    StyleFrames styles;
+    for (const QTextBlock &b : blocks) {
+        const QTextBlockFormat bf = b.blockFormat();
+        QByteArray key;
+        const FrameProps f = frameOfParagraph(doc.styleSheet(), styleOfBlock(doc, bf), unpackRaw(storedBytes(bf, prop::RawPPr)), &key, &styles);
+        if (f.isDropCap()) {
+            out.anyDropCap = true;
+            break;   // (the answer is no whatever follows)
+        }
+        (f.raw.isEmpty() ? out.anyUnframed : out.anyFramed) = true;
+    }
+    return out;
+}
+
 bool insertFrame(WriteDoc &doc, QTextCursor &c)
 {
-    return setFrame(doc, c, defaultFrame());
+    const FrameProps frame = defaultFrame(frameColumnPoints(doc, c));
+    StyleFrames styles;
+    return changeFrames(doc, c, [&](QTextBlockFormat &bf) {
+        QVector<RawChild> extra = bf.hasProperty(prop::RawPPr) ? unpackRaw(storedBytes(bf, prop::RawPPr)) : QVector<RawChild>();
+        const QString styleId = styleOfBlock(doc, bf);
+        auto found = styles.find(styleId);
+        if (found == styles.end()) found = styles.insert(styleId, styleFrameOf(doc.styleSheet(), styleId));
+        if (found->present || frameIndex(extra) >= 0) return;   // (a paragraph that is in a frame is left as it is)
+        putFrameElement(bf, extra, -1, frame.xml());
+    });
 }
 
 } // namespace jp::write
