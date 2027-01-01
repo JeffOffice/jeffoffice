@@ -1802,10 +1802,11 @@ void PageView::mousePressEvent(QMouseEvent *e)
         return;
     }
     m_columnDrag.pending = false;
-    if (m_tableTool != TableTool::None && e->button() == Qt::LeftButton && !m_hf.active && !m_note.active && !toolsBlocked()) {
+    // (the border painter works in the header or footer being edited as in the text; Draw Table and the eraser are for the text's tables only)
+    if (m_tableTool != TableTool::None && e->button() == Qt::LeftButton && (!m_hf.active || m_tableTool == TableTool::PaintBorder) && !m_note.active && !toolsBlocked()) {
         const Hit hit = hitAt(e->position().toPoint());
         const int at = positionAt(hit);
-        if (hit.page >= 0 && at >= 0 && !editsBlockedAt(m_doc->story(), at, at)) {
+        if (hit.page >= 0 && at >= 0 && !editsBlockedAt(m_hf.active ? m_hf.story : m_doc->story(), at, at)) {
             m_toolDrag = {true, hit.page, at, hit.point, hit.point, {hit.point}};
             viewport()->update();
             e->accept();
