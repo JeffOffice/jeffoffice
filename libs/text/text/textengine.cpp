@@ -68,8 +68,7 @@ bool hasFamilyCached(const QString &family)
     }
     const auto it = known.constFind(family);
     if (it != known.constEnd()) return it.value();
-    const int set = jp::familyOverrideForTest(family);
-    const bool has = set >= 0 ? set == 1 : jp::familyInstalled(family);
+    const bool has = jp::documentFont(family).installed;   // (a face listed only as a style of a larger family counts)
     if (known.size() < 4096) known.insert(family, has);
     return has;
 }
@@ -1604,6 +1603,29 @@ QTextCharFormat resolveCharFormat(const QTextCharFormat &original, const LayoutE
                 changed = true;
             }
         if (changed) f.setFontFamilies(families);
+    }
+    // A face that has a family name of its own in its file is listed by some systems only as a style of the larger family: the run asks for that family and style (one answer,
+    // jp::documentFont, for layout and the missing-fonts list). Where the plain family gives another face than its "Regular" of the same weight, a regular upright run asks for "Regular".
+    {
+        const bool named = f.hasProperty(QTextFormat::FontFamilies);
+        QStringList families;
+        if (named) families = f.fontFamilies().toStringList();
+        else if (f.hasProperty(tp::ThemeFont) || !env.fonts.body.isEmpty()) families << (f.stringProperty(tp::ThemeFont) == QLatin1String("major") ? env.fonts.heading : env.fonts.body);
+        if (!families.isEmpty() && !families.first().isEmpty() && !f.hasProperty(QTextFormat::FontStyleName)) {
+            bool changed = false;
+            for (int i = 0; i < families.size(); ++i) {
+                const DocumentFont d = documentFont(families[i]);
+                if (!d.installed || d.style.isEmpty()) continue;
+                families[i] = d.family;
+                if (i == 0) f.setFontStyleName(d.style);
+                changed = true;
+            }
+            if (!changed && f.fontWeight() == QFont::Normal && !f.fontItalic() && plainFamilyGivesOtherFace(families.first())) {
+                f.setFontStyleName(QStringLiteral("Regular"));
+                changed = named ? false : true;
+            }
+            if (changed) f.setFontFamilies(families);
+        }
     }
     QTextCharFormat r = f;
     // A run that doesn't say it's bold isn't: a paragraph's text layout

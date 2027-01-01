@@ -5,6 +5,7 @@
 #include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include "core/fonts.h"
 #include <QFontDatabase>
 #include <QFormLayout>
 #include <QLabel>
@@ -51,15 +52,13 @@ ReplaceFontsResult askReplaceFonts(QWidget *parent, const ReplaceFontsHost &host
     intro->setTextFormat(Qt::PlainText);
     intro->setWordWrap(true);
     form->addRow(intro);
-    QSet<QString> installed;
-    for (const QString &family : QFontDatabase::families()) installed.insert(family.toLower());
     auto *from = new QComboBox(&dlg);
     from->setObjectName(QStringLiteral("replaceFontsFrom"));
     QStringList names;
     for (const FontUse &u : used) {
         QString text = u.shown.isEmpty() ? u.key : u.shown;
         names << text;
-        if (!u.theme && !installed.contains(u.key.toLower())) text += QCoreApplication::translate("jp::ReplaceFonts", " (not installed)");
+        if (!u.theme && !documentFont(u.key).installed) text += QCoreApplication::translate("jp::ReplaceFonts", " (not installed)");
         from->addItem(u.uses > 0 || u.theme ? QCoreApplication::translate("jp::ReplaceFonts", "%1 (used in %2)").arg(text).arg(u.uses) : QCoreApplication::translate("jp::ReplaceFonts", "%1 (styles only)").arg(text), u.key);
     }
     form->addRow(QCoreApplication::translate("jp::ReplaceFonts", "Replace"), from);

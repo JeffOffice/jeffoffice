@@ -207,10 +207,12 @@ void ShapeTextEdit::begin(std::unique_ptr<QTextDocument> story, const QRect &fra
     if (look.env) {
         // (Words that name no typeface are drawn in the page's own font for them: the editor sets them in it.)
         // (When this computer lacks the theme's font, words that follow the theme are drawn in its stand-in, so the words here are asked for as the page asks: by their theme reference.)
-        const QStringList families = resolveCharFormat(themeReferenceOf(m_story.get()), *look.env).fontFamilies().toStringList();
+        const QTextCharFormat resolved = resolveCharFormat(themeReferenceOf(m_story.get()), *look.env);
+        const QStringList families = resolved.fontFamilies().toStringList();
         QFont f = m_story->defaultFont();
         m_hinting = f.hintingPreference();
         if (!families.isEmpty() && !families.first().isEmpty()) f.setFamilies(families);
+        if (const QString style = resolved.fontStyleName().toString(); !style.isEmpty()) f.setStyleName(style);   // (the face of the family that a name listed as a style asks for)
         // (The page sets its words unhinted: hinted, a toolkit on Windows rounds each letter's advance to a whole pixel and the lines come out 8 percent wider than the page's.)
         f.setHintingPreference(QFont::PreferNoHinting);
         m_story->setDefaultFont(f);

@@ -19,6 +19,7 @@
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QGuiApplication>
+#include <QPair>
 #include <QSet>
 #include <QHash>
 #include <QImageReader>
@@ -553,11 +554,36 @@ int familyOverrideForTest(const QString &family)
     return g_override.value(family.toLower(), -1);
 }
 
+namespace {
+QHash<QString, QList<TestFace>> g_testFaces;   // (lowercase names; tests only; under g_overrideLock)
+std::atomic<bool> g_anyTestFaces{false};
+}   // namespace
+
+void overrideFacesForTest(const QString &family, const QList<TestFace> &faces)
+{
+    {
+        std::lock_guard<std::mutex> lock(g_overrideLock);
+        if (faces.isEmpty()) g_testFaces.remove(family.toLower());
+        else g_testFaces.insert(family.toLower(), faces);
+        g_anyTestFaces = !g_testFaces.isEmpty();
+    }
+    fontsChanged();
+}
+
+// The faces a test gave a family (a copy), empty when it gave none.
+static QList<TestFace> testFacesOf(const QString &family)
+{
+    if (!g_anyTestFaces.load()) return {};
+    std::lock_guard<std::mutex> lock(g_overrideLock);
+    return g_testFaces.value(family.toLower());
+}
+
 static bool askDatabase(const QString &family)
 {
     ++g_databaseAsked;
     if (!onFontThread()) ++g_databaseAskedOffMain;
     if (const int set = familyOverrideForTest(family); set >= 0) return set == 1;
+    if (g_anyTestFaces.load() && !testFacesOf(family).isEmpty()) return true;
     return QFontDatabase::hasFamily(family);
 }
 
@@ -617,6 +643,124 @@ static bool haveFamily(const QString &family)
         it = cache.insert(family, askDatabase(family));
     }
     return *it;
+}
+
+namespace {
+// Answers about names a document gives, kept until fonts change (main thread only, like all layout).
+struct DocumentFontCache {
+    QHash<QString, DocumentFont> names;
+    QHash<QString, bool> regular;
+    int generation = -1;
+    bool watching = false;
+};
+DocumentFontCache &documentFontCache()
+{
+    static DocumentFontCache c;
+    if (c.generation != fontGeneration()) {
+        c.names.clear();
+        c.regular.clear();
+        c.generation = fontGeneration();
+    }
+    if (!c.watching && qGuiApp) {
+        QObject::connect(qGuiApp, &QGuiApplication::fontDatabaseChanged, qGuiApp, [] {
+            documentFontCache().names.clear();
+            documentFontCache().regular.clear();
+        });
+        c.watching = true;
+    }
+    return c;
+}
+
+QStringList stylesOfFamily(const QString &family)
+{
+    QStringList out;
+    if (const QList<TestFace> faces = testFacesOf(family); !faces.isEmpty()) {
+        for (const TestFace &f : faces) out << f.style;
+        return out;
+    }
+    return QFontDatabase::styles(family);
+}
+
+// The weight and slant of a style of a family.
+QPair<int, bool> faceOf(const QString &family, const QString &style)
+{
+    if (const QList<TestFace> faces = testFacesOf(family); !faces.isEmpty()) {
+        for (const TestFace &f : faces)
+            if (f.style.compare(style, Qt::CaseInsensitive) == 0) return {f.weight, f.italic};
+        return {0, false};
+    }
+    return {QFontDatabase::weight(family, style), QFontDatabase::italic(family, style)};
+}
+
+DocumentFont findDocumentFont(const QString &name)
+{
+    DocumentFont d;
+    d.family = name;
+    if (askDatabase(name)) {
+        d.installed = true;
+        return d;
+    }
+    if (familyOverrideForTest(name) >= 0) return d;
+    int tried = 0;
+    for (qsizetype at = name.lastIndexOf(QLatin1Char(' ')); at > 0 && tried < kMostSplitPoints; at = at > 0 ? name.lastIndexOf(QLatin1Char(' '), at - 1) : -1, ++tried) {
+        const QString base = name.left(at).trimmed(), rest = name.mid(at + 1).trimmed();
+        if (base.isEmpty() || rest.isEmpty() || !askDatabase(base)) continue;
+        for (const QString &style : stylesOfFamily(base))
+            if (style.compare(rest, Qt::CaseInsensitive) == 0) {
+                d.installed = true;
+                d.family = base;
+                d.style = style;
+                return d;
+            }
+    }
+    return d;
+}
+}   // namespace
+
+DocumentFont documentFont(const QString &name)
+{
+    if (name.isEmpty() || name.size() > kLongestFontName || !onFontThread() || !qGuiApp) {
+        DocumentFont d;
+        d.family = name;
+        d.installed = !name.isEmpty() && familyInstalled(name);
+        return d;
+    }
+    DocumentFontCache &c = documentFontCache();
+    const auto it = c.names.constFind(name);
+    if (it != c.names.constEnd()) return *it;
+    const DocumentFont d = findDocumentFont(name);
+    if (c.names.size() < kMostFontNames) c.names.insert(name, d);
+    return d;
+}
+
+bool plainFamilyGivesOtherFace(const QString &family)
+{
+    if (family.isEmpty() || family.size() > kLongestFontName || !onFontThread() || !qGuiApp) return false;
+    DocumentFontCache &c = documentFontCache();
+    const auto it = c.regular.constFind(family);
+    if (it != c.regular.constEnd()) return *it;
+    bool other = false;
+    if (askDatabase(family)) {
+        QString regular, pick;
+        const QStringList styles = stylesOfFamily(family);
+        for (const QString &s : styles)
+            if (regular.isEmpty() && s.compare(QLatin1String("Regular"), Qt::CaseInsensitive) == 0) regular = s;
+        if (!regular.isEmpty()) {
+            if (const QList<TestFace> faces = testFacesOf(family); !faces.isEmpty()) {
+                for (const TestFace &f : faces)
+                    if (pick.isEmpty() && f.weight == 400 && !f.italic) pick = f.style;
+            } else {
+                QFont f(family);
+                f.setWeight(QFont::Normal);
+                pick = QFontInfo(f).styleName();
+            }
+            const QPair<int, bool> r = faceOf(family, regular);
+            const QPair<int, bool> p = pick.isEmpty() ? QPair<int, bool>(0, false) : faceOf(family, pick);
+            other = !pick.isEmpty() && pick.compare(regular, Qt::CaseInsensitive) != 0 && r.first == 400 && !r.second && p.first == 400 && !p.second;
+        }
+    }
+    if (c.regular.size() < kMostFontNames) c.regular.insert(family, other);
+    return other;
 }
 
 // A style's measured value: bold italic falls back to bold, then italic or
