@@ -676,6 +676,145 @@ private Q_SLOTS:
         QVERIFY2(drawn > 0 && drawn <= 60, qPrintable(QString::number(drawn)));
     }
 
+    // ---- what a picture holds, by what it is filled with: the group the drawing puts each shape in, and the numbers of its path.
+    static QByteArray groupWithFill(const QByteArray &svg, const QByteArray &fill, int nth = 0)
+    {
+        const QByteArray open = "<g fill=\"" + fill + "\"";
+        int at = -1;
+        for (int i = 0; i <= nth; ++i) at = int(svg.indexOf(open, at + 1));
+        if (at < 0) return QByteArray();
+        return svg.mid(at, int(svg.indexOf("</g>", at)) - at);
+    }
+    static QVector<double> pathNumbers(const QByteArray &group)
+    {
+        const int at = int(group.indexOf(" d=\""));
+        QVector<double> out;
+        if (at < 0) return out;
+        QByteArray d = group.mid(at + 4, int(group.indexOf('"', at + 4)) - at - 4);
+        for (const QByteArray &part : d.replace(',', ' ').simplified().split(' ')) {
+            bool ok = false;
+            const double v = QString::fromLatin1(part).remove(QRegularExpression(QStringLiteral("[A-Za-z]"))).toDouble(&ok);
+            if (ok) out << v;
+        }
+        return out;
+    }
+    static double reachOf(const QVector<double> &n, const QPointF &from)
+    {
+        double far = 0;
+        for (int i = 0; i + 1 < n.size(); i += 2) far = std::max(far, std::hypot(n[i] - from.x(), n[i + 1] - from.y()));
+        return far;
+    }
+
+    // A slice pulled out by its own amount moves away from the middle by that part of the radius along its middle line, does what the series' pull-out does, and makes the whole pie smaller the same way.
+    void aSlicesOwnPullOutMovesItOutwardAndShrinksTheRing()
+    {
+        const QSizeF size(480, 288);
+        for (const ChartType type : {ChartType::Pie, ChartType::Doughnut}) {
+            Chart plain = onePlot(type, 3);
+            plain.plots[0].series[0].pointColors.insert(1, QColor("#ff8800"));
+            plain.plots[0].series[0].pointColors.insert(0, QColor("#0000aa"));
+            Chart own = plain, series = plain;
+            ChartPointLook pull;
+            pull.hasExplosion = true;
+            pull.explosion = 30;
+            own.plots[0].series[0].pointLooks.insert(1, pull);
+            series.plots[0].series[0].explosion = 30;
+            const QByteArray a = chartSvg(plain, size), b = chartSvg(own, size), c = chartSvg(series, size);
+            const QVector<double> flat = pathNumbers(groupWithFill(a, "#ff8800")), pulled = pathNumbers(groupWithFill(b, "#ff8800")), bySeries = pathNumbers(groupWithFill(c, "#ff8800"));
+            QVERIFY(flat.size() > 6 && pulled.size() == flat.size());
+            // (the middle of the pie: the first point of the slice that is not pulled is on its rim or inner rim; the pie's middle is the chart's middle)
+            const QPointF middle = type == ChartType::Pie ? QPointF(flat[0], flat[1]) : QPointF(240, 144);
+            const double r0 = reachOf(pathNumbers(groupWithFill(a, "#0000aa")), middle), r1 = reachOf(pathNumbers(groupWithFill(b, "#0000aa")), middle);
+            QVERIFY2(r1 < r0 - 1, qPrintable(QStringLiteral("the ring shrinks: %1 to %2").arg(r0).arg(r1)));
+            // (the same as the series' own pull-out, for the slice that is pulled, and the slices that are not pulled are the same size)
+            QCOMPARE(pulled.size(), bySeries.size());
+            for (int i = 0; i < pulled.size(); ++i) QVERIFY2(std::fabs(pulled[i] - bySeries[i]) < 0.01, qPrintable(QStringLiteral("number %1").arg(i)));
+            if (type == ChartType::Pie) {
+                // (its tip moved 30 percent of the radius, away from the middle, along the line through the slice's middle)
+                const double radius = std::hypot(pulled[2] - pulled[0], pulled[3] - pulled[1]);
+                QVERIFY2(std::fabs(std::hypot(pulled[0] - 240, pulled[1] - 144) - 0.3 * radius) < 0.05, qPrintable(QString::number(radius)));
+                QVERIFY(radius < std::hypot(flat[2] - flat[0], flat[3] - flat[1]) - 1);   // (the ring is smaller than without the pull-out)
+                QCOMPARE(QPointF(flat[0], flat[1]), QPointF(240, 144));
+            } else {
+                QVERIFY(flat != pulled);
+            }
+        }
+    }
+
+    // A column or bar with a border of its own and one with no fill: the border is its color and width, and no fill leaves the shape without one (the others keep theirs).
+    void aColumnsOwnBorderAndNoFillAreDrawn()
+    {
+        const QSizeF size(480, 288);
+        for (const bool horizontal : {false, true}) {
+            Chart plain = onePlot(ChartType::Bar, 4);
+            plain.plots[0].horizontal = horizontal;
+            plain.plots[0].series[0].color = QColor("#4472C4");
+            const QByteArray a = chartSvg(plain, size);
+            const int bars = int(a.count("<g fill=\"#4472c4\""));
+            QVERIFY(bars >= 4);
+            Chart own = plain;
+            ChartPointLook border = lookWithLine(QStringLiteral("#ff00ff"));
+            own.plots[0].series[0].pointLooks.insert(1, border);
+            own.plots[0].series[0].pointColors.insert(1, QColor("#ff8800"));
+            ChartPointLook hollow = lookWithLine(QStringLiteral("#00aa00"));
+            hollow.noFill = true;
+            own.plots[0].series[0].pointLooks.insert(2, hollow);
+            const QByteArray b = chartSvg(own, size);
+            const QByteArray framed = groupWithFill(b, "#ff8800");
+            QVERIFY(framed.contains("stroke=\"#ff00ff\""));
+            QVERIFY(framed.contains("stroke-width=\"3\"") || framed.contains("stroke-width=\"4\""));
+            // (two bars now have a look of their own: the fill of one is not the series', the other has none)
+            QCOMPARE(int(b.count("<g fill=\"#4472c4\"")), bars - 2);
+            const int hollowAt = int(b.indexOf("stroke=\"#00aa00\""));
+            QVERIFY(hollowAt > 0);
+            QVERIFY(b.mid(std::max(0, hollowAt - 200), 200).contains("fill=\"none\""));
+            // (the bar the same size as before: only its look changed)
+            QCOMPARE(pathNumbers(groupWithFill(b, "#ff8800")).size(), pathNumbers(groupWithFill(a, "#4472c4", 1)).size());
+        }
+    }
+
+    // The marker of one point of a line, scatter, or radar is a square of its own size and fill; the other points keep the series' marker.
+    void aPointsOwnMarkerIsDrawnAtItsSizeAndFill()
+    {
+        const QSizeF size(480, 288);
+        for (const ChartType type : {ChartType::Line, ChartType::Scatter}) {
+            Chart c = onePlot(type, 5);
+            const QByteArray plain = chartSvg(c, size);
+            QVERIFY(!plain.toLower().contains("#00ffee"));
+            ChartPointLook mark;
+            mark.hasMarker = true;
+            mark.marker.symbol = ChartMarker::Square;
+            mark.marker.size = 12;
+            mark.marker.fill = QColor("#00ffee");
+            c.plots[0].series[0].pointLooks.insert(2, mark);
+            const QByteArray svg = chartSvg(c, size);
+            QCOMPARE(int(svg.toLower().count("<g fill=\"#00ffee\"")), 1);
+            const QByteArray group = groupWithFill(svg.toLower(), "#00ffee");
+            auto attribute = [&](const char *name) {
+                const int at = int(group.indexOf(QByteArray(" ") + name + "=\""));
+                return at < 0 ? -1.0 : group.mid(at + int(strlen(name)) + 3, 8).split('"').value(0).toDouble();
+            };
+            QVERIFY2(group.contains("<rect") && std::fabs(attribute("width") - 12) < 0.01 && std::fabs(attribute("height") - 12) < 0.01, group.constData());
+        }
+    }
+
+    // A bubble's own point color is drawn: the file format's data point element (the same one a column uses, and the bubble series may have it) gives the look of that one bubble. The color is read, drawn, and written back.
+    void aBubblesOwnPointColorIsDrawn()
+    {
+        const QSizeF size(480, 288);
+        Chart c = onePlot(ChartType::Scatter, 4, true);
+        const QByteArray plain = chartSvg(c, size);
+        c.plots[0].series[0].pointColors.insert(2, QColor("#ff8800"));
+        const QByteArray written = writeChartPart(c);
+        QVERIFY(written.contains("<c:dPt>") && written.contains("FF8800"));
+        Chart back;
+        QString err;
+        QVERIFY2(readChart(written, defaultTheme(), ColorMap(), &back, &err), qPrintable(err));
+        QCOMPARE(back.plots[0].series[0].pointColors.value(2).name(), QStringLiteral("#ff8800"));
+        QVERIFY(!plain.toLower().contains("#ff8800"));
+        QVERIFY(chartSvg(back, size).toLower().contains("#ff8800"));
+    }
+
     void aPointsOwnLookIsDrawnInEveryKindOfChart()
     {
         const QSizeF size(480, 288);
