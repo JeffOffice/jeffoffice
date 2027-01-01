@@ -2921,8 +2921,9 @@ void WriteTests::framesAreNotSetInEndnotesTextBoxesAndComments()
     QVERIFY(noteBlock > 0);
     const QByteArray before = documentXml(doc->toDocx());
     const QString text = doc->story()->toPlainText();
-    QTextCursor nc(doc->story()->findBlockByNumber(noteBlock));
-    nc.movePosition(QTextCursor::EndOfBlock);
+    QTextCursor nc(doc->story());
+    nc.setPosition(doc->story()->findBlockByNumber(noteBlock).position() + doc->story()->findBlockByNumber(noteBlock).length() - 4);   // (inside the words of the note)
+    QVERIFY(jp::write::endnoteSpanAt(doc->story(), nc.position()).valid);
     QVERIFY(!jp::write::setFrame(*doc, nc, someFrame()));
     QVERIFY(!jp::write::removeFrame(*doc, nc));
     QCOMPARE(documentXml(doc->toDocx()), before);
