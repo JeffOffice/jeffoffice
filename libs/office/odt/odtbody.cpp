@@ -2190,7 +2190,7 @@ QByteArray Reader::placeOfTableFrame(const Odf &o, int frame, int *table)
     }
     const int inner = box >= 0 ? t.firstChild(box) : -1;
     if (inner < 0 || !o.is(inner, "table:table") || t.next(inner) >= 0) return QByteArray();
-    if (o.has(frame, "draw:transform") || o.has(box, "draw:chain-next-name")) return QByteArray();
+    if (o.has(frame, "draw:transform")) return QByteArray();
     const Props &gp = resolved(QStringLiteral("graphic"), o.at(frame, "draw:style-name"));
     auto g = [&](const char *k) { return gp.value(QStringLiteral("gr:") + QLatin1String(k)); };
     QString anchor = o.at(frame, "text:anchor-type");

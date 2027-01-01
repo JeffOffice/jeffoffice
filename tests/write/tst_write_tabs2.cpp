@@ -41,6 +41,7 @@
 #include "app/widgets.h"
 
 #include "office/package.h"
+#include "io/zip.h"
 #include <QAction>
 #include <QListWidget>
 #include <QPlainTextEdit>
@@ -3619,8 +3620,9 @@ private Q_SLOTS:
         QVERIFY(!documentPartOf(*doc).contains("tblpPr"));
     }
 
-    // A table that has text going round it is saved in .odt in the text, and the save says so; the .rtf holds its place, so that save says nothing of it; a table in the text, or none, says nothing.
-    void savingATableWithTextAroundItAsOdtSaysItIsLeftOutAndAsRtfDoesNot()
+    // A table that has text going round it by a place of its own is held in .odt as a frame round it and in .rtf by its positioning words, so neither save says the text around it is left out; a table in
+    // the text, or none, says nothing either.
+    void savingATableWithTextAroundItAsOdtOrRtfSaysNothingOfIt()
     {
         auto said = [](WriteDoc &doc, bool odt) {
             QStringList notes;
@@ -3632,14 +3634,121 @@ private Q_SLOTS:
         auto around = positioningDoc(&c, "<w:tblpPr w:leftFromText=\"180\" w:rightFromText=\"180\" w:vertAnchor=\"text\" w:horzAnchor=\"margin\" w:tblpXSpec=\"left\" w:tblpY=\"1\"/>");
         auto plain = positioningDoc(&c);
         QVERIFY(around && plain);
-        QCOMPARE(said(*around, true).size(), 1);
-        QCOMPARE(said(*around, false).size(), 0);
+        QVERIFY(said(*around, true).isEmpty());
+        QVERIFY(said(*around, false).isEmpty());
         QVERIFY(said(*plain, true).isEmpty());
         QVERIFY(said(*plain, false).isEmpty());
         // (A table made to have text around it in the window is told the same.)
         QVERIFY(positionTable(plain.get(), &c, [](QDialog *) {}));
-        QCOMPARE(said(*plain, true).size(), 1);
-        QCOMPARE(said(*plain, false).size(), 0);
+        QVERIFY(said(*plain, true).isEmpty());
+        QVERIFY(said(*plain, false).isEmpty());
+    }
+
+    // What the .odt cannot hold is still told, once: a table placed by its paragraphs' frame settings has no place of its own to write, and a table in a table has no frame.
+    void savingATablePlacedByItsFramesOrInATableAsOdtSaysItIsLeftOut()
+    {
+        const QByteArray framed = "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:p><w:pPr>"
+                                  "<w:framePr w:wrap=\"notBeside\" w:vAnchor=\"text\" w:hAnchor=\"margin\" w:x=\"1440\" w:y=\"200\" w:hSpace=\"180\"/></w:pPr><w:r><w:t>a1</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+        const QByteArray inner = "<w:tbl><w:tblPr><w:tblpPr w:horzAnchor=\"margin\" w:vertAnchor=\"text\" w:tblpX=\"100\" w:tblpY=\"50\"/><w:tblW w:w=\"1000\" w:type=\"dxa\"/></w:tblPr>"
+                                 "<w:tblGrid><w:gridCol w:w=\"1000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>in1</w:t></w:r></w:p></w:tc></w:tr></w:tbl>";
+        const QByteArray nested = "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>a1</w:t></w:r></w:p>" + inner + "<w:p/></w:tc></w:tr></w:tbl><w:p/>";
+        for (const QByteArray &table : {framed, nested}) {
+            QString err;
+            auto doc = WriteDoc::fromDocx(makeDocx(table, QByteArray()), &err);
+            QVERIFY(doc);
+            QStringList notes;
+            QVERIFY(!doc->toOdt(&err, &notes).isEmpty());
+            QCOMPARE(notes.filter(QStringLiteral("text around tables")).size(), 1);
+        }
+    }
+
+    static std::unique_ptr<WriteDoc> throughOdt(WriteDoc &doc, QByteArray *saved = nullptr)
+    {
+        QString err;
+        const QByteArray odt = doc.toOdt(&err);
+        if (saved) *saved = odt;
+        return odt.isEmpty() ? nullptr : WriteDoc::fromOdt(odt, &err);
+    }
+    // The content.xml of an .odt (saved-at times are in meta.xml, which is left out).
+    static QByteArray contentOfOdt(const QByteArray &odt)
+    {
+        QMap<QString, QByteArray> files;
+        return jp::readZip(odt, files) ? files.value(QStringLiteral("content.xml")) : QByteArray();
+    }
+
+    // Every choice the Table Positioning window can make is the same after the table goes from a .docx through .odt and back to a .docx: each choice is held exactly (the vertical inside and outside
+    // by our own attribute beside the standard's nearest position).
+    void everyPlaceTheWindowCanMakeIsTheSameThroughOdtAndBackToDocx()
+    {
+        using Place = flow::TableData::Place;
+        const Place::From froms[] = {Place::From::Text, Place::From::Margin, Place::From::Page};
+        const Place::Spec specs[] = {Place::Spec::None, Place::Spec::Start, Place::Spec::Center, Place::Spec::End, Place::Spec::Inside, Place::Spec::Outside};
+        int n = 0, checked = 0;
+        for (Place::From af : froms)
+            for (Place::Spec as : specs)
+                for (Place::From df : froms)
+                    for (Place::Spec ds : specs) {
+                        Place place;
+                        place.across = af;
+                        place.down = df;
+                        place.acrossSpec = as;
+                        place.downSpec = ds;
+                        place.x = as == Place::Spec::None ? (n % 3 == 0 ? -37.35 : 12.5 + n) : 0;
+                        place.y = ds == Place::Spec::None ? (n % 4 == 0 ? -4.05 : 0.5 * n) : 0;
+                        place.room = QMarginsF(n % 7 + 0.25, n % 5 + 1.5, n % 11 + 9.0, n % 13);
+                        place.overlap = n % 2 == 0;
+                        ++n;
+                        QTextCursor c;
+                        auto doc = tableSetAt(&c, &place);
+                        QVERIFY(doc);
+                        const Place kept = keptTablePlace(place);
+                        QByteArray odt;
+                        auto viaOdt = throughOdt(*doc, &odt);
+                        QVERIFY(viaOdt);
+                        QVERIFY2(contentOfOdt(odt).contains("<draw:text-box><table:table "), qPrintable(QString::number(n)));
+                        const PlaceSeen inOdt = placeIn(*viaOdt);
+                        QVERIFY2(inOdt.wraps, qPrintable(QStringLiteral("no place after odt, choice %1").arg(n)));
+                        QVERIFY2(sameTablePlace(inOdt.place, kept), qPrintable(QStringLiteral("odt, choice %1").arg(n)));
+                        auto viaDocx = throughDocx(*viaOdt);
+                        QVERIFY(viaDocx);
+                        const PlaceSeen back = placeIn(*viaDocx);
+                        QVERIFY2(back.wraps && sameTablePlace(back.place, kept), qPrintable(QStringLiteral("docx, choice %1").arg(n)));
+                        ++checked;
+                    }
+        QCOMPARE(checked, 3 * 6 * 3 * 6);
+    }
+
+    // An .odt opened and saved with nothing changed keeps what it had: the frame that holds a table is a table at its place and is that frame again, in the same bytes of content; a table in the text
+    // stays in the text; a frame that holds a table and more stays the frame it was.
+    void anOdtOpenedAndSavedUntouchedKeepsItsFramesAndTables()
+    {
+        using Place = flow::TableData::Place;
+        Place place = defaultTablePlace();
+        place.down = Place::From::Page;
+        place.downSpec = Place::Spec::None;
+        place.y = 72;
+        QTextCursor c;
+        auto doc = tableSetAt(&c, &place);
+        QVERIFY(doc);
+        QByteArray first;
+        auto opened = throughOdt(*doc, &first);
+        QVERIFY(opened);
+        QString err;
+        const QByteArray second = opened->toOdt(&err);
+        QVERIFY2(!second.isEmpty(), qPrintable(err));
+        QVERIFY(!contentOfOdt(first).isEmpty());
+        QCOMPARE(contentOfOdt(second), contentOfOdt(first));
+        QStringList notes;
+        QVERIFY(!opened->toOdt(&err, &notes).isEmpty());
+        QVERIFY(notes.filter(QStringLiteral("text around tables")).isEmpty());
+        // A table in the text: no frame before or after.
+        auto plain = tableSetAt(&c, nullptr);
+        QVERIFY(plain);
+        QByteArray plainOdt;
+        auto plainOpened = throughOdt(*plain, &plainOdt);
+        QVERIFY(plainOpened && !contentOfOdt(plainOdt).contains("<draw:frame"));
+        QVERIFY(!placeIn(*plainOpened).wraps);
+        QCOMPARE(contentOfOdt(plainOpened->toOdt(&err)), contentOfOdt(plainOdt));
     }
 
     // What the .rtf cannot hold is still told: a table placed by its paragraphs' frame settings has no positioning words of its own to write.
