@@ -1541,12 +1541,18 @@ private Q_SLOTS:
         QCOMPARE(ed->doc()->fonts.heading, missing);
         QCOMPARE(listedFamilies(host), QStringList{missing});
     }
-    // The Replace Fonts box lists the theme's fonts when the styles follow them, though no text does.
-    void theReplaceFontsBoxListsAThemeFontOnlyStylesFollow()
+    // The Replace Fonts box lists a theme font only the styles follow, with no uses, when this computer lacks it (so it needs replacing); one that is installed is not listed.
+    void theReplaceFontsBoxListsAThemeFontOnlyStylesFollowWhenItIsMissing()
     {
+        const QString missing = QStringLiteral("Zzyzx Theme Gone Test"), here = QStringLiteral("Zzyzx Theme Here Test");
+        const auto clear = qScopeGuard([&] { for (const QString &f : {missing, here}) jp::overrideFamilyForTest(f, -1); });
+        jp::overrideFamilyForTest(missing, 0);
+        jp::overrideFamilyForTest(here, 1);
         jp::Document d;
+        d.fonts.heading = missing;
+        d.fonts.body = here;
         d.styles.clear();
-        QVERIFY(jp::pageFontsUsed(d).isEmpty());
+        QVERIFY(jp::pageFontsUsed(d).isEmpty());   // (no style follows the theme yet)
         jp::TextStyle heading, body;
         heading.name = QStringLiteral("Zzyzx Head");
         heading.chr.setProperty(jp::tp::ThemeFont, QStringLiteral("major"));
@@ -1554,13 +1560,13 @@ private Q_SLOTS:
         body.chr.setProperty(jp::tp::ThemeFont, QStringLiteral("minor"));
         d.styles = {heading, body, body};
         const QVector<jp::FontUse> used = jp::pageFontsUsed(d);
-        QCOMPARE(used.size(), 2);
+        QCOMPARE(used.size(), 1);   // (the body font is installed: nothing to replace)
         QCOMPARE(used[0].key, QStringLiteral("+Heading"));
         QCOMPARE(used[0].uses, 0);   // (no text takes it)
-        QCOMPARE(used[1].key, QStringLiteral("+Body"));
-        QCOMPARE(used[1].uses, 0);
-        QCOMPARE(jp::replacePageFont(d, QStringLiteral("+Body"), QStringLiteral("Zzyzx Other")), 1);
-        QCOMPARE(d.fonts.body, QStringLiteral("Zzyzx Other"));
+        QVERIFY(jp::pageFontsUsed(d, false).isEmpty());   // (the Deck way: styles are not looked at)
+        QCOMPARE(jp::replacePageFont(d, QStringLiteral("+Heading"), here), 1);
+        QCOMPARE(d.fonts.heading, here);
+        QVERIFY(jp::pageFontsUsed(d).isEmpty());
     }
     void aFontOnlyAMasterPagesTextNamesIsListedAndReplaced()
     {

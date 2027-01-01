@@ -49,8 +49,9 @@ QVector<FontUse> pageFontsUsed(const Document &doc, bool themeByStyles)
     for (const QString &name : doc.pubFonts)
         if (!name.isEmpty()) styles.insert(name, styles.value(name));
     QVector<FontUse> out = fontUsesOf(content, styles);
-    if (major > 0 || styleMajor > 0) out.push_back({QStringLiteral("+Heading"), QCoreApplication::translate("jp::ReplaceFonts", "%1 (Headings)").arg(doc.fonts.heading), major, true});
-    if (minor > 0 || styleMinor > 0) out.push_back({QStringLiteral("+Body"), QCoreApplication::translate("jp::ReplaceFonts", "%1 (Body)").arg(doc.fonts.body), minor, true});
+    // (A style-only theme font is listed when it needs replacing, that is, when this computer lacks it.)
+    if (major > 0 || (styleMajor > 0 && !fontIsInstalled(doc.fonts.heading))) out.push_back({QStringLiteral("+Heading"), QCoreApplication::translate("jp::ReplaceFonts", "%1 (Headings)").arg(doc.fonts.heading), major, true});
+    if (minor > 0 || (styleMinor > 0 && !fontIsInstalled(doc.fonts.body))) out.push_back({QStringLiteral("+Body"), QCoreApplication::translate("jp::ReplaceFonts", "%1 (Body)").arg(doc.fonts.body), minor, true});
     return out;
 }
 
