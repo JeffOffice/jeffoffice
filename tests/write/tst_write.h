@@ -1092,6 +1092,8 @@ private Q_SLOTS:
     void rowsAndColumnsOfATableInTheSecondSectionsOwnHeaderLeaveTheFirstSectionsHeaderAlone();
     void aReadOnlyOrProtectedDocumentTakesNoRowOrColumnOfAHeaderTable();
     void aHostileCountOfRowsColumnsOrCellsIsRefusedForAHeaderTable();
+    void sortingTheRowsOfAHeaderTableIsOneStepKeptAndTracksAsTheTextsTableDoes();
+    void aFormulaInAHeaderTableAddsTheHeadersCellsInOneStepAndIsKept();
     void aHeaderTableThatGrowsTallerPushesTheFirstLineOfTheTextDown();
     void theTableCommandsOutsideTheTableTabsAreOffOrChangeOnlyTheHeadersTable();
     void aTableOfAHeaderTwoSectionsShareIsFittedOnceToTheFirstSectionsWidth();

@@ -2298,7 +2298,7 @@ void WriteTests::everyTableCommandOfTheTabsIsOffOrChangesOnlyTheHeadersTable()
                                  "table.deleteTable", "table.merge"};
     const QStringList mayChangeNothing = {"table.autofitContents", "table.autofitWindow", "table.fixedWidth", "table.distributeRows", "table.distributeColumns"};
     const QStringList selects = {"table.selectTable", "table.selectRow", "table.selectColumn", "table.selectCell"};
-    const QStringList others = {"table.bordersShading", "table.style.new", "table.gridlines", "table.split"};
+    const QStringList others = {"table.bordersShading", "table.style.new", "table.gridlines", "table.split", "table.sort", "table.formula"};
     for (const HfKind &kind : kHfKinds) {
         HeaderTableWindow h(kind);
         QVERIFY(h.story);
@@ -2430,7 +2430,7 @@ void WriteTests::tableCommandsOfAHeaderTableTrackAsTheyDoInTheBody()
         QTRY_VERIFY(h.w.act("table.border.all")->isEnabled());
         for (const QString &id : h.w.actionIds())
             if (id.startsWith(QLatin1String("table.")) && h.w.act(id)->isEnabled() && id != QLatin1String("table.bordersShading") && id != QLatin1String("table.style.new") &&
-                id != QLatin1String("table.split")) ids << id;
+                id != QLatin1String("table.split") && id != QLatin1String("table.sort") && id != QLatin1String("table.formula")) ids << id;
     }
     QVERIFY2(ids.size() > 30, qPrintable(QString::number(ids.size())));
     auto marks = [](const QByteArray &x) { return x.count("PrChange") + x.count("<w:ins ") + x.count("<w:del "); };
@@ -2535,7 +2535,6 @@ void WriteTests::tableCommandsNotMadeForAHeaderTableRefuseAtTheCore()
     refuses("deleteTableCellsShiftLeft", [&](QTextCursor &c) { QVERIFY(!deleteTableCellsShiftLeft(*h.doc, c)); });
     refuses("deleteTableCellsShiftUp", [&](QTextCursor &c) { QVERIFY(!deleteTableCellsShiftUp(*h.doc, c)); });
     refuses("splitTable", [&](QTextCursor &c) { QVERIFY(!splitTable(*h.doc, c)); });
-    refuses("sortTableRows", [&](QTextCursor &c) { QVERIFY(!sortTableRows(*h.doc, c, QVector<TableSortKey>(1), false)); });
     refuses("convertTableToText", [&](QTextCursor &c) { QVERIFY(!convertTableToText(*h.doc, c, TextSeparator::Tabs, QChar())); });
     refuses("convertTextToTable", [&](QTextCursor &c) { QVERIFY(!convertTextToTable(*h.doc, c, TextSeparator::Tabs, QChar(), 1)); });
     refuses("setCellTextDirection", [&](QTextCursor &c) { setCellTextDirection(*h.doc, c, flow::CellDirection::TopToBottom); });
@@ -2560,7 +2559,7 @@ void WriteTests::tableCommandsNotMadeForAHeaderTableRefuseAtTheCore()
         if (m.hasMatch() && !line.contains(QLatin1Char(';'))) current = m.captured(1);
         else if (line.contains(QLatin1String("if (notInHeaderFooter(doc, c))"))) guarded << current;
     }
-    QVERIFY2(guarded.size() >= 17, qPrintable(QString::number(guarded.size())));
+    QVERIFY2(guarded.size() >= 16, qPrintable(QString::number(guarded.size())));
     for (const QString &name : std::as_const(guarded))
         if (!tested.contains(name)) missing << name;
     QVERIFY2(missing.isEmpty(), qPrintable(QStringLiteral("guarded and not tried here: ") + missing.join(QLatin1String(", "))));
@@ -2794,6 +2793,201 @@ void WriteTests::aHostileCountOfRowsColumnsOrCellsIsRefusedForAHeaderTable()
     QVERIFY(int(big.doc->nextStepSerial()) - before <= 1);
     QVERIFY(big.bodyPart() == bigBody);
     QVERIFY(savedCells(*big.doc, kHfKinds[2]) >= 0);
+}
+
+
+// ---- Sort and Formula for a table of a header or a footer
+
+namespace {
+
+// Answers the modal dialog with this object name that opens while the test goes on: fills it in and accepts it. Looks every 20 ms for a few seconds.
+struct TableDialogAnswer {
+    QString name;
+    std::function<void(QDialog *)> fill;
+    QTimer timer;
+    int tries = 0;
+    bool answered = false;
+    TableDialogAnswer(const QString &objectName, std::function<void(QDialog *)> fillIn) : name(objectName), fill(std::move(fillIn))
+    {
+        QObject::connect(&timer, &QTimer::timeout, &timer, [this] {
+            if (++tries > 400) timer.stop();
+            for (QWidget *top : QApplication::topLevelWidgets())
+                if (auto *d = qobject_cast<QDialog *>(top); d && d->isVisible() && d->objectName() == name) {
+                    timer.stop();
+                    fill(d);
+                    answered = true;
+                    d->accept();
+                    return;
+                }
+        });
+        timer.start(20);
+    }
+};
+
+int marksIn(const QByteArray &x) { return int(x.count("PrChange") + x.count("<w:ins ") + x.count("<w:del ") + x.count("Mark")); }
+
+} // namespace
+
+
+// The rows of a table of a header or a footer (first-page, even, and odd) are sorted as the text's are: one step, the text's table stays, Undo and Redo, kept in the saved file, and with Track
+// Changes on the same marks and the same notice. A key column the table does not have sorts nothing.
+void WriteTests::sortingTheRowsOfAHeaderTableIsOneStepKeptAndTracksAsTheTextsTableDoes()
+{
+    for (const HfKind &kind : {kHfKinds[0], kHfKinds[4], kHfKinds[5]}) {
+        HeaderTableWindow h(kind);
+        QVERIFY(h.story);
+        h.caretIn(true);
+        QTRY_VERIFY(h.w.act("table.sort")->isEnabled());
+        auto order = [&](QTextDocument *d) { const QString t = d->toPlainText(); return t.indexOf(QLatin1String("b1")) < t.indexOf(QLatin1String("a1")); };
+        QVERIFY(!order(h.story));
+        const QByteArray bodyBefore = h.bodyPart(), head = h.headerParts();
+        write::SortOptions options;
+        write::SortKey key;
+        key.descending = true;
+        options.keys.push_back(key);
+        const int steps = int(h.doc->nextStepSerial());
+        QCOMPARE(h.w.sortSelection(options), 1);
+        QVERIFY(order(h.story));
+        QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+        QVERIFY(h.bodyPart() == bodyBefore);
+        QVERIFY(h.headerParts() != head);
+        const QByteArray after = h.headerParts();
+        QString error;
+        auto again = WriteDoc::fromFile(h.doc->toDocx(), &error);
+        QVERIFY2(again, qPrintable(error));
+        QVERIFY(order(again->editableHeaderFooter(0, kind.footer, kind.slot)));
+        QVERIFY(h.doc->undo());
+        QVERIFY(h.headerParts() == head && !order(h.story));
+        QVERIFY(h.doc->redo());
+        QVERIFY(h.headerParts() == after);
+        QVERIFY(h.doc->undo());
+        // A column the table does not have, and a great many keys: nothing is sorted and nothing is made.
+        QVector<TableSortKey> none(1);
+        none[0].column = std::numeric_limits<int>::max();
+        QTextCursor c = h.w.view()->cursor();
+        const int before = int(h.doc->nextStepSerial());
+        sortTableRows(*h.doc, c, none, false);
+        sortTableRows(*h.doc, c, QVector<TableSortKey>(20000), false);
+        QCOMPARE(int(h.doc->nextStepSerial()), before);
+        QVERIFY(h.headerParts() == head && h.bodyPart() == bodyBefore);
+    }
+    // Track Changes on: what the text's table gets, the header's table gets.
+    int inBody = -1, inHeader = -1;
+    QString noticeBody, noticeHeader;
+    for (const bool header : {false, true}) {
+        HeaderTableWindow h(kHfKinds[2]);
+        QVERIFY(h.story);
+        if (!header) h.w.view()->leaveHeaderFooter();
+        h.doc->setTrackChanges(true);
+        QTextCursor c(header ? h.story : h.doc->story());
+        c.setPosition(header ? 0 : h.doc->story()->toPlainText().indexOf(QLatin1String("a1")));
+        const QByteArray before = header ? h.headerParts() : h.bodyPart();
+        h.doc->trackNotice.clear();
+        QVector<TableSortKey> keys(1);
+        keys[0].ascending = false;
+        QVERIFY(sortTableRows(*h.doc, c, keys, false));
+        (header ? inHeader : inBody) = marksIn(header ? h.headerParts() : h.bodyPart()) - marksIn(before);
+        (header ? noticeHeader : noticeBody) = h.doc->trackNotice;
+    }
+    QVERIFY2(inHeader == inBody, qPrintable(QStringLiteral("%1 marks in the header, %2 in the text").arg(inHeader).arg(inBody)));
+    QCOMPARE(noticeHeader, noticeBody);
+    // A table in the second section's own header.
+    const QByteArray one = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader1\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" "
+                           "w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>";
+    const QByteArray two = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader2\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" "
+                           "w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>";
+    const QByteArray body = "<w:p><w:pPr>" + one + "</w:pPr><w:r><w:t>one</w:t></w:r></w:p><w:p><w:r><w:t>two</w:t></w:r></w:p>";
+    auto given = open(makeDocxWithParts(body, two, {{QStringLiteral("/word/header1.xml"), headerPart("hdr", {"<w:r><w:t>H1</w:t></w:r>"})}, {QStringLiteral("/word/header2.xml"), headerPart("hdr", {"<w:r><w:t>H2</w:t></w:r>"})}}));
+    QVERIFY(given);
+    HeaderTableWindow h(HfKind{1, false, WriteDoc::kDefaultSlot}, std::move(given));
+    QVERIFY(h.story);
+    h.caretIn(true);
+    const QByteArray first = partOf(h.doc->toDocx(), QStringLiteral("/word/header1.xml")), second = partOf(h.doc->toDocx(), QStringLiteral("/word/header2.xml"));
+    QVector<TableSortKey> keys(1);
+    keys[0].ascending = false;
+    QTextCursor c = h.w.view()->cursor();
+    QVERIFY(sortTableRows(*h.doc, c, keys, false));
+    QVERIFY(partOf(h.doc->toDocx(), QStringLiteral("/word/header2.xml")) != second);
+    QVERIFY(partOf(h.doc->toDocx(), QStringLiteral("/word/header1.xml")) == first);
+    QVERIFY(h.doc->undo());
+    QVERIFY(partOf(h.doc->toDocx(), QStringLiteral("/word/header2.xml")) == second);
+}
+
+
+// Formula in a cell of a header table adds that table's cells (not the text's table at the same places): the field holds the result, it is one step, Undo and Redo go back, the saved file
+// has the field and its result, with Track Changes on it is marked as in the text, and a read-only document gives no Sort or Formula.
+void WriteTests::aFormulaInAHeaderTableAddsTheHeadersCellsInOneStepAndIsKept()
+{
+    auto table = [&](const char *a, const char *b) { return tableX(rowX(cellX(cellP(a))) + rowX(cellX(cellP(b))) + rowX(cellX(cellP("x"))), 1); };
+    const QByteArray header = "<w:hdr " + QByteArray(kNs) + ">" + table("55", "77") + "<w:p/></w:hdr>";
+    for (const bool tracked : {false, true}) {
+        QMap<QString, QByteArray> parts;
+        parts.insert(QStringLiteral("/word/header1.xml"), header);
+        WriteWindow w;
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(open(makeDocxWithParts(table("10", "20") + "<w:p><w:r><w:t>after</w:t></w:r></w:p>", sectionNaming({{"default", "rIdheader1"}}), parts)), QString());
+        WriteDoc *doc = w.document();
+        w.view()->paginateAll();
+        QVERIFY(w.view()->enterHeaderFooter(0, false));
+        QTextDocument *story = w.view()->cursor().document();
+        QVERIFY(story != doc->story());
+        doc->setTrackChanges(tracked);
+        auto bodyPart = [&] { return partOf(doc->toDocx(), QStringLiteral("/word/document.xml")); };
+        auto headPart = [&] { return partOf(doc->toDocx(), QStringLiteral("/word/header1.xml")); };
+        const QByteArray bodyBefore = bodyPart(), headBefore = headPart();
+        QTextCursor c(story);
+        c.setPosition(story->toPlainText().indexOf(QLatin1Char('x')));
+        w.view()->setCursor(c);
+        QTRY_VERIFY(w.act("table.formula")->isEnabled() && w.act("table.sort")->isEnabled());
+        const int steps = int(doc->nextStepSerial());
+        {
+            TableDialogAnswer answer(QStringLiteral("tableFormulaDialog"), [](QDialog *d) {
+                auto *f = d->findChild<QLineEdit *>(QStringLiteral("formula"));
+                QVERIFY(f);
+                QCOMPARE(f->text(), QStringLiteral("SUM(ABOVE)"));   // (offered from the header's own cells above)
+            });
+            w.act("table.formula")->trigger();
+            QVERIFY(answer.answered);
+        }
+        QVERIFY2(headPart().contains(">132<"), headPart().constData());   // 55 + 77: not 10 + 20
+        QVERIFY(!headPart().contains(">30<"));
+        QVERIFY(bodyPart() == bodyBefore);
+        QVERIFY(headPart() != headBefore && headPart().contains("SUM(ABOVE)"));
+        QVERIFY2(int(doc->nextStepSerial()) - steps <= 2, qPrintable(QString::number(int(doc->nextStepSerial()) - steps)));
+        const QByteArray after = headPart();
+        QString error;
+        auto again = WriteDoc::fromFile(doc->toDocx(), &error);
+        QVERIFY2(again, qPrintable(error));
+        QVERIFY(partOf(again->toDocx(), QStringLiteral("/word/header1.xml")).contains(">132<"));
+        QVERIFY(doc->undo());
+        QVERIFY2(headPart() == headBefore, tracked ? "tracked" : "untracked");
+        QVERIFY(doc->redo());
+        QVERIFY(headPart() == after);
+        QVERIFY(bodyPart() == bodyBefore);
+        // The same in the text: the same number of marks.
+        if (tracked) {
+            w.view()->leaveHeaderFooter();
+            QTextCursor t(doc->story());
+            t.setPosition(doc->story()->toPlainText().indexOf(QLatin1Char('x')));
+            w.view()->setCursor(t);
+            QVERIFY(insertField(*doc, t, QStringLiteral("= SUM(ABOVE)")));
+            QCOMPARE(int(bodyPart().count("<w:ins ")), int(headPart().count("<w:ins ")));
+        }
+        // Read-only: neither command is on.
+        if (!tracked) {
+            w.setReadOnly(true);
+            w.view()->setCursor(c);
+            const QByteArray held = headPart();
+            const int stepsHeld = int(doc->nextStepSerial());
+            for (const char *id : {"table.formula", "table.sort"}) {
+                TableDialogAnswer answer(id == QLatin1String("table.sort") ? QStringLiteral("sortTableDialog") : QStringLiteral("tableFormulaDialog"), [](QDialog *) {});
+                w.act(id)->trigger();
+                QVERIFY2(!answer.answered, id);   // (refused before it asks anything)
+                QVERIFY2(headPart() == held && int(doc->nextStepSerial()) == stepsHeld, id);
+            }
+        }
+    }
 }
 
 
@@ -3368,9 +3562,11 @@ void WriteTests::theTableCommandsOutsideTheTableTabsAreOffOrChangeOnlyTheHeaders
         if (id == QLatin1String("insert.ready.save")) continue;   // (it keeps the selection in the gallery under a name the person types: it changes no table)
         if (id == QLatin1String("para.sort")) {
             write::SortOptions options;
-            options.keys.push_back(write::SortKey());
-            QCOMPARE(h.w.sortSelection(options), 0);
-            QVERIFY2(h.doc->tableNotice == QCoreApplication::translate("jp::write::Tables", kHfReason), qPrintable(h.doc->tableNotice));
+            write::SortKey key;
+            key.descending = true;
+            options.keys.push_back(key);
+            QCOMPARE(h.w.sortSelection(options), 1);   // (the rows of the header's table, sorted as the text's are)
+            QVERIFY2(h.doc->tableNotice.isEmpty(), qPrintable(h.doc->tableNotice));
         } else if (id == QLatin1String("insert.table")) {
             QVERIFY(grid->isEnabled());
             Q_EMIT grid->picked(1, 2);

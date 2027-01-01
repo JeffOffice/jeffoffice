@@ -306,7 +306,7 @@ void WriteWindow::createTableActions()
         QTextCursor &cur = m_view->cursor();
         if (!write::cellPlace(*m_doc, cur).inTable) return;
         const auto has = [&](const char *name) {
-            const auto values = write::tableCellValues(*m_doc, cur.position(), QString::fromLatin1(name));
+            const auto values = write::tableCellValues(*m_doc, cur.position(), QString::fromLatin1(name), nullptr, m_doc->isHeaderFooterStory(cur.document()) ? cur.document() : nullptr);
             return values && !values->isEmpty();
         };
         QString formula = has("ABOVE") || !has("LEFT") ? QStringLiteral("SUM(ABOVE)") : QStringLiteral("SUM(LEFT)"), picture;
@@ -570,7 +570,7 @@ static bool tableCommandWorksInHeaderFooter(const QString &id)
                                       QStringLiteral("table.selectTable"), QStringLiteral("table.selectRow"), QStringLiteral("table.selectColumn"), QStringLiteral("table.selectCell"),
                                       QStringLiteral("table.insertAbove"), QStringLiteral("table.insertBelow"), QStringLiteral("table.insertLeft"), QStringLiteral("table.insertRight"),
                                       QStringLiteral("table.deleteRows"), QStringLiteral("table.deleteColumns"), QStringLiteral("table.deleteTable"), QStringLiteral("table.merge"),
-                                      QStringLiteral("table.split")};
+                                      QStringLiteral("table.split"), QStringLiteral("table.sort"), QStringLiteral("table.formula")};
     return ids.contains(id) || id.startsWith(QLatin1String("table.border.")) || id.startsWith(QLatin1String("table.align.")) || id.startsWith(QLatin1String("table.look."));
 }
 

@@ -4366,7 +4366,8 @@ bool splitTable(WriteDoc &doc, QTextCursor &c)
 
 bool sortTableRows(WriteDoc &doc, QTextCursor &c, const QVector<TableSortKey> &keys, bool header)
 {
-    if (notInHeaderFooter(doc, c)) return false;
+    if (notInThisStory(doc, c)) return false;
+    const CursorStoryScope inStory(doc, c);
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
     TableCommand command(doc);
     if (keys.isEmpty()) return false;

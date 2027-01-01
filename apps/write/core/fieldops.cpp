@@ -930,6 +930,7 @@ UpdateReport updateFields(WriteDoc &doc, const UpdateOptions &options, bool keep
 
 UpdateReport updateFieldsAt(WriteDoc &doc, const QTextCursor &c)
 {
+    if (c.document() != doc.story()) return UpdateReport();   // (the positions are those of another story's: the text's fields are not the ones there)
     const WriteDoc::PrintLayout printPages(doc);
     UpdateOptions o;
     if (c.hasSelection()) {
@@ -1048,11 +1049,11 @@ int lockFields(WriteDoc &doc, const QTextCursor &c, bool lock)
 namespace {
 
 // The result the engine works out for a field with this code put at `position`, where the document can say (else `fallback`).
-QString resultForNewField(WriteDoc &doc, int position, const QString &code, const QString &fallback)
+QString resultForNewField(WriteDoc &doc, QTextDocument *story, int position, const QString &code, const QString &fallback)
 {
     QString result = fallback;
-    const StoryScan scan = scanStory(doc.story());
-    Context ctx(doc, doc.story(), scan, QDateTime());
+    const StoryScan scan = scanStory(story);
+    Context ctx(doc, story, scan, QDateTime());
     FieldPlace at;
     at.begin = position;
     ctx.place(at);
@@ -1098,7 +1099,7 @@ bool insertField(WriteDoc &doc, QTextCursor &c, const QString &codeIn, const QSt
 {
     const QString code = codeIn.trimmed();
     if (code.isEmpty()) return false;
-    const QString result = resultForNewField(doc, c.selectionStart(), code, fallbackResult);
+    const QString result = resultForNewField(doc, doc.isHeaderFooterStory(c.document()) ? c.document() : doc.story(), c.selectionStart(), code, fallbackResult);
     return insertFieldAtom(doc, c, newFieldAtom(code, result));
 }
 
@@ -1107,7 +1108,7 @@ int insertFieldAtEach(WriteDoc &doc, const QVector<int> &positions, const QStrin
     const QString code = codeIn.trimmed();
     if (code.isEmpty() || positions.isEmpty()) return 0;
     // (One pass for all of them: the result is worked out once, which is right for the marks, whose result does not depend on where they stand.)
-    const Inline field = newFieldAtom(code, resultForNewField(doc, positions.first(), code, QString()));
+    const Inline field = newFieldAtom(code, resultForNewField(doc, doc.story(), positions.first(), code, QString()));
     QVector<int> order = positions;
     std::sort(order.begin(), order.end(), std::greater<int>());   // (from the last, so that the earlier places stay)
     int count = 0;
