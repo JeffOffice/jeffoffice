@@ -26,6 +26,8 @@
 #include "core/pagesetup.h"
 #include "app/tabledialogs.h"
 #include "app/framedialog.h"
+#include "core/drawnitems.h"
+#include "core/items.h"
 #include "core/frameops.h"
 #include "core/writeprops.h"
 #include "core/trackpolicy.h"
@@ -432,6 +434,39 @@ void typeMeasure(QDialog *d, const char *name, const QString &text)
     spin->interpretText();
     QMetaObject::invokeMethod(spin, "editingFinished", Qt::DirectConnection);
 }
+
+
+
+// ---------------------------------------------------------------- What the page shows of a frame made in the window
+// The box of the frame whose words are `words` on the first page (in the page's own coordinates), with the page's size and its margins.
+struct FrameBox {
+    bool found = false;
+    QRectF rect;
+    QSizeF page;
+    QMarginsF margins;
+    QVector<QRectF> lineRects;   // the lines of the text that is not in the frame, as the page lays them
+};
+FrameBox frameBoxOn(WriteDoc &doc, const QString &words)
+{
+    FrameBox out;
+    const auto page = doc.pager().materialize(0);
+    if (!page) return out;
+    for (const auto &it : page->doc->pages[0]->items)
+        if (const auto *t = dynamic_cast<const TextItem *>(it.get()))
+            if (const Story *st = page->doc->story(t->storyId))
+                if (st->doc->toPlainText().contains(words) && t->id.startsWith(QLatin1String("flow-object-"))) {
+                    out.found = true;
+                    out.rect = t->rect;
+                }
+    const flow::Section &sec = doc.flow().section(0);
+    out.page = sec.pageSize();
+    out.margins = sec.margins;
+    const auto lines = doc.pager().lines(0);
+    for (const auto &l : lines) out.lineRects.push_back(l.rect);
+    return out;
+}
+
+QByteArray longText(const char *start) { return plainParagraph(QByteArray(start) + QByteArray(" words that go on and on").repeated(60)); }
 
 
 } // namespace
@@ -4364,6 +4399,70 @@ private Q_SLOTS:
         QMenu plain;
         w.fillContextMenu(plain);
         QVERIFY(!idsIn(plain).contains(QStringLiteral("para.frame")));
+    }
+    void aFrameSetAtADistanceFromThePageIsWhereTheWindowSaidAfterOk()
+    {
+        auto doc = frameDoc(plainParagraph("FRAMEWORDS") + longText("After"));
+        QVERIFY(doc);
+        QTextCursor c = paragraphsOf(*doc, 0, 0);
+        FrameAnswer answer([](QDialog *d) {
+            choose(d, "frameWidthKind", 1);
+            typeMeasure(d, "frameWidth", QStringLiteral("100 pt"));
+            choose(d, "frameHorizontalPosition", 100);
+            typeMeasure(d, "frameHorizontalDistance", QStringLiteral("72 pt"));
+            choose(d, "frameHorizontalRelativeTo", 1);
+            choose(d, "frameVerticalPosition", 100);
+            typeMeasure(d, "frameVerticalDistance", QStringLiteral("200 pt"));
+            choose(d, "frameVerticalRelativeTo", 1);
+        });
+        QVERIFY(frameDialog(nullptr, doc.get(), &c));
+        const FrameBox box = frameBoxOn(*doc, QStringLiteral("FRAMEWORDS"));
+        QVERIFY(box.found);
+        QVERIFY2(std::abs(box.rect.left() - 72) < 0.01 && std::abs(box.rect.top() - 200) < 0.01 && std::abs(box.rect.width() - 100) < 0.01,
+                 qPrintable(QString::number(box.rect.left()) + " " + QString::number(box.rect.top()) + " " + QString::number(box.rect.width())));
+    }
+
+    void aFrameAlignedToTheRightMarginHasTheTextGoRoundIt()
+    {
+        auto doc = frameDoc(plainParagraph("FRAMEWORDS") + longText("After"));
+        QVERIFY(doc);
+        QTextCursor c = paragraphsOf(*doc, 0, 0);
+        FrameAnswer answer([](QDialog *d) {
+            choose(d, "frameWidthKind", 1);
+            typeMeasure(d, "frameWidth", QStringLiteral("120 pt"));
+            choose(d, "frameHorizontalPosition", 2);
+            choose(d, "frameHorizontalRelativeTo", 0);
+            typeMeasure(d, "frameHorizontalSpace", QStringLiteral("10 pt"));
+        });
+        QVERIFY(frameDialog(nullptr, doc.get(), &c));
+        const FrameBox box = frameBoxOn(*doc, QStringLiteral("FRAMEWORDS"));
+        QVERIFY(box.found);
+        QVERIFY2(std::abs(box.rect.right() - (box.page.width() - box.margins.right())) < 0.01 && std::abs(box.rect.width() - 120) < 0.01, qPrintable(QString::number(box.rect.right())));
+        // The text goes round it (square), with its room of ten points at each side, and lines of the words after it are laid beside it.
+        QCOMPARE(int(doc->flow().frames.size()), 1);
+        const flow::FloatingObject &o = doc->flow().objects[doc->flow().frames[0] - 1];
+        QVERIFY(o.wrap == flow::FloatingObject::Wrap::Square && o.hAlign == flow::FloatingObject::Align::End && o.gap.left() == 10 && o.gap.right() == 10);
+        int beside = 0;
+        for (const QRectF &line : box.lineRects)
+            if (line.top() < box.rect.bottom() - 1 && line.bottom() > box.rect.top() + 1) ++beside;
+        QVERIFY(beside >= 1);
+    }
+
+    void aFrameOfAnExactWidthAndHeightIsThatBigOnThePage()
+    {
+        auto doc = frameDoc(plainParagraph("FRAMEWORDS") + longText("After"));
+        QVERIFY(doc);
+        QTextCursor c = paragraphsOf(*doc, 0, 0);
+        FrameAnswer answer([](QDialog *d) {
+            choose(d, "frameWidthKind", 1);
+            typeMeasure(d, "frameWidth", QStringLiteral("150 pt"));
+            choose(d, "frameHeightKind", 2);
+            typeMeasure(d, "frameHeight", QStringLiteral("90 pt"));
+        });
+        QVERIFY(frameDialog(nullptr, doc.get(), &c));
+        const FrameBox box = frameBoxOn(*doc, QStringLiteral("FRAMEWORDS"));
+        QVERIFY(box.found);
+        QVERIFY2(std::abs(box.rect.width() - 150) < 0.01 && std::abs(box.rect.height() - 90) < 0.01, qPrintable(QString::number(box.rect.width()) + " x " + QString::number(box.rect.height())));
     }
 };
 
