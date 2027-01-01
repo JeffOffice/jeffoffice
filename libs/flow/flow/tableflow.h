@@ -317,6 +317,13 @@ struct TableFragment {
     bool header = false;                    // with the table's header rows above them
     QPointF origin;                         // where the table's left edge and the top of the fragment are (page coordinates)
     bool floating = false;                  // a table set at a place of its own on the page, with the text going round it: not among the lines of the text, nor held to its text area
+    // Of a floating table, what its place is measured from where the layout drew it (page coordinates): the section's margin (its left and its top, not the text area's, which a tall
+    // header pushes down), the left of the column its paragraph is in, and the top of that paragraph.
+    struct PlacedFrom {
+        QPointF margin;
+        double columnLeft = 0, paragraphTop = 0;
+    };
+    PlacedFrom placedFrom;
     QRectF clip;                            // the rows are drawn inside this (page coordinates; a text box's): none for the rest
     double height = 0;                      // all of it, the header rows too
     struct Item {

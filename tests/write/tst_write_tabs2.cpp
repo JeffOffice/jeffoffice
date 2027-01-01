@@ -3272,6 +3272,22 @@ private Q_SLOTS:
             QVERIFY(now.place.downSpec == Place::Spec::End);   // (from a paragraph, Bottom puts the table just above it: kept)
             QVERIFY(now.place.acrossSpec == Place::Spec::Start);   // (across is not touched)
         }
+        {
+            // (Top, Center, and Inside are not used by the layout from a paragraph, which sets the table at the paragraph's top: the choice becomes the distance that says so.)
+            for (const char *spec : {"top", "center", "inside"}) {
+                QTextCursor c;
+                auto doc = positioningDoc(&c, QByteArray("<w:tblpPr w:vertAnchor=\"margin\" w:horzAnchor=\"margin\" w:tblpX=\"720\" w:tblpYSpec=\"") + spec + "\"/>");
+                QVERIFY(doc);
+                QVERIFY(positionTable(doc.get(), &c, [](QDialog *d) {
+                    auto *move = d->findChild<QCheckBox *>(QStringLiteral("moveWithText"));
+                    QVERIFY(move);
+                    move->setChecked(true);
+                }));
+                const TableProps now = tablePropsAt(*doc, c);
+                QVERIFY2(now.place.down == Place::From::Text && now.place.downSpec == Place::Spec::None && now.place.y == 0, spec);
+                QVERIFY2(!documentPartOf(*doc).contains("tblpYSpec"), spec);
+            }
+        }
     }
 
     // Move with text is one of the window's settings when Track Changes is on: a change of the table's look is recorded, as for the others.

@@ -69,6 +69,17 @@ struct TailWin {
         w.view()->setCursor(c);
         w.refreshForTest();
     }
+    struct FromDocx {};
+    TailWin(const QByteArray &docx, FromDocx)
+    {
+        w.resize(1100, 800);
+        w.show();
+        w.setDocument(open(docx), QString());
+        QTextCursor c(w.document()->story());
+        c.setPosition(positionOf(*w.document(), QStringLiteral("a")));
+        w.view()->setCursor(c);
+        w.refreshForTest();
+    }
     QByteArray xml() { return documentXml(w.document()->toDocx()); }
     // The cells' boxes in the view (waits for the page to be laid out).
     QHash<int, QRect> cells()
@@ -1503,6 +1514,22 @@ QByteArray floatingTableBody(const char *placeXml = "w:horzAnchor=\"margin\" w:v
            "<w:p><w:r><w:t>After one</w:t></w:r></w:p><w:p><w:r><w:t>After two</w:t></w:r></w:p>";
 }
 
+// A page 612 by 792 points with margins of 72 points (36 at the top), that has the header given (a header of many lines pushes the text area down past the top margin), and the columns.
+constexpr double kMarginLeft = 72, kMarginTop = 36;
+QByteArray floatingDocx(const QByteArray &body, int headerLines = 0, const QByteArray &cols = QByteArray())
+{
+    QMap<QString, QByteArray> parts;
+    QByteArray refs;
+    if (headerLines > 0) {
+        QList<QByteArray> lines;
+        for (int i = 0; i < headerLines; ++i) lines << "<w:r><w:t>Header line</w:t></w:r>";
+        parts.insert(QStringLiteral("/word/header1.xml"), headerPart("hdr", lines));
+        refs = "<w:headerReference w:type=\"default\" r:id=\"rIdheader1\"/>";
+    }
+    const QByteArray sect = "<w:sectPr>" + refs + "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"720\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"360\" w:footer=\"360\" w:gutter=\"0\"/>" + cols + "</w:sectPr>";
+    return makeDocxWithParts(body, sect, parts);
+}
+
 flow::TableData::Place placeOf(WriteDoc &doc)
 {
     QTextCursor c(doc.story());
@@ -1510,11 +1537,65 @@ flow::TableData::Place placeOf(WriteDoc &doc)
     return tablePropsAt(doc, c).place;
 }
 
+// Where the layout draws the table that has text around it on the first page (the rectangle, or an invalid one when none is there).
+QRectF drawnTable(WriteDoc &doc)
+{
+    const auto page = doc.pager().materialize(0);
+    if (page)
+        for (const auto &t : page->tables)
+            if (t->floating) return t->rect();
+    return QRectF();
+}
+
+// The value of an attribute of the table's place in the file, for instance "tblpX" ("" when the file has none).
+QByteArray placeAttribute(const QByteArray &docxXml, const char *name)
+{
+    const QByteArray key = QByteArray("w:") + name + "=\"";
+    const int at = docxXml.indexOf(key);
+    return at < 0 ? QByteArray() : docxXml.mid(at + key.size(), docxXml.indexOf('"', at + key.size()) - at - key.size());
+}
+
 // The handle of the table in the view, waiting for the page to be laid out.
 bool handleOf(TailWin &win, QRect *handle)
 {
     for (int i = 0; i < 200 && !win.w.view()->moveHandleInView(handle); ++i) QCoreApplication::processEvents();
     return win.w.view()->moveHandleInView(handle);
+}
+
+// What a pull by `by` (view pixels) of the table leaves: where it was drawn, where it is drawn once let go, and where it is drawn in the file saved and opened again.
+struct Pulled {
+    bool ok = false;
+    QRectF before, live, reopened, expected;
+    QByteArray xml;
+};
+
+Pulled pullByHandle(TailWin &win, const QPoint &by)
+{
+    Pulled r;
+    WriteDoc *doc = win.w.document();
+    win.w.view()->paginateAll();
+    QRect handle;
+    if (!handleOf(win, &handle)) return r;
+    r.before = drawnTable(*doc);
+    const double s = win.w.view()->pixelsPerPoint();
+    r.expected = r.before.translated(QPointF(by) / s);
+    drag(win.w.view()->viewport(), handle.center(), handle.center() + by);
+    r.live = drawnTable(*doc);
+    r.xml = win.xml();
+    const auto back = open(doc->toDocx());
+    r.reopened = back ? drawnTable(*back) : QRectF();
+    r.ok = r.before.isValid() && r.live.isValid() && r.reopened.isValid();
+    return r;
+}
+
+bool near(const QRectF &a, const QRectF &b, double within = 0.08)
+{
+    return a.isValid() && b.isValid() && std::abs(a.left() - b.left()) <= within && std::abs(a.top() - b.top()) <= within && std::abs(a.width() - b.width()) <= within && std::abs(a.height() - b.height()) <= within;
+}
+
+QString shown(const QRectF &r)
+{
+    return QStringLiteral("(%1, %2, %3 x %4)").arg(r.left()).arg(r.top()).arg(r.width()).arg(r.height());
 }
 
 }   // namespace
@@ -1531,7 +1612,7 @@ void WriteTests::aTableWithTextAroundItPulledByItsHandleChangesItsOffsetsAsOneSt
     QRect handle;
     QVERIFY(handleOf(win, &handle));
     const QStringList words = wordsInOrder(win.xml());
-    const double s = win.w.view()->zoom() * 96.0 / 72.0;   // (pixels to a point)
+    const double s = win.w.view()->pixelsPerPoint();   // (pixels to a point)
     const QPoint by(80, 48);
     const quint64 serial = doc->nextStepSerial();
     drag(win.w.view()->viewport(), handle.center(), handle.center() + by);
@@ -1556,53 +1637,116 @@ void WriteTests::aTableWithTextAroundItPulledByItsHandleChangesItsOffsetsAsOneSt
     QVERIFY(sameTablePlace(placeOf(*doc), now));
 }
 
-// A table set at an alignment is a distance from the margin once pulled: it is where the pointer left it, not where the alignment would put it.
+// A table set at an alignment is a distance from its anchors once pulled: it is where the pointer left it, drawn so at rest, and the file says the anchors and the distances (from a
+// column, the page, and a paragraph).
 void WriteTests::aTableSetAtAnAlignmentPulledByItsHandleIsWhereItWasLetGo()
 {
-    TailWin win(floatingTableBody("w:horzAnchor=\"margin\" w:vertAnchor=\"margin\" w:tblpXSpec=\"center\" w:tblpY=\"1440\""));
-    win.w.view()->paginateAll();
-    WriteDoc *doc = win.w.document();
-    using Place = flow::TableData::Place;
-    QVERIFY(placeOf(*doc).acrossSpec == Place::Spec::Center);
-    QRect handle;
-    QVERIFY(handleOf(win, &handle));
-    const QPoint by(-30, 20);
-    drag(win.w.view()->viewport(), handle.center(), handle.center() + by);
-    QVERIFY(placeOf(*doc).acrossSpec == Place::Spec::None);
-    QRect moved;
-    for (int i = 0; i < 200; ++i) {
-        QVERIFY(handleOf(win, &moved));
-        if (std::abs(moved.center().x() - (handle.center().x() + by.x())) <= 2) break;
-        QCoreApplication::processEvents();
+    struct Case {
+        const char *place, *horzAnchor, *vertAnchor;
+        double originX, originY;   // (where the anchors are measured from; the paragraph's is not known here)
+        QPoint by;
+    };
+    const Case cases[] = {
+        {"w:horzAnchor=\"text\" w:vertAnchor=\"margin\" w:tblpXSpec=\"center\" w:tblpYSpec=\"center\"", "text", "margin", kMarginLeft, kMarginTop, QPoint(-30, 20)},
+        {"w:horzAnchor=\"page\" w:vertAnchor=\"page\" w:tblpXSpec=\"right\" w:tblpYSpec=\"bottom\"", "page", "page", 0, 0, QPoint(-30, -20)},
+        {"w:horzAnchor=\"margin\" w:vertAnchor=\"text\" w:tblpXSpec=\"center\" w:tblpYSpec=\"bottom\"", "margin", "text", kMarginLeft, -1, QPoint(-30, 20)},
+    };
+    for (const Case &k : cases) {
+        TailWin win(floatingDocx(floatingTableBody(k.place)), TailWin::FromDocx());
+        const Pulled r = pullByHandle(win, k.by);
+        const QString what = QString::fromLatin1(k.place);
+        QVERIFY2(r.ok, qPrintable(what));
+        QVERIFY2(near(r.live, r.expected), qPrintable(what + QStringLiteral(": drawn %1, expected %2").arg(shown(r.live), shown(r.expected))));
+        QVERIFY2(near(r.reopened, r.expected), qPrintable(what + QStringLiteral(": reopened %1, expected %2").arg(shown(r.reopened), shown(r.expected))));
+        QCOMPARE(placeAttribute(r.xml, "horzAnchor"), QByteArray(k.horzAnchor));
+        QCOMPARE(placeAttribute(r.xml, "vertAnchor"), QByteArray(k.vertAnchor));
+        QVERIFY2(placeAttribute(r.xml, "tblpXSpec").isEmpty() && placeAttribute(r.xml, "tblpYSpec").isEmpty(), qPrintable(what));
+        QVERIFY2(std::abs(placeAttribute(r.xml, "tblpX").toDouble() / 20 + k.originX - r.expected.left()) <= 0.08, qPrintable(what + QStringLiteral(": tblpX ") + placeAttribute(r.xml, "tblpX")));
+        if (k.originY >= 0) QVERIFY2(std::abs(placeAttribute(r.xml, "tblpY").toDouble() / 20 + k.originY - r.expected.top()) <= 0.08, qPrintable(what + QStringLiteral(": tblpY ") + placeAttribute(r.xml, "tblpY")));
+        else QVERIFY2(!placeAttribute(r.xml, "tblpY").isEmpty(), qPrintable(what));
     }
-    QVERIFY2(std::abs(moved.center().x() - (handle.center().x() + by.x())) <= 2 && std::abs(moved.center().y() - (handle.center().y() + by.y())) <= 2,
-             qPrintable(QStringLiteral("at %1, %2, from %3, %4").arg(moved.center().x()).arg(moved.center().y()).arg(handle.center().x()).arg(handle.center().y())));
 }
 
-// Pulled past the page's edges, the table stops at them.
+// The margin is where the page's top margin is, not where the text area begins: with a header taller than the margin, a table set by an alignment from the margin and pulled is where it was
+// let go, and the same once the file is saved and opened again.
+void WriteTests::aTableSetFromTheMarginOnAPageWithATallHeaderIsWhereItWasLetGo()
+{
+    TailWin win(floatingDocx(floatingTableBody("w:horzAnchor=\"margin\" w:vertAnchor=\"margin\" w:tblpX=\"720\" w:tblpYSpec=\"center\""), 12), TailWin::FromDocx());
+    QVERIFY2(win.w.document()->pager().page(0).content.top() > kMarginTop + 40, "the header pushes the text area down past the margin");
+    const Pulled r = pullByHandle(win, QPoint(40, 30));
+    QVERIFY(r.ok);
+    QVERIFY2(near(r.live, r.expected), qPrintable(QStringLiteral("drawn %1, expected %2").arg(shown(r.live), shown(r.expected))));
+    QVERIFY2(near(r.reopened, r.expected), qPrintable(QStringLiteral("reopened %1, expected %2").arg(shown(r.reopened), shown(r.expected))));
+    QVERIFY2(std::abs(placeAttribute(r.xml, "tblpY").toDouble() / 20 + kMarginTop - r.expected.top()) <= 0.08, qPrintable(placeAttribute(r.xml, "tblpY")));
+}
+
+// Set from the column, in the second of two columns, a pulled table is where it was let go: the distance is from that column's left edge.
+void WriteTests::aTableSetFromTheColumnInTheSecondColumnIsWhereItWasLetGo()
+{
+    const QByteArray body = "<w:p><w:r><w:t>One</w:t></w:r></w:p><w:p><w:r><w:br w:type=\"column\"/></w:r><w:r><w:t>Before</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblpPr w:leftFromText=\"180\" w:rightFromText=\"180\" "
+                            "w:horzAnchor=\"text\" w:vertAnchor=\"margin\" w:tblpXSpec=\"center\" w:tblpY=\"1440\"/><w:tblW w:w=\"2000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr>" +
+                            cellXml("a") + "</w:tr></w:tbl><w:p><w:r><w:t>After one</w:t></w:r></w:p>";
+    TailWin win(floatingDocx(body, 0, "<w:cols w:num=\"2\" w:space=\"720\"/>"), TailWin::FromDocx());
+    win.w.view()->paginateAll();
+    QVERIFY2(drawnTable(*win.w.document()).left() > 306, "the table is in the second column");
+    const Pulled r = pullByHandle(win, QPoint(-20, 25));
+    QVERIFY(r.ok);
+    QVERIFY2(near(r.live, r.expected), qPrintable(QStringLiteral("drawn %1, expected %2").arg(shown(r.live), shown(r.expected))));
+    QVERIFY2(near(r.reopened, r.expected), qPrintable(QStringLiteral("reopened %1, expected %2").arg(shown(r.reopened), shown(r.expected))));
+}
+
+// A table set from its paragraph that the layout has moved up off the foot of the page is pulled from where it is drawn, not from where its offset would put it.
+void WriteTests::aTableThatTheLayoutMovedUpOffTheFootIsPulledFromWhereItIsDrawn()
+{
+    TailWin win(floatingDocx(floatingTableBody("w:horzAnchor=\"margin\" w:vertAnchor=\"text\" w:tblpX=\"720\" w:tblpY=\"14500\"")), TailWin::FromDocx());
+    win.w.view()->paginateAll();
+    WriteDoc *doc = win.w.document();
+    const QRectF drawn = drawnTable(*doc);
+    QVERIFY2(drawn.isValid() && drawn.bottom() <= doc->pager().page(0).content.bottom() + 0.5 && drawn.top() < kMarginTop + 725 - 1, "the layout put it up off its offset");
+    const Pulled r = pullByHandle(win, QPoint(10, -50));
+    QVERIFY(r.ok);
+    QVERIFY2(near(r.live, r.expected), qPrintable(QStringLiteral("drawn %1, expected %2").arg(shown(r.live), shown(r.expected))));
+    QVERIFY2(near(r.reopened, r.expected), qPrintable(QStringLiteral("reopened %1, expected %2").arg(shown(r.reopened), shown(r.expected))));
+}
+
+// A table set from its paragraph is kept above the foot of the text area while it is pulled: let go below it, it is where the outline stopped (the layout would take it to the next page).
+void WriteTests::aTableSetFromItsParagraphPulledBelowTheTextAreaStopsAtItsFoot()
+{
+    TailWin win(floatingDocx(floatingTableBody("w:horzAnchor=\"margin\" w:vertAnchor=\"text\" w:tblpX=\"720\" w:tblpY=\"4000\"")), TailWin::FromDocx());
+    win.w.view()->paginateAll();
+    WriteDoc *doc = win.w.document();
+    const double foot = doc->pager().page(0).content.bottom();
+    QRect handle;
+    QVERIFY(handleOf(win, &handle));
+    drag(win.w.view()->viewport(), handle.center(), handle.center() + QPoint(0, 3000));
+    const QRectF live = drawnTable(*doc);
+    QVERIFY2(live.isValid(), "still on the first page");
+    QVERIFY2(live.bottom() <= foot + 0.5 && live.bottom() > foot - 3, qPrintable(QStringLiteral("bottom %1, foot %2").arg(live.bottom()).arg(foot)));
+    QCOMPARE(doc->pager().pageCount(), 1);
+}
+
+// Pulled past the page's edges, the whole table stops at them.
 void WriteTests::aTableWithTextAroundItPulledOffThePageStopsAtThePageEdges()
 {
-    TailWin win(floatingTableBody());
+    TailWin win(floatingDocx(floatingTableBody()), TailWin::FromDocx());
     win.w.view()->paginateAll();
     WriteDoc *doc = win.w.document();
     QRect handle;
     QVERIFY(handleOf(win, &handle));
     const QSizeF page = doc->pager().page(0).size;
-    const QRectF content = doc->pager().page(0).content;
     const int far = 3000;
     QWidget *vp = win.w.view()->viewport();
     QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, handle.center());
     for (int i = 1; i <= 4; ++i) QTest::mouseMove(vp, handle.center() + QPoint(far, far) * i / 4);
     QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, handle.center() + QPoint(far, far));
-    flow::TableData::Place p = placeOf(*doc);
-    QVERIFY2(p.x + content.left() + 100 <= page.width() + 0.5 && p.x + content.left() + 100 >= page.width() - 1, qPrintable(QString::number(p.x)));
-    QVERIFY2(p.y + content.top() > 0 && p.y + content.top() <= page.height() + 0.5, qPrintable(QString::number(p.y)));
+    QRectF t = drawnTable(*doc);
+    QVERIFY2(t.isValid() && std::abs(t.right() - page.width()) < 0.5 && t.left() > 0 && t.top() > 0 && t.bottom() <= page.height() + 0.5, qPrintable(shown(t)));
     QVERIFY(handleOf(win, &handle));
     QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, handle.center());
     for (int i = 1; i <= 4; ++i) QTest::mouseMove(vp, handle.center() - QPoint(far, far) * i / 4);
     QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, handle.center() - QPoint(far, far));
-    p = placeOf(*doc);
-    QVERIFY2(std::abs(p.x + content.left()) < 0.5 && std::abs(p.y + content.top()) < 0.5, qPrintable(QStringLiteral("%1, %2").arg(p.x).arg(p.y)));
+    t = drawnTable(*doc);
+    QVERIFY2(t.isValid() && std::abs(t.left()) < 0.5 && std::abs(t.top()) < 0.5 && t.right() <= page.width() && t.bottom() <= page.height(), qPrintable(shown(t)));
 }
 
 // Esc during the pull lets it go; a document held for reading has no handle; and a change made to the table by another window of the document during the pull ends the pull, and keeps
@@ -1643,4 +1787,123 @@ void WriteTests::aPullOfATableWithTextAroundItIsLetGoByEscAndByAChangeFromAnothe
     QRect none;
     QVERIFY(!win.w.view()->moveHandleInView(&none));
     win.w.setReadOnly(false);
+}
+
+// Setting a place is refused when the table's place is no longer the one the pull began with (another window changed it), whatever the pull knows.
+void WriteTests::settingATablesPlaceFromAStalePlaceIsRefusedAndWritesNothing()
+{
+    TailWin win(floatingTableBody());
+    WriteDoc *doc = win.w.document();
+    const flow::TableData::Place was = placeOf(*doc);
+    QTextCursor c(doc->story());
+    c.setPosition(positionOf(*doc, QStringLiteral("a")));
+    TableProps before = tablePropsAt(*doc, c), other = before;
+    other.place.x = 200;
+    setTableProps(*doc, c, before, other);
+    flow::TableData::Place now = was;
+    now.x += 10;
+    const quint64 serial = doc->nextStepSerial();
+    QTextCursor cursor(doc->story());
+    QVERIFY(!setTablePlace(*doc, cursor, c.position(), was, now));
+    QCOMPARE(placeOf(*doc).x, 200.0);
+    QCOMPARE(doc->nextStepSerial(), serial);
+    // (With the place it has, it is set.)
+    now = placeOf(*doc);
+    now.x += 10;
+    QVERIFY(setTablePlace(*doc, cursor, c.position(), placeOf(*doc), now));
+    QCOMPARE(placeOf(*doc).x, 210.0);
+}
+
+// A table wider than the page that begins left of it is kept where it is when it is pulled by nothing, and goes no farther out.
+void WriteTests::aPullKeepsATableThatIsWiderThanThePageWhereItIs()
+{
+    const QRectF table(-10, 50, 700, 40);
+    const QRectF bound(0, 0, 612, 792);
+    QCOMPARE(keptTablePull(QPointF(0, 0), table, bound), QPointF(0, 0));
+    QCOMPARE(keptTablePull(QPointF(50, 0), table, bound), QPointF(0, 0));
+    QCOMPARE(keptTablePull(QPointF(-50, 0), table, bound), QPointF(0, 0));
+    QCOMPARE(keptTablePull(QPointF(0, 30), table, bound), QPointF(0, 30));
+    QCOMPARE(keptTablePull(QPointF(std::numeric_limits<double>::quiet_NaN(), 0), table, bound), QPointF(0, 0));
+}
+
+// Read Mode (or protection) turned on during the pull writes nothing when the table is let go.
+void WriteTests::aTablePulledAndLetGoAfterEditsWereBlockedWritesNothing()
+{
+    TailWin win(floatingTableBody());
+    win.w.view()->paginateAll();
+    WriteDoc *doc = win.w.document();
+    const flow::TableData::Place was = placeOf(*doc);
+    QRect handle;
+    QVERIFY(handleOf(win, &handle));
+    QWidget *vp = win.w.view()->viewport();
+    const quint64 serial = doc->nextStepSerial();
+    QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, handle.center());
+    QTest::mouseMove(vp, handle.center() + QPoint(30, 30));
+    QTest::mouseMove(vp, handle.center() + QPoint(60, 60));
+    win.w.setReadOnly(true);
+    QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, handle.center() + QPoint(60, 60));
+    QVERIFY(sameTablePlace(placeOf(*doc), was));
+    QCOMPARE(doc->nextStepSerial(), serial);
+    win.w.setReadOnly(false);
+}
+
+// A scroll during the pull does not spoil it: the table goes by what the pointer moved on the page, which includes the page having moved under it.
+void WriteTests::aScrollDuringThePullOfATableWithTextAroundItIsKeptInThePull()
+{
+    TailWin win(floatingTableBody());
+    win.w.view()->paginateAll();
+    WriteDoc *doc = win.w.document();
+    const flow::TableData::Place was = placeOf(*doc);
+    QRect handle;
+    QVERIFY(handleOf(win, &handle));
+    QScrollBar *bar = win.w.view()->verticalScrollBar();
+    QVERIFY2(bar->maximum() > 60, "the page can be scrolled");
+    QWidget *vp = win.w.view()->viewport();
+    QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, handle.center());
+    QTest::mouseMove(vp, handle.center() + QPoint(0, 10));
+    const int was0 = bar->value();
+    bar->setValue(was0 + 40);
+    const int scrolled = bar->value() - was0;
+    QVERIFY(scrolled > 0);
+    QTest::mouseMove(vp, handle.center() + QPoint(0, 12));
+    QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, handle.center() + QPoint(0, 12));
+    const double s = win.w.view()->pixelsPerPoint();
+    QVERIFY2(std::abs(placeOf(*doc).y - (was.y + (12 + scrolled) / s)) < 0.1, qPrintable(QStringLiteral("%1 (was %2, scrolled %3, scale %4)").arg(placeOf(*doc).y).arg(was.y).arg(scrolled).arg(s)));
+}
+
+// A table that the layout sets at a place but that a pull cannot set (its paragraphs' frames place it, or the caret is in a table inside it) has no move handle, so pulling there never
+// moves the table between paragraphs.
+void WriteTests::aTableSetAtAPlaceByFramesOrWithTheCaretInATableInsideItHasNoMoveHandle()
+{
+    const QByteArray framed = "<w:p><w:r><w:t>Before</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblW w:w=\"2000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr><w:tc><w:p><w:pPr>"
+                              "<w:framePr w:w=\"2000\" w:hSpace=\"180\" w:wrap=\"notBeside\" w:vAnchor=\"margin\" w:hAnchor=\"margin\" w:x=\"720\" w:y=\"1440\"/></w:pPr><w:r><w:t>a</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"
+                              "<w:p><w:r><w:t>After one</w:t></w:r></w:p>";
+    {
+        TailWin win(floatingDocx(framed), TailWin::FromDocx());
+        win.w.view()->paginateAll();
+        WriteDoc *doc = win.w.document();
+        QTextCursor c(doc->story());
+        c.setPosition(positionOf(*doc, QStringLiteral("a")));
+        const TableProps props = tablePropsAt(*doc, c);
+        QVERIFY2(props.placedByFrames && drawnTable(*doc).isValid(), "the table is one the layout sets at a place by its paragraphs' frames");
+        for (int i = 0; i < 20; ++i) QCoreApplication::processEvents();
+        QRect none;
+        QVERIFY(!win.w.view()->moveHandleInView(&none));
+    }
+    const QByteArray nested = "<w:p><w:r><w:t>Before</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblpPr w:leftFromText=\"180\" w:rightFromText=\"180\" w:horzAnchor=\"margin\" w:vertAnchor=\"margin\" w:tblpX=\"720\" w:tblpY=\"1440\"/>"
+                              "<w:tblW w:w=\"4000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr>" + cellXml("a") +
+                              "<w:tc><w:tbl><w:tblPr><w:tblW w:w=\"1500\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"1500\"/></w:tblGrid><w:tr>" + cellXml("inner") + "</w:tr></w:tbl><w:p/></w:tc></w:tr></w:tbl>"
+                              "<w:p><w:r><w:t>After one</w:t></w:r></w:p>";
+    TailWin win(floatingDocx(nested), TailWin::FromDocx());
+    win.w.view()->paginateAll();
+    WriteDoc *doc = win.w.document();
+    QRect handle;
+    QVERIFY2(handleOf(win, &handle), "the table itself has the handle");
+    QTextCursor c(doc->story());
+    c.setPosition(positionOf(*doc, QStringLiteral("inner")));
+    win.w.view()->setCursor(c);
+    win.w.refreshForTest();
+    for (int i = 0; i < 20; ++i) QCoreApplication::processEvents();
+    QRect none;
+    QVERIFY(!win.w.view()->moveHandleInView(&none));
 }

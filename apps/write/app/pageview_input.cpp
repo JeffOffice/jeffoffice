@@ -1789,16 +1789,26 @@ void PageView::mousePressEvent(QMouseEvent *e)
             QRectF box, table;
             int page = 0, position = 0;
             bool floating = false;
-            if (moveHandle(&box, &page, &position, &table, &floating)) {
+            flow::TableFragment::PlacedFrom from;
+            if (moveHandle(&box, &page, &position, &table, &floating, &from)) {
                 m_tableMove = TableMove();
                 if (floating) {
-                    // A table with text around it is pulled about its page (by its offsets); one the layout does not set at a place is pulled between paragraphs as before.
+                    // A table with text around it (the handle is only for one a pull can set) is pulled about its page, by its offsets.
                     QTextCursor at(m_doc->story());
                     at.setPosition(position);
                     const write::TableProps props = write::tablePropsAt(*m_doc, at);
-                    m_tableMove.floating = props.wrapAround && props.canFloat;
+                    if (!props.wrapAround || !props.canFloat) {
+                        e->accept();
+                        return;
+                    }
+                    const flow::Paginator::Page pg = m_doc->pager().page(page);
+                    m_tableMove.floating = true;
                     m_tableMove.place = props.place;
                     m_tableMove.table = table;
+                    m_tableMove.from = from;
+                    // (Set from its paragraph, the layout moves a table that would reach past the foot of the text area: it is kept above it.)
+                    m_tableMove.bound = QRectF(0, 0, pg.size.width(), props.place.down == flow::TableData::Place::From::Text ? std::min(pg.size.height(), pg.content.bottom()) : pg.size.height());
+                    m_tableMove.startOnPage = pointOnPage(e->position().toPoint(), page);
                 }
                 m_tableMove.active = true;
                 m_tableMove.position = position;
@@ -1976,8 +1986,7 @@ void PageView::mouseMoveEvent(QMouseEvent *e)
             const Hit hit = hitAt(e->position().toPoint());
             m_tableMove.now = hit.point;
             if (m_tableMove.floating) {
-                const QPointF by = QPointF(e->position().toPoint() - m_tableMove.startPx) / std::max(0.1, scale());
-                m_tableMove.pull = write::keptTablePull(by, m_tableMove.table, m_doc->pager().page(m_tableMove.page).size);
+                m_tableMove.pull = write::keptTablePull(pointOnPage(e->position().toPoint(), m_tableMove.page) - m_tableMove.startOnPage, m_tableMove.table, m_tableMove.bound);
             } else {
                 m_tableMove.target = m_tableMove.moved ? tableMoveTarget(hit) : -1;
             }
@@ -2224,10 +2233,10 @@ void PageView::mouseReleaseEvent(QMouseEvent *e)
             return;
         }
         if (d.floating) {
-            const flow::Paginator::Page pg = m_doc->pager().page(d.page);
-            const QPointF by = QPointF(e->position().toPoint() - d.startPx) / std::max(0.1, scale());
+            if (editsBlockedAtSelection()) return;   // (Read Mode or protection was turned on during the pull: nothing is written)
+            const QPointF by = pointOnPage(e->position().toPoint(), d.page) - d.startOnPage;
             const WriteDoc::StepName stepName(*m_doc, tr("Move Table"));
-            if (write::setTablePlace(*m_doc, c, d.position, d.place, write::pulledTablePlace(d.place, by, d.table, pg.size, pg.content))) {
+            if (write::setTablePlace(*m_doc, c, d.position, d.place, write::pulledTablePlace(d.place, by, d.table, d.bound, d.from))) {
                 m_cursor = c;
                 refresh();
                 caretMoved();
