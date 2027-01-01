@@ -684,6 +684,11 @@ FormatChartPartDialog::FormatChartPartDialog(const Chart &chart, int part, QWidg
     form->addRow(QString(), m_smooth);
     form->addRow(tr("Mark"), m_marker);
     form->addRow(tr("Pull-out"), m_pullOut);
+    m_pointReset = new QPushButton(tr("Reset to Match Style"), this);
+    m_pointReset->setObjectName(QStringLiteral("chartPointReset"));
+    m_pointReset->setAutoDefault(false);
+    connect(m_pointReset, &QPushButton::clicked, this, &FormatChartPartDialog::resetPoint);
+    form->addRow(QString(), m_pointReset);
     auto *buttons = new jp::ButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -725,6 +730,30 @@ void FormatChartPartDialog::choosePoint(int point) { m_pointChoice->setValue(poi
 
 void FormatChartPartDialog::setPullOut(double percent) { m_pullOut->setValue(percent); }
 
+ChartPointFormat FormatChartPartDialog::pointNow(const QPair<int, int> &key) const
+{
+    if (m_points.contains(key)) return m_points.value(key);
+    if (!m_resets.contains(key)) return pointFormatOf(m_chart, key.first, key.second);
+    Chart reset = m_chart;
+    resetPointFormat(&reset, key.first, key.second);
+    return pointFormatOf(reset, key.first, key.second);
+}
+
+bool FormatChartPartDialog::pointResetEnabled() const
+{
+    if (m_part < 2 || m_point < 0) return false;
+    return !m_resets.contains(QPair<int, int>(m_part - 2, m_point)) && pointHasOwnLook(m_chart, m_part - 2, m_point);
+}
+
+void FormatChartPartDialog::resetPoint()
+{
+    if (!pointResetEnabled()) return;
+    const QPair<int, int> key(m_part - 2, m_point);
+    m_points.remove(key);
+    m_resets.insert(key);
+    load(m_part);
+}
+
 void FormatChartPartDialog::pickColor(bool fill)
 {
     const QColor chosen = QColorDialog::getColor(fill ? m_fill : m_line, this, fill ? tr("Fill") : tr("Line"));
@@ -743,8 +772,7 @@ void FormatChartPartDialog::load(int index)
     double pullOut = 0;
     ChartPointParts parts;
     if (onPoint) {
-        const QPair<int, int> key(index - 2, m_point);
-        const ChartPointFormat f = m_points.contains(key) ? m_points.value(key) : pointFormatOf(m_chart, index - 2, m_point);
+        const ChartPointFormat f = pointNow(QPair<int, int>(index - 2, m_point));
         look = f.look;
         pullOut = f.explosion;
         parts = chartPointParts(m_chart, index - 2);
@@ -766,7 +794,9 @@ void FormatChartPartDialog::load(int index)
         form->setRowVisible(m_smooth, series && !onPoint);
         form->setRowVisible(m_marker, series && (!onPoint || parts.marker));
         form->setRowVisible(m_pullOut, onPoint && parts.pullOut);
+        form->setRowVisible(m_pointReset, onPoint);
     }
+    m_pointReset->setEnabled(pointResetEnabled());
     for (int i = 0; i < int(std::size(kMarkers)); ++i)
         if (kMarkers[i] == look.marker) m_marker->setCurrentIndex(i);
 }
@@ -786,7 +816,7 @@ void FormatChartPartDialog::store()
         f.look.marker = kMarkers[std::clamp(m_marker->currentIndex(), 0, int(std::size(kMarkers)) - 1)];
         f.explosion = m_pullOut->value();
         const QPair<int, int> key(m_part - 2, m_point);
-        const ChartPointFormat was = m_points.contains(key) ? m_points.value(key) : pointFormatOf(m_chart, key.first, key.second);
+        const ChartPointFormat was = pointNow(key);
         if (was.look.fill != f.look.fill || was.look.noFill != f.look.noFill || was.look.line.color != f.look.line.color || was.look.line.none != f.look.line.none || was.look.line.width != f.look.line.width
             || was.look.marker != f.look.marker || was.explosion != f.explosion)
             m_points.insert(key, f);
@@ -815,6 +845,7 @@ Chart FormatChartPartDialog::result() const
         if (now.fill == look.fill && now.noFill == look.noFill && now.line.color == look.line.color && now.line.none == look.line.none && now.line.width == look.line.width && now.smooth == look.smooth && now.marker == look.marker) continue;
         setPartLook(&out, part, i - 2, look);
     }
+    for (const QPair<int, int> &key : m_resets) resetPointFormat(&out, key.first, key.second);
     for (auto it = m_points.cbegin(); it != m_points.cend(); ++it) setPointFormat(&out, it.key().first, it.key().second, it.value());
     return out;
 }

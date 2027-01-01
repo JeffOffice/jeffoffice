@@ -1350,14 +1350,23 @@ bool setPointFormat(Chart *chart, int series, int point, const ChartPointFormat 
     return false;
 }
 
+bool pointHasOwnLook(const Chart &chart, int series, int point)
+{
+    int n = 0;
+    for (const ChartPlot &p : chart.plots)
+        for (const ChartSeries &s : p.series)
+            if (n++ == series) return s.pointLooks.contains(point) || s.pointColors.contains(point);
+    return false;
+}
+
 bool resetPointFormat(Chart *chart, int series, int point)
 {
     ChartSeries *s = seriesAtPlace(chart, series);
     if (!s) return false;
-    const bool had = s->pointLooks.contains(point) || s->pointColors.contains(point) || s->keptPoints.contains(point);
+    const bool had = s->pointLooks.contains(point) || s->pointColors.contains(point);
+    // (what the file holds for the place beyond the look stays: the writer leaves out the element when nothing else is kept in it)
     s->pointLooks.remove(point);
     s->pointColors.remove(point);
-    s->keptPoints.remove(point);
     return had;
 }
 

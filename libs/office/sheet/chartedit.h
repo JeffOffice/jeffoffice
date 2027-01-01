@@ -195,6 +195,8 @@ ChartPointFormat pointFormatOf(const Chart &chart, int series, int point);
 bool setPointFormat(Chart *chart, int series, int point, const ChartPointFormat &format);
 // Reset to Match Style for one point: takes its own look away so that it follows the series. True when the point had one.
 bool resetPointFormat(Chart *chart, int series, int point);
+// True when the point has a look of its own that Reset to Match Style would take away (a fill color, border, marker, pull-out, or no fill).
+bool pointHasOwnLook(const Chart &chart, int series, int point);
 
 // ---- text looks
 // The text of a chart that has a look of its own, one element at a time: the chart title, the title of each axis, the labels along each axis, the legend, and the data labels. A look names the
