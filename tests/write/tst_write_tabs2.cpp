@@ -349,6 +349,14 @@ void settleTurns(int turns = 12)
 }
 } // namespace
 
+namespace {
+// The place and whether the table wraps, as a document has them (by value).
+struct PlaceSeen {
+    bool found = false, wraps = false;
+    flow::TableData::Place place;
+};
+} // namespace
+
 class Tabs2Tests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
@@ -3430,8 +3438,8 @@ private Q_SLOTS:
         QVERIFY(!documentPartOf(*doc).contains("tblpPr"));
     }
 
-    // A table that has text going round it is saved in .odt and .rtf in the text, and the save says so; a table in the text, or none, says nothing.
-    void savingATableWithTextAroundItAsOdtOrRtfSaysItIsLeftOut()
+    // A table that has text going round it is saved in .odt in the text, and the save says so; the .rtf holds its place, so that save says nothing of it; a table in the text, or none, says nothing.
+    void savingATableWithTextAroundItAsOdtSaysItIsLeftOutAndAsRtfDoesNot()
     {
         auto said = [](WriteDoc &doc, bool odt) {
             QStringList notes;
@@ -3444,13 +3452,160 @@ private Q_SLOTS:
         auto plain = positioningDoc(&c);
         QVERIFY(around && plain);
         QCOMPARE(said(*around, true).size(), 1);
-        QCOMPARE(said(*around, false).size(), 1);
+        QCOMPARE(said(*around, false).size(), 0);
         QVERIFY(said(*plain, true).isEmpty());
         QVERIFY(said(*plain, false).isEmpty());
         // (A table made to have text around it in the window is told the same.)
         QVERIFY(positionTable(plain.get(), &c, [](QDialog *) {}));
         QCOMPARE(said(*plain, true).size(), 1);
-        QCOMPARE(said(*plain, false).size(), 1);
+        QCOMPARE(said(*plain, false).size(), 0);
+    }
+
+    // What the .rtf cannot hold is still told: a table placed by its paragraphs' frame settings has no positioning words of its own to write.
+    void savingATablePlacedByItsFramesAsRtfSaysItIsLeftOut()
+    {
+        const QByteArray table = "<w:tbl><w:tblPr><w:tblW w:w=\"3000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/></w:tblGrid><w:tr><w:tc><w:p><w:pPr>"
+                                 "<w:framePr w:wrap=\"notBeside\" w:vAnchor=\"text\" w:hAnchor=\"margin\" w:x=\"1440\" w:y=\"200\" w:hSpace=\"180\"/></w:pPr><w:r><w:t>a1</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+        QString err;
+        auto doc = WriteDoc::fromDocx(makeDocx(table, QByteArray()), &err);
+        QVERIFY(doc);
+        QStringList notes;
+        QVERIFY(!doc->toRtf(&err, &notes).isEmpty());
+        QCOMPARE(notes.filter(QStringLiteral("text around tables")).size(), 1);
+    }
+
+    // ---- The place of a table through .rtf
+    // A one-cell table in a new document, set at `place` (or in the text) the way the Table Positioning window sets it; the cursor is in it.
+    static std::unique_ptr<WriteDoc> tableSetAt(QTextCursor *c, const flow::TableData::Place *place)
+    {
+        auto doc = positioningDoc(c);
+        if (!doc || !place) return doc;
+        const TableProps was = tablePropsAt(*doc, *c);
+        TableProps now = was;
+        now.wrapAround = true;
+        now.place = *place;
+        setTableProps(*doc, *c, was, now);
+        return doc;
+    }
+    static PlaceSeen placeIn(WriteDoc &doc)
+    {
+        PlaceSeen seen;
+        QTextCursor c(doc.story());
+        const int at = doc.story()->toPlainText().indexOf(QLatin1String("a1"));
+        if (at < 0) return seen;
+        c.setPosition(at + 1);
+        const TableProps props = tablePropsAt(doc, c);
+        seen.found = true;
+        seen.wraps = props.wrapAround && !props.placedByFrames;
+        seen.place = props.place;
+        return seen;
+    }
+    static std::unique_ptr<WriteDoc> throughRtf(WriteDoc &doc)
+    {
+        QString err;
+        const QByteArray rtf = doc.toRtf(&err);
+        return rtf.isEmpty() ? nullptr : WriteDoc::fromRtf(rtf, &err);
+    }
+    static std::unique_ptr<WriteDoc> throughDocx(WriteDoc &doc)
+    {
+        QString err;
+        const QByteArray docx = doc.toDocx(&err);
+        return docx.isEmpty() ? nullptr : WriteDoc::fromDocx(docx, &err);
+    }
+
+    // Every choice the Table Positioning window can make (what each way is from, a distance or each alignment, the four distances from text, the overlap) is the same after the table
+    // goes from a .docx through .rtf and back to a .docx.
+    void everyPlaceTheWindowCanMakeIsTheSameThroughRtfAndBackToDocx()
+    {
+        using Place = flow::TableData::Place;
+        const Place::From froms[] = {Place::From::Text, Place::From::Margin, Place::From::Page};
+        const Place::Spec specs[] = {Place::Spec::None, Place::Spec::Start, Place::Spec::Center, Place::Spec::End, Place::Spec::Inside, Place::Spec::Outside};
+        int n = 0, checked = 0;
+        for (Place::From af : froms)
+            for (Place::Spec as : specs)
+                for (Place::From df : froms)
+                    for (Place::Spec ds : specs) {
+                        Place place;
+                        place.across = af;
+                        place.down = df;
+                        place.acrossSpec = as;
+                        place.downSpec = ds;
+                        // (Offsets that are not whole points, negative as well; the distances all differ; the overlap turns with each choice.)
+                        place.x = as == Place::Spec::None ? (n % 3 == 0 ? -37.35 : 12.5 + n) : 0;
+                        place.y = ds == Place::Spec::None ? (n % 4 == 0 ? -4.05 : 0.5 * n) : 0;
+                        place.room = QMarginsF(n % 7 + 0.25, n % 5 + 1.5, n % 11 + 9.0, n % 13);
+                        place.overlap = n % 2 == 0;
+                        ++n;
+                        QTextCursor c;
+                        auto doc = tableSetAt(&c, &place);
+                        QVERIFY(doc);
+                        const Place kept = keptTablePlace(place);
+                        const PlaceSeen direct = placeIn(*doc);
+                        QVERIFY2(direct.wraps && sameTablePlace(direct.place, kept), qPrintable(QString::number(n)));
+                        auto viaRtf = throughRtf(*doc);
+                        QVERIFY(viaRtf);
+                        const PlaceSeen inRtf = placeIn(*viaRtf);
+                        QVERIFY2(inRtf.wraps, qPrintable(QStringLiteral("no place after rtf, choice %1").arg(n)));
+                        QVERIFY2(sameTablePlace(inRtf.place, kept), qPrintable(QStringLiteral("rtf, choice %1").arg(n)));
+                        auto viaDocx = throughDocx(*viaRtf);
+                        QVERIFY(viaDocx);
+                        const PlaceSeen back = placeIn(*viaDocx);
+                        QVERIFY2(back.wraps && sameTablePlace(back.place, kept), qPrintable(QStringLiteral("docx, choice %1").arg(n)));
+                        ++checked;
+                    }
+        QCOMPARE(checked, 3 * 6 * 3 * 6);
+    }
+
+    // A table placed from its paragraph ("Move with text") is still placed from it after .rtf, with its offset from the paragraph; one placed from the margin is not.
+    void aTablePlacedFromItsParagraphStaysSoThroughRtf()
+    {
+        using Place = flow::TableData::Place;
+        Place place = defaultTablePlace();
+        place.down = Place::From::Text;
+        place.downSpec = Place::Spec::None;
+        place.y = 18;
+        QTextCursor c;
+        auto doc = tableSetAt(&c, &place);
+        QVERIFY(doc);
+        auto back = throughRtf(*doc);
+        QVERIFY(back);
+        const PlaceSeen seen = placeIn(*back);
+        QVERIFY(seen.wraps && seen.place.down == Place::From::Text && seen.place.y == 18);
+        place.down = Place::From::Margin;
+        auto other = tableSetAt(&c, &place);
+        auto otherBack = throughRtf(*other);
+        QVERIFY(otherBack);
+        QVERIFY(placeIn(*otherBack).place.down == Place::From::Margin);
+    }
+
+    // A table in the text is in the text after .rtf.
+    void aTableInTheTextIsStillInTheTextThroughRtf()
+    {
+        QTextCursor c;
+        auto doc = tableSetAt(&c, nullptr);
+        QVERIFY(doc);
+        auto back = throughRtf(*doc);
+        QVERIFY(back);
+        const PlaceSeen seen = placeIn(*back);
+        QVERIFY(seen.found && !seen.wraps);
+    }
+
+    // A file whose rows say huge places is read with the place held to the limits the .docx reader has (10000 points, either way), and the rest of the row is read.
+    void hugePlacesInARtfFileAreHeldToTheDocxLimits()
+    {
+        QByteArray words;
+        for (int i = 0; i < 3000; ++i) words += "\\tposx2000000000\\tposnegy99999999999\\tdfrmtxtLeft2000000000\\tdfrmtxtTop" + QByteArray::number(i) + "\\tphpg";
+        const QByteArray file = "{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;}}\\trowd" + words + "\\cellx3000\\pard\\intbl a1\\cell\\row\\pard after\\par}";
+        QString err;
+        auto doc = WriteDoc::fromRtf(file, &err);
+        QVERIFY2(doc, qPrintable(err));
+        const PlaceSeen seen = placeIn(*doc);
+        QVERIFY(seen.wraps);
+        QCOMPARE(seen.place.x, 10000.0);
+        QCOMPARE(seen.place.y, -10000.0);
+        QCOMPARE(seen.place.room.left(), 10000.0);
+        QCOMPARE(seen.place.room.top(), 149.95);
+        QVERIFY(seen.place.across == flow::TableData::Place::From::Page);
     }
 
     // The layout sets at a place only the tables of the body text: a header, a footer, a footnote, a text box, and a table inside a table are not offered it.

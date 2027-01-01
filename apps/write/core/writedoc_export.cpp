@@ -420,15 +420,17 @@ bool aTableHasItsOwnStyle(WriteDoc &doc)
     return false;
 }
 
-// Whether a table of the text has the text going round it (it is set at a place): neither the .odt nor the .rtf the program writes holds that place, so such a table is saved in the text.
-bool aTableHasTextAroundIt(WriteDoc &doc)
+// Whether a table of the text has the text going round it (it is set at a place): the .odt the program writes does not hold that place, so such a table is saved in the text. The .rtf
+// holds the place the table's own properties give it; `byFramesOnly` asks for the tables that are placed by their paragraphs' frame settings, which it does not hold.
+bool aTableHasTextAroundIt(WriteDoc &doc, bool byFramesOnly = false)
 {
     int lastKey = 0;
     for (QTextBlock b = doc.story()->begin(); b.isValid(); b = b.next()) {
         const int key = b.blockFormat().intProperty(flow::fp::Cell);
         if (!key || key == lastKey) continue;
         lastKey = key;
-        if (tablePropsAt(doc, QTextCursor(b)).wrapAround) return true;
+        const TableProps props = tablePropsAt(doc, QTextCursor(b));
+        if (props.wrapAround && (!byFramesOnly || props.placedByFrames)) return true;
     }
     return false;
 }
@@ -703,7 +705,7 @@ QByteArray WriteDoc::toRtf(QString *error, QStringList *notes, bool namesOut, QS
     const QByteArray rtf = office::rtf::writeRtf(out, notes, error);
     if (notes && !rtf.isEmpty()) {
         if (aTableHasItsOwnStyle(*this)) *notes << QCoreApplication::translate("rtf", "table styles (the tables are saved without their style)");
-        if (aTableHasTextAroundIt(*this)) *notes << QCoreApplication::translate("rtf", "text around tables (the tables are saved in the text, with no text around them)");
+        if (aTableHasTextAroundIt(*this, true)) *notes << QCoreApplication::translate("rtf", "text around tables (the tables are saved in the text, with no text around them)");
         if (!listStyleEntries().isEmpty()) *notes << QCoreApplication::translate("rtf", "list styles (the lists are saved without their style)");
         // (The file has no place for what limits editing, so it opens with no protection, and a password does not stay.)
         if (m_protection && m_protection->enforced) *notes << QCoreApplication::translate("rtf", "document protection (restricted editing and its password)");
