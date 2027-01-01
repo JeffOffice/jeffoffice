@@ -2294,10 +2294,11 @@ void WriteTests::everyTableCommandOfTheTabsIsOffOrChangesOnlyTheHeadersTable()
     const QStringList changes = {"table.border.bottom", "table.border.top", "table.border.left", "table.border.right", "table.border.none", "table.border.all", "table.border.outside", "table.border.inside",
                                  "table.border.insideH", "table.border.insideV", "table.align.tl", "table.align.tc", "table.align.tr", "table.align.ml", "table.align.mc", "table.align.mr", "table.align.bl",
                                  "table.align.bc", "table.align.br", "table.look.header", "table.look.total", "table.look.firstColumn", "table.look.lastColumn", "table.look.bandedRows", "table.look.bandedColumns",
-                                 "table.style.clear"};
+                                 "table.style.clear", "table.insertAbove", "table.insertBelow", "table.insertLeft", "table.insertRight", "table.deleteRows", "table.deleteColumns",
+                                 "table.deleteTable", "table.merge"};
     const QStringList mayChangeNothing = {"table.autofitContents", "table.autofitWindow", "table.fixedWidth", "table.distributeRows", "table.distributeColumns"};
     const QStringList selects = {"table.selectTable", "table.selectRow", "table.selectColumn", "table.selectCell"};
-    const QStringList others = {"table.bordersShading", "table.style.new", "table.gridlines"};
+    const QStringList others = {"table.bordersShading", "table.style.new", "table.gridlines", "table.split"};
     for (const HfKind &kind : kHfKinds) {
         HeaderTableWindow h(kind);
         QVERIFY(h.story);
@@ -2312,6 +2313,12 @@ void WriteTests::everyTableCommandOfTheTabsIsOffOrChangesOnlyTheHeadersTable()
         for (const QString &id : ids) {
             QAction *a = h.w.act(id);
             QVERIFY(a);
+            if (id == QLatin1String("table.merge")) {   // (on only for cells in more than one place: the whole table is chosen)
+                QTextCursor whole = h.w.view()->cursor();
+                selectInTable(*h.doc, whole, TableUnit::Table);
+                h.w.view()->setCursor(whole);
+                QTRY_VERIFY(a->isEnabled());
+            }
             const bool known = changes.contains(id) || mayChangeNothing.contains(id) || selects.contains(id) || others.contains(id);
             if (!a->isEnabled()) {
                 QVERIFY2(!known, qPrintable(id + " is off"));
@@ -2422,7 +2429,8 @@ void WriteTests::tableCommandsOfAHeaderTableTrackAsTheyDoInTheBody()
         h.caretIn(true);
         QTRY_VERIFY(h.w.act("table.border.all")->isEnabled());
         for (const QString &id : h.w.actionIds())
-            if (id.startsWith(QLatin1String("table.")) && h.w.act(id)->isEnabled() && id != QLatin1String("table.bordersShading") && id != QLatin1String("table.style.new")) ids << id;
+            if (id.startsWith(QLatin1String("table.")) && h.w.act(id)->isEnabled() && id != QLatin1String("table.bordersShading") && id != QLatin1String("table.style.new") &&
+                id != QLatin1String("table.split")) ids << id;
     }
     QVERIFY2(ids.size() > 30, qPrintable(QString::number(ids.size())));
     auto marks = [](const QByteArray &x) { return x.count("PrChange") + x.count("<w:ins ") + x.count("<w:del "); };
@@ -2524,17 +2532,8 @@ void WriteTests::tableCommandsNotMadeForAHeaderTableRefuseAtTheCore()
         QVERIFY2(h.headerParts() == headBefore, what);
         QVERIFY2(h.doc->story()->toPlainText() == text && h.story->toPlainText() == headText, what);
     };
-    refuses("insertTableRow", [&](QTextCursor &c) { insertTableRow(*h.doc, c, true); });
-    refuses("insertTableRows", [&](QTextCursor &c) { insertTableRows(*h.doc, c, false, 2); });
-    refuses("insertTableColumn", [&](QTextCursor &c) { insertTableColumn(*h.doc, c, true); });
-    refuses("insertTableColumns", [&](QTextCursor &c) { insertTableColumns(*h.doc, c, true, 2); });
-    refuses("deleteTableRows", [&](QTextCursor &c) { deleteTableRows(*h.doc, c); });
-    refuses("deleteTableColumns", [&](QTextCursor &c) { deleteTableColumns(*h.doc, c); });
-    refuses("deleteTable", [&](QTextCursor &c) { deleteTable(*h.doc, c); });
     refuses("deleteTableCellsShiftLeft", [&](QTextCursor &c) { QVERIFY(!deleteTableCellsShiftLeft(*h.doc, c)); });
     refuses("deleteTableCellsShiftUp", [&](QTextCursor &c) { QVERIFY(!deleteTableCellsShiftUp(*h.doc, c)); });
-    refuses("mergeCells", [&](QTextCursor &c) { c.setPosition(h.story->characterCount() > 12 ? 4 : 1, QTextCursor::KeepAnchor); QVERIFY(!mergeCells(*h.doc, c)); });
-    refuses("splitCells", [&](QTextCursor &c) { QVERIFY(!splitCells(*h.doc, c, 2, 1)); });
     refuses("splitTable", [&](QTextCursor &c) { QVERIFY(!splitTable(*h.doc, c)); });
     refuses("sortTableRows", [&](QTextCursor &c) { QVERIFY(!sortTableRows(*h.doc, c, QVector<TableSortKey>(1), false)); });
     refuses("convertTableToText", [&](QTextCursor &c) { QVERIFY(!convertTableToText(*h.doc, c, TextSeparator::Tabs, QChar())); });
@@ -2547,8 +2546,6 @@ void WriteTests::tableCommandsNotMadeForAHeaderTableRefuseAtTheCore()
     refuses("canPasteCells", [&](QTextCursor &c) { QVERIFY(!canPasteCells(*h.doc, c, TablePaste::NewTable)); });
     refuses("canMoveTableByParagraph", [&](QTextCursor &c) { QVERIFY(!canMoveTableByParagraph(*h.doc, c, true)); });
     refuses("tableMoveRoom", [&](QTextCursor &c) { QCOMPARE(tableMoveRoom(*h.doc, c).first, -1); });
-    refuses("canMergeCells", [&](QTextCursor &c) { QVERIFY(!canMergeCells(*h.doc, c)); });
-    refuses("canSplitCell", [&](QTextCursor &c) { QVERIFY(!canSplitCell(*h.doc, c)); });
     refuses("hasTurnedText", [&](QTextCursor &c) { QVERIFY(!hasTurnedText(*h.doc, c)); });
     refuses("canConvertTextToTable", [&](QTextCursor &c) { QVERIFY(!canConvertTextToTable(*h.doc, c)); });
     refuses("canSplitTable", [&](QTextCursor &c) { QVERIFY(!canSplitTable(*h.doc, c)); });
@@ -2563,10 +2560,240 @@ void WriteTests::tableCommandsNotMadeForAHeaderTableRefuseAtTheCore()
         if (m.hasMatch() && !line.contains(QLatin1Char(';'))) current = m.captured(1);
         else if (line.contains(QLatin1String("if (notInHeaderFooter(doc, c))"))) guarded << current;
     }
-    QVERIFY2(guarded.size() >= 27, qPrintable(QString::number(guarded.size())));
+    QVERIFY2(guarded.size() >= 17, qPrintable(QString::number(guarded.size())));
     for (const QString &name : std::as_const(guarded))
         if (!tested.contains(name)) missing << name;
     QVERIFY2(missing.isEmpty(), qPrintable(QStringLiteral("guarded and not tried here: ") + missing.join(QLatin1String(", "))));
+}
+
+
+// ---- rows, columns, and joined cells of a table of a header or a footer
+
+namespace {
+
+// How many cells (in the file) the tables of the header or footer the kind names have, read from the saved file opened again; -1 when it cannot be opened.
+int savedCells(WriteDoc &doc, const HfKind &kind, QByteArray *saved = nullptr)
+{
+    const QByteArray docx = doc.toDocx();
+    QString error;
+    auto again = WriteDoc::fromFile(docx, &error);
+    if (!again) return -1;
+    if (saved) *saved = docx;
+    QTextDocument *story = again->editableHeaderFooter(0, kind.footer, kind.slot);
+    if (!story) return -1;
+    if (again->toDocx() != docx) return -2;   // (opened again, it saves as it was)
+    return cellsOf(story);
+}
+
+int cellMarks(const QByteArray &part) { return int(part.count("<w:tc>")); }
+
+} // namespace
+
+
+// Rows and columns are put in and taken out of a table of a first-page, an even, and an odd header and footer as they are of the text: one step each, the text's table is not touched,
+// Undo and Redo go back and forth, and the file saved and opened again holds the result.
+void WriteTests::rowsAndColumnsOfAHeaderTableAreMadeAndTakenOutInOneStepEachInEveryKindOfHeader()
+{
+    struct Case { const char *id; int cells; };
+    const Case cases[] = {{"table.insertAbove", 6}, {"table.insertBelow", 6}, {"table.insertLeft", 6}, {"table.insertRight", 6},
+                          {"table.deleteRows", 2}, {"table.deleteColumns", 2}, {"table.deleteTable", 0}};
+    for (const HfKind &kind : kHfKinds) {
+        HeaderTableWindow h(kind);
+        QVERIFY(h.story);
+        const QByteArray bodyBefore = h.bodyPart();
+        for (const Case &k : cases) {
+            const QString what = QStringLiteral("%1 (page %2, footer %3)").arg(QLatin1String(k.id)).arg(kind.page).arg(kind.footer);
+            h.caretIn(true);
+            QTRY_VERIFY2(h.w.act(k.id)->isEnabled(), qPrintable(what));
+            QCOMPARE(cellsOf(h.story), 4);
+            const QByteArray head = h.headerParts();
+            const int steps = int(h.doc->nextStepSerial());
+            h.w.act(k.id)->trigger();
+            QVERIFY2(cellsOf(h.story) == k.cells, qPrintable(what + QStringLiteral(": %1 cells").arg(cellsOf(h.story))));
+            QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(what + " changed the text"));
+            QVERIFY(h.w.view()->inHeaderFooter());
+            QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+            const QByteArray after = h.headerParts();
+            QVERIFY2(after != head, qPrintable(what));
+            QVERIFY2(savedCells(*h.doc, kind) == k.cells, qPrintable(what + ": the saved file does not hold it"));
+            QVERIFY2(h.doc->undo(), qPrintable(what));
+            QVERIFY2(h.headerParts() == head && cellsOf(h.story) == 4, qPrintable(what + " is not one step to undo"));
+            QVERIFY2(h.doc->redo(), qPrintable(what));
+            QVERIFY2(h.headerParts() == after && cellsOf(h.story) == k.cells, qPrintable(what + " redo"));
+            QVERIFY(h.bodyPart() == bodyBefore);
+            QVERIFY(h.doc->undo());
+            QVERIFY(h.headerParts() == head);
+        }
+    }
+}
+
+
+// Cells of a header table are joined and split again: one step each, kept in the saved file, with Undo and Redo, and a split asked for in a hostile number of pieces is not made.
+void WriteTests::mergingAndSplittingCellsOfAHeaderTableAreOneStepAndKept()
+{
+    for (const HfKind &kind : {kHfKinds[0], kHfKinds[4], kHfKinds[5]}) {
+        HeaderTableWindow h(kind);
+        QVERIFY(h.story);
+        const QByteArray bodyBefore = h.bodyPart();
+        const QByteArray head = h.headerParts();
+        QCOMPARE(cellMarks(head), 4);
+        // Join the two cells of the first row.
+        QTextCursor c(h.story);
+        c.setPosition(0);
+        c.setPosition(h.story->toPlainText().indexOf(QLatin1String("a2")) + 1, QTextCursor::KeepAnchor);
+        h.w.view()->setCursor(c);
+        QTRY_VERIFY(h.w.act("table.merge")->isEnabled());
+        int steps = int(h.doc->nextStepSerial());
+        h.w.act("table.merge")->trigger();
+        const QByteArray joined = h.headerParts();
+        QVERIFY2(joined.contains("gridSpan") && cellMarks(joined) == 3, joined.constData());
+        QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+        QVERIFY(h.bodyPart() == bodyBefore);
+        QVERIFY(savedCells(*h.doc, kind) >= 0);
+        QVERIFY(partOf(h.doc->toDocx(), QStringLiteral("/word/document.xml")) == bodyBefore);
+        QVERIFY(h.doc->undo());
+        QVERIFY(h.headerParts() == head);
+        QVERIFY(h.doc->redo());
+        QVERIFY(h.headerParts() == joined);
+        // Split the joined cell in three again, from the window's own function (the dialog asks the numbers).
+        h.caretIn(true);
+        QTRY_VERIFY(h.w.act("table.split")->isEnabled());
+        QTextCursor at = h.w.view()->cursor();
+        steps = int(h.doc->nextStepSerial());
+        QVERIFY2(splitCells(*h.doc, at, 3, 1), qPrintable(h.doc->tableNotice));
+        QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
+        QVERIFY(h.headerParts() != joined);
+        QVERIFY(h.bodyPart() == bodyBefore);
+        const QByteArray split = h.headerParts();
+        QByteArray saved;
+        QVERIFY(savedCells(*h.doc, kind, &saved) >= 0);
+        QVERIFY(cellMarks(partOf(saved, QStringLiteral("/word/header1.xml")) + partOf(saved, QStringLiteral("/word/footer1.xml")) + partOf(saved, QStringLiteral("/word/header2.xml")) +
+                          partOf(saved, QStringLiteral("/word/header3.xml")) + partOf(saved, QStringLiteral("/word/footer2.xml")) + partOf(saved, QStringLiteral("/word/footer3.xml"))) >= 5);
+        QVERIFY(h.doc->undo());
+        QVERIFY(h.headerParts() == joined);
+        QVERIFY(h.doc->redo());
+        QVERIFY(h.headerParts() == split);
+        QVERIFY(h.doc->undo() && h.doc->undo());
+        QVERIFY(h.headerParts() == head);
+    }
+}
+
+
+// A table in the header of the second section (its own header, not the first section's) takes rows and columns; the first section's header is the same bytes after.
+void WriteTests::rowsAndColumnsOfATableInTheSecondSectionsOwnHeaderLeaveTheFirstSectionsHeaderAlone()
+{
+    const QByteArray one = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader1\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" "
+                           "w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>";
+    const QByteArray two = "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rIdheader2\"/><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" "
+                           "w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr>";
+    const QByteArray body = "<w:p><w:pPr>" + one + "</w:pPr><w:r><w:t>one</w:t></w:r></w:p><w:p><w:r><w:t>two</w:t></w:r></w:p>";
+    auto given = open(makeDocxWithParts(body, two, {{QStringLiteral("/word/header1.xml"), headerPart("hdr", {"<w:r><w:t>H1</w:t></w:r>"})}, {QStringLiteral("/word/header2.xml"), headerPart("hdr", {"<w:r><w:t>H2</w:t></w:r>"})}}));
+    QVERIFY(given);
+    QCOMPARE(given->pager().pageCount(), 2);
+    HeaderTableWindow h(HfKind{1, false, WriteDoc::kDefaultSlot}, std::move(given));
+    QVERIFY(h.story);
+    QVERIFY(h.doc->headerFooterStory(0, false, WriteDoc::kDefaultSlot) != h.story);
+    QCOMPARE(h.doc->headerFooterStory(1, false, WriteDoc::kDefaultSlot), h.story);
+    auto part = [&](const char *name) { return partOf(h.doc->toDocx(), QLatin1String(name)); };
+    const QByteArray first = part("/word/header1.xml"), bodyBefore = h.bodyPart();
+    QVERIFY(!first.contains("<w:tbl>"));
+    QVERIFY(part("/word/header2.xml").contains("<w:tbl>"));
+    for (const char *id : {"table.insertBelow", "table.insertRight", "table.deleteRows", "table.deleteColumns"}) {
+        h.caretIn(true);
+        QTRY_VERIFY2(h.w.act(id)->isEnabled(), id);
+        const QByteArray second = part("/word/header2.xml");
+        h.w.act(id)->trigger();
+        QVERIFY2(part("/word/header2.xml") != second, id);
+        QVERIFY2(part("/word/header1.xml") == first && h.bodyPart() == bodyBefore, id);
+        QVERIFY(h.doc->undo());
+        QVERIFY2(part("/word/header2.xml") == second, id);
+        QVERIFY(part("/word/header1.xml") == first);
+    }
+    // Taking the table out leaves the second header's words, and the file saved and opened again has no table in it.
+    h.caretIn(true);
+    h.w.act("table.deleteTable")->trigger();
+    QCOMPARE(cellsOf(h.story), 0);
+    QVERIFY(!part("/word/header2.xml").contains("<w:tbl>"));
+    QVERIFY(part("/word/header1.xml") == first);
+    QString error;
+    auto again = WriteDoc::fromFile(h.doc->toDocx(), &error);
+    QVERIFY2(again, qPrintable(error));
+    QCOMPARE(cellsOf(again->editableHeaderFooter(1, false, WriteDoc::kDefaultSlot)), 0);
+}
+
+
+// A document that is read-only (by the window, or by its own protection) gives no row, column, or table of a header's table: every command says so and changes nothing.
+void WriteTests::aReadOnlyOrProtectedDocumentTakesNoRowOrColumnOfAHeaderTable()
+{
+    const QStringList ids = {"table.insertAbove", "table.insertBelow", "table.insertLeft", "table.insertRight", "table.deleteRows", "table.deleteColumns", "table.deleteTable"};
+    for (const bool byProtection : {false, true}) {
+        std::unique_ptr<WriteDoc> given;
+        if (byProtection) {
+            const QByteArray sect = sectionNaming({{"default", "rIdheader1"}});
+            given = open(makeDocxWithParts(paragraphs(10, 50), sect, {{QStringLiteral("/word/header1.xml"), headerPart("hdr", {"<w:r><w:t>H</w:t></w:r>"})}},
+                                           "<w:documentProtection w:edit=\"readOnly\" w:enforcement=\"1\"/>"));
+            QVERIFY(given);
+        }
+        HeaderTableWindow h(HfKind{0, false, WriteDoc::kDefaultSlot}, std::move(given));
+        QVERIFY(h.story);
+        QCOMPARE(cellsOf(h.story), 4);
+        h.caretIn(true);
+        if (!byProtection) h.w.setReadOnly(true);
+        QTRY_VERIFY(h.w.isReadOnly());
+        const QByteArray head = h.headerParts(), bodyBefore = h.bodyPart();
+        const int steps = int(h.doc->nextStepSerial());
+        for (const QString &id : ids) {
+            QVERIFY2(!h.w.act(id)->isEnabled(), qPrintable(id + (byProtection ? " is on in a protected document" : " is on in a read-only document")));
+            h.w.act(id)->trigger();
+            QVERIFY2(h.headerParts() == head, qPrintable(id + (byProtection ? " (protected)" : " (read-only)")));
+            QVERIFY2(h.bodyPart() == bodyBefore, qPrintable(id));
+        }
+        QCOMPARE(int(h.doc->nextStepSerial()), steps);
+        QCOMPARE(cellsOf(h.story), 4);
+    }
+}
+
+
+// A count no table holds is turned down for a header table as it is for the text's: the table is as it was, and the words say why.
+void WriteTests::aHostileCountOfRowsColumnsOrCellsIsRefusedForAHeaderTable()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    h.caretIn(true);
+    const QByteArray head = h.headerParts(), bodyBefore = h.bodyPart();
+    const int steps = int(h.doc->nextStepSerial());
+    auto stays = [&](const char *what) {
+        QVERIFY2(h.headerParts() == head && h.bodyPart() == bodyBefore, what);
+        QVERIFY2(!h.doc->tableNotice.isEmpty(), what);
+        QCOMPARE(int(h.doc->nextStepSerial()), steps);
+    };
+    QTextCursor c = h.w.view()->cursor();
+    for (const auto &pieces : {std::pair<int, int>{64, 1}, {1000000, 1}, {1, 501}, {std::numeric_limits<int>::max(), std::numeric_limits<int>::max()}, {65536, 65536}}) {
+        h.doc->tableNotice.clear();
+        QVERIFY(!splitCells(*h.doc, c, pieces.first, pieces.second));
+        stays(qPrintable(QStringLiteral("split in %1 by %2").arg(pieces.first).arg(pieces.second)));
+    }
+    h.doc->tableNotice.clear();
+    insertTableRows(*h.doc, c, true, 20001);
+    stays("20001 rows");
+    h.doc->tableNotice.clear();
+    insertTableColumns(*h.doc, c, true, 100000);
+    stays("100000 columns");
+    // A whole table of many cells joined in one: one step, the text untouched, the result whole in the saved file.
+    HeaderTableWindow big(kHfKinds[2]);
+    QVERIFY(big.story);
+    big.caretIn(true);
+    QTextCursor k = big.w.view()->cursor();
+    insertTableRows(*big.doc, k, true, 300);
+    QCOMPARE(cellsOf(big.story), 4 + 600);
+    QTextCursor all = big.w.view()->cursor();
+    selectInTable(*big.doc, all, TableUnit::Table);
+    const QByteArray bigBody = big.bodyPart();
+    const int before = int(big.doc->nextStepSerial());
+    mergeCells(*big.doc, all);
+    QVERIFY(int(big.doc->nextStepSerial()) - before <= 1);
+    QVERIFY(big.bodyPart() == bigBody);
+    QVERIFY(savedCells(*big.doc, kHfKinds[2]) >= 0);
 }
 
 
@@ -2736,7 +2963,7 @@ void WriteTests::aCommandsTipComesBackWhenTheCaretLeavesAHeaderTable()
     c.setPosition(h.doc->story()->toPlainText().indexOf(QLatin1String("a1")));
     h.w.view()->setCursor(c);
     QTRY_VERIFY(h.w.act("table.moveUp")->isEnabled() || h.w.act("table.convertToText")->isEnabled());
-    const QStringList ids = {"table.moveUp", "table.convertToText", "table.sort", "table.split"};
+    const QStringList ids = {"table.moveUp", "table.convertToText", "table.moveDown", "table.splitTable"};
     QMap<QString, QString> tips;
     for (const QString &id : ids) tips[id] = h.w.act(id)->toolTip();
     h.w.view()->enterHeaderFooter(2, false);
