@@ -316,12 +316,25 @@ private Q_SLOTS:
         QVERIFY2(o.after <= 2, qPrintable(QStringLiteral("the word moved %1 px when the words were put back").arg(o.after)));
     }
 
+    void wordsThatNameNoTypefaceAreSetInThePagesFontWhileTheyAreTypedIn_data()
+    {
+        QTest::addColumn<int>("installed");   // whether this computer has the document's body font: 1 yes, 0 no, -1 as it is
+        QTest::newRow("as it is") << -1;
+        QTest::newRow("body font installed") << 1;
+        QTest::newRow("body font missing") << 0;
+    }
     void wordsThatNameNoTypefaceAreSetInThePagesFontWhileTheyAreTypedIn()
     {
-        // (The words name no typeface: the page draws them in the document's font for body text, and the editor must too, or the word is wider and further along.)
+        // (The words name no typeface: the page draws them in the document's font for body text, and the editor must too, or the word is wider and further along.
+        // When this computer lacks that font the page draws them in its stand-in, and so must the editor.)
+        QFETCH(int, installed);
         Case c;
         c.anchor = 1;
         c.bodyFont = QStringLiteral("DejaVu Serif");
+        struct Restore {
+            ~Restore() { jp::overrideFamilyForTest(QStringLiteral("DejaVu Serif"), -1); }
+        } restore;
+        if (installed >= 0) jp::overrideFamilyForTest(c.bodyFont, installed);
         const Offsets o = measure(c);
         qInfo("OFFSET write | no typeface | during %d px | after %d px", o.during, o.after);
         QVERIFY2(o.during < 9999, "no red word was drawn, or no editor opened");
