@@ -346,6 +346,10 @@ private:
     QString labelText(const ChartPlot &plot, const ChartSeries &s, int i, double total, const ChartDataLabels &l) const;
     double bubbleLabelOverflow(const ChartPlot &plot, double right, double baseHeight) const;
     QColor pointColor(const ChartPlot &plot, const ChartSeries &s, int i) const;
+    // A point's own marker (null: the series'), the marks of a series without those points', and the points' own marks drawn one by one (`autoSymbol`: what an automatic symbol is drawn as).
+    static const ChartMarker *ownMarker(const ChartSeries &s, int i);
+    static QVector<bool> withoutOwnMarkers(const ChartSeries &s, QVector<bool> marked);
+    void drawOwnMarkers(const ChartSeries &s, const QVector<QPointF> &pts, const QVector<bool> &marked, ChartMarker::Symbol autoSymbol);
     void titleBlock(const ChartTitle &t, double defaultSize, QFont *font, QColor *color) const;
 
     // ---- the plot with axes
@@ -372,7 +376,7 @@ private:
     void drawScatter(const View &v, const Scale &xs, const Scale &ys);
     // The pen and brush of the bubbles of a series: its color with some of the page showing through, shaded like a sphere for the 3-D effect (that brush is round the bubble of radius `r` at `c`, so it is for that one only, and
     // false is returned); a negative one is white with a thin black outline. Bubbles that share a look are drawn one after the other in one state, which keeps the picture small.
-    bool setBubbleLook(const QPointF &c, double r, const ChartSeries &s, bool negative);
+    bool setBubbleLook(const QPointF &c, double r, QColor color, const ChartLine &outline, bool noFill, bool bubble3D, bool negative);
     // The trendlines of a series, over the plot: `xs` are the x of each of its values (a scatter's, else the places 1, 2, 3...), and `map` takes an x and a y to the page.
     void drawTrendlines(const ChartSeries &s, const QVector<double> &xs, const std::function<QPointF(double, double)> &map);
     QVector<double> categoryPlaces(const ChartSeries &s) const;
@@ -514,6 +518,30 @@ QColor ChartPainter::pointColor(const ChartPlot &plot, const ChartSeries &s, int
     const bool slices = plot.type == ChartType::Pie || plot.type == ChartType::Doughnut;
     if ((slices || (plot.varyColors && !s.colorFromFile && plot.series.size() == 1)) && !m_chart.palette.isEmpty()) return m_chart.palette[i % m_chart.palette.size()];
     return s.color;
+}
+
+const ChartMarker *ChartPainter::ownMarker(const ChartSeries &s, int i)
+{
+    const auto it = s.pointLooks.constFind(i);
+    return it != s.pointLooks.cend() && it->hasMarker ? &it->marker : nullptr;
+}
+
+QVector<bool> ChartPainter::withoutOwnMarkers(const ChartSeries &s, QVector<bool> marked)
+{
+    for (auto it = s.pointLooks.cbegin(); it != s.pointLooks.cend(); ++it)
+        if (it.key() >= 0 && it.key() < marked.size() && it->hasMarker) marked[it.key()] = false;
+    return marked;
+}
+
+void ChartPainter::drawOwnMarkers(const ChartSeries &s, const QVector<QPointF> &pts, const QVector<bool> &marked, ChartMarker::Symbol autoSymbol)
+{
+    for (auto it = s.pointLooks.cbegin(); it != s.pointLooks.cend(); ++it) {
+        const int i = it.key();
+        if (!it->hasMarker || i < 0 || i >= pts.size() || !marked[i]) continue;
+        const ChartMarker &m = it->marker;
+        const QColor fill = m.fill.isValid() ? m.fill : s.pointColors.value(i, s.marker.fill.isValid() ? s.marker.fill : s.color);
+        drawMarkers({pts[i]}, {true}, m.symbol == ChartMarker::Auto ? autoSymbol : m.symbol, m.size, fill, m.line.isValid() ? m.line : fill, m.noFill, m.noLine);
+    }
 }
 
 void ChartPainter::drawMarker(const QPointF &c, ChartMarker::Symbol symbol, double size, const QColor &fill, const QColor &line, bool noFill, bool noLine)
@@ -919,7 +947,11 @@ void ChartPainter::paintPie(const QRectF &area)
     const ChartSeries &first = plot.series[0];
     // Slices pulled out make the pie smaller, so they stay inside; labels outside need room too.
     double maxExplosion = 0;
-    for (const ChartSeries &s : plot.series) maxExplosion = std::max(maxExplosion, s.explosion);
+    for (const ChartSeries &s : plot.series) {
+        maxExplosion = std::max(maxExplosion, s.explosion);
+        for (auto it = s.pointLooks.cbegin(); it != s.pointLooks.cend(); ++it)
+            if (it->hasExplosion) maxExplosion = std::max(maxExplosion, std::clamp(it->explosion, 0.0, 400.0));
+    }
     bool outside = false;
     for (const ChartSeries &s : plot.series)
         if (s.labels.shown() && (s.labels.position == QLatin1String("outEnd") || s.labels.position == QLatin1String("bestFit"))) outside = true;
@@ -945,7 +977,9 @@ void ChartPainter::paintPie(const QRectF &area)
             const double sweep = v / total * 360;
             const double mid = (angle + sweep / 2) * kPi / 180;
             const QPointF dir(std::sin(mid), -std::cos(mid));
-            const double pulled = radius * s.explosion / 100.0;
+            const auto own = s.pointLooks.constFind(i);
+            const bool ownLook = own != s.pointLooks.cend();
+            const double pulled = radius * (ownLook && own->hasExplosion ? std::clamp(own->explosion, 0.0, 400.0) : s.explosion) / 100.0;
             const QPointF c = center + dir * pulled;
             // Qt's angles run counterclockwise from three o'clock, in sixteenths of a degree.
             QPainterPath path;
@@ -956,8 +990,9 @@ void ChartPainter::paintPie(const QRectF &area)
             else path.lineTo(c);
             path.closeSubpath();
             const QColor fill = pointColor(plot, s, i);
-            m_p->setPen(s.outline.set ? penFor(s.outline, m_chart.backgroundColor, 0.75) : QPen(Qt::NoPen));
-            m_p->setBrush(s.noFill ? QBrush(Qt::NoBrush) : QBrush(fill));
+            const ChartLine &outline = ownLook && own->line.set ? own->line : s.outline;
+            m_p->setPen(outline.set ? penFor(outline, m_chart.backgroundColor, 0.75) : QPen(Qt::NoPen));
+            m_p->setBrush(s.noFill || (ownLook && own->noFill) ? QBrush(Qt::NoBrush) : QBrush(fill));
             drawPathChecked(path);
             if (s.labels.shown()) {
                 const QString pos = s.labels.position;
@@ -1171,19 +1206,18 @@ void ChartPainter::paintRadar(const QRectF &area)
                     return symbol;
                 };
                 QVector<bool> together = marked;
-                for (auto it = s.pointMarkers.cbegin(); it != s.pointMarkers.cend(); ++it)
-                    if (it.key() >= 0 && it.key() < m_n) together[it.key()] = false;
+                together = withoutOwnMarkers(s, together);
                 const ChartMarker::Symbol symbol = symbolOf(s.marker);
                 const QColor markFill = s.marker.fill.isValid() ? s.marker.fill : s.color;
                 if (!s.pointColors.isEmpty()) {
                     for (auto it = s.pointColors.cbegin(); it != s.pointColors.cend(); ++it)
-                        if (it.key() >= 0 && it.key() < m_n && !s.pointMarkers.contains(it.key())) together[it.key()] = false;
+                        if (it.key() >= 0 && it.key() < m_n && !ownMarker(s, it.key())) together[it.key()] = false;
                 }
                 drawMarkers(pts, together, symbol, s.marker.size, markFill, s.marker.line.isValid() ? s.marker.line : markFill, s.marker.noFill, s.marker.noLine);
                 for (int i = 0; i < m_n; ++i) {
                     if (!marked[i] || together[i]) continue;
-                    const ChartMarker m = s.pointMarkers.contains(i) ? s.pointMarkers.value(i) : s.marker;
-                    const bool own = s.pointMarkers.contains(i);
+                    const bool own = ownMarker(s, i) != nullptr;
+                    const ChartMarker m = own ? *ownMarker(s, i) : s.marker;
                     const QColor fill = own && m.fill.isValid() ? m.fill : s.pointColors.contains(i) ? s.pointColors.value(i) : m.fill.isValid() ? m.fill : s.color;
                     QVector<QPointF> one{pts[i]};
                     QVector<bool> on{true};
@@ -1309,8 +1343,11 @@ void ChartPainter::drawBars(const View &v, const Scale &scale)
             const QRectF r = rectOf(u0, u1, from, to, scale);
             if (r.width() <= 0 && r.height() <= 0) continue;
             const QColor fill = pointColor(plot, s, i);
-            m_p->setBrush(s.noFill ? QBrush(Qt::NoBrush) : QBrush(fill));
-            m_p->setPen(s.outline.set && !s.outline.none ? penFor(s.outline, fill, 0.75) : QPen(Qt::NoPen));
+            const auto own = s.pointLooks.constFind(i);
+            const bool ownLook = own != s.pointLooks.cend();
+            const ChartLine &outline = ownLook && own->line.set ? own->line : s.outline;
+            m_p->setBrush(s.noFill || (ownLook && own->noFill) ? QBrush(Qt::NoBrush) : QBrush(fill));
+            m_p->setPen(outline.set && !outline.none ? penFor(outline, fill, 0.75) : QPen(Qt::NoPen));
             m_p->drawRect(r);
             if (s.labels.shown()) {
                 QString pos = s.labels.position;
@@ -1526,7 +1563,8 @@ void ChartPainter::drawLines(const View &v, const Scale &scale)
         QVector<bool> marked(m_n, false);
         for (int i = 0; i < m_n; ++i) marked[i] = present[i] && std::isfinite(v.segs[k][i].to);
         const QColor markFill = s.marker.fill.isValid() ? s.marker.fill : s.color;
-        drawMarkers(pts, marked, symbol, s.marker.size, markFill, s.marker.line.isValid() ? s.marker.line : markFill, s.marker.noFill, s.marker.noLine);
+        drawMarkers(pts, withoutOwnMarkers(s, marked), symbol, s.marker.size, markFill, s.marker.line.isValid() ? s.marker.line : markFill, s.marker.noFill, s.marker.noLine);
+        drawOwnMarkers(s, pts, marked, plot.markers ? autoSymbols[k % 8] : ChartMarker::None);
         if (!s.errorBars.isEmpty())
             drawErrorBars(s, [&](int i, double dv, bool, QPointF *out) {
                 if (i >= m_n || !present[i] || !std::isfinite(v.segs[k][i].to)) return false;
@@ -1676,7 +1714,15 @@ void ChartPainter::drawScatter(const View &v, const Scale &xs, const Scale &ys)
                 bool shared = false;   // (the pen and brush are set once for bubbles that look alike, so the picture holds one state, not one for each)
                 for (const int i : std::as_const(order)) {
                     if ((bubbleSizeOf(s, i) < 0) != negative) continue;
-                    if (!shared) shared = setBubbleLook(pts[i], radius[i], s, negative);
+                    const auto own = s.pointLooks.constFind(i);
+                    if (own != s.pointLooks.cend() || s.pointColors.contains(i)) {
+                        // (a bubble with a look of its own: the next one sets the series' again)
+                        setBubbleLook(pts[i], radius[i], s.pointColors.value(i, s.color), own != s.pointLooks.cend() && own->line.set ? own->line : s.outline,
+                                      s.noFill || (own != s.pointLooks.cend() && own->noFill), s.bubble3D, negative);
+                        shared = false;
+                    } else if (!shared) {
+                        shared = setBubbleLook(pts[i], radius[i], s.color, s.outline, s.noFill, s.bubble3D, negative);
+                    }
                     if (m_inner.contains(QRectF(pts[i].x() - radius[i], pts[i].y() - radius[i], 2 * radius[i], 2 * radius[i]))) {
                         m_p->drawEllipse(pts[i], radius[i], radius[i]);
                         continue;
@@ -1693,12 +1739,13 @@ void ChartPainter::drawScatter(const View &v, const Scale &xs, const Scale &ys)
         for (int i = 0; i < n; ++i) pieces += present[i];
         // The markers of a series that has many are one path, drawn before the labels; else each is drawn with its label.
         const bool together = symbol != ChartMarker::None && pieces > m_markersLeft;
-        if (together) drawMarkers(pts, present, symbol, markSize, markFill, markLine, s.marker.noFill, s.marker.noLine);
+        if (together) drawMarkers(pts, withoutOwnMarkers(s, present), symbol, markSize, markFill, markLine, s.marker.noFill, s.marker.noLine);
         else if (symbol != ChartMarker::None) m_markersLeft -= pieces;
+        if (!plot.bubbles) drawOwnMarkers(s, pts, present, autoSymbols[k % 8]);
         for (int i = 0; i < n; ++i) {
             if (!present[i]) continue;
             if (plot.bubbles && !(i < radius.size() && radius[i] > 0)) continue;   // (a bubble that is not drawn has no label)
-            if (!together) drawMarker(pts[i], symbol, markSize, markFill, markLine, s.marker.noFill, s.marker.noLine);
+            if (!together && !(ownMarker(s, i) && !plot.bubbles)) drawMarker(pts[i], symbol, markSize, markFill, markLine, s.marker.noFill, s.marker.noLine);
             if (s.labels.shown()) {
                 const QString pos = s.labels.position.isEmpty() ? QStringLiteral("r") : s.labels.position;
                 const double half = plot.bubbles ? radius[i] : s.marker.size / 2;
@@ -1724,19 +1771,18 @@ void ChartPainter::drawScatter(const View &v, const Scale &xs, const Scale &ys)
     m_p->restore();
 }
 
-bool ChartPainter::setBubbleLook(const QPointF &c, double r, const ChartSeries &s, bool negative)
+bool ChartPainter::setBubbleLook(const QPointF &c, double r, QColor color, const ChartLine &outline, bool noFill, bool bubble3D, bool negative)
 {
-    QColor color = s.color;
     // (a bubble has no outline unless the series gives it one)
-    QPen pen = !s.outline.none && s.outline.set ? penFor(s.outline, s.color, 0.75) : QPen(Qt::NoPen);
+    QPen pen = !outline.none && outline.set ? penFor(outline, color, 0.75) : QPen(Qt::NoPen);
     if (negative) {
         // (a negative bubble is white with a thin black outline, whatever the series' color)
         m_p->setPen(QPen(Qt::black, 0.75));
         m_p->setBrush(Qt::white);
-    } else if (s.noFill) {
+    } else if (noFill) {
         m_p->setPen(pen);
         m_p->setBrush(Qt::NoBrush);
-    } else if (s.bubble3D) {
+    } else if (bubble3D) {
         // the 3-D effect: a light spot up and left of the middle, the color, and a darker rim
         QRadialGradient g(c, r, c + QPointF(-0.35 * r, -0.35 * r));
         if (color.alpha() == 255) color.setAlpha(191);
@@ -2833,6 +2879,10 @@ bool onDateScale(const Chart &chart, Chart *out, QVector<bool> *absent)
             for (auto it = s.pointColors.cbegin(); it != s.pointColors.cend(); ++it)
                 if (it.key() >= 0 && it.key() < days.size()) colors.insert(int(days[it.key()] - first), it.value());
             s.pointColors = colors;
+            QMap<int, ChartPointLook> looks;
+            for (auto it = s.pointLooks.cbegin(); it != s.pointLooks.cend(); ++it)
+                if (it.key() >= 0 && it.key() < days.size()) looks.insert(int(days[it.key()] - first), it.value());
+            s.pointLooks = looks;
         }
     return true;
 }
@@ -2878,6 +2928,7 @@ void thinBubblePlot(ChartPlot *plot, qsizetype all, qsizetype budget)
         thin.sizes.clear();
         thin.categories.clear();
         thin.pointColors.clear();
+        thin.pointLooks.clear();
         thin.labelCellsText.clear();
         const bool noSizes = s.sizes.isEmpty() && s.sizeRef.isEmpty();
         for (int at = 0; at < keep.size(); ++at) {
@@ -2888,6 +2939,7 @@ void thinBubblePlot(ChartPlot *plot, qsizetype all, qsizetype budget)
             if (i < s.categories.size()) thin.categories << s.categories[i];
             if (i < s.labelCellsText.size()) thin.labelCellsText << s.labelCellsText[i];
             if (s.pointColors.contains(i)) thin.pointColors.insert(at, s.pointColors.value(i));
+            if (s.pointLooks.contains(i)) thin.pointLooks.insert(at, s.pointLooks.value(i));
         }
         s = thin;
     }
@@ -2990,6 +3042,11 @@ Chart drawnChart(const Chart &given, const Limits &limits, bool *thinned)
                     if ((!between || bucketsOf.regular) && it.key() % stride == 0) colors.insert(it.key() / stride, it.value());
                     else if (between && !bucketsOf.regular && bucketsOf.starts.contains(it.key())) colors.insert(int(bucketsOf.starts.indexOf(it.key())), it.value());
                 s.pointColors = colors;
+                QMap<int, ChartPointLook> looks;
+                for (auto it = s.pointLooks.cbegin(); it != s.pointLooks.cend(); ++it)
+                    if ((!between || bucketsOf.regular) && it.key() % stride == 0) looks.insert(it.key() / stride, it.value());
+                    else if (between && !bucketsOf.regular && bucketsOf.starts.contains(it.key())) looks.insert(int(bucketsOf.starts.indexOf(it.key())), it.value());
+                s.pointLooks = looks;
             }
         }
     }
