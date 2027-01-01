@@ -3023,7 +3023,7 @@ void WriteTests::aFramesTypedReadingIsAsTheOldOneInStylesAndHeaders()
         + "<w:style w:type=\"paragraph\" w:styleId=\"Boxed\"><w:name w:val=\"Boxed\"/><w:basedOn w:val=\"Normal\"/><w:pPr><w:framePr w:w=\"3000\" w:wrap=\"around\" w:hAnchor=\"margin\" w:y=\"889\" w:xAlign=\"center\"/></w:pPr></w:style>"
           "<w:style w:type=\"paragraph\" w:styleId=\"BoxedToo\"><w:name w:val=\"Boxed too\"/><w:basedOn w:val=\"Boxed\"/><w:pPr><w:framePr w:w=\"2000\" w:vAnchor=\"page\"/></w:pPr></w:style>";
     const QHash<QString, QString> boxed = oldAttributesOf("<w:framePr w:w=\"3000\" w:wrap=\"around\" w:hAnchor=\"margin\" w:y=\"889\" w:xAlign=\"center\"/>");
-    const QHash<QString, QString> boxedToo = [&] { auto m = boxed; for (auto it = oldAttributesOf("<w:framePr w:w=\"2000\" w:vAnchor=\"page\"/>").cbegin(); it != oldAttributesOf("<w:framePr w:w=\"2000\" w:vAnchor=\"page\"/>").cend(); ++it) m.insert(it.key(), it.value()); return m; }();
+    const QHash<QString, QString> boxedToo = [&] { auto m = boxed; const QHash<QString, QString> own = oldAttributesOf("<w:framePr w:w=\"2000\" w:vAnchor=\"page\"/>"); for (auto it = own.cbegin(); it != own.cend(); ++it) m.insert(it.key(), it.value()); return m; }();
     struct Case { const char *style; QByteArray own; QHash<QString, QString> own_; };
     QVector<Case> cases = {{"BoxedToo", "<w:framePr w:y=\"5\"/>", {}}, {"BoxedToo", "<w:framePr w:wrap=\"none\"/>", {}}, {"Boxed", "<w:framePr w:w=\"\"/>", {}}, {"BoxedToo", "<w:framePr w:xAlign=\"bogus\" w:h=\" 7\"/>", {}}, {"Boxed", QByteArray(), {}}};
     for (const Case &k : cases) {
