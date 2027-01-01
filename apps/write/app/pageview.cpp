@@ -758,6 +758,7 @@ void PageView::paginationStep()
 void PageView::documentChanged(int position, int, int added)
 {
     if (!m_doc) return;
+    if (m_tableMove.active && m_tableMove.floating) m_tableMove = TableMove();   // (the table was changed while it was pulled, from another window or by a command: the pull is over)
     leaveExtendMode();   // (an edit was made to the selection, and the mode is over)
     if (!m_multiEditing) clearMoreRanges();   // (a change that is not made to every range leaves the others: they would be taken out by the next Delete, painted or not)
     m_editEnd = position + added;
@@ -912,7 +913,8 @@ void PageView::paintEvent(QPaintEvent *e)
         // The table's resize handle.
         QRectF box, table;
         int page = 0, position = 0;
-        if (tableHandle(&box, &page, &position, &table) && page < m_rects.size()) {
+        bool floating = false;
+        if (tableHandle(&box, &page, &position, &table, &floating) && !floating && page < m_rects.size()) {
             const QRectF pr = m_rects[page].translated(-sx, -sy);
             QRectF b(pr.left() + box.left() * s, pr.top() + box.top() * s, std::max(6.0, box.width() * s), std::max(6.0, box.height() * s));
             if (m_columnDrag.active && m_columnDrag.whole) b.moveTo(pr.left() + (m_columnDrag.right + (m_columnDrag.nowX - m_columnDrag.startX)) * s, b.top());
@@ -942,7 +944,17 @@ void PageView::paintEvent(QPaintEvent *e)
             p.drawLine(QPointF(c.x(), c.y() - arm), QPointF(c.x(), c.y() + arm));
             p.restore();
         }
-        if (m_tableMove.active && m_tableMove.moved && m_tableMove.target >= 0) {
+        if (m_tableMove.active && m_tableMove.moved && m_tableMove.floating && m_tableMove.page < m_rects.size()) {
+            // (the table as it would be set: its outline where the pull has brought it)
+            const QRectF pr = m_rects[m_tableMove.page].translated(-sx, -sy);
+            const QRectF at = m_tableMove.table.translated(m_tableMove.pull);
+            p.save();
+            p.setPen(QPen(uiAccent(), 2, Qt::DashLine));
+            p.setBrush(Qt::NoBrush);
+            p.drawRect(QRectF(pr.left() + at.left() * s, pr.top() + at.top() * s, at.width() * s, at.height() * s));
+            p.restore();
+        }
+        if (m_tableMove.active && m_tableMove.moved && !m_tableMove.floating && m_tableMove.target >= 0) {
             int tp = 0;
             QLineF line;
             if (caretLine(m_tableMove.target, &tp, &line) && tp < m_rects.size()) {
@@ -1326,7 +1338,7 @@ bool PageView::positionRect(int position, QRect *rect)
     return true;
 }
 
-bool PageView::tableHandle(QRectF *box, int *page, int *cellPosition, QRectF *table)
+bool PageView::tableHandle(QRectF *box, int *page, int *cellPosition, QRectF *table, bool *floating)
 {
     if (!m_doc || m_hf.active || m_note.active || !inTable(m_cursor.block())) return false;
     QLineF line;
@@ -1336,7 +1348,8 @@ bool PageView::tableHandle(QRectF *box, int *page, int *cellPosition, QRectF *ta
     if (!rendered_ || !rendered_->page) return false;
     const double side = 8.0 / std::max(0.1, scale());
     for (const auto &fragment : rendered_->page->tables) {
-        if (fragment->floating || fragment->cellRect(m_cursor.position()).isEmpty()) continue;
+        if (fragment->cellRect(m_cursor.position()).isEmpty()) continue;
+        if (floating) *floating = fragment->floating;
         const QRectF rect = fragment->rect();
         *box = QRectF(rect.right() + 1.0 / std::max(0.1, scale()), rect.bottom() + 1.0 / std::max(0.1, scale()), side, side);
         *page = at;
@@ -1382,10 +1395,10 @@ void PageView::finishBorderPaint(const ToolDrag &drag)
     }
 }
 
-bool PageView::moveHandle(QRectF *box, int *page, int *cellPosition, QRectF *table)
+bool PageView::moveHandle(QRectF *box, int *page, int *cellPosition, QRectF *table, bool *floating)
 {
     QRectF resize;
-    if (editsBlockedAtSelection() || !tableHandle(&resize, page, cellPosition, table)) return false;   // (a document held for reading, or protected, has none)
+    if (editsBlockedAtSelection() || !tableHandle(&resize, page, cellPosition, table, floating)) return false;   // (a document held for reading, or protected, has none)
     const double side = 8.0 / std::max(0.1, scale());
     *box = QRectF(table->left() - side - 1.0 / std::max(0.1, scale()), table->top() - side - 1.0 / std::max(0.1, scale()), side, side);
     return true;
@@ -1424,7 +1437,8 @@ bool PageView::tableHandleAt(const QPoint &vp, ColumnDrag *found)
 {
     QRectF box, table;
     int page = 0, position = 0;
-    if (!tableHandle(&box, &page, &position, &table)) return false;
+    bool floating = false;
+    if (!tableHandle(&box, &page, &position, &table, &floating) || floating) return false;   // (a table with text around it has the move handle only)
     const Hit hit = hitAt(vp);
     if (hit.page != page || !box.adjusted(-2, -2, 2, 2).contains(hit.point)) return false;
     ColumnDrag d;

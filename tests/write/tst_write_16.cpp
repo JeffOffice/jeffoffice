@@ -1491,3 +1491,156 @@ void WriteTests::picturesOfTheBorderPainterTheMoveHandleAndShowNotes()
     notes.act(QStringLiteral("refs.showNotes"))->trigger();
     notes.grab().save(QDir(dir).filePath(QStringLiteral("show-notes.png")));
 }
+
+// ---------------------------------------------------------------- Pulling a table that has text around it by its move handle
+namespace {
+
+// "Before", a table set at a place from the margin (36 points across, 72 down, 100 points wide, with text going round it), and two paragraphs after it.
+QByteArray floatingTableBody(const char *placeXml = "w:horzAnchor=\"margin\" w:vertAnchor=\"margin\" w:tblpX=\"720\" w:tblpY=\"1440\"")
+{
+    return "<w:p><w:r><w:t>Before</w:t></w:r></w:p><w:tbl><w:tblPr><w:tblpPr w:leftFromText=\"180\" w:rightFromText=\"180\" " + QByteArray(placeXml) +
+           "/><w:tblW w:w=\"2000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr>" + cellXml("a") + "</w:tr></w:tbl>"
+           "<w:p><w:r><w:t>After one</w:t></w:r></w:p><w:p><w:r><w:t>After two</w:t></w:r></w:p>";
+}
+
+flow::TableData::Place placeOf(WriteDoc &doc)
+{
+    QTextCursor c(doc.story());
+    c.setPosition(positionOf(doc, QStringLiteral("a")));
+    return tablePropsAt(doc, c).place;
+}
+
+// The handle of the table in the view, waiting for the page to be laid out.
+bool handleOf(TailWin &win, QRect *handle)
+{
+    for (int i = 0; i < 200 && !win.w.view()->moveHandleInView(handle); ++i) QCoreApplication::processEvents();
+    return win.w.view()->moveHandleInView(handle);
+}
+
+}   // namespace
+
+// Pulled by its handle, a table that has text around it keeps its paragraph and changes its offsets from the margin by what the pointer moved, as one step that Undo takes back.
+void WriteTests::aTableWithTextAroundItPulledByItsHandleChangesItsOffsetsAsOneStep()
+{
+    TailWin win(floatingTableBody());
+    win.w.view()->paginateAll();
+    WriteDoc *doc = win.w.document();
+    using Place = flow::TableData::Place;
+    const Place was = placeOf(*doc);
+    QVERIFY(was.down == Place::From::Margin && was.x == 36 && was.y == 72);
+    QRect handle;
+    QVERIFY(handleOf(win, &handle));
+    const QStringList words = wordsInOrder(win.xml());
+    const double s = win.w.view()->zoom() * 96.0 / 72.0;   // (pixels to a point)
+    const QPoint by(80, 48);
+    const quint64 serial = doc->nextStepSerial();
+    drag(win.w.view()->viewport(), handle.center(), handle.center() + by);
+    const Place now = placeOf(*doc);
+    QVERIFY2(std::abs(now.x - (was.x + by.x() / s)) < 0.1 && std::abs(now.y - (was.y + by.y() / s)) < 0.1, qPrintable(QStringLiteral("%1, %2 (was %3, %4; scale %5)").arg(now.x).arg(now.y).arg(was.x).arg(was.y).arg(s)));
+    QVERIFY(now.across == Place::From::Margin && now.down == Place::From::Margin && now.acrossSpec == Place::Spec::None && now.downSpec == Place::Spec::None);
+    QCOMPARE(wordsInOrder(win.xml()), words);   // (it did not jump between paragraphs)
+    QVERIFY(doc->nextStepSerial() > serial);
+    // The table is drawn there: its handle has moved with it.
+    QRect moved;
+    for (int i = 0; i < 200; ++i) {
+        QVERIFY(handleOf(win, &moved));
+        if (std::abs(moved.center().x() - (handle.center().x() + by.x())) <= 2 && std::abs(moved.center().y() - (handle.center().y() + by.y())) <= 2) break;
+        QCoreApplication::processEvents();
+    }
+    QVERIFY2(std::abs(moved.center().x() - (handle.center().x() + by.x())) <= 2 && std::abs(moved.center().y() - (handle.center().y() + by.y())) <= 2, "drawn where it was put");
+    // One Undo step takes it all back.
+    QVERIFY(doc->undo());
+    QVERIFY(sameTablePlace(placeOf(*doc), was));
+    QVERIFY(!doc->canUndo());
+    QVERIFY(doc->redo());
+    QVERIFY(sameTablePlace(placeOf(*doc), now));
+}
+
+// A table set at an alignment is a distance from the margin once pulled: it is where the pointer left it, not where the alignment would put it.
+void WriteTests::aTableSetAtAnAlignmentPulledByItsHandleIsWhereItWasLetGo()
+{
+    TailWin win(floatingTableBody("w:horzAnchor=\"margin\" w:vertAnchor=\"margin\" w:tblpXSpec=\"center\" w:tblpY=\"1440\""));
+    win.w.view()->paginateAll();
+    WriteDoc *doc = win.w.document();
+    using Place = flow::TableData::Place;
+    QVERIFY(placeOf(*doc).acrossSpec == Place::Spec::Center);
+    QRect handle;
+    QVERIFY(handleOf(win, &handle));
+    const QPoint by(-30, 20);
+    drag(win.w.view()->viewport(), handle.center(), handle.center() + by);
+    QVERIFY(placeOf(*doc).acrossSpec == Place::Spec::None);
+    QRect moved;
+    for (int i = 0; i < 200; ++i) {
+        QVERIFY(handleOf(win, &moved));
+        if (std::abs(moved.center().x() - (handle.center().x() + by.x())) <= 2) break;
+        QCoreApplication::processEvents();
+    }
+    QVERIFY2(std::abs(moved.center().x() - (handle.center().x() + by.x())) <= 2 && std::abs(moved.center().y() - (handle.center().y() + by.y())) <= 2,
+             qPrintable(QStringLiteral("at %1, %2, from %3, %4").arg(moved.center().x()).arg(moved.center().y()).arg(handle.center().x()).arg(handle.center().y())));
+}
+
+// Pulled past the page's edges, the table stops at them.
+void WriteTests::aTableWithTextAroundItPulledOffThePageStopsAtThePageEdges()
+{
+    TailWin win(floatingTableBody());
+    win.w.view()->paginateAll();
+    WriteDoc *doc = win.w.document();
+    QRect handle;
+    QVERIFY(handleOf(win, &handle));
+    const QSizeF page = doc->pager().page(0).size;
+    const QRectF content = doc->pager().page(0).content;
+    const int far = 3000;
+    QWidget *vp = win.w.view()->viewport();
+    QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, handle.center());
+    for (int i = 1; i <= 4; ++i) QTest::mouseMove(vp, handle.center() + QPoint(far, far) * i / 4);
+    QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, handle.center() + QPoint(far, far));
+    flow::TableData::Place p = placeOf(*doc);
+    QVERIFY2(p.x + content.left() + 100 <= page.width() + 0.5 && p.x + content.left() + 100 >= page.width() - 1, qPrintable(QString::number(p.x)));
+    QVERIFY2(p.y + content.top() > 0 && p.y + content.top() <= page.height() + 0.5, qPrintable(QString::number(p.y)));
+    QVERIFY(handleOf(win, &handle));
+    QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, handle.center());
+    for (int i = 1; i <= 4; ++i) QTest::mouseMove(vp, handle.center() - QPoint(far, far) * i / 4);
+    QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, handle.center() - QPoint(far, far));
+    p = placeOf(*doc);
+    QVERIFY2(std::abs(p.x + content.left()) < 0.5 && std::abs(p.y + content.top()) < 0.5, qPrintable(QStringLiteral("%1, %2").arg(p.x).arg(p.y)));
+}
+
+// Esc during the pull lets it go; a document held for reading has no handle; and a change made to the table by another window of the document during the pull ends the pull, and keeps
+// that change.
+void WriteTests::aPullOfATableWithTextAroundItIsLetGoByEscAndByAChangeFromAnotherWindow()
+{
+    TailWin win(floatingTableBody());
+    win.w.view()->paginateAll();
+    WriteDoc *doc = win.w.document();
+    using Place = flow::TableData::Place;
+    const Place was = placeOf(*doc);
+    QRect handle;
+    QVERIFY(handleOf(win, &handle));
+    QWidget *vp = win.w.view()->viewport();
+    const quint64 serial = doc->nextStepSerial();
+    QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, handle.center());
+    QTest::mouseMove(vp, handle.center() + QPoint(30, 30));
+    QTest::mouseMove(vp, handle.center() + QPoint(60, 60));
+    QTest::keyClick(vp, Qt::Key_Escape);
+    QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, handle.center() + QPoint(60, 60));
+    QVERIFY(sameTablePlace(placeOf(*doc), was));
+    QCOMPARE(doc->nextStepSerial(), serial);
+    // Another window changes the table during the pull.
+    QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, handle.center());
+    QTest::mouseMove(vp, handle.center() + QPoint(30, 30));
+    QTest::mouseMove(vp, handle.center() + QPoint(60, 60));
+    QTextCursor c(doc->story());
+    c.setPosition(positionOf(*doc, QStringLiteral("a")));
+    TableProps before = tablePropsAt(*doc, c), other = before;
+    other.place.x = 200;
+    setTableProps(*doc, c, before, other);
+    QTest::mouseMove(vp, handle.center() + QPoint(90, 90));
+    QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, handle.center() + QPoint(90, 90));
+    QCOMPARE(placeOf(*doc).x, 200.0);
+    QCOMPARE(placeOf(*doc).y, was.y);
+    // Held for reading: no handle.
+    win.w.setReadOnly(true);
+    QRect none;
+    QVERIFY(!win.w.view()->moveHandleInView(&none));
+    win.w.setReadOnly(false);
+}

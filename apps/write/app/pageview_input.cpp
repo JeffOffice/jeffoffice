@@ -1788,8 +1788,18 @@ void PageView::mousePressEvent(QMouseEvent *e)
         if (QRect mh; !editsBlockedAtSelection() && moveHandleInView(&mh) && mh.adjusted(-2, -2, 2, 2).contains(e->position().toPoint())) {
             QRectF box, table;
             int page = 0, position = 0;
-            if (moveHandle(&box, &page, &position, &table)) {
+            bool floating = false;
+            if (moveHandle(&box, &page, &position, &table, &floating)) {
                 m_tableMove = TableMove();
+                if (floating) {
+                    // A table with text around it is pulled about its page (by its offsets); one the layout does not set at a place is pulled between paragraphs as before.
+                    QTextCursor at(m_doc->story());
+                    at.setPosition(position);
+                    const write::TableProps props = write::tablePropsAt(*m_doc, at);
+                    m_tableMove.floating = props.wrapAround && props.canFloat;
+                    m_tableMove.place = props.place;
+                    m_tableMove.table = table;
+                }
                 m_tableMove.active = true;
                 m_tableMove.position = position;
                 m_tableMove.page = page;
@@ -1965,7 +1975,12 @@ void PageView::mouseMoveEvent(QMouseEvent *e)
             if ((e->position().toPoint() - m_tableMove.startPx).manhattanLength() >= QApplication::startDragDistance()) m_tableMove.moved = true;
             const Hit hit = hitAt(e->position().toPoint());
             m_tableMove.now = hit.point;
-            m_tableMove.target = m_tableMove.moved ? tableMoveTarget(hit) : -1;
+            if (m_tableMove.floating) {
+                const QPointF by = QPointF(e->position().toPoint() - m_tableMove.startPx) / std::max(0.1, scale());
+                m_tableMove.pull = write::keptTablePull(by, m_tableMove.table, m_doc->pager().page(m_tableMove.page).size);
+            } else {
+                m_tableMove.target = m_tableMove.moved ? tableMoveTarget(hit) : -1;
+            }
         }
         viewport()->update();
         return;
@@ -2206,6 +2221,18 @@ void PageView::mouseReleaseEvent(QMouseEvent *e)
             m_cursor = c;
             caretMoved();
             viewport()->update();
+            return;
+        }
+        if (d.floating) {
+            const flow::Paginator::Page pg = m_doc->pager().page(d.page);
+            const QPointF by = QPointF(e->position().toPoint() - d.startPx) / std::max(0.1, scale());
+            const WriteDoc::StepName stepName(*m_doc, tr("Move Table"));
+            if (write::setTablePlace(*m_doc, c, d.position, d.place, write::pulledTablePlace(d.place, by, d.table, pg.size, pg.content))) {
+                m_cursor = c;
+                refresh();
+                caretMoved();
+                Q_EMIT contentChanged();
+            }
             return;
         }
         const int target = tableMoveTarget(hitAt(e->position().toPoint()));
