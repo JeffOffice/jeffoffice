@@ -2719,7 +2719,7 @@ void Writer::emitTable(const T &t, int tbl, QByteArray *out, int depth, bool bod
             const int sPr = t.is(s, "tbl") ? t.child(s, "tblPr") : -1;
             if (sPr < 0 || t.child(sPr, "tblpPr") < 0) break;
         }
-        asFrame = body && depth == 0 && !m_inNote && !m_inToc && paragraphFollows && !m_pendingBreak;
+        asFrame = body && depth == 0 && paragraphFollows && !m_pendingBreak;
         if (!asFrame) left(QCoreApplication::translate("odt", "text around tables (the tables are saved in the text, with no text around them)"));
     }
     QVector<qint64> cols;
