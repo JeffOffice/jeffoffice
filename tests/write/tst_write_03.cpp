@@ -2168,6 +2168,9 @@ struct HeaderTableWindow {
     {
         w.resize(1100, 800);
         w.show();
+        // (the test library keeps which buttons it last pressed for the whole run: a test before this one that let go of none leaves every move of this window sent as a drag with the button held,
+        // and a window that is dragged over shows no hover pointer: a release here says no button is held)
+        QTest::mouseRelease(w.view()->viewport(), Qt::LeftButton, Qt::NoModifier, QPoint(1, 1));
         w.setDocument(given ? std::move(given) : documentOfAllHeaderKinds(), QString());
         doc = w.document();
         w.view()->paginateAll();
@@ -2270,7 +2273,7 @@ struct HeaderTableWindow {
         return found;
     }
     // The pointer put on the column border (or the row border) of the first cell by its own moves, from the cell's inside, once the view is at rest: whether it shows `shape` there. The view
-    // sets its pointer shape only on a move, so a move made while the page was still being laid out says nothing of where the border is at rest: every look moves again from a fresh place.
+    // sets its pointer shape only on a move, so every look moves again from a fresh place (from the cell's inside) to where the border is now.
     bool pointerSays(int page, bool row, Qt::CursorShape shape, QPoint *at = nullptr)
     {
         const QVector<QPair<int, QRect>> cells = sideCells(page);
