@@ -1081,6 +1081,8 @@ private Q_SLOTS:
     void pullingABorderOfAHeaderTableStopsWhereTheTextsTableDoes();
     void pullingABorderOfAHeaderShownOnManyPagesChangesThemAll();
     void pullingABorderOfAHeaderTableIsTrackedAndRefusedWhereTheDocumentIsHeld();
+    void choosingCellsOfAHeaderOrFooterTableWithThePointerLetsTheCommandsActOnThem();
+    void choosingCellsOfAHeaderShownOnManyPagesAndTrackedAndHeld();
     void tableCommandsNotMadeForAHeaderTableRefuseAtTheCore();
     void aCommandsTipComesBackWhenTheCaretLeavesAHeaderTable();
     void aTableCommandIsRefusedForACaretOutsideTheStoryThatIsOpen();
