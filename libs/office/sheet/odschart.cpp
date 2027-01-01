@@ -328,7 +328,7 @@ public:
             if (!nameRef.isEmpty() && !nameRef.contains(QLatin1Char(':'))) x += QStringLiteral(" chart:label-cell-address=\"%1\"").arg(odsdraw::xmlText(nameRef));
             else if (!s.name.isEmpty()) x += QStringLiteral(" chart:label-cell-address=\"%1\"").arg(odsdraw::xmlText(localHeader(nameCol)));
             x += QStringLiteral(" chart:class=\"%1\" chart:style-name=\"%2\"%3>").arg(classOfPlot(*e.plot), styleName(seriesStyle(s, *e.plot)), m_indexed ? QStringLiteral(" jo:plot=\"%1\"").arg(m_plotIndex.value(e.plot)) : QString()) + domain;
-            x += curvesOf(s) + errorBarsOf(s, &extras, 1 + seriesColumns, rows) + pointsOf(s);
+            x += curvesOf(s) + errorBarsOf(s, &extras, 1 + seriesColumns, rows) + pointsOf(s, *e.plot);
             x += QStringLiteral("</chart:series>");
             seriesXml << x;
             ++col;
@@ -410,8 +410,8 @@ private:
                 if (s.trendlines.size() > kMaxOdfTrendlines) note(QCoreApplication::translate("Sheet", "trendlines of charts past the %1 a series may have").arg(kMaxOdfTrendlines));
                 if (s.kept.any()) note(QCoreApplication::translate("Sheet", "gradient and pattern fills of charts (they are written as one color)"));
                 for (auto it = s.pointLooks.cbegin(); it != s.pointLooks.cend(); ++it)
-                    if (it->line.set || it->hasMarker || it->hasExplosion || it->noFill) {
-                        note(QCoreApplication::translate("Sheet", "the border, marker, pull-out, and no fill of single data points of charts (only a point's fill color is kept)"));
+                    if (it->hasMarker && (it->marker.size != 5 || it->marker.fill.isValid() || it->marker.line.isValid() || it->marker.noFill || it->marker.noLine)) {
+                        note(QCoreApplication::translate("Sheet", "the size, fill, and line of the markers of single data points of charts"));
                         break;
                     }
                 if (!s.labels.kept.isEmpty()) note(QCoreApplication::translate("Sheet", "the labels of single points of charts"));
@@ -693,19 +693,40 @@ private:
         return x;
     }
 
-    // The slices or bars that have a color of their own: one data-point for each, the plain ones between them as a run.
-    QString pointsOf(const ChartSeries &s)
+    // The slices, bars, or points that have a color or a look of their own: one data-point for each, the plain ones between them as a run. A look is written with the series' own property writers: the
+    // border, "no fill", the marker's shape (a line's points only), and the pull-out.
+    QString pointsOf(const ChartSeries &s, const ChartPlot &plot)
     {
-        if (s.pointColors.isEmpty()) return QString();
+        QSet<int> places;
+        for (auto it = s.pointColors.cbegin(); it != s.pointColors.cend(); ++it) places.insert(it.key());
+        for (auto it = s.pointLooks.cbegin(); it != s.pointLooks.cend(); ++it)
+            if (it->any()) places.insert(it.key());
+        if (places.isEmpty()) return QString();
+        QList<int> order(places.cbegin(), places.cend());
+        std::sort(order.begin(), order.end());
         QString x;
         int at = 0;
-        for (auto it = s.pointColors.cbegin(); it != s.pointColors.cend(); ++it) {
-            if (it.key() < at || it.key() >= kMaxPoints) continue;
-            if (it.key() > at) x += QStringLiteral("<chart:data-point chart:repeated=\"%1\"/>").arg(it.key() - at);
+        for (int key : order) {
+            if (key < at || key >= kMaxPoints) continue;
+            if (key > at) x += QStringLiteral("<chart:data-point chart:repeated=\"%1\"/>").arg(key - at);
             Sty p;
-            p.graphic = fillOf(it.value(), false);
+            const QColor color = s.pointColors.value(key);
+            const auto look = s.pointLooks.constFind(key);
+            if (look != s.pointLooks.cend() && look->any()) {
+                if (look->noFill) p.graphic = QStringLiteral(" draw:fill=\"none\"") + (color.isValid() ? QStringLiteral(" draw:fill-color=\"%1\"").arg(hex(color)) : QString());
+                else p.graphic = fillOf(color, false);
+                p.graphic += lineOf(look->line);
+                if (look->hasMarker && isLineLike(plot)) {
+                    const ChartMarker::Symbol symbol = look->marker.symbol;
+                    p.chart += QStringLiteral(" chart:symbol-type=\"%1\"").arg(symbol == ChartMarker::None ? QStringLiteral("none") : markerName(symbol).isEmpty() ? QStringLiteral("automatic") : QStringLiteral("named-symbol"));
+                    if (symbol != ChartMarker::None && !markerName(symbol).isEmpty()) p.chart += QStringLiteral(" chart:symbol-name=\"%1\"").arg(markerName(symbol));
+                }
+                if (look->hasExplosion) p.chart += QStringLiteral(" chart:pie-offset=\"%1\"").arg(int(std::lround(std::clamp(look->explosion, 0.0, 400.0))));
+            } else {
+                p.graphic = fillOf(color, false);
+            }
             x += QStringLiteral("<chart:data-point chart:style-name=\"%1\"/>").arg(styleName(p));
-            at = it.key() + 1;
+            at = key + 1;
         }
         return x;
     }
@@ -1838,8 +1859,15 @@ private:
             if (!sn.isEmpty()) {
                 const Props pp = props(sn);
                 QColor pc;
-                if (colorOf(pp.value(QStringLiteral("graphic:draw:fill-color")), &pc))
-                    for (int i = 0; i < repeat && at + i < kMaxPoints; ++i) s.pointColors.insert(at + i, pc);
+                const bool hasColor = colorOf(pp.value(QStringLiteral("graphic:draw:fill-color")), &pc);
+                const ChartPointLook look = jp::office::chartPointLookFromOdf([&pp](const char *name) {
+                    const QString key = QLatin1String(name);
+                    return pp.value(key.startsWith(QLatin1String("chart:")) ? QStringLiteral("chart:") + key : QStringLiteral("graphic:") + key);
+                });
+                for (int i = 0; i < repeat && at + i < kMaxPoints; ++i) {
+                    if (hasColor) s.pointColors.insert(at + i, pc);
+                    if (look.any()) s.pointLooks.insert(at + i, look);
+                }
             }
             at += repeat;
             if (at >= kMaxPoints) break;

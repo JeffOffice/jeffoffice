@@ -20,6 +20,7 @@
 #include <QPointF>
 #include <QSizeF>
 #include <QString>
+#include <functional>
 #include <QStringList>
 #include <QVector>
 
@@ -161,6 +162,10 @@ struct ChartPointLook {
                && hasExplosion == o.hasExplosion && (!hasExplosion || explosion == o.explosion) && noFill == o.noFill;
     }
 };
+
+// A data point's own look as an OpenDocument data-point style says it. `get` gives the value of an attribute of the style's graphic or chart properties by its name ("draw:stroke", "svg:stroke-width",
+// "svg:stroke-color", "draw:fill", "chart:symbol-type", "chart:symbol-name", "chart:pie-offset"), empty for one it does not have. The bounds are those of a series' own properties.
+ChartPointLook chartPointLookFromOdf(const std::function<QString(const char *)> &get);
 
 struct ChartSeries {
     QString name;
