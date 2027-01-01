@@ -164,8 +164,8 @@ struct ChartPointLook {
 };
 
 // A data point's own look as an OpenDocument data-point style says it. `get` gives the value of an attribute of the style's graphic or chart properties by its name ("draw:stroke", "svg:stroke-width",
-// "svg:stroke-color", "draw:fill", "chart:symbol-type", "chart:symbol-name", "chart:pie-offset"), empty for one it does not have. The bounds are those of a series' own properties.
-ChartPointLook chartPointLookFromOdf(const std::function<QString(const char *)> &get);
+// "svg:stroke-color", "draw:fill", "chart:symbol-type", "chart:symbol-name", "chart:pie-offset"), empty for one it does not have. The bounds are those of a series' own properties. `series` is the line of the series: a style that says only part of a line (solid, with no color or width) is no look of its own, and what it leaves out is the series'.
+ChartPointLook chartPointLookFromOdf(const std::function<QString(const char *)> &get, const ChartLine &series = ChartLine());
 
 struct ChartSeries {
     QString name;

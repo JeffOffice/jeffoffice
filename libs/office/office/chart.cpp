@@ -1325,17 +1325,23 @@ bool readChart(const QByteArray &chartPartXml, const Theme &theme, const ColorMa
     return true;
 }
 
-ChartPointLook chartPointLookFromOdf(const std::function<QString(const char *)> &get)
+ChartPointLook chartPointLookFromOdf(const std::function<QString(const char *)> &get, const ChartLine &series)
 {
     ChartPointLook look;
     const QString stroke = get("draw:stroke");
     if (!stroke.isEmpty()) {
-        look.line.set = true;
         if (stroke == QLatin1String("none")) {
+            look.line.set = true;
             look.line.none = true;
         } else {
+            // (a style that says only part of a line, "solid" and nothing more, leaves the rest to the series' own line: a point's line is a look only for what the style states)
+            ChartLine line = series.set && !series.none ? series : ChartLine();
+            bool stated = false;
             const QString color = get("svg:stroke-color");
-            if (color.size() == 7 && color[0] == QLatin1Char('#') && QColor(color).isValid()) look.line.color = QColor(color);
+            if (color.size() == 7 && color[0] == QLatin1Char('#') && QColor(color).isValid()) {
+                line.color = QColor(color);
+                stated = true;
+            }
             // (a width in the units a file uses: centimeters, millimeters, inches, points, or pixels)
             const QString width = get("svg:stroke-width").trimmed();
             static const struct { const char *unit; double points; } units[] = {{"cm", 72.0 / 2.54}, {"mm", 72.0 / 25.4}, {"in", 72.0}, {"pt", 1.0}, {"px", 0.75}};
@@ -1343,12 +1349,23 @@ ChartPointLook chartPointLookFromOdf(const std::function<QString(const char *)> 
                 if (width.endsWith(QLatin1String(u.unit))) {
                     bool ok = false;
                     const double n = width.left(width.size() - 2).toDouble(&ok);
-                    if (ok && std::isfinite(n) && n > 0) look.line.width = std::min(1584.0, n * u.points);
+                    if (ok && std::isfinite(n) && n > 0) {
+                        line.width = std::min(1584.0, n * u.points);
+                        stated = true;
+                    }
                     break;
                 }
+            line.dash.clear();
             if (stroke == QLatin1String("dash")) {
                 const QString d = get("draw:stroke-dash").toLower();
-                look.line.dash = d.contains(QLatin1String("dot")) && d.contains(QLatin1String("dash")) ? QStringLiteral("dashDot") : d.contains(QLatin1String("dot")) ? QStringLiteral("sysDot") : QStringLiteral("dash");
+                line.dash = d.contains(QLatin1String("dot")) && d.contains(QLatin1String("dash")) ? QStringLiteral("dashDot") : d.contains(QLatin1String("dot")) ? QStringLiteral("sysDot") : QStringLiteral("dash");
+                stated = true;
+            }
+            const bool sameAsSeries = series.set && !series.none && line.color == series.color && line.width == series.width && line.dash == series.dash;
+            if (stated && !sameAsSeries) {
+                line.set = true;
+                line.none = false;
+                look.line = line;
             }
         }
     }

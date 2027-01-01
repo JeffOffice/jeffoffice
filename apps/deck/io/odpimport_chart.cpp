@@ -326,7 +326,7 @@ QString Reader::drawChart(const QString &part, const QSizeF &size)
             const Bag pb = styles.resolve(QStringLiteral("chart"), d.get("chart:style-name"));
             const int repeat = int(std::clamp(lengthOr(d.get("chart:repeated", QStringLiteral("1")), 1), 1.0, 1000.0));
             const QColor pc = parseColor(pb.get(Graphic, "draw:fill-color"));
-            const office::ChartPointLook look = office::chartPointLookFromOdf([&pb](const char *name) { return pb.get(Graphic, name); });
+            const office::ChartPointLook look = office::chartPointLookFromOdf([&pb](const char *name) { return pb.get(Graphic, name); }, series.outline);
             for (int i = 0; i < repeat; ++i, ++point) {
                 if (pc.isValid() && point < kMaxRows) series.pointColors.insert(point, pc);
                 if (look.any() && point < kMaxRows) series.pointLooks.insert(point, look);

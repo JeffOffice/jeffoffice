@@ -409,11 +409,16 @@ private:
                 if (p.bubbles && s.labels.value) note(QCoreApplication::translate("Sheet", "y values in the labels of bubble charts"));
                 if (s.trendlines.size() > kMaxOdfTrendlines) note(QCoreApplication::translate("Sheet", "trendlines of charts past the %1 a series may have").arg(kMaxOdfTrendlines));
                 if (s.kept.any()) note(QCoreApplication::translate("Sheet", "gradient and pattern fills of charts (they are written as one color)"));
-                for (auto it = s.pointLooks.cbegin(); it != s.pointLooks.cend(); ++it)
-                    if (it->hasMarker && (it->marker.size != 5 || it->marker.fill.isValid() || it->marker.line.isValid() || it->marker.noFill || it->marker.noLine)) {
-                        note(QCoreApplication::translate("Sheet", "the size, fill, and line of the markers of single data points of charts"));
+                // (a point's marker is kept as a shape on a line-like plot only, and as any shape but Dot; its size, fill, and line are not written; a dash of its line is kept as "dash" or solid only)
+                for (auto it = s.pointLooks.cbegin(); it != s.pointLooks.cend(); ++it) {
+                    const bool markerLost = it->hasMarker && (!isLineLike(p) || it->marker.symbol == ChartMarker::Dot || it->marker.size != 5 || it->marker.fill.isValid() || it->marker.line.isValid()
+                                                              || it->marker.noFill || it->marker.noLine);
+                    const bool dashLost = it->line.set && !it->line.none && !it->line.dash.isEmpty() && it->line.dash != QLatin1String("solid") && it->line.dash != QLatin1String("dash");
+                    if (markerLost || dashLost) {
+                        note(QCoreApplication::translate("Sheet", "some markers and dashed lines of single data points of charts"));
                         break;
                     }
+                }
                 if (!s.labels.kept.isEmpty()) note(QCoreApplication::translate("Sheet", "the labels of single points of charts"));
                 if (s.labels.series) note(QCoreApplication::translate("Sheet", "series names in the labels of charts"));
                 if (s.labels.cells) note(QCoreApplication::translate("Sheet", "labels read from cells in charts"));
@@ -1079,6 +1084,8 @@ public:
         QVector<int> plotKeys;        // the kind of each plot
         int k = 0;
         qint64 total = 0;
+        m_styledPoints = 0;
+        m_pointsLeftOut = false;
         bool cutSeries = false, cutPoints = false;
         if (plotArea)
             for (const NodePtr &n : plotArea->children) {
@@ -1303,6 +1310,7 @@ public:
             t.font = fontOf(tp);
         }
         c.plots = plots;
+        c.pointsLeftOut = m_pointsLeftOut;
         // the axes of the model
         if (type != ChartType::Pie && type != ChartType::Doughnut) {
             ChartAxis ax;
@@ -1629,6 +1637,8 @@ private:
 
     bool m_filledRadar = false;   // the series being read is of a filled radar
     bool m_bubbleSeries = false;  // and of a bubble chart
+    qint64 m_styledPoints = 0;    // the points of the chart being read that carry a color or look of their own, in all its series
+    bool m_pointsLeftOut = false; // some of them were left plain for the limit
     ChartSeries seriesOf(const NodePtr &n, int k, ChartType type, const QVector<QColor> &palette, const QString &categoriesAddress, bool *cutPoints, qint64 *total)
     {
         ChartSeries s;
@@ -1855,6 +1865,7 @@ private:
             if (d->name != QLatin1String("chart:data-point")) continue;
             int repeat = d->attrs.value(QStringLiteral("chart:repeated")).toInt(&ok);
             if (!ok || repeat < 1) repeat = 1;
+            repeat = std::min(repeat, kMaxPoints);   // (a run past the limit ends the walk below; the place never wraps)
             const QString sn = d->attrs.value(QStringLiteral("chart:style-name"));
             if (!sn.isEmpty()) {
                 const Props pp = props(sn);
@@ -1863,11 +1874,19 @@ private:
                 const ChartPointLook look = jp::office::chartPointLookFromOdf([&pp](const char *name) {
                     const QString key = QLatin1String(name);
                     return pp.value(key.startsWith(QLatin1String("chart:")) ? QStringLiteral("chart:") + key : QStringLiteral("graphic:") + key);
-                });
-                for (int i = 0; i < repeat && at + i < kMaxPoints; ++i) {
-                    if (hasColor) s.pointColors.insert(at + i, pc);
-                    if (look.any()) s.pointLooks.insert(at + i, look);
-                }
+                }, s.outline);
+                if (hasColor || look.any())
+                    for (int i = 0; i < repeat && at + i < kMaxPoints; ++i) {
+                        // (the points of all the series of a chart that carry a color or look are bounded together; past that they are left plain and told)
+                        if (m_styledPoints >= kMaxPointsInChart) {
+                            m_pointsLeftOut = true;
+                            note(QCoreApplication::translate("Sheet", "points past the %1 a chart may have").arg(kMaxPointsInChart));
+                            break;
+                        }
+                        ++m_styledPoints;
+                        if (hasColor) s.pointColors.insert(at + i, pc);
+                        if (look.any()) s.pointLooks.insert(at + i, look);
+                    }
             }
             at += repeat;
             if (at >= kMaxPoints) break;
