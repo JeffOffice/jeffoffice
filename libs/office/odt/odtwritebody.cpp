@@ -479,6 +479,11 @@ void Writer::emitParagraph(const T &t, int p, QByteArray *out, ListCtx *lc, int 
         rest.insert(at, esc(dropCap.letters, false));
         if (dropCap.breakBefore) breakBefore = true;
     }
+    // (The frames of the tables set at a place, which this paragraph of the text is the one after, not one inside a table or a box: they are anchored to it, before the shapes that are.)
+    if (atBody && !m_pendingTableFrames.isEmpty()) {
+        atStart.prepend(m_pendingTableFrames);
+        m_pendingTableFrames.clear();
+    }
     if (!atStart.isEmpty()) pc.fragments.first().first.prepend(atStart);
     bool anyContent = false;
     for (const auto &f : std::as_const(pc.fragments))
@@ -1730,6 +1735,58 @@ QByteArray Writer::drawingXml(const T &t, int drawing, ParaCtx *pc, int depth, b
     return x;
 }
 
+namespace {
+
+// A length of twips (the file's unit for a table's place) as the format writes it.
+QByteArray twipsLength(double twips) { return inchesFromTwips(twips).toUtf8(); }
+
+} // namespace
+
+// The frame that holds a table set at a place: anchored to the paragraph after it, with its position, the distances from the text, and whether it may be over another in its style. `place` is the
+// table's w:tblpPr; `table` is the table written as it is in the text. Positions that the standard has (left, center, right, inside, outside; top, middle, bottom; from the page, its text area, or the
+// paragraph) are written as it has them; a vertical "inside" or "outside" has none, so its standard form is top or bottom and the frame says the rest in jo:down-spec.
+QByteArray Writer::tableFrame(const T &t, int place, const QByteArray &table, qint64 width)
+{
+    auto at = [&](const char *name) { return t.attr(place, name); };
+    auto twips = [&](const char *name, double low, double high) {
+        const double v = at(name).toDouble();
+        return std::isfinite(v) ? std::clamp(v, low, high) : 0.0;
+    };
+    constexpr double kMost = 200000;   // twips: 10000 points, as far as the .docx reader takes a table's place (real files use under 2000)
+    const QString hFrom = at("horzAnchor"), vFrom = at("vertAnchor");
+    const QByteArray hRel = hFrom == QLatin1String("page") ? "page" : hFrom == QLatin1String("margin") ? "page-content" : "paragraph";
+    const QByteArray vRel = vFrom == QLatin1String("page") ? "page" : vFrom == QLatin1String("margin") ? "page-content" : "paragraph";
+    const QString hSpec = at("tblpXSpec"), vSpec = at("tblpYSpec");
+    QByteArray hPos = "from-left", vPos = "from-top", downSpec;
+    if (hSpec == QLatin1String("left")) hPos = "left";
+    else if (hSpec == QLatin1String("center")) hPos = "center";
+    else if (hSpec == QLatin1String("right")) hPos = "right";
+    else if (hSpec == QLatin1String("inside")) hPos = "inside";
+    else if (hSpec == QLatin1String("outside")) hPos = "outside";
+    if (vSpec == QLatin1String("top")) vPos = "top";
+    else if (vSpec == QLatin1String("center")) vPos = "middle";
+    else if (vSpec == QLatin1String("bottom")) vPos = "bottom";
+    else if (vSpec == QLatin1String("inside")) {
+        vPos = "top";
+        downSpec = "inside";
+    } else if (vSpec == QLatin1String("outside")) {
+        vPos = "bottom";
+        downSpec = "outside";
+    }
+    const bool hOffset = hPos == "from-left", vOffset = vPos == "from-top";
+    const double x = hOffset ? twips("tblpX", -kMost, kMost) : 0, y = vOffset ? twips("tblpY", -kMost, kMost) : 0;
+    bool neverOver = false;
+    if (const int tb = t.parent(place) >= 0 ? t.child(t.parent(place), "tblOverlap") : -1; tb >= 0) neverOver = t.attr(tb, "val").toLower() == QLatin1String("never");
+    const QByteArray gp = " style:vertical-pos=\"" + vPos + "\" style:vertical-rel=\"" + vRel + "\" style:horizontal-pos=\"" + hPos + "\" style:horizontal-rel=\"" + hRel +
+                          "\" style:wrap=\"parallel\" fo:margin-left=\"" + twipsLength(twips("leftFromText", 0, kMost)) + "\" fo:margin-right=\"" + twipsLength(twips("rightFromText", 0, kMost)) +
+                          "\" fo:margin-top=\"" + twipsLength(twips("topFromText", 0, kMost)) + "\" fo:margin-bottom=\"" + twipsLength(twips("bottomFromText", 0, kMost)) +
+                          "\" fo:padding=\"0in\" fo:border=\"none\" draw:fill=\"none\" draw:stroke=\"none\"" + (neverOver ? " draw:allow-overlap=\"false\"" : "");
+    const QString style = m_sink->make("fr", "graphic", QByteArray(), "<style:graphic-properties" + gp + "/>");
+    return "<draw:frame draw:style-name=\"" + esc(style) + "\" draw:name=\"Table frame" + num(++m_frameCount) + "\" text:anchor-type=\"paragraph\"" + (hOffset ? " svg:x=\"" + twipsLength(x) + "\"" : QByteArray()) +
+           (vOffset ? " svg:y=\"" + twipsLength(y) + "\"" : QByteArray()) + " svg:width=\"" + twipsLength(double(std::max<qint64>(20, width))) + "\"" + (downSpec.isEmpty() ? QByteArray() : " jo:down-spec=\"" + downSpec + "\"") +
+           "><draw:text-box>" + table + "</draw:text-box></draw:frame>";
+}
+
 QString Writer::fillImageName(const QString &href)
 {
     const auto it = m_fillImages.constFind(href);
@@ -2648,6 +2705,23 @@ void Writer::emitTable(const T &t, int tbl, QByteArray *out, int depth, bool bod
     }
     const int tblPr = t.child(tbl, "tblPr");
     const int grid = t.child(tbl, "tblGrid");
+    // A table set at a place (w:tblpPr of its own properties) is written as the frame other programs hold such a table in, anchored to the paragraph after it: only in the text of the page, where a
+    // paragraph follows it (through other tables set at a place), and no page break waits to be written on it (a new section's page style goes to the paragraph the frame is in). Else it is in the text, and the file is said to leave the place out.
+    const int placeNode = tblPr >= 0 ? t.child(tblPr, "tblpPr") : -1;
+    bool asFrame = false;
+    if (placeNode >= 0) {
+        bool paragraphFollows = false;
+        for (int s = t.next(tbl), guard = 0; s >= 0 && guard < 100000; s = t.next(s), ++guard) {
+            if (t.is(s, "p")) {
+                paragraphFollows = true;
+                break;
+            }
+            const int sPr = t.is(s, "tbl") ? t.child(s, "tblPr") : -1;
+            if (sPr < 0 || t.child(sPr, "tblpPr") < 0) break;
+        }
+        asFrame = body && depth == 0 && !m_inNote && !m_inToc && paragraphFollows && !m_pendingBreak;
+        if (!asFrame) left(QCoreApplication::translate("odt", "text around tables (the tables are saved in the text, with no text around them)"));
+    }
     QVector<qint64> cols;
     if (grid >= 0)
         for (int g = t.firstChild(grid); g >= 0 && cols.size() < kMaxColumns; g = t.next(g))
@@ -3058,7 +3132,8 @@ void Writer::emitTable(const T &t, int tbl, QByteArray *out, int depth, bool bod
     }
     if (inHeader) x += "</table:table-header-rows>";
     x += "</table:table>";
-    *out += x;
+    if (asFrame) m_pendingTableFrames += tableFrame(t, placeNode, x, gridSum);
+    else *out += x;
 }
 
 } // namespace jp::office::odt
