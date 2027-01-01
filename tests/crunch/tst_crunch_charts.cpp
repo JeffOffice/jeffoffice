@@ -2227,6 +2227,64 @@ private Q_SLOTS:
         QVERIFY(!box->isEnabled());
     }
 
+    // One data point is chosen in the pane's Point box and given a fill of its own: one step of Undo, the series and the other points unchanged, and the saved file holds it. The pane closed with nothing changed
+    // is no step, and the point is not kept chosen: the next visit opens on the whole series.
+    void aPointFormattedInThePaneIsOneStepAndIsSaved()
+    {
+        EditWindow e;
+        QVERIFY(e.open(bookWithAChart()));
+        QTRY_VERIFY(objectsShown(e, 1));
+        e.win.w.objects()->layer()->select(0);
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("chartdesign.formatSelection"))->isEnabled());
+        Ribbon *r = e.win.w.ribbon();
+        r->showTab(r->tab(QStringLiteral("Chart")));
+        QComboBox *box = chartPartBoxOn(r->tab(QStringLiteral("Chart")));
+        QVERIFY(box);
+        QTRY_COMPARE(box->count(), 3);
+        pickChartPart(box, 2);
+        const int before = e.win.w.session()->undoStack()->index();
+        const QByteArray unchanged = writeChartPart(chartOf(e));
+        // OK with nothing changed: no step
+        withDialog([&] { e.win.w.act(QStringLiteral("chartdesign.formatSelection"))->trigger(); }, QStringLiteral("formatChartPartDialog"), [](QDialog *d) {
+            auto *dialog = static_cast<jp::FormatChartPartDialog *>(d);
+            QCOMPARE(dialog->currentPoint(), -1);
+            dialog->choosePoint(1);   // (looked at, and left as the series has it)
+        });
+        QCOMPARE(e.win.w.session()->undoStack()->index(), before);
+        QCOMPARE(writeChartPart(chartOf(e)), unchanged);
+        // the point's own fill
+        const QColor seriesFill = partLookOf(chartOf(e), ChartPart::Series, 0).fill;
+        QVERIFY(seriesFill.name() != QStringLiteral("#112233"));
+        withDialog([&] { e.win.w.act(QStringLiteral("chartdesign.formatSelection"))->trigger(); }, QStringLiteral("formatChartPartDialog"), [](QDialog *d) {
+            auto *dialog = static_cast<jp::FormatChartPartDialog *>(d);
+            QCOMPARE(dialog->currentPoint(), -1);   // (nothing stayed chosen from the visit before)
+            dialog->choosePoint(1);
+            dialog->setFill(QColor(0x11, 0x22, 0x33));
+        });
+        QCOMPARE(e.win.w.session()->undoStack()->index(), before + 1);
+        QCOMPARE(pointFormatOf(chartOf(e), 0, 1).look.fill.name(), QStringLiteral("#112233"));
+        QVERIFY(!pointFormatOf(chartOf(e), 0, 0).overridden && !pointFormatOf(chartOf(e), 0, 2).overridden);
+        QCOMPARE(partLookOf(chartOf(e), ChartPart::Series, 0).fill, seriesFill);
+        const QByteArray formatted = writeChartPart(chartOf(e));
+        // one Undo gives the chart back as it was, one Redo the point's fill again
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("edit.undo"))->isEnabled());
+        e.win.w.act(QStringLiteral("edit.undo"))->trigger();
+        QCOMPARE(writeChartPart(chartOf(e)), unchanged);
+        QTRY_VERIFY(e.win.w.act(QStringLiteral("edit.redo"))->isEnabled());
+        e.win.w.act(QStringLiteral("edit.redo"))->trigger();
+        QCOMPARE(writeChartPart(chartOf(e)), formatted);
+        // saved and opened again: the point keeps its fill, and the part written is the one written before
+        QVERIFY(save(e));
+        Window second;
+        QVERIFY(second.open(e.copyOfFile()));
+        crunch::SheetObjects *o = second.w.objects();
+        QTRY_VERIFY(o->shownSheet() == 0 && o->layer()->count() == 1);
+        const Chart again = o->chartNow(0, 0);
+        QCOMPARE(pointFormatOf(again, 0, 1).look.fill.name(), QStringLiteral("#112233"));
+        QVERIFY(!pointFormatOf(again, 0, 0).overridden && !pointFormatOf(again, 0, 2).overridden);
+        QVERIFY(writeChartPart(again).contains("112233"));
+    }
+
     // Current Selection is kept for each chart and by the series' identity, not its place: it follows a series when another is taken out, falls back to the chart area when its own is gone, and
     // Reset to Match Style then acts on what the box shows, never on another series; a second chart has its own part.
     void currentSelectionFollowsItsSeriesAndItsChart()
