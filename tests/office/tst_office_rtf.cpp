@@ -667,6 +667,22 @@ private Q_SLOTS:
         QVERIFY(firstTable(only).found && !firstTable(only).floating && !firstTable(only).overlapNever);
     }
 
+    void anchorWordsAloneOrWithInLineLeaveTheTableInTheText()
+    {
+        const char *const rows[] = {"\\trowd\\tphmrg\\tpvpara\\cellx3000\\pard\\intbl A\\cell\\row", "\\trowd\\tphpg\\tpvpg\\tphcol\\tpvmrg\\cellx3000\\pard\\intbl A\\cell\\row",
+                                    "\\trowd\\tposyil\\tphpg\\tpvpg\\tdfrmtxtLeft90\\tabsnoovrlp1\\cellx3000\\pard\\intbl A\\cell\\row"};
+        for (const char *row : rows) {
+            const TableSeen t = firstTable(must(doc(row)));
+            QVERIFY2(t.found && !t.floating && !t.overlapNever && !placeOf(t.start).size(), row);
+        }
+        // (A position on the row still sets the table at a place, and the anchors and distances on the row are kept for it. With \tposyil and only a horizontal position it floats, as a
+        // table with only a horizontal position does in a .docx file.)
+        const TableSeen t = firstTable(must(doc("\\trowd\\tposyil\\tphpg\\tdfrmtxtLeft90\\tposx500\\cellx3000\\pard\\intbl A\\cell\\row")));
+        const QString at = placeOf(t.start);
+        QVERIFY2(t.floating && at.contains(QLatin1String("w:horzAnchor=\"page\"")) && at.contains(QLatin1String("w:leftFromText=\"90\"")) && at.contains(QLatin1String("w:tblpX=\"500\"")) &&
+                     at.contains(QLatin1String("w:tblpY=\"0\"")), qPrintable(at));
+    }
+
     void whenRowsOfATableDisagreeTheFirstRowSays()
     {
         const Document d = must(doc("\\trowd\\tphpg\\tpvpg\\tposx100\\tposy200\\cellx3000\\pard\\intbl A\\cell\\row"

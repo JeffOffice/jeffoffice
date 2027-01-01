@@ -2073,12 +2073,12 @@ void Reader::tableWord(State &g, uint32_t h, bool has, int param, bool *handled)
     case H("trqr"): d.jc = 2; break;
     case H("trql"): d.jc = 0; break;
     case H("trcbpat"): d.shd = param; break;
-    // (The words of a table with the text going round it: each row says them; a table in a table is not set at a place. The last of a kind on a row is the one that counts.)
+    // (The words of a table with the text going round it: each row says them; only a position word (a distance or an alignment) sets the table at a place, and what it is from, the distances, and the overlap word are kept for it; a table in a table is not set at a place. The last of a kind on a row is the one that counts.)
     case H("tphmrg"): case H("tphpg"): case H("tphcol"):
-        if (g.dest != Dest::NestProps) d.place.set = true, d.place.acrossFrom = h == H("tphmrg") ? 0 : h == H("tphpg") ? 1 : 2;
+        if (g.dest != Dest::NestProps) d.place.acrossFrom = h == H("tphmrg") ? 0 : h == H("tphpg") ? 1 : 2;   // (what the position is from: not a position, so it does not set the table at a place alone)
         break;
     case H("tpvmrg"): case H("tpvpg"): case H("tpvpara"):
-        if (g.dest != Dest::NestProps) d.place.set = true, d.place.downFrom = h == H("tpvmrg") ? 0 : h == H("tpvpg") ? 1 : 2;
+        if (g.dest != Dest::NestProps) d.place.downFrom = h == H("tpvmrg") ? 0 : h == H("tpvpg") ? 1 : 2;
         break;
     case H("tposx"): case H("tposnegx"):
         if (g.dest != Dest::NestProps) d.place.set = true, d.place.acrossSpec = 0, d.place.x = h == H("tposx") ? std::clamp(param, -kMaxPlaceTwips, kMaxPlaceTwips) : -std::min(std::abs(param), kMaxPlaceTwips);
@@ -2092,8 +2092,8 @@ void Reader::tableWord(State &g, uint32_t h, bool has, int param, bool *handled)
     case H("tposyt"): case H("tposyc"): case H("tposyb"): case H("tposyin"): case H("tposyout"):
         if (g.dest != Dest::NestProps) d.place.set = true, d.place.downSpec = h == H("tposyt") ? 1 : h == H("tposyc") ? 2 : h == H("tposyb") ? 3 : h == H("tposyin") ? 4 : 5;
         break;
-    case H("tposyil"):   // (in line: the position is the paragraph's own)
-        if (g.dest != Dest::NestProps) d.place.set = true, d.place.downSpec = 0, d.place.y = 0;
+    case H("tposyil"):   // (in line: says no vertical position, and does not set the table at a place; a horizontal position on the row still does, as a table with only one in a .docx file)
+        if (g.dest != Dest::NestProps) d.place.downSpec = 0, d.place.y = 0;
         break;
     case H("tdfrmtxtLeft"): d.place.left = std::clamp(param, 0, kMaxPlaceTwips); break;
     case H("tdfrmtxtTop"): d.place.top = std::clamp(param, 0, kMaxPlaceTwips); break;
