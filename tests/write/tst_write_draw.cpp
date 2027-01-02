@@ -10,6 +10,7 @@
 #include "core/picturefx.h"
 #include "office/picturefx_blip.h"
 #include "../isolatesettings.h"
+#include "../testrunner.h"
 #include "../withdialog.h"
 #include "../textoptionsdrive.h"
 #include "../chartsheethelpers.h"
@@ -20306,6 +20307,8 @@ private Q_SLOTS:
     }
 };
 
-QTEST_MAIN(DrawTests)
-
+// (the shared runner, not QTEST_MAIN: it runs part k of n of the test functions for --part k/n, dealt by the weights below, so CI runs this one big class in two parts side by side)
+#include "draw_weights.inc"
+JP_TEST_WEIGHTS(DrawTests, drawWeights, 140)
+JP_TEST_CLASS(DrawTests)
 #include "tst_write_draw.moc"

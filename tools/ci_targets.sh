@@ -21,6 +21,8 @@
 #         every list: the test functions of its one class are dealt to the parts by the weights in tests/write/review_weights.inc (--part k/n of
 #         tests/testrunner.cpp), and the parts took the same time (86.6 and 86.4 s of 173 on a fast machine). Part 1 runs in job 1/2 and part 2 in job 2/2
 #         (job 2/2 is the longer one, so the program does not go whole into either). tools/check_suite_lists.py fails when the parts named for a system are not all there.
+#         writedrawtests (216 s whole on a quiet Linux machine, passed its limit of 600 s five times in two days when the machine was busy) runs in two parts too, writedrawtests:1/2 and :2/2, in
+#         every list, dealt by the weights in tests/write/draw_weights.inc; part 1 runs in job 1/2 and part 2 in job 2/2.
 #         Seconds of the programs on Windows (the median of the last five green runs on main, Nov 17 2026, 44097488481 and the four before), summed (the programs
 #         of a job run side by side on 4 processors, so a job takes its longest program or a quarter of its sum, whichever is more):
 #           1/2: crunchtests:1/2 785, writetests 576, jdtests 450, officetests 72, wmltests, odttests, writeodttests 15: 1898
@@ -60,15 +62,15 @@ mode=${4:-targets}
 
 case "$part/$shard" in
 tests/)
-    runs="flowtests crunchtests jdtests writetests writereviewtests:1/2 writereviewtests:2/2 writelangdetecttests writeinfotests writehometests writeselecttests writerepeattests writeshapeedittests writeinserttests writepapertests sheettests jptests officetests wmltests odttests writeodttests writerefstests writemailtests writefieldtests writeformulaagreetests writetabs2tests writetailtests writesecmovetests writedrawtests writefiletests writetemplatetests writemarkstests writeobjmenutests deckobjmenutests pubobjmenutests crunchobjmenutests exittests launchertests" ;;
+    runs="flowtests crunchtests jdtests writetests writereviewtests:1/2 writereviewtests:2/2 writelangdetecttests writeinfotests writehometests writeselecttests writerepeattests writeshapeedittests writeinserttests writepapertests sheettests jptests officetests wmltests odttests writeodttests writerefstests writemailtests writefieldtests writeformulaagreetests writetabs2tests writetailtests writesecmovetests writedrawtests:1/2 writedrawtests:2/2 writefiletests writetemplatetests writemarkstests writeobjmenutests deckobjmenutests pubobjmenutests crunchobjmenutests exittests launchertests" ;;
 # (our own Windows machine: the whole part in one job, and JeffDeck's checks with it, which GitHub's job that packages and signs the installer ran until
 # Nov 19 2026: 5 of that job's 14 minutes, the longest of a run)
 tests/ours)
-    runs="flowtests crunchtests jdtests writetests writereviewtests:1/2 writereviewtests:2/2 writelangdetecttests writeinfotests writehometests writeselecttests writerepeattests writeshapeedittests writeinserttests writepapertests sheettests jptests officetests wmltests odttests writeodttests writerefstests writemailtests writefieldtests writeformulaagreetests writetabs2tests writetailtests writesecmovetests writedrawtests writefiletests writetemplatetests writemarkstests deckchecks writeobjmenutests deckobjmenutests pubobjmenutests crunchobjmenutests exittests launchertests" ;;
+    runs="flowtests crunchtests jdtests writetests writereviewtests:1/2 writereviewtests:2/2 writelangdetecttests writeinfotests writehometests writeselecttests writerepeattests writeshapeedittests writeinserttests writepapertests sheettests jptests officetests wmltests odttests writeodttests writerefstests writemailtests writefieldtests writeformulaagreetests writetabs2tests writetailtests writesecmovetests writedrawtests:1/2 writedrawtests:2/2 writefiletests writetemplatetests writemarkstests deckchecks writeobjmenutests deckobjmenutests pubobjmenutests crunchobjmenutests exittests launchertests" ;;
 tests/1/2)
-    runs="crunchtests:1/2 flowtests writetests writereviewtests:1/2 jdtests officetests wmltests odttests writeodttests writedrawtests" ;;
+    runs="crunchtests:1/2 flowtests writetests writereviewtests:1/2 jdtests officetests wmltests odttests writeodttests writedrawtests:1/2" ;;
 tests/2/2)
-    runs="crunchtests:2/2 jptests sheettests writereviewtests:2/2 writelangdetecttests writeinfotests writehometests writeselecttests writerepeattests writeshapeedittests writeinserttests writepapertests writerefstests writemailtests writefieldtests writeformulaagreetests writetabs2tests writefiletests writetemplatetests writemarkstests writetailtests writesecmovetests writeobjmenutests deckobjmenutests pubobjmenutests crunchobjmenutests exittests launchertests" ;;
+    runs="crunchtests:2/2 jptests sheettests writereviewtests:2/2 writelangdetecttests writeinfotests writehometests writeselecttests writerepeattests writeshapeedittests writeinserttests writepapertests writerefstests writemailtests writefieldtests writeformulaagreetests writetabs2tests writefiletests writetemplatetests writemarkstests writetailtests writesecmovetests writedrawtests:2/2 writeobjmenutests deckobjmenutests pubobjmenutests crunchobjmenutests exittests launchertests" ;;
 checks/)
     runs="crunchchecks writechecks pubchecks deckchecks"
     extra="jeffpub jeffdeck jeffwrite jeffcrunch jpubtool jdecktool" ;;

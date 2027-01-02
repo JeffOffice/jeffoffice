@@ -104,8 +104,8 @@ for A in "$@"; do
             [ -n "$args" ] && echo "$N.part$k $N - $args" >> "$parts"
             # (the class that must run alone goes with part 1 of its program: one of the halves runs it, once)
             if [ "$N" = jptests ] && [ "$k" -eq 1 ]; then echo "$N.alone $N - --class $SERIAL_CLASS" >> "$serial"; fi ;;
-        # (one big class: the program deals its test functions to the parts itself, --part k/n, by the weights in tests/write/review_weights.inc)
-        writereviewtests) echo "$N.part$k $N - --part $k/$n" >> "$parts" ;;
+        # (one big class: the program deals its test functions to the parts itself, --part k/n, by the weights in tests/write/review_weights.inc, tests/write/draw_weights.inc)
+        writereviewtests|writedrawtests) echo "$N.part$k $N - --part $k/$n" >> "$parts" ;;
         *) echo "ci_tests.sh: $N cannot run in parts" >&2; exit 2 ;;
         esac
         continue
@@ -137,7 +137,7 @@ for A in "$@"; do
     # (flowtests is one big class: the program itself takes every n-th test function of it, --part k/n in tests/testrunner.cpp; its test names on a
     # command line ran past what xargs takes on Windows, Nov 14 2026. writetests is one big class too and still runs whole: with the shared runner
     # eight of its spelling tests failed on our Linux CI machines, in parts, though not on the lead machine, and why is not yet known; Nov 19 2026.)
-    flowtests|writereviewtests)
+    flowtests|writereviewtests|writedrawtests)
         for k in $(seq 1 "$split"); do echo "$N.part$k $N - --part $k/$split" >> "$parts"; done ;;
     *) echo "$N $N -" >> "$parts" ;;
     esac
@@ -155,7 +155,7 @@ awk -v dw_crunch="$(default_weight crunchtests)" -v dw_jp="$(default_weight jpte
     { key = ($1 ~ /\.rest$/) ? 0 : (($2 in pt) ? pt[$2] : 20)
       c = 0; for (i = 4; i <= NF; i++) if ($i == "--class" && ($(i + 1) in wt)) c += wt[$(i + 1)]; else if ($i == "--class") c += (($2 == "crunchtests") ? dw_crunch : ($2 == "jptests") ? dw_jp : 1)
       if (c > 0) key = c
-      if ($2 == "writereviewtests" && $4 == "--part") { split($5, kn, "/"); key = int(key / kn[2]) }   # (a part of a program that deals its test functions: its share)
+      if (($2 == "writereviewtests" || $2 == "writedrawtests") && $4 == "--part") { split($5, kn, "/"); key = int(key / kn[2]) }   # (a part of a program that deals its test functions: its share)
       print key, $0 }' "$parts" | sort -s -k1,1nr | cut -d' ' -f2- > "$est" && mv "$est" "$parts"
 # (xargs -L takes a line that ends in a blank as going on to the next one)
 # (not sed -i: macOS's sed reads the next argument as a backup suffix, leaves the blanks, and a part's line runs on into the next one's)
