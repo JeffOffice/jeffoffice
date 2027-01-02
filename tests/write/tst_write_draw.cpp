@@ -1806,6 +1806,24 @@ template<class T> T *optionBox(QDialog *d, const char *name)
     return w;
 }
 
+// Fonts are set through the test seam for the length of a test (and given back to the system's answer after).
+struct FontSeam {
+    QStringList names;
+    FontSeam(std::initializer_list<std::pair<QString, int>> answers)
+    {
+        for (const auto &a : answers) {
+            jp::overrideFamilyForTest(a.first, a.second);
+            names << a.first;
+        }
+    }
+    FontSeam(const FontSeam &) = delete;
+    FontSeam &operator=(const FontSeam &) = delete;
+    ~FontSeam()
+    {
+        for (const QString &n : std::as_const(names)) jp::overrideFamilyForTest(n, -1);
+    }
+};
+
 class DrawTests : public QObject {
     Q_OBJECT
 private Q_SLOTS:
@@ -2097,6 +2115,214 @@ private Q_SLOTS:
         QVERIFY(!stylesOut.contains("Carlito"));
         QVERIFY(!bodyOut.contains(gone.toUtf8()));
         QCOMPARE(bodyOut.count("Carlito"), 2);   // (the one run that named it: ascii and hAnsi)
+    }
+
+    // ---------------------------------------------------------------- fonts only styles name (issue 722)
+    static QByteArray styleNaming(const QString &id, const QString &basedOn, const QString &font)
+    {
+        QByteArray x = "<w:style w:type=\"paragraph\" w:styleId=\"" + id.toUtf8() + "\"><w:name w:val=\"" + id.toUtf8() + "\"/>";
+        if (!basedOn.isEmpty()) x += "<w:basedOn w:val=\"" + basedOn.toUtf8() + "\"/>";
+        if (!font.isEmpty()) x += "<w:rPr><w:rFonts w:ascii=\"" + font.toUtf8() + "\" w:hAnsi=\"" + font.toUtf8() + "\"/></w:rPr>";
+        return x + "</w:style>";
+    }
+    static const QByteArray normalStyle() { return "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>"; }
+    static QByteArray paragraphOf(const QString &style, const QString &words = QStringLiteral("Words"))
+    {
+        return "<w:p><w:pPr><w:pStyle w:val=\"" + style.toUtf8() + "\"/></w:pPr><w:r><w:t>" + words.toUtf8() + "</w:t></w:r></w:p>";
+    }
+    static std::unique_ptr<WriteDoc> styledDoc(const QByteArray &styles, const QByteArray &body)
+    {
+        office::Theme t = office::defaultTheme();
+        t.majorLatin = QStringLiteral("W722 Head");
+        t.minorLatin = QStringLiteral("W722 Body");
+        t.xml = office::writeTheme(t);
+        return open(themedDocx(body, kThemedSect, normalStyle() + styles, "<w:p><w:r><w:t>h</w:t></w:r></w:p>", t));
+    }
+    // What only the styles name, as the bar's gather counts it (alone, so a font a run names does not stand in for it).
+    static FontUsage styleUsageOf(WriteDoc &doc, int *looked = nullptr)
+    {
+        FontUsage u;
+        const FontUsage::ThemeFonts theme{doc.flow().env.fonts.heading, doc.flow().env.fonts.body};
+        const int n = addStyleFonts(doc, u, theme, QStringLiteral("Text styles"));
+        if (looked) *looked = n;
+        return u;
+    }
+    static QStringList missingOf(const FontUsage &u)
+    {
+        QStringList out;
+        for (const MissingFont &m : missingFonts(u)) out << m.family;
+        return out;
+    }
+
+    void aFontOnlyAUsedStyleNamesIsListedInTextStyles()
+    {
+        const QString gone = QStringLiteral("W722 Gone");
+        const FontSeam seam{{gone, 0}, {QStringLiteral("W722 Head"), 1}, {QStringLiteral("W722 Body"), 1}};
+        auto doc = styledDoc(styleNaming(QStringLiteral("Quiet"), QStringLiteral("Normal"), gone), paragraphOf(QStringLiteral("Quiet")));
+        QVERIFY(doc);
+        const FontUsage u = styleUsageOf(*doc);
+        QCOMPARE(missingOf(u), QStringList{gone});
+        QCOMPARE(u.places(gone), QStringList{QStringLiteral("Text styles")});
+    }
+
+    void aUsedHeading1FollowingAMissingThemeFontIsListedInTextStylesAndShowsTheBar()
+    {
+        const QString head = QStringLiteral("W722 Head");
+        const FontSeam seam{{head, 0}, {QStringLiteral("W722 Body"), 1}};
+        const QByteArray heading1 = "<w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name w:val=\"heading 1\"/><w:basedOn w:val=\"Normal\"/>"
+                                    "<w:rPr><w:rFonts w:asciiTheme=\"majorHAnsi\" w:hAnsiTheme=\"majorHAnsi\"/></w:rPr></w:style>";
+        auto doc = styledDoc(heading1, paragraphOf(QStringLiteral("Heading1")));
+        QVERIFY(doc);
+        QCOMPARE(doc->flow().env.fonts.heading, head);   // (the theme's heading font reached the layout, so the seam answers for what the style follows)
+        const FontUsage u = styleUsageOf(*doc);
+        QCOMPARE(missingOf(u), QStringList{head});
+        QCOMPARE(u.places(head), QStringList{QStringLiteral("Text styles")});
+        WriteWindow w;
+        w.show();
+        w.setDocument(std::move(doc), QString());
+        QVERIFY(w.missingFontsHost().usage().families().contains(head));
+        auto *dock = w.findChild<QDockWidget *>(QStringLiteral("missingFontsDock"));
+        QVERIFY(dock);
+        QTRY_VERIFY(dock->isVisible());
+        // nothing uses Heading 1: no notice
+        auto unused = styledDoc(heading1, paragraphOf(QStringLiteral("Normal")));
+        QVERIFY(unused);
+        QVERIFY(missingOf(styleUsageOf(*unused)).isEmpty());
+    }
+
+    void aFontOnlyAnUnusedBuiltInStyleNamesIsNotListed()
+    {
+        const QString gone = QStringLiteral("W722 Gone"), other = QStringLiteral("W722 Other");
+        const FontSeam seam{{gone, 0}, {other, 0}, {QStringLiteral("W722 Head"), 1}, {QStringLiteral("W722 Body"), 1}};
+        // Heading 2 is a built-in style; nothing uses it. Quiet is used.
+        auto doc = styledDoc(styleNaming(QStringLiteral("Heading2"), QStringLiteral("Normal"), gone) + styleNaming(QStringLiteral("Quiet"), QString(), other),
+                             paragraphOf(QStringLiteral("Quiet")));
+        QVERIFY(doc);
+        QCOMPARE(missingOf(styleUsageOf(*doc)), QStringList{other});
+    }
+
+    void aUsedTableStylesFontIsListed()
+    {
+        const QString gone = QStringLiteral("W722 Gone");
+        const FontSeam seam{{gone, 0}, {QStringLiteral("W722 Head"), 1}, {QStringLiteral("W722 Body"), 1}};
+        const QByteArray table = "<w:style w:type=\"table\" w:styleId=\"Grid1\"><w:name w:val=\"Grid1\"/><w:rPr><w:rFonts w:ascii=\"W722 Gone\" w:hAnsi=\"W722 Gone\"/></w:rPr></w:style>";
+        const QByteArray body = "<w:tbl><w:tblPr><w:tblStyle w:val=\"Grid1\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+        auto doc = styledDoc(table, body);
+        QVERIFY(doc);
+        QCOMPARE(missingOf(styleUsageOf(*doc)), QStringList{gone});
+        auto unused = styledDoc(table, "<w:p><w:r><w:t>no table</w:t></w:r></w:p>");
+        QVERIFY(unused);
+        QVERIFY(missingOf(styleUsageOf(*unused)).isEmpty());
+    }
+
+    void aStyleUsedThroughAHeaderOrTheBasedOnChainIsCounted()
+    {
+        const QString gone = QStringLiteral("W722 Gone");
+        const FontSeam seam{{gone, 0}, {QStringLiteral("W722 Head"), 1}, {QStringLiteral("W722 Body"), 1}};
+        // Child and Middle name no font; Root does; the text uses Child.
+        const QByteArray styles = styleNaming(QStringLiteral("Root"), QStringLiteral("Normal"), gone) + styleNaming(QStringLiteral("Middle"), QStringLiteral("Root"), QString()) +
+                                  styleNaming(QStringLiteral("Child"), QStringLiteral("Middle"), QString());
+        auto doc = styledDoc(styles, paragraphOf(QStringLiteral("Child")));
+        QVERIFY(doc);
+        QCOMPARE(missingOf(styleUsageOf(*doc)), QStringList{gone});
+        // (the same styles, used by nothing: not counted)
+        auto unused = styledDoc(styles, "<w:p><w:r><w:t>plain</w:t></w:r></w:p>");
+        QVERIFY(unused);
+        QVERIFY(missingOf(styleUsageOf(*unused)).isEmpty());
+    }
+
+    void aStyleBasedOnItselfOrInARingEndsTheWalk()
+    {
+        const QString gone = QStringLiteral("W722 Gone");
+        const FontSeam seam{{gone, 0}, {QStringLiteral("W722 Head"), 1}, {QStringLiteral("W722 Body"), 1}};
+        const QByteArray ring = styleNaming(QStringLiteral("RingA"), QStringLiteral("RingB"), QString()) + styleNaming(QStringLiteral("RingB"), QStringLiteral("RingA"), gone) +
+                                styleNaming(QStringLiteral("Selfish"), QStringLiteral("Selfish"), gone);
+        auto doc = styledDoc(ring, paragraphOf(QStringLiteral("RingA")) + paragraphOf(QStringLiteral("Selfish")));
+        QVERIFY(doc);
+        int looked = 0;
+        QCOMPARE(missingOf(styleUsageOf(*doc, &looked)), QStringList{gone});
+        // Each style is looked at once: never more than the sheet holds.
+        QVERIFY2(looked <= doc->styleSheet().styles.size(), qPrintable(QString::number(looked)));
+    }
+
+    void aHostileFileWithThousandsOfStylesIsWalkedOncePerStyle()
+    {
+        const QString gone = QStringLiteral("W722 Gone");
+        const FontSeam seam{{gone, 0}, {QStringLiteral("W722 Head"), 1}, {QStringLiteral("W722 Body"), 1}};
+        // 3000 styles on one base that names the font, each used by a paragraph: the base is looked at once, not 3000 times.
+        QByteArray styles = styleNaming(QStringLiteral("Base"), QStringLiteral("Normal"), gone), body;
+        for (int i = 0; i < 3000; ++i) {
+            const QString id = QStringLiteral("Wide%1").arg(i);
+            styles += styleNaming(id, QStringLiteral("Base"), QString());
+            body += paragraphOf(id);
+        }
+        auto wide = styledDoc(styles, body);
+        QVERIFY(wide);
+        int looked = 0;
+        QCOMPARE(missingOf(styleUsageOf(*wide, &looked)), QStringList{gone});
+        QVERIFY2(looked <= wide->styleSheet().styles.size(), qPrintable(QString::number(looked)));
+        // A chain of 5000 styles, each based on the next: the walk stops far short of its end.
+        QByteArray chain;
+        for (int i = 0; i < 5000; ++i) chain += styleNaming(QStringLiteral("Link%1").arg(i), i < 4999 ? QStringLiteral("Link%1").arg(i + 1) : QString(), i == 4999 ? gone : QString());
+        auto deep = styledDoc(chain, paragraphOf(QStringLiteral("Link0")));
+        QVERIFY(deep);
+        looked = 0;
+        styleUsageOf(*deep, &looked);
+        QVERIFY2(looked <= 200, qPrintable(QString::number(looked)));
+    }
+
+    void replaceInDocumentChangesAFontOnlyAStyleNamesAsOneStepInBothFormats()
+    {
+        const QString gone = QStringLiteral("W722 Gone"), better = QStringLiteral("W722 Better");
+        const FontSeam seam{{gone, 0}, {better, 1}, {QStringLiteral("W722 Head"), 1}, {QStringLiteral("W722 Body"), 1}};
+        auto doc = styledDoc(styleNaming(QStringLiteral("Quiet"), QStringLiteral("Normal"), gone), paragraphOf(QStringLiteral("Quiet")));
+        QVERIFY(doc);
+        QCOMPARE(missingOf(styleUsageOf(*doc)), QStringList{gone});
+        bool listed = false;
+        for (const FontUse &u : fontsUsed(*doc)) listed = listed || u.key == gone;
+        QVERIFY(listed);   // (Replace Fonts offers it, as styles only)
+        QVERIFY(replaceMissingFont(*doc, gone, better) > 0);
+        QVERIFY(missingOf(styleUsageOf(*doc)).isEmpty());
+        QVERIFY(doc->undo());   // (one step)
+        QCOMPARE(missingOf(styleUsageOf(*doc)), QStringList{gone});
+        QVERIFY(doc->redo());
+        QVERIFY(missingOf(styleUsageOf(*doc)).isEmpty());
+        QString err;
+        auto docx = WriteDoc::fromDocx(doc->toDocx(), &err);
+        QVERIFY2(docx, qPrintable(err));
+        QVERIFY(missingOf(styleUsageOf(*docx)).isEmpty());
+        QVERIFY(partOf(doc->toDocx(), QStringLiteral("/word/styles.xml")).contains(better.toUtf8()));
+        auto odt = WriteDoc::fromOdt(doc->toOdt(&err), &err);
+        QVERIFY2(odt, qPrintable(err));
+        QVERIFY(missingOf(styleUsageOf(*odt)).isEmpty());
+        QVERIFY(odt->styleSheet().find(QStringLiteral("Quiet")));
+        // and a document still named by the old font, saved the same ways, is found again
+        QVERIFY(doc->undo());
+        auto again = WriteDoc::fromOdt(doc->toOdt(&err), &err);
+        QVERIFY2(again, qPrintable(err));
+        QCOMPARE(missingOf(styleUsageOf(*again)), QStringList{gone});
+    }
+
+    void aNewBlankDocumentListsTheThemesHeadingAndBodyFontsForReplaceFontsWhateverIsInstalled()
+    {
+        auto doc = WriteDoc::blank();
+        QVERIFY(doc && doc->theme());
+        const QString oldHead = doc->theme()->majorLatin, oldBody = doc->theme()->minorLatin, better = QStringLiteral("W722 Better");
+        // (the two theme fonts installed: the seam answers for them whatever this computer has)
+        const FontSeam seam{{oldHead, 1}, {oldBody, 1}, {better, 1}};
+        auto keys = [&] {
+            QStringList out;
+            for (const FontUse &u : fontsUsed(*doc)) out << u.key;
+            return out;
+        };
+        QVERIFY(keys().contains(QStringLiteral("+Heading")));
+        QVERIFY(keys().contains(QStringLiteral("+Body")));
+        QVERIFY(replaceFont(*doc, QStringLiteral("+Heading"), better) > 0);
+        QCOMPARE(doc->theme()->majorLatin, better);
+        QCOMPARE(doc->theme()->minorLatin, oldBody);
+        QVERIFY(doc->undo());   // (one step)
+        QCOMPARE(doc->theme()->majorLatin, oldHead);
+        QVERIFY(keys().contains(QStringLiteral("+Heading")));
     }
 
     // A saved file's theme part that is written another way than ours (the attributes in another order, another prefix for the namespace) still carries the replacement after save.

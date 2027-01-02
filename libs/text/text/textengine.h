@@ -635,6 +635,8 @@ QVector<QTextLayout::FormatRange> applyLetterWidths(const QVector<QTextLayout::F
 // systems Japanese, Simplified and Traditional Chinese, and Korean (the first 64 of each), the format with the families that have the characters of `text` added after its own, and
 // for a test, how many times the font database was scanned for them and how many characters were looked up.
 QStringList eastAsianCandidateFamilies();
+// Whether a character (a code point) is East Asian as the layout takes it (Han, kana, Hangul, and the full-width forms).
+bool isEastAsianCharacter(uint code);
 QTextCharFormat withEastAsianFaces(const QTextCharFormat &format, const QString &text);
 qint64 eastAsianFontScansForTest();
 qint64 eastAsianLookupsForTest();

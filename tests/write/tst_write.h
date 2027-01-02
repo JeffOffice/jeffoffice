@@ -1991,6 +1991,9 @@ private Q_SLOTS:
     void readAloudGoesFromTheCaretThroughTheTextAndThenTheFootnotes();
     void readAloudReadsOnlyTheSelection();
     void aDocumentWithAFontThisComputerLacksShowsTheMissingFontsBar();
+    void aBlankDocumentsRenamedThemeFontsReachTheLayoutAndItsUnusedStylesBringNoBar();
+    void aStyleNamingAMissingEastAsianFontBringsTheBarOnlyWithEastAsianText();
+    void aStyleNamingAMissingComplexScriptFontBringsTheBarOnlyWithComplexScriptText();
     void replaceInDocumentChangesTheRunsOfTheFontAsOneStep();
     void aFontChoiceHoldsForTheNextDocumentAndTheFileKeepsTheName();
     void typingWhileReadingStopsTheReadingAndKeepsWhatWasTyped();

@@ -103,6 +103,7 @@ jp::MissingFontsHost WriteWindow::missingFontsHost()
             bool footer = false;
             u.addDocument(d, m_doc->footnoteIdOf(d) ? tr("Footnotes") : m_doc->headerFooterSlotOf(d, &section, &footer, &slot) && footer ? tr("Footers") : tr("Headers"), {}, theme);
         }
+        write::addStyleFonts(*m_doc, u, theme, QCoreApplication::translate("jp::MissingFonts", "Text styles"));
         return u;
     };
     // A font the file carries is drawn for this document, so it is not missing.

@@ -616,6 +616,8 @@ inline bool isEastAsianCode(uint u)
 }
 } // namespace
 
+bool isEastAsianCharacter(uint code) { return isEastAsianCode(code); }
+
 static std::atomic<qint64> s_eastAsianFontScans{0}, s_eastAsianLookups{0};
 qint64 eastAsianFontScansForTest() { return s_eastAsianFontScans.load(); }
 qint64 eastAsianLookupsForTest() { return s_eastAsianLookups.load(); }
