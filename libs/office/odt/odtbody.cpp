@@ -1369,7 +1369,7 @@ void Reader::inlineElement(const Odf &o, int n, ParaCtx *pc, const RunFmt &fmt, 
         }
     } else if (o.is(n, "draw:frame")) {
         bool ok = false;
-        if (m_tableFrames.contains(n)) {
+        if (m_tableFrames.contains({&o, n})) {
             // (a frame that held one table set at a place: the table is made before the paragraph)
         } else if (const QByteArray math = formulaMarkup(o, n); !math.isEmpty()) {
             pc->runs += math;
@@ -2176,10 +2176,10 @@ struct Cell {
 
 }
 
-// What a frame says of a table set at a place, when it is one: the frame holds one table and nothing else, is anchored to its paragraph, has text going round it, and has no border, padding, or
-// fill of its own (they would be lost). The place is returned as the .docx file holds it (w:tblpPr, and w:tblOverlap for a table that may not be over another), and `*table` is the table's node;
-// empty when the frame is not one. Each value is bounded as the .docx reader bounds it (10000 points; distances at least 0). Approximate: a wrap to one side or to the larger side is round the
-// table on both; a place from the page's start or end margin is from the margin; a place from a character or line is from the text; a position from the inside edge is an offset; below is an offset.
+// What a frame of ours says of a table set at a place, when it is one (it carries the mark our writer puts on such a frame, and no other frame is read as a table, whatever it holds): the frame
+// holds one table and nothing else, is anchored to its paragraph, has text going round it, and has no border, padding, or fill of its own (they would be lost). The place is returned as the
+// .docx file holds it (w:tblpPr, and w:tblOverlap for a table that may not be over another), and `*table` is the table's node; empty when the frame is not one. Each value is bounded as the
+// .docx reader bounds it (10000 points; distances at least 0). A value that our writer does not write leaves the frame a frame.
 QByteArray Reader::placeOfTableFrame(const Odf &o, int frame, int *table)
 {
     const wml::XmlTree &t = o.tree();
@@ -2193,11 +2193,8 @@ QByteArray Reader::placeOfTableFrame(const Odf &o, int frame, int *table)
     if (o.has(frame, "draw:transform")) return QByteArray();
     const Props &gp = resolved(QStringLiteral("graphic"), o.at(frame, "draw:style-name"));
     auto g = [&](const char *k) { return gp.value(QStringLiteral("gr:") + QLatin1String(k)); };
-    QString anchor = o.at(frame, "text:anchor-type");
-    if (anchor.isEmpty()) anchor = g("text:anchor-type");
-    if (!anchor.isEmpty() && anchor != QLatin1String("paragraph")) return QByteArray();
-    const QString wrap = g("style:wrap");
-    if (wrap != QLatin1String("parallel") && wrap != QLatin1String("dynamic") && wrap != QLatin1String("left") && wrap != QLatin1String("right") && wrap != QLatin1String("biggest")) return QByteArray();
+    if (o.at(frame, "text:anchor-type") != QLatin1String("paragraph")) return QByteArray();
+    if (g("style:wrap") != QLatin1String("parallel")) return QByteArray();
     auto nothing = [&](const char *k) {
         const QString v = g(k).trimmed();
         if (v.isEmpty() || v == QLatin1String("none")) return true;
@@ -2220,48 +2217,59 @@ QByteArray Reader::placeOfTableFrame(const Odf &o, int frame, int *table)
         return length(v, 0);
     };
     const QString hRel = g("style:horizontal-rel"), vRel = g("style:vertical-rel"), hPos = g("style:horizontal-pos"), vPos = g("style:vertical-pos");
-    const QString hFrom = hRel == QLatin1String("page") ? QStringLiteral("page") : hRel == QLatin1String("page-content") || hRel == QLatin1String("page-start-margin") || hRel == QLatin1String("page-end-margin") ? QStringLiteral("margin") : QStringLiteral("text");
-    const QString vFrom = vRel == QLatin1String("page") ? QStringLiteral("page") : vRel == QLatin1String("page-content") ? QStringLiteral("margin") : QStringLiteral("text");
+    auto from = [](const QString &rel) { return rel == QLatin1String("page") ? QStringLiteral("page") : rel == QLatin1String("page-content") ? QStringLiteral("margin") : rel == QLatin1String("paragraph") ? QStringLiteral("text") : QString(); };
+    const QString hFrom = from(hRel), vFrom = from(vRel);
+    if (hFrom.isEmpty() || vFrom.isEmpty()) return QByteArray();
     const QString downSpec = ourAttr(o, frame, "down-spec");
     QByteArray at = "<w:tblpPr w:leftFromText=\"" + num(distance("left")) + "\" w:rightFromText=\"" + num(distance("right")) + "\" w:topFromText=\"" + num(distance("top")) + "\" w:bottomFromText=\"" +
                     num(distance("bottom")) + "\" w:vertAnchor=\"" + vFrom.toLatin1() + "\" w:horzAnchor=\"" + hFrom.toLatin1() + "\"";
     if (hPos == QLatin1String("center")) at += " w:tblpXSpec=\"center\"";
     else if (hPos == QLatin1String("right")) at += " w:tblpXSpec=\"right\"";
-    else if (hPos == QLatin1String("inside") && hRel != QLatin1String("page-start-margin")) at += " w:tblpXSpec=\"inside\"";
+    else if (hPos == QLatin1String("inside")) at += " w:tblpXSpec=\"inside\"";
     else if (hPos == QLatin1String("outside")) at += " w:tblpXSpec=\"outside\"";
     else if (hPos == QLatin1String("left") && !o.has(frame, "svg:x")) at += " w:tblpXSpec=\"left\"";
-    else at += " w:tblpX=\"" + num(length(o.at(frame, "svg:x"), -kMost)) + "\"";
+    else if (hPos == QLatin1String("from-left") || hPos == QLatin1String("left")) at += " w:tblpX=\"" + num(length(o.at(frame, "svg:x"), -kMost)) + "\"";
+    else return QByteArray();
     if (vPos == QLatin1String("middle")) at += " w:tblpYSpec=\"center\"";
     else if (vPos == QLatin1String("bottom")) at += downSpec == QLatin1String("outside") ? " w:tblpYSpec=\"outside\"" : " w:tblpYSpec=\"bottom\"";
     else if (vPos == QLatin1String("top") && !o.has(frame, "svg:y")) at += downSpec == QLatin1String("inside") ? " w:tblpYSpec=\"inside\"" : " w:tblpYSpec=\"top\"";
-    else at += " w:tblpY=\"" + num(length(o.at(frame, "svg:y"), -kMost)) + "\"";
+    else if (vPos == QLatin1String("from-top") || vPos == QLatin1String("top")) at += " w:tblpY=\"" + num(length(o.at(frame, "svg:y"), -kMost)) + "\"";
+    else return QByteArray();
     at += "/>";
-    // (ODF 1.4 says it in the style, as draw:allow-overlap; the frame's own loext:allow-overlap, which another suite writes, is read too.)
+    // (The overlap our writer says on the frame as the standard's newer version does; the style's own, as the version before had it, is read too.)
     QString overlap = g("draw:allow-overlap");
-    if (overlap.isEmpty())
-        if (const int lo = t.namespaceId("urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0"); lo >= 0) overlap = t.attr(frame, "allow-overlap", lo);
+    if (const int lo = t.namespaceId("urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0"); overlap.isEmpty() && lo >= 0) overlap = t.attr(frame, "allow-overlap", lo);
     if (overlap == QLatin1String("false")) at += "<w:tblOverlap w:val=\"never\"/>";
     *table = inner;
     return at;
 }
 
-// The tables that the paragraph's frames are (a frame that holds one table set at a place, see placeOfTableFrame): each is made as a table before the paragraph, in the order of the frames, and its
-// frame is then not read as a drawing. A table that reads as nothing (no rows) leaves its frame as it is.
+// The tables that the paragraph's frames are (a frame of ours that holds one table set at a place, see placeOfTableFrame): each is made as a table before the paragraph, in the order of the frames, and
+// its frame is then not read as a drawing. A table that reads as nothing (no rows) leaves its frame as it is. Every frame of ours that is tried counts toward the limit, the table made or not.
 void Reader::floatingTablesOf(const Odf &o, int paragraph, QVector<Block> *out, int depth)
 {
     const wml::XmlTree &t = o.tree();
-    for (int c = t.firstChild(paragraph); c >= 0 && m_floatingTables < kMostFloatingTables; c = t.next(c)) {
-        if (!o.is(c, "draw:frame")) continue;
+    for (int c = t.firstChild(paragraph); c >= 0; c = t.next(c)) {
+        if (!o.is(c, "draw:frame") || ourAttr(o, c, "table-place") != QLatin1String("1")) continue;
+        if (m_floatingTables >= kMostFloatingTables) {
+            if (!m_floatingTablesSaid) left(QCoreApplication::translate("odt", "tables in frames past the %1 a document may have (kept as frames)").arg(kMostFloatingTables));
+            m_floatingTablesSaid = true;
+            break;
+        }
+        ++m_floatingTables;
         int table = -1;
         const QByteArray place = placeOfTableFrame(o, c, &table);
         if (place.isEmpty()) continue;
         const qsizetype before = out->size();
         m_tablePlaceXml = place;
+        bool widthOk = false;
+        const qint64 frameWidth = lengthToTwips(o.at(c, "svg:width"), &widthOk);
+        m_tableFrameWidth = widthOk ? std::clamp<qint64>(frameWidth, 0, 1000000) : 0;
         convertTable(o, table, out, depth);
         m_tablePlaceXml.clear();
+        m_tableFrameWidth = 0;
         if (out->size() == before) continue;
-        ++m_floatingTables;
-        m_tableFrames.insert(c);
+        m_tableFrames.insert({&o, c});
     }
 }
 

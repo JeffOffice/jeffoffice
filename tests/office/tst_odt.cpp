@@ -9,6 +9,7 @@
 #include "odt/odt.h"
 #include "odt/odtcommon.h"
 #include "odt/odttemplate.h"
+#include "odt/odtwrite.h"
 #include "office/chart.h"
 #include "office/chart_write.h"
 #include "office/theme.h"
@@ -44,7 +45,7 @@ const char kNs[] =
     " xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\" xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\""
     " xmlns:xlink=\"http://www.w3.org/1999/xlink\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:meta=\"urn:oasis:names:tc:opendocument:xmlns:meta:1.0\""
     " xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\""
-    " xmlns:loext=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\"";
+    " xmlns:loext=\"urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0\" xmlns:jo=\"urn:jeffoffice:odf-extension\"";
 
 const char kMime[] = "application/vnd.oasis.opendocument.text";
 
@@ -506,7 +507,7 @@ TablesSeen tablesIn(const QString &documentXml)
 // An .odt body with one frame of a table set at a place: `style` is its graphic style's properties, `frameAttrs` the frame's own, `inside` what the text box holds.
 QByteArray tableFrameBody(const QByteArray &styleProps, const QByteArray &frameAttrs = QByteArray(), const QByteArray &inside = "<table:table><table:table-column/><table:table-row><table:table-cell><text:p>cell</text:p></table:table-cell></table:table-row></table:table>", const QByteArray &beside = QByteArray())
 {
-    return "<text:p text:style-name=\"Standard\"><draw:frame draw:style-name=\"gf\" text:anchor-type=\"paragraph\" svg:width=\"2in\"" + frameAttrs + "><draw:text-box>" + inside + "</draw:text-box>" + beside + "</draw:frame>anchor</text:p>";
+    return "<text:p text:style-name=\"Standard\"><draw:frame draw:style-name=\"gf\" jo:table-place=\"1\" text:anchor-type=\"paragraph\" svg:width=\"2in\"" + frameAttrs + "><draw:text-box>" + inside + "</draw:text-box>" + beside + "</draw:frame>anchor</text:p>";
 }
 Made tableFrameDocument(const QByteArray &body, const QByteArray &styleProps)
 {
@@ -515,6 +516,32 @@ Made tableFrameDocument(const QByteArray &body, const QByteArray &styleProps)
     m.body = body;
     return m;
 }
+
+// The content.xml of an .odt.
+QString contentOfOdt(const QByteArray &odt)
+{
+    QMap<QString, QByteArray> files;
+    return jp::readZip(odt, files) ? QString::fromUtf8(files.value(QStringLiteral("content.xml"))) : QString();
+}
+
+// A .docx of this body (and a numbering that has a list, numId 1) written as an .odt: its content.xml, and what was not kept.
+QString odtContentWithList(const QByteArray &bodyXml, QStringList *notes = nullptr)
+{
+    const char kW[] = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
+    PackageWriter w;
+    const QString rel = QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/");
+    w.addPart(QStringLiteral("/word/document.xml"), QByteArray("<w:document ") + kW + "><w:body>" + bodyXml + "</w:body></w:document>", QStringLiteral("application/xml"));
+    w.addRelationship(QStringLiteral("/"), rel + QStringLiteral("officeDocument"), QStringLiteral("/word/document.xml"));
+    w.addPart(QStringLiteral("/word/numbering.xml"),
+              QByteArray("<w:numbering ") + kW + "><w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1)\"/></w:lvl></w:abstractNum>"
+                                    "<w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num></w:numbering>",
+              QStringLiteral("application/xml"));
+    w.addRelationship(QStringLiteral("/word/document.xml"), rel + QStringLiteral("numbering"), QStringLiteral("/word/numbering.xml"));
+    return contentOfOdt(fromDocxPackage(w.finish(), nullptr, notes));
+}
+
+
+const QByteArray kAt = " w:horzAnchor=\"margin\" w:vertAnchor=\"text\" w:tblpX=\"100\" w:tblpY=\"50\"";
 
 class OdtTests : public QObject {
     Q_OBJECT
@@ -3328,7 +3355,7 @@ private Q_SLOTS:
         QVERIFY(only.placed == 1 && only.drawings == 0 && only.tables == 1);
     }
 
-    // A frame read from another program's file: the table is at the place its style says, by what each position is measured from; positions that a .docx file has no form for are the nearest.
+    // A frame of ours: the table is at the place its style says, by what each position is measured from (the overlap is read in the name of its own space and as the older version had it).
     void aFrameHoldingATableIsReadAsATableAtTheFramesPlace()
     {
         const QByteArray props = "style:wrap=\"parallel\" style:vertical-pos=\"bottom\" style:vertical-rel=\"page-content\" style:horizontal-pos=\"from-left\" style:horizontal-rel=\"page\" "
@@ -3347,7 +3374,7 @@ private Q_SLOTS:
         QVERIFY(jp::readZip(odt2, files));
         const QString c = QString::fromUtf8(files.value(QStringLiteral("content.xml")));
         QVERIFY2(c.contains(QLatin1String("<draw:text-box><table:table ")) && c.contains(QLatin1String("</draw:text-box></draw:frame>anchor</text:p>")), qPrintable(c));
-        QVERIFY(c.contains(QLatin1String("draw:allow-overlap=\"false\"")) && c.contains(QLatin1String("style:vertical-pos=\"bottom\"")) && c.contains(QLatin1String("style:horizontal-rel=\"page\"")));
+        QVERIFY(c.contains(QLatin1String("loext:allow-overlap=\"false\"")) && !c.contains(QLatin1String("draw:allow-overlap")) && c.contains(QLatin1String("style:vertical-pos=\"bottom\"")) && c.contains(QLatin1String("style:horizontal-rel=\"page\"")));
     }
 
     // A frame that holds a table and another thing is saved as it was, a frame with both (a table in a frame in a cell is not set at a place, as the layout sets no table there).
@@ -3387,7 +3414,7 @@ private Q_SLOTS:
         QCOMPARE(got.value(QStringLiteral("tblpY")), QStringLiteral("0"));
         // Many frames in one paragraph: no more than the limit are tables, the rest are read as frames, and the file is read.
         const QByteArray props = "style:wrap=\"parallel\" style:vertical-pos=\"top\" style:vertical-rel=\"paragraph\" style:horizontal-pos=\"left\" style:horizontal-rel=\"paragraph\"";
-        const QByteArray frame = "<draw:frame draw:style-name=\"gf\" text:anchor-type=\"paragraph\" svg:width=\"1in\"><draw:text-box><table:table><table:table-column/><table:table-row><table:table-cell><text:p>c</text:p></table:table-cell></table:table-row></table:table></draw:text-box></draw:frame>";
+        const QByteArray frame = "<draw:frame draw:style-name=\"gf\" jo:table-place=\"1\" text:anchor-type=\"paragraph\" svg:width=\"1in\"><draw:text-box><table:table><table:table-column/><table:table-row><table:table-cell><text:p>c</text:p></table:table-cell></table:table-row></table:table></draw:text-box></draw:frame>";
         QByteArray many = "<text:p>";
         const int count = kMostFloatingTables + 30;
         for (int i = 0; i < count; ++i) many += frame;
@@ -3398,6 +3425,91 @@ private Q_SLOTS:
         const TablesSeen seen = tablesIn(document(m));
         QCOMPARE(seen.placed, int(kMostFloatingTables));
         QVERIFY(seen.drawings > 0 && seen.drawings <= count - kMostFloatingTables);
+    }
+
+
+
+    // A frame of another program that holds one table is not turned into a table (it has no mark of ours): it is saved as the frame it was, with its name, its place in front or behind, and its
+    // height, compared with what the file had, not with a first save.
+    void aFrameWithoutOurMarkStaysAFrameAsItWas()
+    {
+        const QByteArray props = "style:wrap=\"parallel\" style:vertical-pos=\"from-top\" style:vertical-rel=\"paragraph\" style:horizontal-pos=\"from-left\" style:horizontal-rel=\"paragraph\"";
+        Made m;
+        m.styles = "<style:style style:name=\"Side_20_Frame\" style:family=\"graphic\"><style:graphic-properties style:wrap=\"parallel\"/></style:style>";
+        m.autoStyles = "<style:style style:name=\"gf\" style:family=\"graphic\" style:parent-style-name=\"Side_20_Frame\"><style:graphic-properties " + props + "/></style:style>";
+        m.body = tableFrameBody(props, " draw:name=\"Side note\" draw:z-index=\"7\" fo:min-height=\"1in\"");
+        m.body.replace(" jo:table-place=\"1\"", "");
+        // Read: a drawing, not a table at a place.
+        const TablesSeen seen = tablesIn(document(m));
+        QVERIFY2(seen.placed == 0 && seen.drawings == 1, "the frame was turned into a table");
+        // Saved: the frame has what the file gave it.
+        const QString c = contentOfOdt(fromDocxPackage(docxOf(m.build())));
+        QVERIFY2(c.contains(QLatin1String("draw:name=\"Side note\"")), qPrintable(c));
+        QVERIFY2(c.contains(QLatin1String("draw:z-index=\"7\"")), qPrintable(c));
+        QVERIFY2(c.contains(QLatin1String("svg:height=\"1.0000in\"")), qPrintable(c));
+        QVERIFY2(!c.contains(QLatin1String("Table frame")) && !c.contains(QLatin1String("jo:table-place")), qPrintable(c));
+        // (The same frame with our mark is the table.)
+        m.body = tableFrameBody(props, " draw:name=\"Side note\" draw:z-index=\"7\" fo:min-height=\"1in\"");
+        QCOMPARE(tablesIn(document(m)).placed, 1);
+    }
+
+    // A frame of ours past the limit stays a frame and the import says so, once; every frame tried counts, also one whose table reads as nothing.
+    void theFramesPastTheLimitStayFramesAndAreSaid()
+    {
+        const QByteArray props = "style:wrap=\"parallel\" style:vertical-pos=\"top\" style:vertical-rel=\"paragraph\" style:horizontal-pos=\"left\" style:horizontal-rel=\"paragraph\"";
+        const QString said = QStringLiteral("tables in frames past the");
+        auto frames = [&](const QByteArray &inside, int count) {
+            const QByteArray frame = "<draw:frame draw:style-name=\"gf\" jo:table-place=\"1\" text:anchor-type=\"paragraph\" svg:width=\"1in\"><draw:text-box>" + inside + "</draw:text-box></draw:frame>";
+            Made m;
+            m.autoStyles = "<style:style style:name=\"gf\" style:family=\"graphic\"><style:graphic-properties " + props + "/></style:style>";
+            m.body = "<text:p>";
+            for (int i = 0; i < count; ++i) m.body += frame;
+            m.body += "end</text:p>";
+            return m;
+        };
+        const QByteArray cell = "<table:table><table:table-column/><table:table-row><table:table-cell><text:p>c</text:p></table:table-cell></table:table-row></table:table>";
+        // One more than the limit: the limit's tables, the last frame a frame, the note once.
+        QStringList notes;
+        TablesSeen seen = tablesIn(document(frames(cell, kMostFloatingTables + 1), &notes));
+        QCOMPARE(seen.placed, int(kMostFloatingTables));
+        QCOMPARE(seen.drawings, 1);
+        QCOMPARE(notes.filter(said).size(), 1);
+        // Exactly the limit: no note.
+        notes.clear();
+        seen = tablesIn(document(frames(cell, kMostFloatingTables), &notes));
+        QVERIFY(seen.placed == kMostFloatingTables && seen.drawings == 0 && notes.filter(said).isEmpty());
+        // Frames whose table has no rows make no table, and they count: past the limit the note is there.
+        notes.clear();
+        seen = tablesIn(document(frames("<table:table/>", kMostFloatingTables + 20), &notes));
+        QCOMPARE(seen.placed, 0);
+        QCOMPARE(notes.filter(said).size(), 1);
+    }
+
+    // A header's picture frame and a floated body table: a node number the two trees share is not the same frame (the picture in the header is kept, for every place the body's frame can be at).
+    void aHeaderFrameBesideAFloatedTableSurvives()
+    {
+        const QByteArray props = "style:wrap=\"parallel\" style:vertical-pos=\"top\" style:vertical-rel=\"paragraph\" style:horizontal-pos=\"left\" style:horizontal-rel=\"paragraph\"";
+        int kept = 0;
+        for (int pad = 0; pad < 40; ++pad) {
+            Made m;
+            m.autoStyles = "<style:style style:name=\"gf\" style:family=\"graphic\"><style:graphic-properties " + props + "/></style:style>";
+            m.layouts = "<style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"8.5in\" fo:page-height=\"11in\"/></style:page-layout>";
+            m.masters = "<style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\"><style:header><text:p><draw:frame draw:style-name=\"gf\" text:anchor-type=\"as-char\" svg:width=\"1in\" svg:height=\"1in\">"
+                        "<draw:image xlink:href=\"Pictures/a.png\"/></draw:frame>head</text:p></style:header></style:master-page>";
+            m.extra.insert(QStringLiteral("Pictures/a.png"), kPng);
+            m.body = tableFrameBody(props);
+            for (int i = 0; i < pad; ++i) m.body.prepend("<text:p/>");
+            const QByteArray docx = docxOf(m.build());
+            Package pkg;
+            QVERIFY(pkg.read(docx));
+            QString header;
+            for (const QString &n : pkg.partNames())
+                if (n.contains(QLatin1String("header"))) header += QString::fromUtf8(pkg.part(n));
+            const TablesSeen body = tablesIn(part(docx, QStringLiteral("/word/document.xml")));
+            QVERIFY2(header.contains(QLatin1String("<w:drawing>")) && body.placed == 1 && body.drawings == 0, qPrintable(QStringLiteral("padding %1: ").arg(pad) + header.left(300)));
+            ++kept;
+        }
+        QCOMPARE(kept, 40);
     }
 
     // A check box is its sign for a program that knows nothing of ours; ours reads it as a check box again (a field, not text), checked or not.
@@ -4250,13 +4362,8 @@ private Q_SLOTS:
     {
         const QByteArray attrs = " w:leftFromText=\"180\" w:rightFromText=\"180\" w:topFromText=\"0\" w:bottomFromText=\"0\" w:vertAnchor=\"page\" w:horzAnchor=\"margin\" w:tblpXSpec=\"center\" w:tblpYSpec=\"inside\"";
         mustBeValid(odtOfDrawing(placedTableBody(attrs, false)), "a table at a place");
-        // (A table that may not be over another says so as the standard's newer version does, which the older schema does not have.)
-        const odfcheck::Result r = odfcheck::checkPackage(odtOfDrawing(placedTableBody(attrs, true)), {QStringLiteral("content.xml"), QStringLiteral("styles.xml")});
-        if (!r.ran) ODF_SKIP_OR_FAIL(r.skip);
-        const QStringList other = odfcheck::errorsWithout(r.errors, {QStringLiteral("graphic-properties")}, {QStringLiteral("style"), QStringLiteral("automatic-styles"), QStringLiteral("styles")});
-        QVERIFY2(other.isEmpty(), qPrintable(QStringLiteral("an error other than the known gap: ") + other.mid(0, 3).join(QLatin1Char('\n'))));
-        QEXPECT_FAIL("", "known gap: draw:allow-overlap is in version 1.4 of the standard, not in the version 1.2 schema", Continue);
-        QVERIFY2(r.errors.isEmpty(), qPrintable(r.errors.mid(0, 3).join(QLatin1Char('\n'))));
+        // (A table that may not be over another says so as the standard's newer version does, in the name of its own space.)
+        mustBeValid(odtOfDrawing(placedTableBody(attrs, true)), "a table at a place that may not be over another");
     }
 
     void aPlainDocumentIsValidAgainstTheSchema()

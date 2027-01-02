@@ -290,10 +290,11 @@ private:
     // the section being made
     SectionState m_sect;
     bool m_pendingPageBreak = false;
-    // The frames that hold one table set at a place, read as that table (by node, in the body's document), the number of them (at most kMostFloatingTables), and the table's place as the
+    // The frames that hold one table set at a place, read as that table (by the tree and the node), the number of frames tried (at most kMostFloatingTables), and the table's place as the
     // .docx file has it (w:tblpPr and w:tblOverlap) while the table inside one is read.
-    QSet<int> m_tableFrames;
+    QSet<QPair<const Odf *, int>> m_tableFrames;   // (a header's or footer's text is another tree, with node numbers of its own)
     int m_floatingTables = 0;
+    bool m_floatingTablesSaid = false;
     QByteArray m_tablePlaceXml;
     void floatingTablesOf(const Odf &o, int paragraph, QVector<Block> *out, int depth);
     QByteArray placeOfTableFrame(const Odf &o, int frame, int *table);

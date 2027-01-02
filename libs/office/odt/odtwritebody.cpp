@@ -1780,9 +1780,9 @@ QByteArray Writer::tableFrame(const T &t, int place, const QByteArray &table, qi
     const QByteArray gp = " style:vertical-pos=\"" + vPos + "\" style:vertical-rel=\"" + vRel + "\" style:horizontal-pos=\"" + hPos + "\" style:horizontal-rel=\"" + hRel +
                           "\" style:wrap=\"parallel\" fo:margin-left=\"" + twipsLength(twips("leftFromText", 0, kMost)) + "\" fo:margin-right=\"" + twipsLength(twips("rightFromText", 0, kMost)) +
                           "\" fo:margin-top=\"" + twipsLength(twips("topFromText", 0, kMost)) + "\" fo:margin-bottom=\"" + twipsLength(twips("bottomFromText", 0, kMost)) +
-                          "\" fo:padding=\"0in\" fo:border=\"none\" draw:fill=\"none\" draw:stroke=\"none\"" + (neverOver ? " draw:allow-overlap=\"false\"" : "");
+                          "\" fo:padding=\"0in\" fo:border=\"none\" draw:fill=\"none\" draw:stroke=\"none\"";
     const QString style = m_sink->make("fr", "graphic", QByteArray(), "<style:graphic-properties" + gp + "/>");
-    return "<draw:frame draw:style-name=\"" + esc(style) + "\" draw:name=\"Table frame" + num(++m_frameCount) + "\" text:anchor-type=\"paragraph\"" + (hOffset ? " svg:x=\"" + twipsLength(x) + "\"" : QByteArray()) +
+    return "<draw:frame draw:style-name=\"" + esc(style) + "\" draw:name=\"Table frame" + num(++m_frameCount) + "\" jo:table-place=\"1\" text:anchor-type=\"paragraph\"" + (neverOver ? " loext:allow-overlap=\"false\"" : "") + (hOffset ? " svg:x=\"" + twipsLength(x) + "\"" : QByteArray()) +
            (vOffset ? " svg:y=\"" + twipsLength(y) + "\"" : QByteArray()) + " svg:width=\"" + twipsLength(double(std::max<qint64>(20, width))) + "\"" + (downSpec.isEmpty() ? QByteArray() : " jo:down-spec=\"" + downSpec + "\"") +
            "><draw:text-box>" + table + "</draw:text-box></draw:frame>";
 }
