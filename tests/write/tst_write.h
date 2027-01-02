@@ -1093,6 +1093,7 @@ private Q_SLOTS:
     void theBorderPainterInAHeaderShownOnManyPagesTrackedAndHeld();
     void aPullOfAHeaderBorderLetGoOnAnotherPagesCopyOfTheHeaderIsMeasuredThereAsInTheText();
     void aPullOfAHeaderBorderLetGoOverTheTextChangesTheHeaderOnlyAndInOneStep();
+    void aPullOfAHeaderBorderStillOnWhenHeaderEditingEndsChangesNothing();
     void tableCommandsNotMadeForAHeaderTableRefuseAtTheCore();
     void aCommandsTipComesBackWhenTheCaretLeavesAHeaderTable();
     void aTableCommandIsRefusedForACaretOutsideTheStoryThatIsOpen();

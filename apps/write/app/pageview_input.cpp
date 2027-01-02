@@ -1818,6 +1818,7 @@ void PageView::mousePressEvent(QMouseEvent *e)
         ColumnDrag border;
         if (columnBorderAt(e->position().toPoint(), &border)) {
             m_columnDrag = border;
+            m_columnDrag.story = m_hf.active ? m_hf.story : m_doc->story();
             m_columnDrag.pending = true;
             m_columnDrag.startPx = e->position().toPoint();
         }
@@ -1864,6 +1865,7 @@ void PageView::mousePressEvent(QMouseEvent *e)
             }
         }
         if (tableHandleAt(e->position().toPoint(), &m_columnDrag)) {
+            m_columnDrag.story = m_doc->story();
             m_columnDrag.active = true;
             viewport()->update();
             e->accept();
@@ -1873,6 +1875,7 @@ void PageView::mousePressEvent(QMouseEvent *e)
         ColumnDrag border;
         if (columnBorderAt(e->position().toPoint(), &border)) {
             m_columnDrag = border;
+            m_columnDrag.story = m_hf.active ? m_hf.story : m_doc->story();
             m_columnDrag.pending = true;
             m_columnDrag.startPx = e->position().toPoint();
         }
@@ -2313,7 +2316,8 @@ void PageView::mouseReleaseEvent(QMouseEvent *e)
         viewport()->update();
         // (in the header or footer being edited, the pull is of its story's table, the one every page that shows it has)
         QTextDocument *story = m_hf.active ? m_hf.story : m_doc->story();
-        if (m_hf.active && (toolsBlocked() || !story || m_note.active)) return;
+        if (!story || m_columnDrag.story != story) return;   // (the header or footer it began in is no longer the one open: nothing changes)
+        if (m_hf.active && (toolsBlocked() || m_note.active)) return;
         if (std::abs(width - m_columnDrag.width) >= 0.5 && at >= 0 && at < story->characterCount()) {
             QTextCursor c(story);
             c.setPosition(at);

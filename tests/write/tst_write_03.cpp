@@ -4442,6 +4442,32 @@ void WriteTests::aPullOfAHeaderBorderLetGoOnAnotherPagesCopyOfTheHeaderIsMeasure
 }
 
 
+// A pull of a header's border that is still going on when header editing ends, or another header is entered, is let go when the button comes up: the text and every header stay as they are,
+// and no step is made (the place of the pull was a place in the header that was open when it began).
+void WriteTests::aPullOfAHeaderBorderStillOnWhenHeaderEditingEndsChangesNothing()
+{
+    for (const bool another : {false, true}) {
+        HeaderTableWindow h(kHfKinds[2]);
+        QVERIFY(h.story);
+        const QVector<QPair<int, QRect>> before = h.sideCells(2);
+        QVERIFY(before.size() == 4);
+        const QByteArray head = h.headerParts(), body = h.bodyPart();
+        const int steps = int(h.doc->nextStepSerial());
+        const QRect a1 = before[0].second;
+        const QPoint from(a1.x() + a1.width(), a1.center().y());
+        QWidget *vp = h.w.view()->viewport();
+        QTest::mousePress(vp, Qt::LeftButton, Qt::NoModifier, from);
+        for (int i = 1; i <= 6; ++i) QTest::mouseMove(vp, from + QPoint(30, 0) * i / 6);
+        if (another) QVERIFY(h.w.view()->enterHeaderFooter(kHfKinds[0].page, kHfKinds[0].footer));
+        else h.w.view()->leaveHeaderFooter();
+        QTest::mouseRelease(vp, Qt::LeftButton, Qt::NoModifier, from + QPoint(30, 0));
+        QVERIFY(h.bodyPart() == body);
+        QVERIFY(h.headerParts() == head);
+        QCOMPARE(int(h.doc->nextStepSerial()), steps);
+    }
+}
+
+
 // A pull of a header's border that is let go over the text (the pointer has left the header) still pulls the header's border, by how far the pointer went across the page, and nothing of the
 // text's table changes: one step, which Undo takes back.
 void WriteTests::aPullOfAHeaderBorderLetGoOverTheTextChangesTheHeaderOnlyAndInOneStep()

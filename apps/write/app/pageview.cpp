@@ -2020,6 +2020,7 @@ bool PageView::enterHeaderFooterFor(int section, bool footer, int slot, int page
     if (!was) m_bodyCursor = m_cursor;
     else QObject::disconnect(m_hfEdit);
     m_hf = HeaderFooterEdit{true, section, slot, page, footer, story};
+    m_columnDrag = ColumnDrag();   // (a pull begun in another story is let go)
     m_doc->pager().setEditedStory(story);
     m_doc->setPictureStory(story);
     m_hfSpell = std::make_unique<SpellCheck>(story);
@@ -2071,6 +2072,7 @@ void PageView::leaveHeaderFooter()
         m_doc->setPictureStory(nullptr);
     }
     m_hf = HeaderFooterEdit();
+    m_columnDrag = ColumnDrag();
     endShapePointsForStoryChange();
     m_hfSpell.reset();
     m_dragging = false;
