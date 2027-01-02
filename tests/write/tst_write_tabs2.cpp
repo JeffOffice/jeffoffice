@@ -64,6 +64,7 @@
 #include <QDockWidget>
 #include <QDir>
 #include <QLabel>
+#include <QLayout>
 #include <QLineEdit>
 #include <QSignalSpy>
 #include <QMenu>
