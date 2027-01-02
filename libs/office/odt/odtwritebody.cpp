@@ -2697,6 +2697,63 @@ bool holdsLiveContent(const wml::XmlTree &t, int tc)
 
 } // namespace
 
+// Whether the paragraph takes a frame at its start without that changing where it is read: not one that begins a page or a column, a list item, a table of contents, or the letters of a drop cap.
+bool Writer::takesTableFrame(const T &t, int p)
+{
+    const int pPr = t.child(p, "pPr");
+    QString pStyle;
+    if (pPr >= 0) {
+        if (const int ps = t.child(pPr, "pStyle"); ps >= 0) pStyle = t.val(ps);
+        if (const int pb = t.child(pPr, "pageBreakBefore"); pb >= 0 && t.val(pb) != QLatin1String("0") && t.val(pb) != QLatin1String("false")) return false;
+    }
+    int numId = -1;
+    numLevelOf(t, pPr, &numId, pStyle);
+    if (numId > 0 && m_numDefs.contains(numId)) return false;
+    bool startsToc = false;
+    QString instr;
+    tocDepthOf(t, p, &startsToc, &instr);
+    if (startsToc) return false;
+    DropCapPair letters;
+    if (dropCapPair(t, p, &letters)) return false;
+    QVector<int> todo;
+    todo.push_back(p);
+    for (int steps = 0; !todo.isEmpty() && steps < 20000; ++steps) {
+        ++m_frameScanSteps;
+        const int n = todo.takeLast();
+        for (int c = t.firstChild(n); c >= 0; c = t.next(c)) {
+            if (t.is(c, "br")) {
+                const QString type = t.attr(c, "type");
+                if (type == QLatin1String("page") || type == QLatin1String("column")) return false;
+            }
+            if (t.is(c, "pPr") || t.is(c, "rPr")) continue;
+            todo.push_back(c);
+        }
+    }
+    return true;
+}
+
+// The paragraph that the frame of the table set at a place goes to: the next block that is a paragraph, through other tables set at a place (they go to it too), or -1 when there is none or it does
+// not take a frame. What each table of a run of them finds is kept, so a run of k tables is looked through once, not k times.
+int Writer::frameParagraphAfter(const T &t, int tbl)
+{
+    if (const auto it = m_frameParagraph.constFind(tbl); it != m_frameParagraph.constEnd()) return it.value();
+    QVector<int> run;
+    int found = -1;
+    for (int s = t.next(tbl); s >= 0 && run.size() < kMostFrameRun; s = t.next(s)) {
+        ++m_frameScanSteps;
+        if (t.is(s, "p")) {
+            if (takesTableFrame(t, s)) found = s;
+            break;
+        }
+        const int sPr = t.is(s, "tbl") ? t.child(s, "tblPr") : -1;
+        if (sPr < 0 || t.child(sPr, "tblpPr") < 0) break;
+        run.push_back(s);
+    }
+    m_frameParagraph.insert(tbl, found);
+    for (int s : std::as_const(run)) m_frameParagraph.insert(s, found);
+    return found;
+}
+
 void Writer::emitTable(const T &t, int tbl, QByteArray *out, int depth, bool body)
 {
     if (depth >= kMaxNesting) {
@@ -2710,16 +2767,7 @@ void Writer::emitTable(const T &t, int tbl, QByteArray *out, int depth, bool bod
     const int placeNode = tblPr >= 0 ? t.child(tblPr, "tblpPr") : -1;
     bool asFrame = false;
     if (placeNode >= 0) {
-        bool paragraphFollows = false;
-        for (int s = t.next(tbl), guard = 0; s >= 0 && guard < 100000; s = t.next(s), ++guard) {
-            if (t.is(s, "p")) {
-                paragraphFollows = true;
-                break;
-            }
-            const int sPr = t.is(s, "tbl") ? t.child(s, "tblPr") : -1;
-            if (sPr < 0 || t.child(sPr, "tblpPr") < 0) break;
-        }
-        asFrame = body && paragraphFollows && !m_pendingBreak;
+        asFrame = body && depth == 0 && !m_inToc && (m_pendingMaster.isEmpty() || m_sectionIndex == 0) && !m_pendingBreak && frameParagraphAfter(t, tbl) >= 0;
         if (!asFrame) left(QCoreApplication::translate("odt", "text around tables (the tables are saved in the text, with no text around them)"));
     }
     QVector<qint64> cols;
