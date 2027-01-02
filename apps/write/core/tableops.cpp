@@ -3576,7 +3576,7 @@ bool splitCells(WriteDoc &doc, QTextCursor &c, int columns, int rows)
     const CursorStoryScope inStory(doc, c);
     if (lockedByControl(c)) return false;   // (a content control keeps what is in it)
     TableCommand command(doc, trackedMarksCanBeResolved(doc));   // (a split is recorded where it can be)
-    if (columns < 1 || rows < 1 || columns * rows < 2) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell is split into at least two cells.")));
+    if (columns < 1 || rows < 1 || (columns == 1 && rows == 1)) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell is split into at least two cells.")));   // (not the product: two huge counts overflow it)
     if (columns > 63) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell can be split into at most 63 columns.")));
     if (rows > 500) return refuse(doc, tableText(QT_TRANSLATE_NOOP("jp::write::Tables", "A cell can be split into at most 500 rows.")));
     const auto v = viewAt(doc, c.selectionStart());
