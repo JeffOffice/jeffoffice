@@ -4371,23 +4371,16 @@ void WriteTests::pullingABorderOfAHeaderTableIsTrackedAndRefusedWhereTheDocument
         h.pull(QPoint(a1.x() + a1.width(), a1.center().y()), QPoint(30, 0));
         QTRY_VERIFY((header ? h.headerParts() : h.bodyPart()) != was);
         (header ? inHeader : inText) = marks(header ? h.headerParts() : h.bodyPart()) - marks(was);
-        if (header) QVERIFY(h.bodyPart().count("Change") == 0 || marks(h.bodyPart()) == 0);
+        if (header) QCOMPARE(marks(h.bodyPart()), 0);   // (the text's table took no mark from a pull in the header)
     }
     QVERIFY2(inHeader > 0, qPrintable(QString::number(inHeader)));
     QCOMPARE(inHeader, inText);
-    for (const bool byProtection : {false, true}) {
-        std::unique_ptr<WriteDoc> given;
-        if (byProtection) {
-            const QByteArray sect = sectionNaming({{"default", "rIdheader1"}});
-            given = open(makeDocxWithParts(paragraphs(10, 50), sect, {{QStringLiteral("/word/header1.xml"), headerPart("hdr", {"<w:r><w:t>H</w:t></w:r>"})}},
-                                           "<w:documentProtection w:edit=\"readOnly\" w:enforcement=\"1\"/>"));
-            QVERIFY(given);
-        }
-        HeaderTableWindow h(HfKind{0, false, WriteDoc::kDefaultSlot}, std::move(given));
+    {   // (a protected document is not tried: its refusal is the core's, so it would pass with the view's guard gone; the read-only half breaks on toolsBlocked)
+        HeaderTableWindow h(HfKind{0, false, WriteDoc::kDefaultSlot});
         QVERIFY(h.story);
         const QVector<QPair<int, QRect>> before = h.sideCells(0);
         QVERIFY(before.size() == 4);
-        if (!byProtection) h.w.setReadOnly(true);
+        h.w.setReadOnly(true);
         QTRY_VERIFY(h.w.isReadOnly());
         const QByteArray head = h.headerParts();
         const int steps = int(h.doc->nextStepSerial());
@@ -4396,12 +4389,10 @@ void WriteTests::pullingABorderOfAHeaderTableIsTrackedAndRefusedWhereTheDocument
         QCOMPARE(int(h.doc->nextStepSerial()), steps);
         QVERIFY(h.headerParts() == head);
         QVERIFY(h.sideCells(0) == before);
-        if (!byProtection) {
-            h.w.setReadOnly(false);
-            QTRY_VERIFY(!h.w.isReadOnly());
-            h.pull(QPoint(a1.x() + a1.width(), a1.center().y()), QPoint(30, 0));
-            QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
-        }
+        h.w.setReadOnly(false);
+        QTRY_VERIFY(!h.w.isReadOnly());
+        h.pull(QPoint(a1.x() + a1.width(), a1.center().y()), QPoint(30, 0));
+        QCOMPARE(int(h.doc->nextStepSerial()) - steps, 1);
     }
 }
 
@@ -4733,23 +4724,14 @@ void WriteTests::theBorderPainterInAHeaderShownOnManyPagesTrackedAndHeld()
         (header ? inHeader : inText) = marks(header ? h.headerParts() : h.bodyPart()) - marks(was);
     }
     QCOMPARE(inHeader, inText);   // (the borders commands leave no tracked mark in the text's table: none here)
-    for (const bool byProtection : {false, true}) {
-        std::unique_ptr<WriteDoc> given;
-        if (byProtection) {
-            const QByteArray sect = sectionNaming({{"default", "rIdheader1"}});
-            given = open(makeDocxWithParts(paragraphs(10, 50), sect, {{QStringLiteral("/word/header1.xml"), headerPart("hdr", {"<w:r><w:t>H</w:t></w:r>"})}},
-                                           "<w:documentProtection w:edit=\"readOnly\" w:enforcement=\"1\"/>"));
-            QVERIFY(given);
-        }
-        HeaderTableWindow h(HfKind{0, false, WriteDoc::kDefaultSlot}, std::move(given));
+    {   // (a protected document is not tried: its refusal is the core's, so it would pass with the view's guard gone; the read-only half breaks on toolsBlocked)
+        HeaderTableWindow h(HfKind{0, false, WriteDoc::kDefaultSlot});
         QVERIFY(h.story);
         h.caretIn(true);
         const QVector<QPair<int, QRect>> before = h.sideCells(0);
         QVERIFY(before.size() == 4);
-        if (!byProtection) {
-            h.w.act("table.paintBorder")->trigger();
-            h.w.setReadOnly(true);
-        }
+        h.w.act("table.paintBorder")->trigger();
+        h.w.setReadOnly(true);
         QTRY_VERIFY(h.w.isReadOnly());
         const QByteArray head = h.headerParts();
         const int steps = int(h.doc->nextStepSerial());
