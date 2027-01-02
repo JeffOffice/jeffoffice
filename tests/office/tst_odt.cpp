@@ -3615,6 +3615,29 @@ private Q_SLOTS:
         QCOMPARE(kept, 40);
     }
 
+    // A table that is a share of the text's width is the same share after a round trip in a frame: the frame is as wide as the text, and the table is its share of it (each is half or all of it).
+    void aTableThatIsAShareOfTheTextKeepsItsShareInItsFrame()
+    {
+        struct Row {
+            const char *pct;
+            const char *width;
+        };
+        for (const Row &r : {Row{"5000", "9360"}, Row{"2500", "4680"}}) {
+            QByteArray body = placedTableBody(kAt);
+            body.replace("<w:tblW w:w=\"2880\" w:type=\"dxa\"/>", QByteArray("<w:tblW w:w=\"") + r.pct + "\" w:type=\"pct\"/>");
+            const QString c = odtContentOf(body);
+            QVERIFY2(c.contains(QLatin1String("<draw:frame")) && c.contains(QLatin1String("svg:width=\"6.5000in\"")), qPrintable(c));
+            const QString back = roundTripBody(body);
+            QVERIFY2(back.contains(QLatin1String("<w:tblW w:w=\"") + QLatin1String(r.width) + QLatin1String("\" w:type=\"dxa\"/>")) && back.contains(QLatin1String("<w:tblpPr")), qPrintable(QLatin1String(r.pct) + QLatin1String(": ") + back.mid(back.indexOf(QLatin1String("<w:tblPr>")), 400)));
+        }
+        // On a narrower page the frame is as wide as the text there, and the share is of that.
+        QByteArray body = placedTableBody(kAt);
+        body.replace("<w:tblW w:w=\"2880\" w:type=\"dxa\"/>", "<w:tblW w:w=\"2500\" w:type=\"pct\"/>");
+        body += "<w:sectPr><w:pgSz w:w=\"8640\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"720\" w:bottom=\"1440\" w:left=\"720\"/></w:sectPr>";
+        const QString back = roundTripBody(body);
+        QVERIFY2(back.contains(QLatin1String("<w:tblW w:w=\"3600\" w:type=\"dxa\"/>")), qPrintable(back.mid(back.indexOf(QLatin1String("<w:tblPr>")), 400)));
+    }
+
     // A long run of tables set at a place, one after another, is looked through once for the paragraph they are framed in: the steps are no more than a few for each table.
     void aLongRunOfPlacedTablesIsLookedThroughOnce()
     {

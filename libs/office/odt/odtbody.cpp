@@ -2281,6 +2281,7 @@ void Reader::convertTable(const Odf &o, int n, QVector<Block> *out, int depth)
         return;
     }
     const QByteArray tablePlace = std::exchange(m_tablePlaceXml, QByteArray());   // (this table's: the tables inside it are read as in the text)
+    const qint64 frameWidth = std::exchange(m_tableFrameWidth, 0);                 // (the width of the frame round it, which a share of the width is a share of)
     const QString styleName = o.at(n, "table:style-name");
     const Props &tp = resolved(QStringLiteral("table"), styleName);
     auto tg = [&](const char *k) { return tp.value(QStringLiteral("tbl:") + QLatin1String(k)); };
@@ -2355,7 +2356,7 @@ void Reader::convertTable(const Odf &o, int n, QVector<Block> *out, int depth)
     qint64 tableWidth = lengthToTwips(tg("style:width"), &wOk);
     double relWidth = 0;
     if (!wOk && percentOf(tg("style:rel-width"), &relWidth)) {
-        tableWidth = qint64(m_pageTextWidth * relWidth / 100.0);
+        tableWidth = qint64((frameWidth > 0 ? double(frameWidth) : m_pageTextWidth) * relWidth / 100.0);
         wOk = true;
     }
     qint64 known = 0;
@@ -2369,7 +2370,7 @@ void Reader::convertTable(const Odf &o, int n, QVector<Block> *out, int depth)
         }
     }
     if (unknown > 0) {
-        const qint64 total = wOk ? tableWidth : qint64(m_pageTextWidth);
+        const qint64 total = wOk ? tableWidth : frameWidth > 0 ? frameWidth : qint64(m_pageTextWidth);
         const qint64 rest = std::max<qint64>(total - known, 720 * unknown);
         for (int i = 0; i < widths.size(); ++i)
             if (widths[i] < 0) widths[i] = relSum > 0 ? qint64(rest * rels[i] / relSum) : rest / unknown;

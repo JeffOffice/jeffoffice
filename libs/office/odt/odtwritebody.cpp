@@ -3021,7 +3021,8 @@ void Writer::emitTable(const T &t, int tbl, QByteArray *out, int depth, bool bod
             rel = t.attr(tw, "w").endsWith(QLatin1Char('%')) ? t.attr(tw, "w").chopped(1).toDouble() : t.attr(tw, "w").toDouble() / 50.0;
         }
     }
-    const QByteArray widthAttr = relWidth ? " style:width=\"6.5in\" style:rel-width=\"" + QByteArray::number(std::max(1.0, std::min(rel, 100.0))) + "%\"" : " style:width=\"" + inchesFromTwips(double(gridSum)).toUtf8() + "\"";
+    // (A table in a frame is a share of the frame's width, which is the width of the text, so it is the same share of the text when it is read again.)
+    const QByteArray widthAttr = relWidth ? (asFrame ? QByteArray() : QByteArray(" style:width=\"6.5in\"")) + " style:rel-width=\"" + QByteArray::number(std::max(1.0, std::min(rel, 100.0))) + "%\"" : " style:width=\"" + inchesFromTwips(double(gridSum)).toUtf8() + "\"";
     if (align == "left" && indent != 0) tprops = widthAttr + " table:align=\"left\" fo:margin-left=\"" + inchesFromTwips(double(indent)).toUtf8() + "\"";
     else tprops = widthAttr + " table:align=\"" + (align == "left" ? QByteArray("margins") : align) + "\"";
     QByteArray tattrs;
@@ -3180,7 +3181,15 @@ void Writer::emitTable(const T &t, int tbl, QByteArray *out, int depth, bool bod
     }
     if (inHeader) x += "</table:table-header-rows>";
     x += "</table:table>";
-    if (asFrame) m_pendingTableFrames += tableFrame(t, placeNode, x, gridSum);
+    if (asFrame) {
+        // (The text's width, for a table that is a share of it: that of the section this paragraph is in, as the page lays it out.)
+        qint64 textWidth = 9360;
+        if (m_sectionIndex < m_sections.size()) {
+            const SectionInfo &sec = m_sections[m_sectionIndex];
+            if (sec.pageW - sec.left - sec.right >= 720) textWidth = qint64(sec.pageW - sec.left - sec.right);
+        }
+        m_pendingTableFrames += tableFrame(t, placeNode, x, relWidth ? textWidth : gridSum);
+    }
     else *out += x;
 }
 

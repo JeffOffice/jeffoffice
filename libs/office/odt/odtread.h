@@ -296,6 +296,7 @@ private:
     int m_floatingTables = 0;
     bool m_floatingTablesSaid = false;
     QByteArray m_tablePlaceXml;
+    qint64 m_tableFrameWidth = 0;   // the width of the frame of the table being read, in twips (0: none)
     void floatingTablesOf(const Odf &o, int paragraph, QVector<Block> *out, int depth);
     QByteArray placeOfTableFrame(const Odf &o, int frame, int *table);
     bool m_trailingBreakMade = false;   // the paragraph just read ended with the page break its file says the next one carries
