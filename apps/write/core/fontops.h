@@ -4,6 +4,7 @@
 // and the text of shapes and text boxes. The theme's own fonts change only when picked (as "+Heading" or "+Body"), and a slot a theme attribute overrides names no font. A
 // run that follows the theme's font (Heading or Body) is left to the theme and is not listed. All of it is one step of the history.
 
+#include "app/missingfonts.h"
 #include "app/replacefonts.h"
 #include "core/writedoc.h"
 
@@ -15,6 +16,10 @@ namespace jp::write {
 // The fonts the document names, most used first, with how many places of content name each (a run, a drawing's run); a font only styles, the style sheet's defaults, or the numbers of lists
 // name is listed with no uses ("styles only"). The theme's heading and body fonts are separate entries ("+Heading", "+Body") when text or a style follows them.
 QVector<FontUse> fontsUsed(WriteDoc &doc);
+// Counts the fonts of the styles the document uses, for the bar of missing fonts (shared with JeffPub: FontUsage::addFormat), all in the place `place`: the styles of the paragraphs and
+// runs of the text, the headers and footers, and the notes, the styles of the tables, and the styles each of those is based on. A built-in style nothing uses is not counted, so a new
+// document lists nothing (the file does not say which styles a person made or changed, so a style no text uses is never counted). Each style is looked at once; the number looked at.
+int addStyleFonts(WriteDoc &doc, jp::FontUsage &usage, const jp::FontUsage::ThemeFonts &theme, const QString &place);
 // Puts `to` in the place of `from` (without regard to case) everywhere it is named, as one step that Undo takes back; how many places changed (no step is made when none did). It looks at
 // the document once: it does not scan for the font first.
 int replaceFont(WriteDoc &doc, const QString &from, const QString &to);

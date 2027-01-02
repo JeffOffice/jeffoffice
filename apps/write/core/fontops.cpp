@@ -2,6 +2,7 @@
 
 #include "core/writeprops.h"
 #include "flow/flowdocument.h"
+#include "app/missingfonts.h"
 #include "text/fontreplace.h"
 #include "text/textprops.h"
 #include "wml/wml.h"
@@ -229,6 +230,85 @@ QByteArray themePartWithFont(const QByteArray &part, bool major, const QString &
 bool isScheme(const QString &key) { return key == QLatin1String("+Heading") || key == QLatin1String("+Body"); }
 
 } // namespace
+
+namespace {
+
+// The longest chain of "based on" followed from one style (real files have chains under 10; a style may name itself or a ring).
+constexpr int kMostStyleChain = 100;
+
+// What a style's fonts count as: each slot that names a font (a slot a theme attribute overrides names none; one that follows the theme counts as the theme's heading or body font).
+void addStyleFontSlots(const Fonts &f, jp::FontUsage &usage, const jp::FontUsage::ThemeFonts &theme, const QString &place)
+{
+    auto named = [&](const QString &family) {
+        QTextCharFormat cf;
+        cf.setFontFamilies(QStringList{family});
+        usage.addFormat(cf, place, theme);
+    };
+    auto follows = [&](const QString &slot) {
+        QTextCharFormat cf;
+        cf.setProperty(tp::ThemeFont, slot.startsWith(QLatin1String("major")) ? QStringLiteral("major") : QStringLiteral("minor"));
+        usage.addFormat(cf, place, theme);
+    };
+    if (!f.asciiTheme.isEmpty()) follows(f.asciiTheme);
+    else if (!f.ascii.isEmpty()) named(f.ascii);
+    if (!f.hAnsiTheme.isEmpty()) {
+        if (f.hAnsiTheme != f.asciiTheme) follows(f.hAnsiTheme);
+    } else if (!f.hAnsi.isEmpty() && !same(f.hAnsi, f.ascii)) {
+        named(f.hAnsi);
+    }
+    if (f.eastAsiaTheme.isEmpty() && !f.eastAsia.isEmpty()) named(f.eastAsia);
+    if (f.csTheme.isEmpty() && !f.cs.isEmpty()) named(f.cs);
+}
+
+} // namespace
+
+int addStyleFonts(WriteDoc &doc, jp::FontUsage &usage, const jp::FontUsage::ThemeFonts &theme, const QString &place)
+{
+    // The styles the text uses (paragraph and character styles of the text, the headers and footers, and the notes) and what the tables' styles give their cells.
+    QSet<QString> used;
+    QSet<const TableLayer *> layers;
+    used.insert(doc.defaultParagraphStyle());
+    auto scan = [&](const QTextDocument *story) {
+        for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) {
+            const QTextBlockFormat bf = b.blockFormat();
+            const QString own = bf.hasProperty(prop::EndnoteBlock) ? bf.stringProperty(prop::EndnoteStyle) : bf.stringProperty(tp::StyleName);
+            if (!own.isEmpty()) used.insert(own);
+            if (bf.hasProperty(flow::fp::Cell))
+                if (const TableLayer *layer = doc.tableLayerOf(bf.intProperty(flow::fp::Cell))) layers.insert(layer);
+            for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+                const QString character = it.fragment().charFormat().stringProperty(tp::CharStyle);
+                if (!character.isEmpty()) used.insert(character);
+            }
+        }
+    };
+    scan(doc.story());
+    for (const QTextDocument *story : doc.storiesWithChanges(true)) scan(story);
+    int looked = 0;
+    for (const TableLayer *layer : std::as_const(layers)) {
+        ++looked;
+        if (layer->r.fonts) addStyleFontSlots(*layer->r.fonts, usage, theme, place);
+    }
+    // Each used style, then the styles it is based on (each style once, and a chain no longer than kMostStyleChain).
+    const StyleSheet &sheet = doc.styleSheet();
+    QSet<QString> seen;
+    for (const QString &start : std::as_const(used)) {
+        QString id = start;
+        for (int depth = 0; !id.isEmpty() && depth < kMostStyleChain && !seen.contains(id); ++depth) {
+            seen.insert(id);
+            ++looked;
+            Style builtin;
+            const Style *s = sheet.find(id);
+            if (!s) {
+                builtin = builtinStyle(id);   // (a built-in style the text uses that the file does not define is the one we would add)
+                if (builtin.id.isEmpty()) break;
+                s = &builtin;
+            }
+            if (s->rPr.fonts) addStyleFontSlots(*s->rPr.fonts, usage, theme, place);
+            id = s->basedOn;
+        }
+    }
+    return looked;
+}
 
 QVector<FontUse> fontsUsed(WriteDoc &doc)
 {

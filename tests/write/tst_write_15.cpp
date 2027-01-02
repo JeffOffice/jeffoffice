@@ -3,6 +3,9 @@
 // dialog, and Replace in Document as one step. A fake speech engine stands for the system's voices.
 #include "tst_write.h"
 #include "app/missingfonts.h"
+#include "core/editops.h"
+#include "core/fontops.h"
+#include "core/fonts.h"
 #include "app/readaloud.h"
 #include "../fakespeech.h"
 
@@ -298,6 +301,42 @@ void WriteTests::aDocumentWithAFontThisComputerLacksShowsTheMissingFontsBar()
         QCOMPARE(t->item(0, 0)->text(), kGone);
         QVERIFY(!t->item(0, 2)->text().isEmpty());   // (where it is used)
     });
+}
+
+// A new document has built-in styles that follow the theme's fonts, and no text uses most of them: a heading font this computer lacks brings no notice until a paragraph has a heading style.
+void WriteTests::aNewBlankDocumentListsNoFontAndShowsNoBarUntilAStyleIsUsed()
+{
+    auto doc = WriteDoc::blank();
+    QVERIFY(doc && doc->theme());
+    // (made-up names for the theme's two fonts, so that the seam answers for them whatever this computer has)
+    const QString heading = QStringLiteral("W722 Head"), body = QStringLiteral("W722 Body");
+    QVERIFY(write::replaceFont(*doc, QStringLiteral("+Heading"), heading) > 0);
+    QVERIFY(write::replaceFont(*doc, QStringLiteral("+Body"), body) > 0);
+    struct Seam {
+        QStringList names;
+        ~Seam()
+        {
+            for (const QString &n : std::as_const(names)) jp::overrideFamilyForTest(n, -1);
+        }
+    } seam;
+    jp::overrideFamilyForTest(heading, 0);
+    jp::overrideFamilyForTest(body, 1);
+    seam.names << heading << body;
+    WriteWindow w;
+    w.show();
+    w.setDocument(std::move(doc), QString());
+    QVERIFY(w.missingFontsHost().usage().isEmpty());
+    QCoreApplication::processEvents();
+    QDockWidget *dock = w.findChild<QDockWidget *>(QStringLiteral("missingFontsDock"));
+    QVERIFY(!dock || !dock->isVisible());
+    // The same document with a paragraph in Heading 1 lists the font and shows the bar.
+    QTextCursor c(w.document()->story());
+    write::applyParagraphStyle(*w.document(), c, QStringLiteral("Heading1"));
+    QVERIFY(w.missingFontsHost().usage().families().contains(heading));
+    checkMissingFonts(&w, w.missingFontsHost());
+    dock = w.findChild<QDockWidget *>(QStringLiteral("missingFontsDock"));
+    QVERIFY(dock);
+    QTRY_VERIFY(dock->isVisible());
 }
 
 void WriteTests::replaceInDocumentChangesTheRunsOfTheFontAsOneStep()

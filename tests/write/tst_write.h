@@ -1991,6 +1991,7 @@ private Q_SLOTS:
     void readAloudGoesFromTheCaretThroughTheTextAndThenTheFootnotes();
     void readAloudReadsOnlyTheSelection();
     void aDocumentWithAFontThisComputerLacksShowsTheMissingFontsBar();
+    void aNewBlankDocumentListsNoFontAndShowsNoBarUntilAStyleIsUsed();
     void replaceInDocumentChangesTheRunsOfTheFontAsOneStep();
     void aFontChoiceHoldsForTheNextDocumentAndTheFileKeepsTheName();
     void typingWhileReadingStopsTheReadingAndKeepsWhatWasTyped();
