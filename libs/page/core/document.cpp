@@ -230,7 +230,7 @@ QCache<QString, SharedDecode> &sharedDecodes()
 QString sharedKeyOf(const ImageData &d, bool again = false)
 {
     // Bytes that borrow a buffer can be written over at the same place and size: a decode is looked for under what they are now. Bytes the picture owns are known not to have changed while the key
-    // holds the same buffer (see ImageData::keyIsSure), so only a borrowed buffer is hashed again.
+    // holds the same buffer, and borrowed ones are compared with a copy (see ImageData::keyIsSure), so only bytes that changed are hashed again.
     if (again && !d.keyIsSure()) d.contentKeyAt = nullptr;
     return QString::fromLatin1(d.contentKey().toHex());
 }
@@ -308,17 +308,34 @@ QByteArray ImageData::contentKey() const
         contentKeyOf = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
         contentKeyAt = bytes.constData();
         contentKeySize = bytes.size();
-        contentKeyBuffer = bytes;   // (shares the buffer: a write to `bytes` after this copies it to another place, which shows in constData)
+        // (Shares the buffer: a write to `bytes` after this copies it to another place, which shows in constData. A borrowed buffer is copied, to be compared with.)
+        contentKeyBuffer = bytes.data_ptr().d ? bytes : QByteArray(bytes.constData(), bytes.size());
     }
     return contentKeyOf;
 }
 
 // True when the key made for these bytes cannot be out of date. The bytes own a counted buffer (data_ptr().d is null for bytes that borrow one), and the key keeps a second reference to that same
 // buffer: the buffer is shared, so a write through `bytes` copies it first (the bytes then sit at another address), and while the key holds it, the place cannot be given to another picture. A
-// borrowed buffer has neither guarantee: its owner can write over it at the same place and size, so it is never sure.
+// borrowed buffer has neither guarantee: its owner can write over it at the same place and size, so it is compared with the copy the key was made from (much quicker than the hash made again).
 bool ImageData::keyIsSure() const
 {
-    return !contentKeyOf.isEmpty() && bytes.data_ptr().d && contentKeyBuffer.data_ptr().d == bytes.data_ptr().d && contentKeyAt == bytes.constData() && contentKeySize == bytes.size();
+    if (contentKeyOf.isEmpty() || contentKeyAt != bytes.constData() || contentKeySize != bytes.size()) return false;
+    return bytes.data_ptr().d ? contentKeyBuffer.data_ptr().d == bytes.data_ptr().d : contentKeyBuffer == bytes;
+}
+
+void ImageData::replaceBytes(const QByteArray &other, const QString &otherFormat)
+{
+    bytes = other;
+    format = otherFormat;
+    cache = QImage();
+    contentKeyOf.clear();
+    contentKeyBuffer.clear();
+    contentKeyAt = nullptr;
+    contentKeySize = 0;
+    // (These too know the bytes by their place, and the place of the old ones can now be given to the new ones, or to the next.)
+    slowCheckedAt = tooComplexAt = nullptr;
+    slowCheckedSize = tooComplexSize = 0;
+    tooComplexSaid = false;
 }
 
 QImage ImageData::sharedDecode() const
@@ -1514,9 +1531,7 @@ void Document::refreshLinks(bool readFiles)
         // A PDF with a password is never asked about here (opening a publication asks nothing): what the publication holds stands, marked Not updated, until Update Link.
         if (!read && d.followed && status != LinkStatus::Missing && !(stored && status == LinkStatus::Linked) && needsPdfPassword(d.sourcePath)) d.followed = false;
         if (read) {
-            d.bytes = bytes;
-            d.format = format;
-            d.cache = QImage();
+            d.replaceBytes(bytes, format);
             // The file it was linked to when its contents are the same (one
             // saved again unchanged has a new date, and two others of one
             // size can share a date); with no hash kept, when size and date are.
@@ -1546,9 +1561,7 @@ void Document::refreshLinks(bool readFiles)
             }
         } else if (!stored && !d.preview.isEmpty()) {
             // No file and no stored copy: the preview stands in.
-            d.bytes = d.preview;
-            d.format = d.previewFormat;
-            d.cache = QImage();
+            d.replaceBytes(d.preview, d.previewFormat);
         }
     }
 }

@@ -377,7 +377,7 @@ void WriteTests::aBigPhotoPaintedManyTimesIsHashedOnce()
     QVERIFY2(Document::contentHashesForTest() - h1 <= 1, qPrintable(QString::number(Document::contentHashesForTest() - h1)));
 }
 
-// The hash is not made again for bytes the picture owns, but it still is for bytes that borrow a buffer, which can be written over at the same place and size (the protection of
+// The hash is not made again for bytes that are as they were, but it is for bytes that borrow a buffer and were written over, which can be done at the same place and size (the protection of
 // aPictureInTheOldOnesPlaceIsNotDrawnAsTheOldOne): here a big photo's place is taken by another photo's bytes of the same size, and the other is drawn.
 void WriteTests::aBorrowedPictureWrittenOverIsStillFoundByItsNewBytes()
 {
@@ -400,6 +400,56 @@ void WriteTests::aBorrowedPictureWrittenOverIsStillFoundByItsNewBytes()
     QCOMPARE(a.image().pixelColor(5, 5), QColor(Qt::red));
     memcpy(buffer.data(), blue.constData(), size_t(blue.size()));
     QCOMPARE(a.image().pixelColor(5, 5), QColor(Qt::blue));
+}
+
+// A picture with no decode whose bytes borrow a buffer is hashed once too, however often it is painted, and again when its owner writes over the buffer.
+void WriteTests::aBorrowedPictureWithNoDecodeIsHashedOnce()
+{
+    PictureCachesEmpty emptyCaches;
+    QByteArray buffer = cutShortPngClaiming(1500);
+    ImageData a;
+    a.format = QStringLiteral("png");
+    a.bytes = QByteArray::fromRawData(buffer.constData(), buffer.size());
+    const qint64 h0 = Document::contentHashesForTest();
+    for (int paint = 0; paint < 100; ++paint) QVERIFY(a.image().isNull());
+    QCOMPARE(Document::contentHashesForTest() - h0, qint64(1));
+    const QByteArray before = a.contentKey();
+    buffer.data()[buffer.size() - 1] ^= 1;   // (nothing shares the buffer: it is written in place)
+    QCOMPARE(buffer.constData(), a.bytes.constData());
+    for (int paint = 0; paint < 100; ++paint) QVERIFY(a.image().isNull());
+    QCOMPARE(Document::contentHashesForTest() - h0, qint64(2));
+    QVERIFY(a.contentKey() != before);
+}
+
+// The bytes a picture had are let go when it is given others, not when its key is next asked for: here the file of a linked picture is gone, and its small preview takes the place of the full picture.
+void WriteTests::aPictureGivenOtherBytesLetsTheOldOnesGo()
+{
+    PictureCachesEmpty emptyCaches;
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("linked.png"));
+    QImage image(40, 30, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    QVERIFY(image.save(path));
+    QByteArray full = jp::readPictureBytes(path);
+    QVERIFY(!full.isEmpty());
+    Document doc;
+    const QString id = doc.addLinkedImage(full, QStringLiteral("png"), path, false);
+    QVERIFY(!id.isEmpty());
+    ImageData &d = doc.images[id];
+    QImage small(4, 3, QImage::Format_RGB32);
+    small.fill(Qt::blue);
+    QBuffer out(&d.preview);
+    QVERIFY(out.open(QIODevice::WriteOnly) && small.save(&out, "PNG"));
+    out.close();
+    d.previewFormat = QStringLiteral("png");
+    QVERIFY(!d.contentKey().isEmpty());
+    Document::clearSharedDecodesForTest();   // (the decodes the documents share hold the bytes too, within a limit of their own: this is of the picture's hold)
+    QVERIFY(!full.isDetached());   // (the picture has them too)
+    QVERIFY(QFile::remove(path));
+    doc.refreshLinks(true);
+    QCOMPARE(d.bytes, d.preview);
+    QVERIFY2(full.isDetached(), "the old bytes are still held");
+    QCOMPARE(doc.image(id).pixelColor(1, 1), QColor(Qt::blue));
 }
 
 // Bytes the picture owns and that are then written in place (same place, same size) are hashed again: the key is for the bytes as they are now.

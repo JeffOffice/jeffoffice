@@ -75,8 +75,10 @@ struct ImageData {
     mutable QByteArray contentKeyOf;
     mutable const char *contentKeyAt = nullptr;
     mutable qsizetype contentKeySize = 0;
-    mutable QByteArray contentKeyBuffer;   // (the buffer the key was made from, held so that it is not written in place or reused)
+    mutable QByteArray contentKeyBuffer;   // (the buffer the key was made from, held so that it is not written in place or reused; a copy of it where the bytes borrow theirs)
     bool keyIsSure() const;
+    // Gives the picture other bytes. The old ones, which the key holds too, are let go at once.
+    void replaceBytes(const QByteArray &other, const QString &otherFormat);
     // The decode of a raster picture of more than kMostPixelsHeldByADocument pixels is held by the cache of decodes all documents share (kMostSharedDecodeBytes), not by the document;
     // this gives it out when it is there (null when it is not, or when the picture is not one of those).
     QImage sharedDecode() const;
