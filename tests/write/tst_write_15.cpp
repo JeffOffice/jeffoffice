@@ -329,10 +329,16 @@ void WriteTests::aNewBlankDocumentListsNoFontAndShowsNoBarUntilAStyleIsUsed()
     QCoreApplication::processEvents();
     QDockWidget *dock = w.findChild<QDockWidget *>(QStringLiteral("missingFontsDock"));
     QVERIFY(!dock || !dock->isVisible());
-    // The same document with a paragraph in Heading 1 lists the font and shows the bar.
-    QTextCursor c(w.document()->story());
-    write::applyParagraphStyle(*w.document(), c, QStringLiteral("Heading1"));
-    QVERIFY(w.missingFontsHost().usage().families().contains(heading));
+    // A document with a paragraph in a style that names an East Asian font this computer lacks (no text names it) lists the font and shows the bar.
+    const QString gone = QStringLiteral("W722 Gone");
+    jp::overrideFamilyForTest(gone, 0);
+    seam.names << gone;
+    const QByteArray styles = "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>"
+                              "<w:style w:type=\"paragraph\" w:styleId=\"Quiet\"><w:name w:val=\"Quiet\"/><w:basedOn w:val=\"Normal\"/>"
+                              "<w:rPr><w:rFonts w:eastAsia=\"W722 Gone\"/></w:rPr></w:style>";
+    const QByteArray text = "<w:p><w:pPr><w:pStyle w:val=\"Quiet\"/></w:pPr><w:r><w:t>Words</w:t></w:r></w:p>";
+    w.setDocument(open(makeDocx(text, styles)), QString());
+    QVERIFY(w.missingFontsHost().usage().families().contains(gone));
     checkMissingFonts(&w, w.missingFontsHost());
     dock = w.findChild<QDockWidget *>(QStringLiteral("missingFontsDock"));
     QVERIFY(dock);
