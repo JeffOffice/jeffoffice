@@ -3485,6 +3485,109 @@ private Q_SLOTS:
         QCOMPARE(notes.filter(said).size(), 1);
     }
 
+    // A table set at a place that begins a new section is not in a frame (the frame would put the section's page style on another paragraph): it stays in the text with the page style on it, and the
+    // save says the place is left out; the order of the section and the table is the same after a round trip.
+    void aTableThatBeginsASectionIsNotInAFrame()
+    {
+        const QByteArray section = "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr></w:pPr></w:p>";
+        const QByteArray last = "<w:sectPr><w:pgSz w:w=\"15840\" w:h=\"12240\" w:orient=\"landscape\"/></w:sectPr>";
+        const QByteArray body = "<w:p><w:r><w:t>one</w:t></w:r></w:p>" + section + placedTableBody(kAt) + last;
+        QStringList notes;
+        const QString c = odtContentOf(body, &notes);
+        QVERIFY2(!c.contains(QLatin1String("<draw:frame")) && c.contains(QLatin1String("style:master-page-name=\"MP2\"")), qPrintable(c));
+        QCOMPARE(notes.filter(QStringLiteral("text around tables")).size(), 1);
+        const QString back = roundTripBody(body);
+        QVERIFY2(back.indexOf(QLatin1String("<w:sectPr")) >= 0 && back.indexOf(QLatin1String("<w:sectPr")) < back.indexOf(QLatin1String("<w:tbl>")), qPrintable(back));
+        QVERIFY2(back.indexOf(QLatin1String("<w:tbl>")) < back.indexOf(QLatin1String(">after<")), qPrintable(back));
+        // A table at the start of the document, whose section's page style is the paragraph's, is in a frame as before and the page style is still the document's first.
+        const QString first = odtContentOf(placedTableBody(kAt) + last);
+        QVERIFY2(first.contains(QLatin1String("<draw:frame")) && first.contains(QLatin1String("style:master-page-name=\"MP1\"")), qPrintable(first));
+        const QString firstBack = roundTripBody(placedTableBody(kAt) + last);
+        QVERIFY2(firstBack.count(QLatin1String("<w:sectPr")) == 1 && firstBack.contains(QLatin1String("w:orient=\"landscape\"")) && firstBack.contains(QLatin1String("<w:tblpPr")), qPrintable(firstBack));
+    }
+
+    // A frame of ours in a paragraph that begins a new section is read as the table before the section ends: the table is the end of the section before, not the start of the next.
+    void aFrameInAParagraphThatBeginsASectionIsATableBeforeTheSection()
+    {
+        const QByteArray props = "style:wrap=\"parallel\" style:vertical-pos=\"top\" style:vertical-rel=\"paragraph\" style:horizontal-pos=\"left\" style:horizontal-rel=\"paragraph\"";
+        Made m;
+        m.layouts = "<style:page-layout style:name=\"pm1\"><style:page-layout-properties fo:page-width=\"8.5in\" fo:page-height=\"11in\"/></style:page-layout>"
+                    "<style:page-layout style:name=\"pm2\"><style:page-layout-properties fo:page-width=\"11in\" fo:page-height=\"8.5in\" style:print-orientation=\"landscape\"/></style:page-layout>";
+        m.masters = "<style:master-page style:name=\"Standard\" style:page-layout-name=\"pm1\"/><style:master-page style:name=\"Wide\" style:page-layout-name=\"pm2\"/>";
+        m.autoStyles = "<style:style style:name=\"gf\" style:family=\"graphic\"><style:graphic-properties " + props + "/></style:style><style:style style:name=\"P1\" style:family=\"paragraph\" style:master-page-name=\"Wide\"/>";
+        const QByteArray frame = tableFrameBody(props).replace("<text:p text:style-name=\"Standard\">", "<text:p text:style-name=\"P1\">");
+        m.body = "<text:p>first</text:p>" + frame;
+        const QString d = document(m);
+        const int table = d.indexOf(QLatin1String("<w:tbl>")), section = d.indexOf(QLatin1String("<w:sectPr"));
+        QVERIFY2(table > 0 && section > 0 && table < section, qPrintable(d));
+        QVERIFY2(d.indexOf(QLatin1String(">anchor<")) > d.lastIndexOf(QLatin1String("<w:sectPr>")) - 2000 && d.indexOf(QLatin1String(">anchor<")) > section, qPrintable(d));
+        // As the first thing of the document, with the first page style, no section ends.
+        m.body = frame;
+        const QString first = document(m);
+        QVERIFY2(first.count(QLatin1String("<w:sectPr")) == 1 && first.contains(QLatin1String("w:orient=\"landscape\"")) && first.indexOf(QLatin1String("<w:tbl>")) < first.indexOf(QLatin1String(">anchor<")), qPrintable(first));
+    }
+
+    // A table whose next paragraph begins a page or a column, or is only a break, is not in a frame (it would move to the new page): it stays in the text with the save saying so.
+    void aTableBeforeABreakIsNotInAFrame()
+    {
+        const QString said = QStringLiteral("text around tables");
+        struct Row {
+            const char *what;
+            QByteArray after;
+        };
+        const Row rows[] = {{"a page break before the paragraph", "<w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>after</w:t></w:r></w:p>"},
+                            {"a page break in it", "<w:p><w:r><w:br w:type=\"page\"/><w:t>after</w:t></w:r></w:p>"},
+                            {"a column break in it", "<w:p><w:r><w:br w:type=\"column\"/><w:t>after</w:t></w:r></w:p>"},
+                            {"only a page break", "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>after</w:t></w:r></w:p>"}};
+        QStringList wrong;
+        for (const Row &r : rows) {
+            QStringList notes;
+            const QString c = odtContentOf(placedTableBody(kAt, false, "cell", r.after), &notes);
+            if (c.contains(QLatin1String("<draw:frame")) || !c.contains(QLatin1String("<table:table ")) || notes.filter(said).size() != 1) wrong << QLatin1String(r.what);
+            const QString back = roundTripBody(placedTableBody(kAt, false, "cell", r.after));
+            if (back.indexOf(QLatin1String("<w:tbl>")) < 0 || back.indexOf(QLatin1String("<w:tbl>")) > back.indexOf(QLatin1String(">after<"))) wrong << QLatin1String(r.what) + QLatin1String(" (order)");
+        }
+        QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join(QLatin1String("; "))));
+        // A plain paragraph after it still takes the frame.
+        QVERIFY(odtContentOf(placedTableBody(kAt)).contains(QLatin1String("<draw:frame")));
+    }
+
+    // A table set at a place before a table of contents, a list item, a content control, or the end of the body is not in a frame, whose paragraph would be in the index or the list, or is not there: it stays
+    // in the text, in its place in the order, with the save saying so once.
+    void aTableBeforeAnIndexAListOrTheEndIsNotInAFrame()
+    {
+        const QString said = QStringLiteral("text around tables");
+        const QByteArray tocStart = "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> TOC \\o \"1-3\" \\h </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>entry</w:t></w:r></w:p>";
+        const QByteArray tocEnd = "<w:p><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p><w:p><w:r><w:t>after</w:t></w:r></w:p>";
+        const QByteArray item = "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>item</w:t></w:r></w:p>";
+        // A table of contents.
+        QStringList notes;
+        QString c = odtContentWithList(placedTableBody(kAt, false, "cell", tocStart + tocEnd), &notes);
+        QVERIFY2(!c.contains(QLatin1String("<draw:frame")) && c.contains(QLatin1String("<text:table-of-content")), qPrintable(c));
+        QVERIFY2(c.indexOf(QLatin1String("<table:table ")) < c.indexOf(QLatin1String("<text:table-of-content")), qPrintable(c));
+        QCOMPARE(notes.filter(said).size(), 1);
+        // A list item.
+        notes.clear();
+        c = odtContentWithList(placedTableBody(kAt, false, "cell", item + "<w:p><w:r><w:t>after</w:t></w:r></w:p>"), &notes);
+        QVERIFY2(!c.contains(QLatin1String("<draw:frame")) && c.contains(QLatin1String("<text:list ")), qPrintable(c));
+        QVERIFY2(c.indexOf(QLatin1String("<table:table ")) < c.indexOf(QLatin1String("<text:list ")), qPrintable(c));
+        QCOMPARE(notes.filter(said).size(), 1);
+        // A content control, and the end of the body.
+        notes.clear();
+        c = odtContentOf(placedTableBody(kAt, false, "cell", "<w:sdt><w:sdtContent><w:p><w:r><w:t>after</w:t></w:r></w:p></w:sdtContent></w:sdt>"), &notes);
+        QVERIFY2(!c.contains(QLatin1String("<draw:frame")) && c.contains(QLatin1String("<table:table ")), qPrintable(c));
+        QCOMPARE(notes.filter(said).size(), 1);
+        notes.clear();
+        c = odtContentOf(placedTableBody(kAt, false, "cell", QByteArray()), &notes);
+        QVERIFY2(!c.contains(QLatin1String("<draw:frame")) && c.contains(QLatin1String("<table:table ")), qPrintable(c));
+        QCOMPARE(notes.filter(said).size(), 1);
+        // The same tables, all of them still there after a round trip, in order.
+        for (const QByteArray &after : {tocStart + tocEnd, item + "<w:p><w:r><w:t>after</w:t></w:r></w:p>"}) {
+            const QString back = roundTripBody(placedTableBody(kAt, false, "cell", after));
+            QVERIFY2(back.count(QLatin1String("<w:tbl>")) == 1 && back.indexOf(QLatin1String("<w:tbl>")) < back.indexOf(QLatin1String(">after<")), qPrintable(back));
+        }
+    }
+
     // A header's picture frame and a floated body table: a node number the two trees share is not the same frame (the picture in the header is kept, for every place the body's frame can be at).
     void aHeaderFrameBesideAFloatedTableSurvives()
     {
@@ -3510,6 +3613,26 @@ private Q_SLOTS:
             ++kept;
         }
         QCOMPARE(kept, 40);
+    }
+
+    // A long run of tables set at a place, one after another, is looked through once for the paragraph they are framed in: the steps are no more than a few for each table.
+    void aLongRunOfPlacedTablesIsLookedThroughOnce()
+    {
+        constexpr int count = 3000;
+        QByteArray body;
+        for (int i = 0; i < count; ++i) body += placedTableBody(kAt, false, "t", QByteArray());
+        body += "<w:p><w:r><w:t>after</w:t></w:r></w:p>";
+        PackageWriter w;
+        w.addPart(QStringLiteral("/word/document.xml"),
+                  QByteArray("<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:body>") + body + "</w:body></w:document>", QStringLiteral("application/xml"));
+        w.addRelationship(QStringLiteral("/"), QStringLiteral("http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument"), QStringLiteral("/word/document.xml"));
+        Writer writer;
+        QByteArray odt;
+        QString error;
+        QStringList notes;
+        QVERIFY2(writer.run(w.finish(), &odt, &error, &notes), qPrintable(error));
+        QVERIFY2(writer.frameScanSteps() > 0 && writer.frameScanSteps() <= 3 * count, qPrintable(QString::number(writer.frameScanSteps())));
+        QCOMPARE(contentOfOdt(odt).count(QLatin1String("<draw:frame")), count);
     }
 
     // A check box is its sign for a program that knows nothing of ours; ours reads it as a check box again (a field, not text), checked or not.

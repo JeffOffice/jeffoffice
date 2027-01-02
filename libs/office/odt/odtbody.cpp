@@ -1991,17 +1991,17 @@ void Reader::convertParagraph(const Odf &o, int n, QVector<Block> *out, int list
         if (d) master = d->masterPage;
     }
     const bool main = depth == 0 && listLevel < 0 && m_sectionsOn;
-    if (main && !master.isEmpty()) {
-        if (out->isEmpty() && !m_sectionStarted) m_sect.master = master;
-        else {
-            SectionState next = m_sect;
-            next.master = master;
-            next.continuous = false;
-            endSection(out, next);
-        }
+    // (The tables of its frames are before the paragraph: the section that a new page style begins is after them, but the page style of the first section is theirs too.)
+    const bool firstMaster = main && !master.isEmpty() && out->isEmpty() && !m_sectionStarted;
+    if (firstMaster) m_sect.master = master;
+    if (depth == 0 && m_sectionsOn) floatingTablesOf(o, n, out, depth);
+    if (main && !master.isEmpty() && !firstMaster) {
+        SectionState next = m_sect;
+        next.master = master;
+        next.continuous = false;
+        endSection(out, next);
     }
     if (main) m_sectionStarted = true;
-    if (depth == 0 && m_sectionsOn) floatingTablesOf(o, n, out, depth);
     const bool heading = o.is(n, "text:h");
     int outline = 0;
     if (heading) {

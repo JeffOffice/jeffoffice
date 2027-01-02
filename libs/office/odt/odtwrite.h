@@ -64,6 +64,8 @@ struct SectionInfo {
 class Writer {
 public:
     bool run(const QByteArray &docx, QByteArray *out, QString *error, QStringList *notes);
+    // The steps taken looking for the paragraph each table set at a place is framed in (for a test that a long run of such tables is looked through once).
+    qint64 frameScanSteps() const { return m_frameScanSteps; }
 
     // A drop cap as a file of ours holds it: a paragraph of the big letters set as a frame, and the paragraph after it that goes on with the word. The format has it as one paragraph
     // with a drop-cap property, so a pair that fits (letters only, dropped and not in the margin, the next paragraph there) is written as one; any other is not merged.
@@ -142,6 +144,8 @@ private:
     QMap<QString, QString> m_fillImages;
     QString fillImageName(const QString &href);
     QByteArray tableFrame(const T &t, int place, const QByteArray &table, qint64 width);
+    bool takesTableFrame(const T &t, int p);
+    int frameParagraphAfter(const T &t, int tbl);
     void pictureFillProps(const T &t, int blipFill, QMap<QByteArray, QByteArray> *properties);
     // The drawn shapes of a w:pict (the older drawing form): each as the standard's rectangle, ellipse, line, or text box in a frame; empty when there is none to write.
     QByteArray shapesXml(const T &t, int pict, ParaCtx *pc, const QVector<wml::Shape> &shapes);
@@ -268,6 +272,8 @@ private:
     bool m_evenOdd = false;
     QByteArray m_layouts, m_masterXml;
     QByteArray m_pendingBookmarks, m_changeRegions;
+    qint64 m_frameScanSteps = 0;
+    QHash<int, int> m_frameParagraph;   // for each table set at a place that a paragraph was looked for after: the paragraph (or -1), so a run of such tables is looked through once
     QByteArray m_pendingTableFrames;   // the frames that hold tables set at a place, written at the start of the next paragraph they are anchored to
     int m_changeCount = 0;
     qint64 m_cellsMade = 0;
