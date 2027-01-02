@@ -2165,6 +2165,31 @@ private Q_SLOTS:
         QCOMPARE(u.places(gone), QStringList{QStringLiteral("Text styles")});
     }
 
+    void aUsedHeading1FollowingAMissingThemeFontIsListedInTextStylesAndShowsTheBar()
+    {
+        const QString head = QStringLiteral("W722 Head");
+        const FontSeam seam{{head, 0}, {QStringLiteral("W722 Body"), 1}};
+        const QByteArray heading1 = "<w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name w:val=\"heading 1\"/><w:basedOn w:val=\"Normal\"/>"
+                                    "<w:rPr><w:rFonts w:asciiTheme=\"majorHAnsi\" w:hAnsiTheme=\"majorHAnsi\"/></w:rPr></w:style>";
+        auto doc = styledDoc(heading1, paragraphOf(QStringLiteral("Heading1")));
+        QVERIFY(doc);
+        QCOMPARE(doc->flow().env.fonts.heading, head);   // (the theme's heading font reached the layout, so the seam answers for what the style follows)
+        const FontUsage u = styleUsageOf(*doc);
+        QCOMPARE(missingOf(u), QStringList{head});
+        QCOMPARE(u.places(head), QStringList{QStringLiteral("Text styles")});
+        WriteWindow w;
+        w.show();
+        w.setDocument(std::move(doc), QString());
+        QVERIFY(w.missingFontsHost().usage().families().contains(head));
+        auto *dock = w.findChild<QDockWidget *>(QStringLiteral("missingFontsDock"));
+        QVERIFY(dock);
+        QTRY_VERIFY(dock->isVisible());
+        // nothing uses Heading 1: no notice
+        auto unused = styledDoc(heading1, paragraphOf(QStringLiteral("Normal")));
+        QVERIFY(unused);
+        QVERIFY(missingOf(styleUsageOf(*unused)).isEmpty());
+    }
+
     void aFontOnlyAnUnusedBuiltInStyleNamesIsNotListed()
     {
         const QString gone = QStringLiteral("W722 Gone"), other = QStringLiteral("W722 Other");
