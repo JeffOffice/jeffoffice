@@ -1094,6 +1094,7 @@ private Q_SLOTS:
     void aPullOfAHeaderBorderLetGoOnAnotherPagesCopyOfTheHeaderIsMeasuredThereAsInTheText();
     void aPullOfAHeaderBorderLetGoOverTheTextChangesTheHeaderOnlyAndInOneStep();
     void aPullOfAHeaderBorderStillOnWhenHeaderEditingEndsChangesNothing();
+    void openingAHeaderPutsDownDrawTableAndTheEraser();
     void tableCommandsNotMadeForAHeaderTableRefuseAtTheCore();
     void aCommandsTipComesBackWhenTheCaretLeavesAHeaderTable();
     void aTableCommandIsRefusedForACaretOutsideTheStoryThatIsOpen();

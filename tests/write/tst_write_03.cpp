@@ -4468,6 +4468,30 @@ void WriteTests::aPullOfAHeaderBorderStillOnWhenHeaderEditingEndsChangesNothing(
 }
 
 
+// Opening a header or a footer puts down the pen and the eraser (they are for the text's tables), with the pointer back to its usual shape; choosing either while a header is open leaves it off.
+void WriteTests::openingAHeaderPutsDownDrawTableAndTheEraser()
+{
+    HeaderTableWindow h(kHfKinds[2]);
+    QVERIFY(h.story);
+    h.w.view()->leaveHeaderFooter();
+    QWidget *vp = h.w.view()->viewport();
+    for (const auto tool : {PageView::TableTool::Draw, PageView::TableTool::Erase}) {
+        h.w.view()->setTableTool(tool);
+        QCOMPARE(int(h.w.view()->tableTool()), int(tool));
+        QCOMPARE(int(vp->cursor().shape()), int(Qt::CrossCursor));
+        QVERIFY(h.w.view()->enterHeaderFooter(kHfKinds[2].page, kHfKinds[2].footer));
+        QCOMPARE(int(h.w.view()->tableTool()), int(PageView::TableTool::None));
+        QCOMPARE(int(vp->cursor().shape()), int(Qt::IBeamCursor));
+        h.caretIn(true);
+        const char *id = tool == PageView::TableTool::Draw ? "table.draw" : "table.eraser";
+        QTRY_VERIFY(!h.w.act(id)->isEnabled());
+        h.w.act(id)->trigger();
+        QCOMPARE(int(h.w.view()->tableTool()), int(PageView::TableTool::None));
+        h.w.view()->leaveHeaderFooter();
+    }
+}
+
+
 // A pull of a header's border that is let go over the text (the pointer has left the header) still pulls the header's border, by how far the pointer went across the page, and nothing of the
 // text's table changes: one step, which Undo takes back.
 void WriteTests::aPullOfAHeaderBorderLetGoOverTheTextChangesTheHeaderOnlyAndInOneStep()
