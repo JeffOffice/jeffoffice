@@ -972,6 +972,7 @@ private:
         double startY = 0, nowY = 0;
         double left = 0, right = 0;
         double top = 0, bottom = 0;               // the table's top and bottom on the page, for the line that shows where the border would go
+        QPointer<QTextDocument> story;            // the story the pull began in (a release finding another story open lets the pull go)
     };
     ColumnDrag m_columnDrag;
     TableTool m_tableTool = TableTool::None;
