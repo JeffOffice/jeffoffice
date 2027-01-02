@@ -304,7 +304,7 @@ void WriteTests::aDocumentWithAFontThisComputerLacksShowsTheMissingFontsBar()
 }
 
 // A new document has built-in styles that follow the theme's fonts, and no text uses most of them: a heading font this computer lacks brings no notice until a paragraph has a heading style.
-void WriteTests::aNewBlankDocumentListsNoFontAndShowsNoBarUntilAStyleIsUsed()
+void WriteTests::aBlankDocumentsRenamedThemeFontsReachTheLayoutAndItsUnusedStylesBringNoBar()
 {
     auto doc = WriteDoc::blank();
     QVERIFY(doc && doc->theme());
@@ -312,6 +312,9 @@ void WriteTests::aNewBlankDocumentListsNoFontAndShowsNoBarUntilAStyleIsUsed()
     const QString heading = QStringLiteral("W722 Head"), body = QStringLiteral("W722 Body");
     QVERIFY(write::replaceFont(*doc, QStringLiteral("+Heading"), heading) > 0);
     QVERIFY(write::replaceFont(*doc, QStringLiteral("+Body"), body) > 0);
+    // the layout follows the renamed theme: without that, a walk that asks it for the fonts would find the old ones installed and the test would prove nothing
+    QCOMPARE(doc->flow().env.fonts.heading, heading);
+    QCOMPARE(doc->flow().env.fonts.body, body);
     struct Seam {
         QStringList names;
         ~Seam()
@@ -329,20 +332,54 @@ void WriteTests::aNewBlankDocumentListsNoFontAndShowsNoBarUntilAStyleIsUsed()
     QCoreApplication::processEvents();
     QDockWidget *dock = w.findChild<QDockWidget *>(QStringLiteral("missingFontsDock"));
     QVERIFY(!dock || !dock->isVisible());
-    // A document with a paragraph in a style that names an East Asian font this computer lacks (no text names it) lists the font and shows the bar.
+}
+
+namespace {
+QByteArray scriptStyles(const char *slot)
+{
+    return "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>"
+           "<w:style w:type=\"paragraph\" w:styleId=\"Quiet\"><w:name w:val=\"Quiet\"/><w:basedOn w:val=\"Normal\"/>"
+           "<w:rPr><w:rFonts w:" + QByteArray(slot) + "=\"W722 Gone\"/></w:rPr></w:style>"
+           "<w:style w:type=\"paragraph\" w:styleId=\"Child\"><w:name w:val=\"Child\"/><w:basedOn w:val=\"Quiet\"/></w:style>";
+}
+QByteArray quietParagraph(const QString &style, const QString &words)
+{
+    return "<w:p><w:pPr><w:pStyle w:val=\"" + style.toUtf8() + "\"/></w:pPr><w:r><w:t>" + words.toUtf8() + "</w:t></w:r></w:p>";
+}
+} // namespace
+
+// The bar counts a used style's East Asian (or complex-script) font only where text that uses the style (or one based on it) has a character of that script.
+static void scriptFontNeedsText(WriteTests *t, const char *slot, const QString &latinOnly, const QString &withScript)
+{
+    Q_UNUSED(t);
     const QString gone = QStringLiteral("W722 Gone");
     jp::overrideFamilyForTest(gone, 0);
-    seam.names << gone;
-    const QByteArray styles = "<w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/></w:style>"
-                              "<w:style w:type=\"paragraph\" w:styleId=\"Quiet\"><w:name w:val=\"Quiet\"/><w:basedOn w:val=\"Normal\"/>"
-                              "<w:rPr><w:rFonts w:eastAsia=\"W722 Gone\"/></w:rPr></w:style>";
-    const QByteArray text = "<w:p><w:pPr><w:pStyle w:val=\"Quiet\"/></w:pPr><w:r><w:t>Words</w:t></w:r></w:p>";
-    w.setDocument(open(makeDocx(text, styles)), QString());
+    const QScopeGuard clean([&] { jp::overrideFamilyForTest(gone, -1); });
+    WriteWindow w;
+    w.show();
+    w.setDocument(open(makeDocx(quietParagraph(QStringLiteral("Quiet"), latinOnly), scriptStyles(slot))), QString());
+    QVERIFY(!w.missingFontsHost().usage().families().contains(gone));
+    QDockWidget *dock = w.findChild<QDockWidget *>(QStringLiteral("missingFontsDock"));
+    QVERIFY(!dock || !dock->isVisible());
+    // the script in text that uses a style based on the one that names the font
+    w.setDocument(open(makeDocx(quietParagraph(QStringLiteral("Child"), withScript), scriptStyles(slot))), QString());
     QVERIFY(w.missingFontsHost().usage().families().contains(gone));
-    checkMissingFonts(&w, w.missingFontsHost());
     dock = w.findChild<QDockWidget *>(QStringLiteral("missingFontsDock"));
     QVERIFY(dock);
     QTRY_VERIFY(dock->isVisible());
+    // the script in text that uses another style does not bring it
+    w.setDocument(open(makeDocx(quietParagraph(QStringLiteral("Quiet"), latinOnly) + quietParagraph(QStringLiteral("Normal"), withScript), scriptStyles(slot))), QString());
+    QVERIFY(!w.missingFontsHost().usage().families().contains(gone));
+}
+
+void WriteTests::aStyleNamingAMissingEastAsianFontBringsTheBarOnlyWithEastAsianText()
+{
+    scriptFontNeedsText(this, "eastAsia", QStringLiteral("Words"), QString::fromUtf8("Words \xe6\x97\xa5"));
+}
+
+void WriteTests::aStyleNamingAMissingComplexScriptFontBringsTheBarOnlyWithComplexScriptText()
+{
+    scriptFontNeedsText(this, "cs", QStringLiteral("Words"), QString::fromUtf8("Words \xd7\x90"));
 }
 
 void WriteTests::replaceInDocumentChangesTheRunsOfTheFontAsOneStep()

@@ -4,11 +4,13 @@
 #include "flow/flowdocument.h"
 #include "app/missingfonts.h"
 #include "text/fontreplace.h"
+#include "text/textengine.h"
 #include "text/textprops.h"
 #include "wml/wml.h"
 
 #include <QCoreApplication>
 #include <QDomDocument>
+#include <QHash>
 #include <QMap>
 #include <QRegularExpression>
 #include <QTextBlock>
@@ -237,7 +239,8 @@ namespace {
 constexpr int kMostStyleChain = 100;
 
 // What a style's fonts count as: each slot that names a font (a slot a theme attribute overrides names none; one that follows the theme counts as the theme's heading or body font).
-void addStyleFontSlots(const Fonts &f, jp::FontUsage &usage, const jp::FontUsage::ThemeFonts &theme, const QString &place)
+// (the East Asian and complex-script slots count only where the text that uses the style has a character of that script: `eastAsian`, `complex`)
+void addStyleFontSlots(const Fonts &f, jp::FontUsage &usage, const jp::FontUsage::ThemeFonts &theme, const QString &place, bool eastAsian, bool complex)
 {
     auto named = [&](const QString &family) {
         QTextCharFormat cf;
@@ -256,45 +259,77 @@ void addStyleFontSlots(const Fonts &f, jp::FontUsage &usage, const jp::FontUsage
     } else if (!f.hAnsi.isEmpty() && !same(f.hAnsi, f.ascii)) {
         named(f.hAnsi);
     }
-    if (f.eastAsiaTheme.isEmpty() && !f.eastAsia.isEmpty()) named(f.eastAsia);
-    if (f.csTheme.isEmpty() && !f.cs.isEmpty()) named(f.cs);
+    if (eastAsian && f.eastAsiaTheme.isEmpty() && !f.eastAsia.isEmpty()) named(f.eastAsia);
+    if (complex && f.csTheme.isEmpty() && !f.cs.isEmpty()) named(f.cs);
+}
+
+// Whether a text has a character of East Asian script, and whether it has one of a complex script (Arabic, Hebrew, Thai, the Indian scripts, and the like: a letter that is
+// none of Latin, Greek, Cyrillic, Armenian, Georgian, or East Asian), by the script Qt gives each character.
+void scriptsOf(const QString &text, bool *eastAsian, bool *complex)
+{
+    for (qsizetype at = 0; at < text.size() && !(*eastAsian && *complex); ++at) {
+        uint code = text[at].unicode();
+        if (QChar::isHighSurrogate(code) && at + 1 < text.size() && QChar::isLowSurrogate(text[at + 1].unicode())) code = QChar::surrogateToUcs4(code, text[++at].unicode());
+        if (jp::isEastAsianCharacter(code)) {
+            *eastAsian = true;
+            continue;
+        }
+        if (*complex || !QChar::isLetter(code)) continue;
+        switch (QChar::script(code)) {
+        case QChar::Script_Latin: case QChar::Script_Greek: case QChar::Script_Cyrillic: case QChar::Script_Armenian: case QChar::Script_Georgian: case QChar::Script_Common:
+        case QChar::Script_Inherited: case QChar::Script_Unknown: case QChar::Script_Han: case QChar::Script_Hiragana: case QChar::Script_Katakana: case QChar::Script_Hangul:
+        case QChar::Script_Bopomofo:
+            break;
+        default: *complex = true; break;
+        }
+    }
 }
 
 } // namespace
 
 int addStyleFonts(WriteDoc &doc, jp::FontUsage &usage, const jp::FontUsage::ThemeFonts &theme, const QString &place)
 {
-    // The styles the text uses (paragraph and character styles of the text, the headers and footers, and the notes) and what the tables' styles give their cells.
-    QSet<QString> used;
-    QSet<const TableLayer *> layers;
-    used.insert(doc.defaultParagraphStyle());
+    // The styles the text uses (paragraph and character styles of the text, the headers and footers, and the notes) and what the tables' styles give their cells, each with whether
+    // some of its text is East Asian (bit 2) or of a complex script (bit 4): one pass over the text, and a document-wide question is not asked of each style.
+    enum : int { Any = 1, EastAsian = 2, Complex = 4 };
+    QHash<QString, int> used;
+    QHash<const TableLayer *, int> layers;
+    used[doc.defaultParagraphStyle()] |= Any;
     auto scan = [&](const QTextDocument *story) {
         for (QTextBlock b = story->begin(); b.isValid(); b = b.next()) {
             const QTextBlockFormat bf = b.blockFormat();
-            const QString own = bf.hasProperty(prop::EndnoteBlock) ? bf.stringProperty(prop::EndnoteStyle) : bf.stringProperty(tp::StyleName);
-            if (!own.isEmpty()) used.insert(own);
-            if (bf.hasProperty(flow::fp::Cell))
-                if (const TableLayer *layer = doc.tableLayerOf(bf.intProperty(flow::fp::Cell))) layers.insert(layer);
+            QString own = bf.hasProperty(prop::EndnoteBlock) ? bf.stringProperty(prop::EndnoteStyle) : bf.stringProperty(tp::StyleName);
+            if (own.isEmpty()) own = doc.defaultParagraphStyle();
+            const TableLayer *layer = bf.hasProperty(flow::fp::Cell) ? doc.tableLayerOf(bf.intProperty(flow::fp::Cell)) : nullptr;
+            if (layer) layers[layer] |= Any;
+            used[own] |= Any;
             for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
-                const QString character = it.fragment().charFormat().stringProperty(tp::CharStyle);
-                if (!character.isEmpty()) used.insert(character);
+                const QTextFragment fragment = it.fragment();
+                const QString character = fragment.charFormat().stringProperty(tp::CharStyle);
+                bool ea = false, cs = false;
+                scriptsOf(fragment.text(), &ea, &cs);
+                const int bits = Any | (ea ? EastAsian : 0) | (cs ? Complex : 0);
+                if (!character.isEmpty()) used[character] |= bits;
+                used[own] |= bits;
+                if (layer) layers[layer] |= bits;
             }
         }
     };
     scan(doc.story());
     for (const QTextDocument *story : doc.storiesWithChanges(true)) scan(story);
     int looked = 0;
-    for (const TableLayer *layer : std::as_const(layers)) {
+    for (auto it = layers.constBegin(); it != layers.constEnd(); ++it) {
         ++looked;
-        if (layer->r.fonts) addStyleFontSlots(*layer->r.fonts, usage, theme, place);
+        if (it.key()->r.fonts) addStyleFontSlots(*it.key()->r.fonts, usage, theme, place, it.value() & EastAsian, it.value() & Complex);
     }
-    // Each used style, then the styles it is based on (each style once, and a chain no longer than kMostStyleChain).
+    // Each used style, then the styles it is based on (each style once for each of the three kinds of use, and a chain no longer than kMostStyleChain).
     const StyleSheet &sheet = doc.styleSheet();
-    QSet<QString> seen;
-    for (const QString &start : std::as_const(used)) {
-        QString id = start;
-        for (int depth = 0; !id.isEmpty() && depth < kMostStyleChain && !seen.contains(id); ++depth) {
-            seen.insert(id);
+    QHash<QString, int> done;
+    for (auto start = used.constBegin(); start != used.constEnd(); ++start) {
+        QString id = start.key();
+        const int bits = start.value();
+        for (int depth = 0; !id.isEmpty() && depth < kMostStyleChain && (bits & ~done.value(id)); ++depth) {
+            done[id] |= bits;
             ++looked;
             Style builtin;
             const Style *s = sheet.find(id);
@@ -303,7 +338,7 @@ int addStyleFonts(WriteDoc &doc, jp::FontUsage &usage, const jp::FontUsage::Them
                 if (builtin.id.isEmpty()) break;
                 s = &builtin;
             }
-            if (s->rPr.fonts) addStyleFontSlots(*s->rPr.fonts, usage, theme, place);
+            if (s->rPr.fonts) addStyleFontSlots(*s->rPr.fonts, usage, theme, place, bits & EastAsian, bits & Complex);
             id = s->basedOn;
         }
     }
