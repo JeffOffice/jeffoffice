@@ -34,7 +34,7 @@ QByteArray docxWithoutOdfObjects(const QByteArray &docx, QStringList *notes = nu
 
 // The most parts of one kind (lists, tables' styles, pictures, notes) a document makes, so a file cannot multiply them.
 constexpr int kMaxMadeParts = 20000;
-// The most frames each holding a table that are read as tables set at a place (real files use under 100); the others stay frames.
+// The most frames each holding a table that are read as tables set at a place (real files use under 100), counting each frame tried; the others stay frames.
 constexpr int kMostFloatingTables = 2000;
 // The deepest nesting of tables and lists, and of styles' parents.
 constexpr int kMaxNesting = 60;
