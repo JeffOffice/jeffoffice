@@ -2021,6 +2021,7 @@ bool PageView::enterHeaderFooterFor(int section, bool footer, int slot, int page
     else QObject::disconnect(m_hfEdit);
     m_hf = HeaderFooterEdit{true, section, slot, page, footer, story};
     m_columnDrag = ColumnDrag();   // (a pull begun in another story is let go)
+    if (m_tableTool == TableTool::Draw || m_tableTool == TableTool::Erase) setTableTool(TableTool::None);   // (those two are for the text's tables only)
     m_doc->pager().setEditedStory(story);
     m_doc->setPictureStory(story);
     m_hfSpell = std::make_unique<SpellCheck>(story);
