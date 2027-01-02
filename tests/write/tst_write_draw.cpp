@@ -2278,33 +2278,25 @@ private Q_SLOTS:
         QCOMPARE(missingOf(styleUsageOf(*again)), QStringList{gone});
     }
 
-    void aThemeFontNothingUsesIsListedForReplaceFontsOnlyWhenItIsMissing()
+    void aNewBlankDocumentListsTheThemesHeadingAndBodyFontsForReplaceFontsWhateverIsInstalled()
     {
         auto doc = WriteDoc::blank();
         QVERIFY(doc && doc->theme());
-        // (made-up names for the theme's two fonts, so that the seam answers for them whatever this computer has)
-        const QString head = QStringLiteral("W722 Head"), bodyFont = QStringLiteral("W722 Body");
-        QVERIFY(replaceFont(*doc, QStringLiteral("+Heading"), head) > 0);
-        QVERIFY(replaceFont(*doc, QStringLiteral("+Body"), bodyFont) > 0);
+        const QString oldHead = doc->theme()->majorLatin, oldBody = doc->theme()->minorLatin, better = QStringLiteral("W722 Better");
+        // (the two theme fonts installed: the seam answers for them whatever this computer has)
+        const FontSeam seam{{oldHead, 1}, {oldBody, 1}, {better, 1}};
         auto keys = [&] {
             QStringList out;
             for (const FontUse &u : fontsUsed(*doc)) out << u.key;
             return out;
         };
-        {
-            const FontSeam seam{{head, 1}, {bodyFont, 1}};
-            QVERIFY(!keys().contains(QStringLiteral("+Heading")));
-        }
-        const QString better = QStringLiteral("W722 Better");
-        const FontSeam seam{{head, 0}, {bodyFont, 1}, {better, 1}};
         QVERIFY(keys().contains(QStringLiteral("+Heading")));
-        for (const FontUse &u : fontsUsed(*doc))
-            if (u.key == QLatin1String("+Heading")) QCOMPARE(u.uses, 0);
-        QVERIFY(replaceMissingFont(*doc, head, better) > 0);
+        QVERIFY(keys().contains(QStringLiteral("+Body")));
+        QVERIFY(replaceFont(*doc, QStringLiteral("+Heading"), better) > 0);
         QCOMPARE(doc->theme()->majorLatin, better);
-        QVERIFY(!keys().contains(QStringLiteral("+Heading")));
-        QVERIFY(doc->undo());
-        QCOMPARE(doc->theme()->majorLatin, head);
+        QCOMPARE(doc->theme()->minorLatin, oldBody);
+        QVERIFY(doc->undo());   // (one step)
+        QCOMPARE(doc->theme()->majorLatin, oldHead);
         QVERIFY(keys().contains(QStringLiteral("+Heading")));
     }
 

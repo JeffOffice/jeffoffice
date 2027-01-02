@@ -325,16 +325,11 @@ QVector<FontUse> fontsUsed(WriteDoc &doc)
     fromStory(doc.story());
     for (QTextDocument *story : doc.storiesWithChanges(true)) fromStory(story);
     // What only styles (and the defaults and the list definitions) name is not content: it is listed as styles only.
-    int majorInStyles = 0, minorInStyles = 0;
-    auto followsTheme = [&](const QString &slot) {
-        if (slot.isEmpty()) return;
-        ++(slot.startsWith(QLatin1String("major")) ? majorInStyles : minorInStyles);
-    };
+    int themeInStyles = 0;
     auto fromRun = [&](const RunProps &r) {
         if (!r.fonts) return;
         forEachNamedFont(*r.fonts, [&](const QString &n) { ++styles[n]; });
-        followsTheme(r.fonts->asciiTheme);
-        if (r.fonts->hAnsiTheme != r.fonts->asciiTheme) followsTheme(r.fonts->hAnsiTheme);
+        if (!r.fonts->asciiTheme.isEmpty() || !r.fonts->hAnsiTheme.isEmpty()) ++themeInStyles;
     };
     for (const Style &s : doc.styleSheet().styles) {
         fromRun(s.rPr);
@@ -353,12 +348,11 @@ QVector<FontUse> fontsUsed(WriteDoc &doc)
         eachLevelRun(numbering, [&](RunProps &r, AbstractNum *) { fromRun(r); });
     }
     QVector<FontUse> out = fontUsesOf(content, styles);
-    // The theme's two fonts, when the document has a theme: offered, and changed only when picked. One that only styles follow is offered only when this computer lacks it (every
-    // new document has styles that follow the theme, so an installed one would be listed on all of them).
+    // The theme's two fonts, when the document has a theme: offered, and changed only when picked.
     if (const office::Theme *theme = doc.theme()) {
-        if (!theme->majorLatin.isEmpty() && (major > 0 || (majorInStyles > 0 && !jp::fontIsInstalled(theme->majorLatin))))
+        if (!theme->majorLatin.isEmpty() && (major > 0 || themeInStyles > 0))
             out.push_back({QStringLiteral("+Heading"), QCoreApplication::translate("jp::ReplaceFonts", "%1 (Headings)").arg(theme->majorLatin), major, true});
-        if (!theme->minorLatin.isEmpty() && (minor > 0 || (minorInStyles > 0 && !jp::fontIsInstalled(theme->minorLatin))))
+        if (!theme->minorLatin.isEmpty() && (minor > 0 || themeInStyles > 0))
             out.push_back({QStringLiteral("+Body"), QCoreApplication::translate("jp::ReplaceFonts", "%1 (Body)").arg(theme->minorLatin), minor, true});
     }
     return out;
